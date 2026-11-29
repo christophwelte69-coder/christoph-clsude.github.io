@@ -202,7 +202,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=45;
+const BUILD_NR=46;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -560,6 +560,17 @@ async function loadTTR(force){ if(ttrBusy) return; if(ttrAt&&Date.now()-ttrAt<(f
     NETLOG["click-TT Q-TTR"]=ok?{ok:true,at:new Date(),via:ok+" von "+Object.keys(TTR_TEAMS).length+" Mannschaften"+(errs.length?" · "+errs.length+" ohne Daten":"")}:{ok:false,at:new Date(),err:errs.join(" · ")||"keine Daten"};
     if(ok) render(); }
   finally{ ttrBusy=false; } }
+
+/* ---------- Eigener Installieren-Knopf (PWA) ---------- */
+let INST=null;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); INST=e; instBar(); });
+addEventListener("appinstalled",()=>{ INST=null; const b=document.getElementById("instbar"); if(b) b.remove(); });
+function instBar(){ if(!INST||document.getElementById("instbar")) return; const d=document.createElement("div"); d.id="instbar";
+  d.style.cssText="position:fixed;left:12px;right:12px;bottom:84px;z-index:60;background:#e53935;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600";
+  d.innerHTML='<span style="flex:1">📲 Anstoß als App auf den Startbildschirm legen</span><button id="instgo" style="background:#fff;color:#e53935;border:0;border-radius:10px;padding:8px 12px;font-weight:800">Installieren</button><button id="instx" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+  document.body.appendChild(d);
+  document.getElementById("instgo").onclick=async()=>{ const e=INST; INST=null; d.remove(); if(e){ e.prompt(); try{ await e.userChoice; }catch(x){} } };
+  document.getElementById("instx").onclick=()=>d.remove(); }
 /* ---------- Korbball automatisch von korbball.net (öffentliche Ligaseite) ---------- */
 const KB_FULL={"KB Stöttwang":"SV Stöttwang","KB Germaringen":"SVO Germaringen","KB Marktoberdorf":"FSV Marktoberdorf","KB Geisenried III":"SV Geisenried III","KB Friesenried II":"TSV Friesenried II","KB Unterthingau II":"TSV Unterthingau II","KB Thalhofen":"FC Thalhofen","KB Aitrang":"TSV Aitrang I"};
 const KB_VIA=[u=>u, u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u), u=>"https://corsproxy.io/?url="+encodeURIComponent(u), u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u)];
