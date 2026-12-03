@@ -202,7 +202,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=48;
+const BUILD_NR=49;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -431,6 +431,7 @@ async function getText(u,tag,ok){ const host=(u.match(/^https?:\/\/([^/]+)/)||[]
   NETLOG[tag]={ok:false,at:new Date(),err:errs.join(" · ")}; throw new Error(errs.join(" · ")); }
 const htmlText=h=>fold(new DOMParser().parseFromString(h.replace(/<(script|style)[\s\S]*?<\/\1>/gi," ").replace(/<[^>]+>/g," "),"text/html").documentElement.textContent).replace(/\s+/g," ");
 function ehFind(txt,m,AL,allAl,dateStr){
+  if(Date.now()<+new Date(m.matchDateTimeUTC)-10*6e4) return null;
   const hA=AL[m.team1.teamName]||[], aA=AL[m.team2.teamName]||[]; if(!hA.length||!aA.length) return null;
   const others=allAl.filter(a=>!hA.includes(a)&&!aA.includes(a));
   const firstOther=(s)=>{ let b=s.length; for(const o of others){ const i=s.indexOf(o); if(i>=0&&i<b) b=i; } return b; };
@@ -468,25 +469,52 @@ function ehTable(lg){ const d=D[lg], S=STATIC[lg]; if(!d||!S||!S.table) return; 
       if(f>o){ t.won++; if(m.ehOT){ t.sv=(t.sv||0)+1; t.points+=2; } else t.points+=3; } else { t.lost++; if(m.ehOT){ t.nv=(t.nv||0)+1; t.points+=1; } } } }
   rows.sort((x,y)=>y.points-x.points||y.goalDiff-x.goalDiff||y.goals-x.goals);
   rows.forEach((r,i)=>r.zone=(S.table[i]&&S.table[i].zone)||""); d.table=rows; }
-function ehRestore(){ ehHad(); try{ const c=JSON.parse(localStorage.getItem("anstoss-eh")||"{}"); for(const lg of ["del","del2"]) if(D[lg]) for(const g in D[lg].groups) for(const m of D[lg].groups[g]){ const r=c[m.matchID]; if(r&&!(m.matchResults&&m.matchResults.length)){ m.ehLive=true; m.ehOT=r.ot; m.espn="post"; m.clock=""; m.matchResults=[{resultTypeID:2,pointsTeam1:r.hs,pointsTeam2:r.as}]; m.matchIsFinished=true; } } for(const lg of ["del","del2"]) ehTable(lg); }catch(e){} }
+/* Eishockey: Spieltage selbst von sportschau.de übernehmen (vergangene 10 Tage, heute, nächste 5 Tage), Cache je Tag */
+const WDS=["So","Mo","Di","Mi","Do","Fr","Sa"];
+function ehCacheGet(){ try{ return JSON.parse(localStorage.getItem("anstoss-ehx")||"{}"); }catch(e){ return {}; } }
+function ehCacheSet(c){ try{ localStorage.setItem("anstoss-ehx",JSON.stringify(c)); }catch(e){} }
+function ehScan(txt,day,lgs){
+  const occ=[]; for(const lg of lgs){ const AL=ehAliases(lg); for(const k in AL) for(const a of AL[k]){ let i=txt.indexOf(a); while(i>=0){ occ.push({s:i,e:i+a.length,k,lg}); i=txt.indexOf(a,i+1); } } }
+  occ.sort((x,y)=>x.s-y.s||(y.e-y.s)-(x.e-x.s)); const o=[]; let lastE=-1;
+  for(const x of occ){ if(x.s<lastE) continue; const p=o[o.length-1]; if(p&&p.k===x.k&&x.s-p.e<60){ p.e=x.e; lastE=x.e; continue; } o.push({...x}); lastE=x.e; }
+  const AL={}; for(const lg of lgs) Object.assign(AL,ehAliases(lg)); const allAl=[].concat(...Object.values(AL)); const out=[];
+  for(let i=0;i+1<o.length;i++){ const H=o[i], A=o[i+1]; if(H.lg!==A.lg||H.k===A.k||A.s-H.e>160) continue;
+    const pre=txt.slice(Math.max(0,H.s-70),H.s), tm=[...pre.matchAll(/\b(1[2-9]|2[0-3]):([0-5]\d)\b/g)].pop();
+    const [Y,M,Dd]=day.split("-").map(Number), t=new Date(Y,M-1,Dd,tm?+tm[1]:19,tm?+tm[2]:30);
+    const pm={team1:{teamName:H.k},team2:{teamName:A.k},matchDateTimeUTC:t.toISOString()};
+    const r=ehFind(txt,pm,AL,allAl,null);
+    out.push({lg:H.lg,h:H.k,a:A.k,t:t.toISOString(),r:r?{state:r.state,hs:r.hs,as:r.as,ot:r.ot,clk:r.clk}:null}); i++; }
+  return out; }
+let EH_ADDED=[];
+function ehApply(){ ehHad(); const c=ehCacheGet(), lgs=["del","del2"].filter(l=>D[l]);
+  for(const [lg,k] of EH_ADDED) if(D[lg]) delete D[lg].groups[k]; EH_ADDED=[];
+  const rowOf=(lg,k)=>(STATIC[lg].table||[]).find(r=>r.teamName===k)||{teamName:k,shortName:k.replace(/^EH /,"")};
+  let any=false;
+  for(const day of Object.keys(c).sort()){ const newBy={};
+    for(const g of c[day].games||[]){ if(!D[g.lg]) continue; let m=null;
+      for(const gk in D[g.lg].groups){ m=D[g.lg].groups[gk].find(x=>x.team1.teamName===g.h&&x.team2.teamName===g.a&&Math.abs(new Date(x.matchDateTimeUTC)-new Date(g.t))<2*864e5); if(m) break; }
+      if(!m){ m={matchID:"ehx-"+g.lg+"-"+day+"-"+g.h,matchDateTimeUTC:g.t,matchIsFinished:false,group:null,team1:{teamName:g.h,shortName:rowOf(g.lg,g.h).shortName},team2:{teamName:g.a,shortName:rowOf(g.lg,g.a).shortName},matchResults:[],goals:[],mx:null,kb:null,x:"",tbd:false,abg:false,tv:g.lg==="del"?"Magenta":"Sprade"};
+        (newBy[g.lg]=newBy[g.lg]||[]).push(m); }
+      if(g.r){ m.ehLive=true; m.ehOT=g.r.ot; m.espn=g.r.state; m.clock=g.r.clk||""; m.matchResults=[{resultTypeID:2,pointsTeam1:g.r.hs,pointsTeam2:g.r.as}]; m.matchIsFinished=g.r.state==="post"; if(g.r.state==="in"&&day===dk(new Date())) any=true; } }
+    for(const lg in newBy){ const d=D[lg]; const k=String(Math.max(0,...Object.keys(d.groups).map(Number).filter(n=>!isNaN(n)))+1);
+      const [Y,M,Dd]=day.split("-").map(Number), wd=WDS[new Date(Y,M-1,Dd).getDay()];
+      const name=`Spiele ${wd} ${pad(Dd)}.${pad(M)}.`; newBy[lg].forEach(m=>m.group={groupName:name,groupOrderID:+k}); d.groups[k]=newBy[lg]; EH_ADDED.push([lg,k]); } }
+  for(const lg of lgs) ehTable(lg); return any; }
+function ehRestore(){ try{ ehApply(); }catch(e){} }
 async function loadEH(){ ehHad();
-  const now=Date.now(), today=dk(new Date()), lgs=["del","del2"].filter(l=>D[l]);
-  const AL={}; for(const lg of lgs) Object.assign(AL,ehAliases(lg)); const allAl=[].concat(...Object.values(AL));
-  // Tage mit Spielen: heute (sobald es losgeht) + vergangene Tage (bis 14 Tage zurück) mit fehlenden Ergebnissen
-  const byDay={}; for(const lg of lgs) for(const g in D[lg].groups) for(const m of D[lg].groups[g]){ const t=+new Date(m.matchDateTimeUTC), d=dk(new Date(t));
-    if(d===today){ if(now<t-10*6e4) continue; } else if(t>now||now-t>14*864e5||(m.matchResults&&m.matchResults.length&&m.matchIsFinished!==false)) continue;
-    (byDay[d]=byDay[d]||[]).push([lg,m]); }
-  const days=Object.keys(byDay).sort().reverse().slice(0,6); if(!days.length){ ehLive=false; return; }
-  let any=false, hit=0, errs=[]; const cache=(()=>{ try{ return JSON.parse(localStorage.getItem("anstoss-eh")||"{}"); }catch(e){ return {}; } })();
-  for(const d of days){ const url="https://www.sportschau.de/live-und-ergebnisse/eishockey/heute-live"+(d===today?"":"/dn"+d);
-    let txt; try{ txt=htmlText(await getText(url,"Sportschau Eishockey (DEL, DEL2)",t=>t.length>3000&&/eishockey/i.test(t))); }catch(e){ errs.push(d+": "+((e&&e.message)||"Fehler").slice(0,60)); if(d===today) continue; else continue; }
-    { let ft=txt.length; for(const a of allAl){ const i=txt.indexOf(a); if(i>=0&&i<ft) ft=i; } const fs=txt.search(/\d\.\s?drittel|beendet|pause/); ehFind.side=fs<0?"both":fs<ft?"pre":"post"; }
-    for(const [lg,m] of byDay[d]){ const r=ehFind(txt,m,AL,allAl,null); if(!r) continue; hit++;
-      m.ehLive=true; m.ehOT=r.ot; m.espn=r.state; m.clock=r.clk; m.matchResults=[{resultTypeID:2,pointsTeam1:r.hs,pointsTeam2:r.as}]; m.matchIsFinished=r.state==="post";
-      if(r.state==="in") any=true; if(r.state==="post") cache[m.matchID]={hs:r.hs,as:r.as,ot:r.ot}; } }
-  try{ localStorage.setItem("anstoss-eh",JSON.stringify(cache)); }catch(e){}
-  for(const lg of lgs) ehTable(lg);
-  ehLive=any; ehAt=new Date(); ehErr=hit||!errs.length?null:errs.join(" · "); }
+  const lgs=["del","del2"].filter(l=>D[l]); if(!lgs.length) return; const c=ehCacheGet(), now=Date.now(), today=dk(new Date());
+  const days=[]; for(let i=-10;i<=5;i++){ const d=new Date(now+i*864e5); days.push(dk(d)); }
+  // Was muss geladen werden?  heute immer; Vergangenheit, solange nicht alle Spiele fertig; Zukunft alle 6 Stunden
+  const need=days.filter(d=>{ const x=c[d]; if(d===today) return true; if(!x) return true;
+    if(d<today) return (x.games||[]).some(g=>!g.r||g.r.state!=="post")&&now-x.at>20*6e4; return now-x.at>6*36e5; });
+  need.sort((a,b)=>(a===today?-1:b===today?1:0)||(a<today&&b<today?b.localeCompare(a):a<today?-1:b<today?1:a.localeCompare(b)));
+  let errs=[], n=0;
+  for(const d of need.slice(0,16)){ const url="https://www.sportschau.de/live-und-ergebnisse/eishockey/heute-live"+(d===today?"":"/dn"+d);
+    try{ const raw=await getText(url,"Sportschau Eishockey (DEL, DEL2)",t=>t.length>3000&&/eishockey/i.test(t)); const txt=htmlText(raw);
+      { const AL={}; for(const lg of lgs) Object.assign(AL,ehAliases(lg)); let ft=txt.length; for(const a of [].concat(...Object.values(AL))){ const i=txt.indexOf(a); if(i>=0&&i<ft) ft=i; } const fs=txt.search(/\d\.\s?drittel|beendet|pause/); ehFind.side=fs<0?"both":fs<ft?"pre":"post"; }
+      c[d]={at:Date.now(),games:ehScan(txt,d,lgs)}; n++; }
+    catch(e){ errs.push(d.slice(5)+": "+((e&&e.message)||"Fehler").slice(0,50)); if(errs.length>=2&&!n) break; } }
+  ehCacheSet(c); ehLive=ehApply(); ehAt=new Date(); ehErr=n||!need.length?null:errs.join(" · "); }
 /* ---------- Tischtennis automatisch von click-TT (Vereinsspielplan TTG Leuterschach-Biessenhofen) ---------- */
 let ttAt=null, ttErr=null, ttN=0;
 const TT_CLUB=24001;
