@@ -127,8 +127,9 @@ input[type=color]{width:46px;height:34px;border:0;background:none;padding:0}
 .rf.spin svg{animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .banner{margin:6px 12px 0;padding:9px 12px;border-radius:10px;background:#fff3cd;color:#664d03;font-size:13px}
 .sc.lv{color:var(--acc)}
-.ov-row{display:grid;grid-template-columns:104px 72px 1fr 36px;align-items:center;gap:8px;padding:8px 11px;border-top:1px solid var(--line);width:100%;text-align:left}
+.ov-row{display:grid;grid-template-columns:20px 100px 70px 1fr 36px;align-items:center;gap:7px;padding:8px 11px;border-top:1px solid var(--line);width:100%;text-align:left}
 .card>.ov-row:first-child{border-top:0}
+.ov-no{font-weight:800;font-size:14px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
 .ov-l{font-size:10.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ov-row .f{width:12px;height:12px;font-size:7.5px}.ov-row .form{gap:3px}
 .ov-sp svg{width:100%;height:42px;display:block;overflow:visible}
@@ -202,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=49;
+const BUILD_NR=50;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -794,8 +795,8 @@ function vOverview(){
   if(pBest) html+=`<div class="hint" style="padding-top:6px">📈 Höchster Performance-Index: <b>${esc(nm(pBest.t))}</b> mit ${pBest.p.score} (${perfLbl(pBest.p.score)}).</div>`;
   if(best) html+=`<div class="hint" style="padding-top:6px">🔥 Beste Form: <b>${esc(nm(best.t))}</b> – ${best.f.slice(-5).filter(r=>r==="S").length} Siege aus den letzten ${Math.min(5,best.f.length)} Spielen.</div>`;
   html+=`<div class="sec"><span>Sortiert nach Performance · Platz · Form</span></div><div class="card">`;
-  items.forEach(({t,ri,f,pct,lg})=>{ const c=colBg(t.key);
-    html+=`<button class="ov-row" ${ri?`data-go="${ri.lg}|${ri.n||""}"`:""}><div style="min-width:0">${pill(t)}<div class="ov-l">${esc(ri?ri.lbl:LG[lg].n)}</div></div>
+  items.forEach(({t,ri,f,pct,lg},i)=>{ const c=colBg(t.key);
+    html+=`<button class="ov-row" ${ri?`data-go="${ri.lg}|${ri.n||""}"`:""}><div class="ov-no">${i+1}.</div><div style="min-width:0">${pill(t)}<div class="ov-l">${esc(ri?ri.lbl:LG[lg].n)}</div></div>
       <div style="min-width:0">${ri?`<div class="ov-track"><div class="ov-fill" style="width:${Math.max(4,pct*100)}%;background:${c}"></div></div>`:`<div class="ov-l">keine Tabelle</div>`}<div style="margin-top:4px">${f.length?formHtml(f.slice(-5)):""}</div></div>
       <div class="ov-sp">${spark(f,c==="#ffd600"?"#c9a800":c)}</div>
       <div class="ov-rk">${perfBadge(t.key)?`<div style="margin-bottom:3px"><span style="font-size:9.5px;color:var(--mut);margin-right:3px">Perf.</span>${perfBadge(t.key)}</div>`:""}${ri?`<b>${ri.rank}.</b><span>/${ri.cnt}</span>`:"–"}<div>${trend(f)}</div></div></button>`; });
