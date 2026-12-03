@@ -202,7 +202,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=47;
+const BUILD_NR=48;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -458,31 +458,35 @@ function ehFind(txt,m,AL,allAl,dateStr){
         return {state,hs:ints[0],as:ints[1],ot,clk:state==="in"?(drit?drit[1]+". Drittel":/pause/.test(st)?"Pause":"läuft"):""}; }
       p=txt.indexOf(ha,p+1); } }
   return null; }
-function ehTable(lg){ const d=D[lg], S=STATIC[lg]; if(!d||!S||!S.table) return; const stand=+new Date(HOCKEY_STAND+":00+01:00");
+let EH_HAD=null;
+function ehHad(){ if(EH_HAD) return EH_HAD; EH_HAD={}; for(const lg of ["del","del2"]) if(D[lg]) for(const g in D[lg].groups) for(const m of D[lg].groups[g]) EH_HAD[m.matchID]=!!(m.matchResults&&m.matchResults.length); return EH_HAD; }
+function ehTable(lg){ const d=D[lg], S=STATIC[lg]; if(!d||!S||!S.table) return; const had=ehHad();
   const rows=S.table.map(r=>({...r,live:false})), R={}; rows.forEach(r=>R[r.teamName]=r);
-  for(const g in d.groups) for(const m of d.groups[g]){ if(!m.ehLive) continue; if(+new Date(m.matchDateTimeUTC)<stand) continue; const x=m.matchResults&&m.matchResults[0]; if(!x) continue;
+  for(const g in d.groups) for(const m of d.groups[g]){ if(!m.ehLive||had[m.matchID]) continue; const x=m.matchResults&&m.matchResults[0]; if(!x) continue;
     const H=R[m.team1.teamName], A=R[m.team2.teamName]; if(!H||!A) continue; const live=m.espn==="in"; if(live){ H.live=A.live=true; } if(x.pointsTeam1===x.pointsTeam2) continue;
     for(const [t,f,o] of [[H,x.pointsTeam1,x.pointsTeam2],[A,x.pointsTeam2,x.pointsTeam1]]){ t.matches++; t.goals+=f; t.opponentGoals+=o; t.goalDiff=t.goals-t.opponentGoals;
       if(f>o){ t.won++; if(m.ehOT){ t.sv=(t.sv||0)+1; t.points+=2; } else t.points+=3; } else { t.lost++; if(m.ehOT){ t.nv=(t.nv||0)+1; t.points+=1; } } } }
   rows.sort((x,y)=>y.points-x.points||y.goalDiff-x.goalDiff||y.goals-x.goals);
   rows.forEach((r,i)=>r.zone=(S.table[i]&&S.table[i].zone)||""); d.table=rows; }
-async function loadEH(){
-  const today=dk(new Date()), lgs=["del","del2"].filter(l=>D[l]);
-  const todays=[]; for(const lg of lgs) for(const g in D[lg].groups) for(const m of D[lg].groups[g]) if(dk(new Date(m.matchDateTimeUTC))===today) todays.push([lg,m]);
-  if(!todays.length){ ehLive=false; return; }
-  if(Date.now()<Math.min(...todays.map(([l,m])=>+new Date(m.matchDateTimeUTC)))-10*6e4){ ehLive=false; return; }
+function ehRestore(){ ehHad(); try{ const c=JSON.parse(localStorage.getItem("anstoss-eh")||"{}"); for(const lg of ["del","del2"]) if(D[lg]) for(const g in D[lg].groups) for(const m of D[lg].groups[g]){ const r=c[m.matchID]; if(r&&!(m.matchResults&&m.matchResults.length)){ m.ehLive=true; m.ehOT=r.ot; m.espn="post"; m.clock=""; m.matchResults=[{resultTypeID:2,pointsTeam1:r.hs,pointsTeam2:r.as}]; m.matchIsFinished=true; } } for(const lg of ["del","del2"]) ehTable(lg); }catch(e){} }
+async function loadEH(){ ehHad();
+  const now=Date.now(), today=dk(new Date()), lgs=["del","del2"].filter(l=>D[l]);
   const AL={}; for(const lg of lgs) Object.assign(AL,ehAliases(lg)); const allAl=[].concat(...Object.values(AL));
-  let txt=null, dateStr=null;
-  try{ txt=htmlText(await getText("https://www.sportschau.de/live-und-ergebnisse/eishockey/heute-live","Sportschau Eishockey (DEL, DEL2)",t=>t.length>3000&&/drittel|eishockey/i.test(t))); }
-  catch(e){ try{ txt=htmlText(await getText("https://www.penny-del.org/statistik/saison-2026-27/hauptrunde/spielplan","penny-del.org (DEL)",t=>t.length>3000&&/Eisb(ä|&auml;)ren/.test(t))); const d=new Date(); dateStr=pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear(); }
-    catch(e2){ ehErr=e2.message; throw e2; } }
-  { let ft=txt.length; for(const a of allAl){ const i=txt.indexOf(a); if(i>=0&&i<ft) ft=i; } const fs=txt.search(/\d\.\s?drittel|beendet|pause/);
-    ehFind.side=dateStr?"post":fs<0?"both":fs<ft?"pre":"post"; }
-  let any=false, hit=0;
-  for(const [lg,m] of todays){ const r=ehFind(txt,m,AL,allAl,dateStr); if(!r) continue; hit++;
-    m.ehLive=true; m.ehOT=r.ot; m.espn=r.state; m.clock=r.clk; m.matchResults=[{resultTypeID:2,pointsTeam1:r.hs,pointsTeam2:r.as}]; m.matchIsFinished=r.state==="post"; if(r.state==="in") any=true; }
+  // Tage mit Spielen: heute (sobald es losgeht) + vergangene Tage (bis 14 Tage zurück) mit fehlenden Ergebnissen
+  const byDay={}; for(const lg of lgs) for(const g in D[lg].groups) for(const m of D[lg].groups[g]){ const t=+new Date(m.matchDateTimeUTC), d=dk(new Date(t));
+    if(d===today){ if(now<t-10*6e4) continue; } else if(t>now||now-t>14*864e5||(m.matchResults&&m.matchResults.length&&m.matchIsFinished!==false)) continue;
+    (byDay[d]=byDay[d]||[]).push([lg,m]); }
+  const days=Object.keys(byDay).sort().reverse().slice(0,6); if(!days.length){ ehLive=false; return; }
+  let any=false, hit=0, errs=[]; const cache=(()=>{ try{ return JSON.parse(localStorage.getItem("anstoss-eh")||"{}"); }catch(e){ return {}; } })();
+  for(const d of days){ const url="https://www.sportschau.de/live-und-ergebnisse/eishockey/heute-live"+(d===today?"":"/dn"+d);
+    let txt; try{ txt=htmlText(await getText(url,"Sportschau Eishockey (DEL, DEL2)",t=>t.length>3000&&/eishockey/i.test(t))); }catch(e){ errs.push(d+": "+((e&&e.message)||"Fehler").slice(0,60)); if(d===today) continue; else continue; }
+    { let ft=txt.length; for(const a of allAl){ const i=txt.indexOf(a); if(i>=0&&i<ft) ft=i; } const fs=txt.search(/\d\.\s?drittel|beendet|pause/); ehFind.side=fs<0?"both":fs<ft?"pre":"post"; }
+    for(const [lg,m] of byDay[d]){ const r=ehFind(txt,m,AL,allAl,null); if(!r) continue; hit++;
+      m.ehLive=true; m.ehOT=r.ot; m.espn=r.state; m.clock=r.clk; m.matchResults=[{resultTypeID:2,pointsTeam1:r.hs,pointsTeam2:r.as}]; m.matchIsFinished=r.state==="post";
+      if(r.state==="in") any=true; if(r.state==="post") cache[m.matchID]={hs:r.hs,as:r.as,ot:r.ot}; } }
+  try{ localStorage.setItem("anstoss-eh",JSON.stringify(cache)); }catch(e){}
   for(const lg of lgs) ehTable(lg);
-  ehLive=any; ehAt=new Date(); ehErr=hit?null:"keine passenden Spiele gefunden"; }
+  ehLive=any; ehAt=new Date(); ehErr=hit||!errs.length?null:errs.join(" · "); }
 /* ---------- Tischtennis automatisch von click-TT (Vereinsspielplan TTG Leuterschach-Biessenhofen) ---------- */
 let ttAt=null, ttErr=null, ttN=0;
 const TT_CLUB=24001;
@@ -803,7 +807,7 @@ function render(){ _dv++;
   sp.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.sp===(view==="heute"?hsport:sport))); $("#spAll").style.display=view==="heute"?"":"none";
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
   $("#ttl").textContent = view==="ligen"?LG[selLg].n:{overview:"Übersicht",heute:"Spiele",teams:"Meine Teams",settings:"Farben & Teams"}[view];
-  const at = (view==="heute"?hsport:sport)==="eh"&&ehAt ? ehAt : (view==="heute"?hsport:sport)==="tt"&&ttAt ? ttAt : sport!=="fb"&&(view==="heute"||view==="ligen") ? new Date(HOCKEY_STAND+":00+01:00") : (lastOk || (D.bl1&&D.bl1.at?new Date(D.bl1.at):null));
+  const at = lastOk ? lastOk : sport!=="fb"&&(view==="heute"||view==="ligen") ? new Date(HOCKEY_STAND+":00+01:00") : (lastOk || (D.bl1&&D.bl1.at?new Date(D.bl1.at):null));
   $("#stamp").innerHTML = (at?`Stand<br>${dayLabel(dk(at))} ${hm(at)}`:"")+`<br><span style="font-size:10.5px;opacity:.75">Anstoss-Live-${BUILD_NR}.html ⓘ</span>`;
   const b=$("#banner"); b.hidden=!err; b.textContent=err||"";
   ({overview:vOverview,heute:vHeute,ligen:vLigen,teams:vTeams,settings:vSettings})[view]();
@@ -1247,7 +1251,7 @@ if(!RESTORE){ try{ const s=JSON.parse(localStorage.getItem("anstoss-state")||"nu
 if(RESTORE){ view=RESTORE.view||view; selLg=(RESTORE.selLg&&LG[RESTORE.selLg])?RESTORE.selLg:selLg; sport=RESTORE.sport||sport; hsport=RESTORE.hsport||hsport; selDay=RESTORE.selDay||null; if(RESTORE.selMd&&typeof RESTORE.selMd==="object") Object.assign(selMd,RESTORE.selMd); }
 applyTheme(); render();
 if(RESTORE){ if(RESTORE.y) setTimeout(()=>scrollTo(0,RESTORE.y),50); if(RESTORE.openId) openMatch(RESTORE.openId); }
-ttRestore(); ttrRestore(); render();
+ttRestore(); ttrRestore(); ehRestore(); render();
 refresh(true).then(()=>{ if(RESTORE&&RESTORE.openId&&$("#ov").classList.contains("show")&&openId===RESTORE.openId){ const sc=$("#sheet").scrollTop; openMatch(openId); $("#sheet").scrollTop=sc; } });
 </script>
 </body>
