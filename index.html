@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=56;
+const BUILD_NR=57;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -752,16 +752,23 @@ function olsScan(txt){ const AL=ehAliases("ols"), allAl=[].concat(...Object.valu
     out.push({day,g:{lg:"ols",h:H.k,a:A.k,t:t.toISOString(),r:r&&(r.state==="post"||Date.now()-t<4*36e5)?{state:r.state,hs:r.hs,as:r.as,ot:r.ot,clk:r.clk}:null}}); i++; }
   return out; }
 async function loadOLS(){ if(!D.ols) return; const tag="DEB Oberliga Süd (über jina)";
-  try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),40000);
-    const r=await fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",signal:ctl.signal,headers:{"X-Return-Format":"text","X-No-Cache":"true","X-Timeout":"30"}}).catch(e=>{ if(/clone/i.test(e&&e.message)) return fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",headers:{"X-Return-Format":"text","X-No-Cache":"true","X-Timeout":"30"}}); throw e; });
-    clearTimeout(to); if(!r.ok) throw new Error("HTTP "+r.status);
-    const txt=fold(await r.text()).replace(/\s+/g," "); const found=olsScan(txt);
-    if(!found.length) throw new Error("Seite ohne erkennbare Spiele ("+txt.length+" Zeichen)");
-    const c=olsCacheGet(); let n=0;
-    for(const {day,g} of found){ const x=c[day]=c[day]||{at:Date.now(),games:[]}; const i=x.games.findIndex(y=>y.lg==="ols"&&y.h===g.h&&y.a===g.a);
-      if(i>=0){ if(g.r||!x.games[i].r) x.games[i]=g; } else { x.games.push(g); } if(g.r) n++; }
-    try{ localStorage.setItem("anstoss-olsx",JSON.stringify(c)); }catch(e){} ehApply(); olsAt=new Date(); NETLOG[tag]={ok:true,at:new Date(),via:found.length+" Spiele erkannt · "+n+" mit Ergebnis"}; }
-  catch(e){ NETLOG[tag]={ok:false,at:new Date(),err:(e&&e.name==="AbortError"?"Zeitüberschreitung":(e&&e.message)||"Fehler")}; } }
+  const tries=[["Rahmen+Tabelle",{"X-Return-Format":"text","X-No-Cache":"true","X-With-Iframe":"true","X-Wait-For-Selector":"table","X-Timeout":"35"}],
+               ["Rahmen",{"X-Return-Format":"text","X-No-Cache":"true","X-With-Iframe":"true","X-Timeout":"35"}],
+               ["einfach",{"X-Return-Format":"text","X-No-Cache":"true","X-Timeout":"30"}]];
+  const errs=[]; let found=[], how="";
+  for(const [name,hd] of tries){
+    try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),45000);
+      let r; try{ r=await fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",signal:ctl.signal,headers:hd}); }catch(e){ if(/clone/i.test(e&&e.message)) r=await fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",headers:hd}); else throw e; }
+      clearTimeout(to); if(!r.ok) throw new Error("HTTP "+r.status);
+      const txt=fold(await r.text()).replace(/\s+/g," "); found=olsScan(txt);
+      if(found.length){ how=name; break; } errs.push(name+": keine Spiele ("+txt.length+" Zeichen)"); }
+    catch(e){ errs.push(name+": "+(e&&e.name==="AbortError"?"Zeitüberschreitung":(e&&e.message)||"Fehler")); } }
+  if(!found.length){ NETLOG[tag]={ok:false,at:new Date(),err:errs.join(" · ")}; return; }
+  const c=olsCacheGet(); let n=0;
+  for(const {day,g} of found){ const x=c[day]=c[day]||{at:Date.now(),games:[]}; const i=x.games.findIndex(y=>y.lg==="ols"&&y.h===g.h&&y.a===g.a);
+    if(i>=0){ if(g.r||!x.games[i].r) x.games[i]=g; } else { x.games.push(g); } if(g.r) n++; }
+  try{ localStorage.setItem("anstoss-olsx",JSON.stringify(c)); }catch(e){} ehApply(); olsAt=new Date();
+  NETLOG[tag]={ok:true,at:new Date(),via:how+" · "+found.length+" Spiele erkannt · "+n+" mit Ergebnis"}; }
 /* ---------- Korbball automatisch von korbball.net (öffentliche Ligaseite) ---------- */
 const KB_FULL={"KB Stöttwang":"SV Stöttwang","KB Germaringen":"SVO Germaringen","KB Marktoberdorf":"FSV Marktoberdorf","KB Geisenried III":"SV Geisenried III","KB Friesenried II":"TSV Friesenried II","KB Unterthingau II":"TSV Unterthingau II","KB Thalhofen":"FC Thalhofen","KB Aitrang":"TSV Aitrang I"};
 const KB_VIA=[u=>u, u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u), u=>"https://corsproxy.io/?url="+encodeURIComponent(u), u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u)];
