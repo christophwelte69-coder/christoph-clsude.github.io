@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 60 -->
+<!-- Wetter-App Version 61 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,7 +40,7 @@ button,input{font:inherit;color:inherit}
 .chip button.x{padding:7px 10px 7px 4px;color:var(--mute)}
 .chip.on{border-color:var(--acc);color:var(--acc)}
 .obs{margin-top:8px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border-radius:10px;padding:6px 10px}.obs.warn{background:rgba(250,204,21,.28)}
-.days6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px;position:relative}.d6c{display:block;height:104px;width:100%}.d6svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}.d6svg text{font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.days6{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;margin-bottom:10px;padding-bottom:3px;scroll-snap-type:x proximity}.d6in{display:grid;gap:5px;position:relative}.d6{scroll-snap-align:start}.d6c{display:block;height:104px;width:100%}.d6svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}.d6svg text{font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
 .d6{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 7px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:12px;line-height:1.2;min-width:0}
 .d6.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .d6l{font-weight:800;font-size:13px;text-align:center}.d6l small{display:block;font-weight:600;font-size:10.5px;color:var(--mute)}
@@ -199,7 +199,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v60.html · Version 60</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v61.html · Version 61</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -227,7 +227,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 60</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 61</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='aussichten'</script>
@@ -489,18 +489,20 @@ function renderNext24(){
     <div class="n24r n24i">${hrs.map((h,i)=>`<div style="width:${C}px">${i===0?nowIcon(28):wxIcon(hw(h),28)}</div>`).join('')}</div>
     <svg width="${W}" height="${base+14}" style="display:block">${g}</svg></div></div>`}
 function renderDays6(){
-  const el=$('#days6');if(!el||!D.length)return;const sel=view[0]==='d'?dayIdx:null;
-  el.innerHTML=D.slice(0,6).map((d,i)=>{const ty=dayType(d.date),wd=dt(d.date);
+  const el=$('#days6');if(!el||!D.length)return;const sel=view[0]==='d'?dayIdx:null,sl=el.scrollLeft,N=Math.min(16,D.length);
+  el.innerHTML=`<div class="d6in" id="d6in" style="grid-template-columns:repeat(${N},minmax(0,1fr));width:calc((100% - 25px) / 6 * ${N} + ${5*(N-1)}px)">`+D.slice(0,N).map((d,i)=>{const ty=dayType(d.date),wd=dt(d.date);
     return `<button class="d6 ${sel===i?'on':''} ${ty.t?'we-'+ty.t:''}" data-d6="${i}" title="${dayTitle(i)}">
       <span class="d6l">${i===0?'Heute':WD[wd.getDay()]}<small>${dshort(d.date)}</small></span>${wxIcon(d.w,38)}
       <span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span>
-      <span class="d6c"></span></button>`}).join('')+'<svg class="d6svg" id="d6svg"></svg>';
-  d6Ro.disconnect();d6Ro.observe(el);drawDays6()}
+      <span class="d6c"></span></button>`}).join('')+'<svg class="d6svg" id="d6svg"></svg></div>';
+  el.scrollLeft=sl;const b=sel!=null&&el.querySelector(`[data-d6="${sel}"]`);
+  if(b&&(b.offsetLeft<el.scrollLeft||b.offsetLeft+b.offsetWidth>el.scrollLeft+el.clientWidth))el.scrollTo({left:Math.max(0,b.offsetLeft-el.clientWidth/2+b.offsetWidth/2),behavior:'smooth'});
+  d6Ro.disconnect();d6Ro.observe($('#d6in'));drawDays6()}
 const d6Ro=new ResizeObserver(()=>drawDays6());
 function d6Curve(p){if(p.length<2)return'';let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
   s+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(d[0]-b[0])/6).toFixed(1)},${(c[1]-(d[1]-b[1])/6).toFixed(1)} ${c[0]},${c[1]}`}return s}
 function drawDays6(){
-  const el=$('#days6'),sv=$('#d6svg');if(!el||!sv||!el.clientWidth)return;const sp=[...el.querySelectorAll('.d6c')];if(!sp.length)return;
+  const el=$('#d6in'),sv=$('#d6svg');if(!el||!sv||!el.clientWidth)return;const sp=[...el.querySelectorAll('.d6c')];if(!sp.length)return;
   const W=el.clientWidth,er=el.getBoundingClientRect(),y0=sp[0].getBoundingClientRect().top-er.top,ds=D.slice(0,sp.length);
   const xs=sp.map(s=>{const r=s.getBoundingClientRect();return +(r.left-er.left+r.width/2).toFixed(1)});
   const hi=Math.max(...ds.map(d=>d.tmax)),lo=Math.min(...ds.map(d=>d.tmin)),rg=Math.max(4,hi-lo);
@@ -561,7 +563,7 @@ function renderHero(){
 }
 function renderTabs(){
   const T=[['dm2','Vorgestern'],['dm1','Gestern'],['w16','Weitere Aussichten'],['radar','Regenradar'],['cam','Webcams']];
-  if(view==='dx'&&dayIdx>5)T.splice(2,0,['dx',`${WD[dt(D[dayIdx].date).getDay()]} ${dshort(D[dayIdx].date)}`]);
+  if(false)T.splice(2,0,['dx',`${WD[dt(D[dayIdx].date).getDay()]} ${dshort(D[dayIdx].date)}`]);
   $('#tabs').innerHTML=T.map(([k,l])=>`<button class="tab ${k===view?'on':''}" role="tab" aria-selected="${k===view}" data-t="${k}">${l}</button>`).join('');
 }
 function goDay(i,dir){if(!getDay(i))return;view=i<0?'dm'+(-i):i<=2?'d'+i:'dx';dayIdx=i;renderTabs();renderView();const v=$('#view');v.classList.remove('sl','sr');void v.offsetWidth;v.classList.add(dir>0?'sl':'sr')}
@@ -1130,7 +1132,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_aussichten_v60.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 60`}
+{let fn='wetter_widget_aussichten_v61.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 61`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
