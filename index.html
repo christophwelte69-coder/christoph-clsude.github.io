@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=53;
+const BUILD_NR=54;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -565,12 +565,11 @@ function ttApplyRows(rows){ const d=D.ltt, S=STATIC.ltt; if(!d||!S) return 0; le
       if(res){ const old=m.matchResults&&m.matchResults[0]; if(!old||old.pointsTeam1!==res[0]||old.pointsTeam2!==res[1]) n++;
         m.matchResults=[{resultTypeID:2,pointsTeam1:res[0],pointsTeam2:res[1]}]; m.matchIsFinished=true; m.ttLive=true; }
       break; } }
-  n+=ttDiscover(rows); ttTables(); return n; }
+  n+=ttDiscover(rows); ttTables(); ttSave(); return n; }
 const TT_COLS={};
 const ttOppName=s=>"TT "+String(s).replace(/\be\.\s?V\.?/g,"").split(/\s+/).filter((w,i,a)=>!(i<a.length-1&&(/^\d{2,4}$/.test(w)||/^[A-ZÄÖÜ]{2,5}\.?$/.test(w)||/^\(.*\)$/.test(w)))).join(" ").replace(/\s+/g," ").trim();
 let TT_ADDED=[];
 function ttDiscover(rows){ const d=D.ltt; if(!d) return 0; let n=0;
-  for(const [g,k] of TT_ADDED){ const a=d.groups[g]; if(a) d.groups[g]=a.filter(m=>m.matchID!==k); } TT_ADDED=[];
   // eigene Mannschaft je Ligagruppe
   const own={}; for(const g in d.groups){ const a=d.groups[g]; if(!a.length||/pokal|meisterschaft/i.test(a[0].group.groupName)) continue; const cnt={};
     a.forEach(m=>[m.team1.teamName,m.team2.teamName].forEach(t=>cnt[t]=(cnt[t]||0)+1)); own[g]=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0]; }
@@ -611,6 +610,14 @@ function ttTables(){ const d=D.ltt, S=STATIC.ltt; if(!d||!S||!S.tables) return;
     T[g].rows.sort((a,b)=>{ const [pa,qa]=pt(a.points),[pb,qb]=pt(b.points); return (pb-qb)-(pa-qa)||pb-pa||b.goalDiff-a.goalDiff||b.goals-a.goals; });
     T[g].rows.forEach((r,i)=>r.zone=zs[i]); }
   d.tables=T; }
+function ttSave(){ try{ const d=D.ltt; if(!d) return; const o={};
+    for(const g in d.groups) for(const m of d.groups[g]) if(m.ttLive||String(m.matchID).startsWith("ttx-")) o[m.matchID]={g,m:{...m}};
+    localStorage.setItem("anstoss-ttx",JSON.stringify(o)); }catch(e){} }
+function ttLoadSaved(){ try{ const o=JSON.parse(localStorage.getItem("anstoss-ttx")||"{}"), d=D.ltt; if(!d) return; if(!TT_HAD){ TT_HAD={}; for(const g in d.groups) for(const m of d.groups[g]) TT_HAD[m.matchID]=!!(m.matchResults&&m.matchResults.length); }
+    for(const id in o){ const {g,m}=o[id]; if(!d.groups[g]) continue; const ex=d.groups[g].find(x=>String(x.matchID)===String(id));
+      if(ex){ if(m.matchResults&&m.matchResults.length){ ex.matchResults=m.matchResults; ex.matchIsFinished=true; ex.ttLive=true; } ex.matchDateTimeUTC=m.matchDateTimeUTC; if(m.verlegt) ex.verlegt=true; }
+      else d.groups[g].push(m); }
+    ttTables(); }catch(e){} }
 function ttRestore(){ try{ const s=JSON.parse(localStorage.getItem("anstoss-tt")||"null"); if(s&&s.html&&Date.now()-s.at<14*864e5){ ttApplyRows(ttParse(s.html)); ttAt=new Date(s.at); } }catch(e){} }
 async function loadTT(){ const now=new Date(), a=ttD(new Date(+now-28*864e5)), b=ttD(new Date(+now+21*864e5));
   const u=`https://bttv.click-tt.de/cgi-bin/WebObjects/nuLigaTTDE.woa/wa/clubMeetings?club=${TT_CLUB}&searchType=1&searchTimeRangeFrom=${a}&searchTimeRangeTo=${b}&selectedTeamId=WONoSelectionString&searchMeetings=Suchen`;
@@ -618,7 +625,12 @@ async function loadTT(){ const now=new Date(), a=ttD(new Date(+now-28*864e5)), b
     if(/^https?:/.test(location.protocol)){ try{ const [r,s]=await Promise.all([fetch("data/tt.html",{cache:"no-store"}),fetch("data/stand.json",{cache:"no-store"}).then(x=>x.ok?x.json():{}).catch(()=>({}))]);
         if(r.ok){ const t=await r.text(); const at=s&&s.tt?new Date(s.tt):null; if(/Leuterschach/.test(t)&&(!at||Date.now()-at<3*36e5)){ html=t; NETLOG["click-TT (Tischtennis)"]={ok:true,at:at||new Date(),via:"über GitHub"+(at?" · Stand "+hm(at):"")}; } } }catch(e){} }
     if(!html) html=await ttFetch(u,"click-TT (Tischtennis)",t=>/Leuterschach/.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t));
-    const rows=ttParse(html); ttN=ttApplyRows(rows); ttAt=new Date(); ttErr=rows.length?null:"keine Spiele gefunden";
+    const rows=ttParse(html); const reach=rows.reduce((a,r)=>Math.max(a,new Date(r.y,r.mo-1,r.d)),0);
+    let prev=0; try{ prev=+localStorage.getItem("anstoss-ttreach")||0; }catch(e){}
+    const tag="click-TT (Tischtennis)", info=" · "+rows.length+" Zeilen bis "+(reach?new Date(reach).getDate()+"."+(new Date(reach).getMonth()+1)+".":"–");
+    if(!rows.length||(prev&&reach<prev-2*864e5)){ if(NETLOG[tag]) NETLOG[tag]={ok:false,at:new Date(),err:"veraltete Antwort verworfen"+info}; ttErr=null; return; }
+    try{ localStorage.setItem("anstoss-ttreach",String(reach)); }catch(e){}
+    ttN=ttApplyRows(rows); ttAt=new Date(); ttErr=null; if(NETLOG[tag]&&NETLOG[tag].ok) NETLOG[tag].via=(NETLOG[tag].via||"")+info+" · "+ttN+" neu";
     try{ localStorage.setItem("anstoss-tt",JSON.stringify({at:Date.now(),html:html.length<400000?html:""})); }catch(e){} }
   catch(e){ ttErr=(e&&e.message)||"Fehler"; throw e; } }
 /* ---------- Q-TTR der eigenen Spieler von click-TT (Mannschaftsseiten), höchstens alle 12 Stunden ---------- */
@@ -1341,7 +1353,7 @@ if(!RESTORE){ try{ const s=JSON.parse(localStorage.getItem("anstoss-state")||"nu
 if(RESTORE){ view=RESTORE.view||view; selLg=(RESTORE.selLg&&LG[RESTORE.selLg])?RESTORE.selLg:selLg; sport=RESTORE.sport||sport; hsport=RESTORE.hsport||hsport; selDay=RESTORE.selDay||null; if(RESTORE.selMd&&typeof RESTORE.selMd==="object") Object.assign(selMd,RESTORE.selMd); }
 applyTheme(); render();
 if(RESTORE){ if(RESTORE.y) setTimeout(()=>scrollTo(0,RESTORE.y),50); if(RESTORE.openId) openMatch(RESTORE.openId); }
-ttRestore(); ttrRestore(); ehRestore(); render();
+ttLoadSaved(); ttRestore(); ttrRestore(); ehRestore(); render();
 refresh(true).then(()=>{ if(RESTORE&&RESTORE.openId&&$("#ov").classList.contains("show")&&openId===RESTORE.openId){ const sc=$("#sheet").scrollTop; openMatch(openId); $("#sheet").scrollTop=sc; } });
 </script>
 </body>
