@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 56 -->
+<!-- Wetter-App Version 57 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,7 +22,7 @@ button,input{font:inherit;color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding:12px 16px 40px}
 .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .brand{font-weight:800;font-size:20px;margin-right:6px;display:flex;align-items:center;gap:6px}
-.search{position:relative;flex:1 1 260px}
+.search{position:relative;flex:1 1 170px}
 .search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
 .search input:focus,button:focus-visible{outline:3px solid rgba(47,128,237,.45);outline-offset:1px}
 .res{position:absolute;z-index:1000;left:0;right:0;top:50px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden}
@@ -30,13 +30,14 @@ button,input{font:inherit;color:inherit}
 .res button:hover,.res button:focus{background:var(--soft)}
 .res small{color:var(--mute)}
 .btn{height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.top #geo,.top #upd{height:34px;padding:0 9px;border-radius:10px;font-size:12px;font-weight:600;color:var(--mute)}
 .favs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;font-size:14px;font-weight:600}
 .chip button{border:0;background:none;cursor:pointer;padding:7px 4px 7px 12px;min-height:36px}
 .chip button.x{padding:7px 10px 7px 4px;color:var(--mute)}
 .chip.on{border-color:var(--acc);color:var(--acc)}
 .obs{margin-top:8px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border-radius:10px;padding:6px 10px}.obs.warn{background:rgba(250,204,21,.28)}
-.days6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.days6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px;position:relative}.d6c{display:block;height:104px;width:100%}.d6svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}.d6svg text{font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
 .d6{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 7px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:12px;line-height:1.2;min-width:0}
 .d6.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .d6l{font-weight:800;font-size:13px;text-align:center}.d6l small{display:block;font-weight:600;font-size:10.5px;color:var(--mute)}
@@ -188,13 +189,13 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v56.html · Version 56</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v57.html · Version 57</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
     </div>
     <button class="btn" id="geo" title="Aktuellen Standort verwenden">⌖ Standort</button>
-    <button class="btn" id="upd" title="Jetzt aktualisieren">↻ <span id="stand">Aktualisieren</span></button>
+    <button class="btn" id="upd" title="Jetzt aktualisieren">↻ <span id="stand">Laden</span></button>
   </div>
   <div class="favs" id="favs"></div>
   <div class="stick"><div id="pin" class="pin"></div><div class="tabs" id="tabs" role="tablist"></div></div>
@@ -215,7 +216,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 56</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 57</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -321,7 +322,7 @@ async function load(){
   try{
     const po=loadObs();const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
     data=await r.json();prep();await po;render();
-    const n=new Date();$('#stand').textContent=`Stand ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')} Uhr`;if($('#wstand'))$('#wstand').textContent=$('#stand').textContent.replace('Stand ','');
+    const n=new Date();$('#stand').textContent=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')} Uhr`;if($('#wstand'))$('#wstand').textContent=$('#stand').textContent.replace('Stand ','');
   }catch(e){$('#view').innerHTML=`<div class="card status">Wetterdaten konnten nicht geladen werden (${esc(e.message)}). Bitte Internetverbindung prüfen und erneut versuchen.<br><br><button class="btn" id="retry">Erneut laden</button></div>`;$('#retry').onclick=load}
 }
 function prep(){
@@ -463,9 +464,29 @@ function renderDays6(){
   el.innerHTML=D.slice(0,6).map((d,i)=>{const ty=dayType(d.date),wd=dt(d.date);
     return `<button class="d6 ${sel===i?'on':''} ${ty.t?'we-'+ty.t:''}" data-d6="${i}" title="${dayTitle(i)}">
       <span class="d6l">${i===0?'Heute':WD[wd.getDay()]}<small>${dshort(d.date)}</small></span>${wxIcon(d.w,38)}
-      <span class="d6t"><b>${r0(d.tmax)}°</b> ${r0(d.tmin)}°</span>
       <span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span>
-      <span class="d6r">${d.sn>=0.1?`<em class="s">${mm(d.sn)} cm</em>`:`${mm(d.rain)} mm`}</span></button>`}).join('')}
+      <span class="d6c"></span></button>`}).join('')+'<svg class="d6svg" id="d6svg"></svg>';
+  d6Ro.disconnect();d6Ro.observe(el);drawDays6()}
+const d6Ro=new ResizeObserver(()=>drawDays6());
+function d6Curve(p){if(p.length<2)return'';let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+  s+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(d[0]-b[0])/6).toFixed(1)},${(c[1]-(d[1]-b[1])/6).toFixed(1)} ${c[0]},${c[1]}`}return s}
+function drawDays6(){
+  const el=$('#days6'),sv=$('#d6svg');if(!el||!sv||!el.clientWidth)return;const sp=[...el.querySelectorAll('.d6c')];if(!sp.length)return;
+  const W=el.clientWidth,er=el.getBoundingClientRect(),y0=sp[0].getBoundingClientRect().top-er.top,ds=D.slice(0,sp.length);
+  const xs=sp.map(s=>{const r=s.getBoundingClientRect();return +(r.left-er.left+r.width/2).toFixed(1)});
+  const hi=Math.max(...ds.map(d=>d.tmax)),lo=Math.min(...ds.map(d=>d.tmin)),rg=Math.max(4,hi-lo);
+  const ty=t=>+(y0+21+(hi-t)/rg*40).toFixed(1);const maxP=Math.max(5,...ds.map(d=>d.pr||0));
+  const pM=ds.map((d,i)=>[xs[i],ty(d.tmax)]),pm=ds.map((d,i)=>[xs[i],ty(d.tmin)]);
+  let g='';const bw=Math.min(22,sp[0].getBoundingClientRect().width*.45),base=+(y0+91).toFixed(1);
+  ds.forEach((d,i)=>{const pr=d.pr||0,snow=(d.sn||0)>=0.1,h=pr>=0.1?Math.max(2,Math.sqrt(pr/maxP)*16):0,col=snow?'#db2777':'#3b82f6';
+    g+=`<line x1="${(xs[i]-bw/2-3).toFixed(1)}" x2="${(xs[i]+bw/2+3).toFixed(1)}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+    if(h)g+=`<rect x="${(xs[i]-bw/2).toFixed(1)}" y="${(base-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}" opacity=".5"/>`;
+    g+=`<text x="${xs[i]}" y="${base+12}" text-anchor="middle" font-size="11" fill="${pr>=0.1?col:'var(--mute)'}"${pr>=0.1?'':' opacity=".6"'}>${pr>=0.1?(snow?mm(d.sn)+' cm':mm(pr)+' mm'):'0 mm'}</text>`});
+  g+=`<path d="${d6Curve(pM)}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><path d="${d6Curve(pm)}" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round"/>`;
+  ds.forEach((d,i)=>{g+=`<circle cx="${pM[i][0]}" cy="${pM[i][1]}" r="3" fill="#ef4444"/><circle cx="${pm[i][0]}" cy="${pm[i][1]}" r="3" fill="#3b82f6"/>`+
+    `<text x="${pM[i][0]}" y="${pM[i][1]-6}" text-anchor="middle" font-size="12.5" fill="#dc2626">${r0(d.tmax)}°</text>`+
+    `<text x="${pm[i][0]}" y="${pm[i][1]+15}" text-anchor="middle" font-size="12.5" fill="#2563eb">${r0(d.tmin)}°</text>`});
+  sv.setAttribute('width',W);sv.setAttribute('height',el.clientHeight);sv.setAttribute('viewBox',`0 0 ${W} ${el.clientHeight}`);sv.innerHTML=g}
 function renderHero(){
   renderSnowbar();renderDays6();
   const c=data.current,d0=D[0],hNow=H[i0]||{};
@@ -510,8 +531,8 @@ function renderHero(){
   $('#star').onclick=()=>{if(isFav())favs=favs.filter(f=>!(Math.abs(f.lat-loc.lat)<.01&&Math.abs(f.lon-loc.lon)<.01));else favs.push({...loc});store.set('wx_favs',favs);renderFavs();renderHero()};
 }
 function renderTabs(){
-  const T=[['dm2','Vorgestern'],['dm1','Gestern'],['d0','Heute'],['d1','Morgen'],['d2','Übermorgen'],['w16','Weitere Aussichten'],['radar','Regenradar'],['cam','Webcams']];
-  if(view==='dx')T.splice(5,0,['dx',`${WD[dt(D[dayIdx].date).getDay()]} ${dshort(D[dayIdx].date)}`]);
+  const T=[['dm2','Vorgestern'],['dm1','Gestern'],['w16','Weitere Aussichten'],['radar','Regenradar'],['cam','Webcams']];
+  if(view==='dx'&&dayIdx>5)T.splice(2,0,['dx',`${WD[dt(D[dayIdx].date).getDay()]} ${dshort(D[dayIdx].date)}`]);
   $('#tabs').innerHTML=T.map(([k,l])=>`<button class="tab ${k===view?'on':''}" role="tab" aria-selected="${k===view}" data-t="${k}">${l}</button>`).join('');
 }
 function goDay(i,dir){if(!getDay(i))return;view=i<0?'dm'+(-i):i<=2?'d'+i:'dx';dayIdx=i;renderTabs();renderView();const v=$('#view');v.classList.remove('sl','sr');void v.offsetWidth;v.classList.add(dir>0?'sl':'sr')}
@@ -1080,7 +1101,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,30);
-{let fn='wetter_widget_3tage_v56.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 56`}
+{let fn='wetter_widget_3tage_v57.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 57`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
