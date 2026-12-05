@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=51;
+const BUILD_NR=52;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -557,6 +557,7 @@ function ttApplyRows(rows){ const d=D.ltt, S=STATIC.ltt; if(!d||!S) return 0; le
     for(const r of rows){ const c=r.cells; let hi=-1, ai=-1;
       for(let i=0;i<c.length;i++){ if(i===r.ti) continue; if(hi<0&&ttTeamMatch(m.team1.teamName,c[i])) hi=i; else if(hi>=0&&ai<0&&i>hi&&ttTeamMatch(m.team2.teamName,c[i])) ai=i; }
       if(hi<0||ai<0) continue;
+      r.used=true; TT_COLS[hi+"|"+ai]=(TT_COLS[hi+"|"+ai]||0)+1;
       const dt=new Date(r.y,r.mo-1,r.d,r.time?+r.time[1]:+new Date(m.matchDateTimeUTC).getHours(),r.time?+r.time[2]:0);
       if(Math.abs(dt-new Date(m.matchDateTimeUTC))>60*864e5) continue;
       m.matchDateTimeUTC=dt.toISOString(); if(r.time&&r.time[3]) m.verlegt=true;
@@ -564,7 +565,39 @@ function ttApplyRows(rows){ const d=D.ltt, S=STATIC.ltt; if(!d||!S) return 0; le
       if(res){ const old=m.matchResults&&m.matchResults[0]; if(!old||old.pointsTeam1!==res[0]||old.pointsTeam2!==res[1]) n++;
         m.matchResults=[{resultTypeID:2,pointsTeam1:res[0],pointsTeam2:res[1]}]; m.matchIsFinished=true; m.ttLive=true; }
       break; } }
-  ttTables(); return n; }
+  n+=ttDiscover(rows); ttTables(); return n; }
+const TT_COLS={};
+const ttOppName=s=>"TT "+String(s).replace(/\be\.\s?V\.?/g,"").split(/\s+/).filter((w,i,a)=>!(i<a.length-1&&(/^\d{2,4}$/.test(w)||/^[A-ZÄÖÜ]{2,5}\.?$/.test(w)||/^\(.*\)$/.test(w)))).join(" ").replace(/\s+/g," ").trim();
+let TT_ADDED=[];
+function ttDiscover(rows){ const d=D.ltt; if(!d) return 0; let n=0;
+  for(const [g,k] of TT_ADDED){ const a=d.groups[g]; if(a) d.groups[g]=a.filter(m=>m.matchID!==k); } TT_ADDED=[];
+  // eigene Mannschaft je Ligagruppe
+  const own={}; for(const g in d.groups){ const a=d.groups[g]; if(!a.length||/pokal|meisterschaft/i.test(a[0].group.groupName)) continue; const cnt={};
+    a.forEach(m=>[m.team1.teamName,m.team2.teamName].forEach(t=>cnt[t]=(cnt[t]||0)+1)); own[g]=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0][0]; }
+  const best=Object.entries(TT_COLS).sort((a,b)=>b[1]-a[1])[0]; const [HI,AI]=best?best[0].split("|").map(Number):[-1,-1];
+  for(const r of rows){ if(r.used) continue; const c=r.cells; let hi=HI, ai=AI;
+    if(hi<0||ai>=c.length){ const cand=c.map((x,i)=>i).filter(i=>i>r.ti&&/[a-zäöü]{3}/i.test(c[i])&&!/^\(\d+\)$/.test(c[i])); hi=cand[cand.length-2]; ai=cand[cand.length-1]; if(hi==null) continue; }
+    const league=c[hi-1]||"", H=c[hi], A=c[ai]; if(!H||!A) continue;
+    const isJ=/J1[0-9]|M1[0-9]|MJ|Jug|Mäd|Schül/i.test(league), isPok=/pok/i.test(league), isMM=/meister|J15|M15|MJ15/i.test(league)&&!/^BK|^BOL|^BL/.test(league.trim());
+    let og=null, side=null;
+    for(const g in own){ const k=own[g]; const jg=/Jgd/.test(k); if(isJ!==jg) continue;
+      if(ttTeamMatch(k,H)){ og=g; side=1; break; } if(ttTeamMatch(k,A)){ og=g; side=2; break; } }
+    if(!og) continue; const ourKey=own[og], oppCell=side===1?A:H;
+    let gk=og;
+    if(isPok||isMM){ gk=Object.keys(d.groups).find(g=>{ const a=d.groups[g]; if(!a.length) return false; const nm=a[0].group.groupName; return (isMM?/meisterschaft/i:/pokal/i).test(nm)&&a.some(m=>m.team1.teamName===ourKey||m.team2.teamName===ourKey); })||Object.keys(d.groups).find(g=>{ const a=d.groups[g]; return a.length&&(isMM?/meisterschaft/i:/pokal/i).test(a[0].group.groupName); }); if(!gk) continue; }
+    const grp=d.groups[gk], tbl=(STATIC.ltt.tables&&STATIC.ltt.tables[gk]&&STATIC.ltt.tables[gk].rows)||[];
+    let opp=(tbl.find(x=>ttTeamMatch(x.teamName,oppCell))||{}).teamName;
+    if(!opp){ for(const m of grp){ for(const t of [m.team1.teamName,m.team2.teamName]) if(t!==ourKey&&ttTeamMatch(t,oppCell)){ opp=t; break; } if(opp) break; } }
+    if(!opp) opp=ttOppName(oppCell);
+    const t1=side===1?ourKey:opp, t2=side===1?opp:ourKey;
+    const dt=new Date(r.y,r.mo-1,r.d,r.time?+r.time[1]:19,r.time?+r.time[2]:30);
+    if(grp.some(m=>m.team1.teamName===t1&&m.team2.teamName===t2&&Math.abs(new Date(m.matchDateTimeUTC)-dt)<3*864e5)) continue;
+    let res=null; for(let i=ai+1;i<c.length;i++){ const x=c[i].match(/^(\d{1,2}):(\d{1,2})$/); if(x){ res=[+x[1],+x[2]]; break; } }
+    const sn=t=>t.replace(/^TT /,"");
+    const m={matchID:"ttx-"+r.date+"-"+t1+"-"+t2,matchDateTimeUTC:dt.toISOString(),matchIsFinished:!!res,group:{...grp[0].group},team1:{teamName:t1,shortName:sn(t1)},team2:{teamName:t2,shortName:sn(t2)},
+      matchResults:res?[{resultTypeID:2,pointsTeam1:res[0],pointsTeam2:res[1]}]:[],goals:[],mx:null,kb:null,x:"",tbd:false,abg:false,tv:(grp[0].tv||league),ttLive:!!res,verlegt:!!(r.time&&r.time[3])};
+    grp.push(m); TT_ADDED.push([gk,m.matchID]); n++; }
+  return n; }
 function ttTables(){ const d=D.ltt, S=STATIC.ltt; if(!d||!S||!S.tables) return;
   const SG=TT_HAD||{};
   const T={}; for(const g in S.tables){ const t=S.tables[g]; T[g]={...t,rows:t.rows.map(r=>({...r}))}; }
@@ -895,6 +928,7 @@ function vLigen(){
   else if(d.static && selLg==="lkb") h+=`<div class="hint">${kbAt?"Ergebnisse und Tabelle werden automatisch von korbball.net geholt – zuletzt "+dayLabel(dk(kbAt))+" "+hm(kbAt)+" Uhr.":kbErr?"korbball.net gerade nicht erreichbar – angezeigt wird der feste Datenstand. Tippe auf ⟳ für einen neuen Versuch.":"Ergebnisse von korbball.net werden geladen …"}</div>`;
   else if(d.static && ESPN_SOC[selLg]) h+=`<div class="hint">${SOC[selLg].err&&!SOC[selLg].at?"ESPN-Daten gerade nicht abrufbar ("+esc(SOC[selLg].err)+") – angezeigt wird der feste Datenstand. Tippe auf ⟳ für einen neuen Versuch.":SOC[selLg].at?"Spielstände, Torschützen und Tabelle live von ESPN – zuletzt "+dayLabel(dk(SOC[selLg].at))+" "+hm(SOC[selLg].at)+" Uhr"+(VIA_OK["site.api.espn.com"]?" (über Umleitung)":"")+".":"Live-Daten von ESPN werden geladen … bis dahin fester Datenstand."}</div>`;
   else if(false) h+=`<div class="hint">${eplAt?"Spielstände, Torschützen und Tabelle live von ESPN – zuletzt "+hm(eplAt)+" Uhr.":"Live-Daten von ESPN werden geladen … bis dahin fester Datenstand."}</div>`;
+  else if(selLg==="ltt") h+=`<div class="hint">${ttAt&&!ttErr?"Spiele, Ergebnisse und Tabellen automatisch von click-TT – zuletzt "+dayLabel(dk(ttAt))+", "+hm(ttAt)+" Uhr.":"click-TT gerade nicht erreichbar – angezeigt wird der zuletzt geladene Stand."}</div>`;
   else if(d.static && !LG[selLg].eh) h+=`<div class="hint">Fester Datenstand vom ${dayLabel(HOCKEY_STAND.slice(0,10))} – ohne Live-Daten.${selLg==="unl"?" Gruppenphase: nur die Spiele der deutschen Mannschaft.":""}</div>`;
   if(LG[selLg].tn){
     const rt=t=>{ let s=`<div class="sec"><span>${t.title}</span></div><div class="card"><table><thead><tr><th>#</th><th style="text-align:left">Spieler</th>${t.cols.map(c=>`<th style="padding-right:12px">${c}</th>`).join("")}</tr></thead><tbody>`;
