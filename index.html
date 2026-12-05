@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=54;
+const BUILD_NR=55;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -685,6 +685,54 @@ function instBar(){ if(!INST||document.getElementById("instbar")) return; const 
   document.body.appendChild(d);
   document.getElementById("instgo").onclick=async()=>{ const e=INST; INST=null; d.remove(); if(e){ e.prompt(); try{ await e.userChoice; }catch(x){} } };
   document.getElementById("instx").onclick=()=>d.remove(); }
+
+/* ---------- Benachrichtigungen je Spiel ---------- */
+const NOTIF_OPTS={fb:[["start","Anpfiff"],["goal","Tore"],["ht","Halbzeitstand"],["end","Endstand"]],
+  eh:[["start","Spielbeginn"],["goal","Tore"],["period","Drittelpausen"],["end","Endstand"]],
+  tt:[["start","Spielbeginn"],["end","Endergebnis"],["move","Terminänderung"]],
+  kb:[["start","Spielbeginn"],["end","Endergebnis"],["move","Terminänderung"]],
+  tn:[["start","Matchbeginn"],["set","Satzgewinne"],["end","Matchende"]]};
+let NOTIF={}; try{ NOTIF=JSON.parse(localStorage.getItem("anstoss-notif")||"{}"); }catch(e){}
+const notifSave=()=>{ try{ localStorage.setItem("anstoss-notif",JSON.stringify(NOTIF)); }catch(e){} };
+const notifKey=m=>m.lg+"|"+m.id;
+function notifSnap(m){ const st=status(m); return {s:st.s,lbl:st.lbl||"",hs:m.hs,as:m.as,t:+m.t,start:Date.now()>=+m.t}; }
+function notifBlock(m){ const k=notifKey(m), sp=spOf(m.lg), opts=NOTIF_OPTS[sp]||NOTIF_OPTS.fb, on=NOTIF[k];
+  if(status(m).s==="ft"&&!on) return "";
+  let o=`<div class="sec"><span>🔔 Benachrichtigungen</span></div><div class="card" style="padding:10px 14px">`;
+  o+=`<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700"><span>${on?"Für dieses Spiel aktiv":"Für dieses Spiel benachrichtigen"}</span><input type="checkbox" id="nfOn" ${on?"checked":""} style="width:22px;height:22px"></label>`;
+  if(on) o+=`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${opts.map(([id,l])=>`<label style="display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:14px"><input type="checkbox" class="nfOpt" data-o="${id}" ${on.opts.includes(id)?"checked":""}>${l}</label>`).join("")}</div>`;
+  o+=`</div><div class="hint">${notifHint()}</div>`; return o; }
+function notifHint(){ if(!("Notification" in window)) return "Dieser Browser unterstützt keine Benachrichtigungen.";
+  if(!/^https?:/.test(location.protocol)) return "Benachrichtigungen funktionieren nur in der App über die GitHub-Adresse, nicht in der heruntergeladenen Datei.";
+  if(Notification.permission==="denied") return "Benachrichtigungen sind für diese Seite blockiert – in Chrome unter ⋮ → Einstellungen → Website-Einstellungen → Benachrichtigungen erlauben.";
+  return "Kommt, solange Anstoß geöffnet ist oder im Hintergrund läuft (die App prüft dann jede Minute). Bei ganz geschlossener App kann ohne eigenen Server keine Nachricht kommen."; }
+function notifWire(m){ const k=notifKey(m), sp=spOf(m.lg), all=(NOTIF_OPTS[sp]||NOTIF_OPTS.fb).map(x=>x[0]);
+  const on=document.getElementById("nfOn"); if(on) on.onchange=async()=>{
+    if(on.checked){ if("Notification" in window&&Notification.permission==="default"){ try{ await Notification.requestPermission(); }catch(e){} }
+      NOTIF[k]={opts:all.filter(x=>x!=="ht"&&x!=="period"),snap:notifSnap(m),name:nm(m.h)+" – "+nm(m.a)}; }
+    else delete NOTIF[k]; notifSave(); openMatch(k); schedule(); render(); };
+  document.querySelectorAll(".nfOpt").forEach(c=>c.onchange=()=>{ const n=NOTIF[k]; if(!n) return; const o=c.dataset.o; n.opts=c.checked?[...new Set([...n.opts,o])]:n.opts.filter(x=>x!==o); notifSave(); }); }
+async function notifShow(title,body,tag){
+  try{ if(!("Notification" in window)||Notification.permission!=="granted") throw 0;
+    if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){ const reg=await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(r=>setTimeout(()=>r(null),2000))]); if(reg&&reg.showNotification){ await reg.showNotification(title,{body,tag,icon:"icon-192.png",badge:"icon-192.png",renotify:true}); return; } }
+    new Notification(title,{body,tag}); }
+  catch(e){ const d=document.createElement("div"); d.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:80;background:#212121;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+    d.innerHTML=`<b>${esc(title)}</b><br>${esc(body)}`; document.body.appendChild(d); setTimeout(()=>d.remove(),8000); } }
+function notifCheck(){ const keys=Object.keys(NOTIF); if(!keys.length) return; const ms=all(); let ch=false;
+  for(const k of keys){ const n=NOTIF[k], m=ms.find(x=>notifKey(x)===k); if(!m){ if(Date.now()-((n.snap&&n.snap.t)||0)>3*864e5){ delete NOTIF[k]; ch=true; } continue; }
+    const p=n.snap||{}, c=notifSnap(m), o=n.opts||[], sp=spOf(m.lg), title=nm(m.h)+" – "+nm(m.a), sc=c.hs!=null?`${c.hs}:${c.as}`:"";
+    const say=(t,b)=>notifShow(t,b,k+"|"+t);
+    if(o.includes("move")&&p.t&&Math.abs(c.t-p.t)>=10*6e4) say("📅 Neuer Termin",`${title}: jetzt ${dayLabel(dk(new Date(c.t)))}, ${hm(new Date(c.t))} Uhr`);
+    if(o.includes("start")&&!p.start&&c.start&&c.s!=="ft") say(sp==="fb"?"⚽ Anpfiff":sp==="eh"?"🏒 Spielbeginn":sp==="tn"?"🎾 Matchbeginn":"▶️ Spielbeginn",title);
+    if(c.s==="live"&&c.hs!=null&&p.hs!=null&&(c.hs+c.as)>(p.hs+p.as)){
+      if(o.includes("goal")&&(sp==="fb"||sp==="eh")){ const who=c.hs>p.hs?nm(m.h):nm(m.a); say(sp==="fb"?"⚽ Tor für "+who:"🏒 Tor für "+who,`${nm(m.h)} ${sc} ${nm(m.a)}${c.lbl?" ("+c.lbl+")":""}`); }
+      if(o.includes("set")&&sp==="tn") say("🎾 Satz für "+(c.hs>p.hs?nm(m.h):nm(m.a)),`${title}: ${sc} Sätze`); }
+    if(o.includes("ht")&&sp==="fb"&&/hz|halbzeit|pause/i.test(c.lbl)&&!/hz|halbzeit|pause/i.test(p.lbl||"")) say("⏸ Halbzeit",`${nm(m.h)} ${sc||"0:0"} ${nm(m.a)}`);
+    if(o.includes("period")&&sp==="eh"&&/pause/i.test(c.lbl)&&!/pause/i.test(p.lbl||"")) say("⏸ Drittelpause",`${nm(m.h)} ${sc||"0:0"} ${nm(m.a)}`);
+    if(o.includes("end")&&c.s==="ft"&&p.s!=="ft"&&c.hs!=null) say(sp==="tt"||sp==="kb"?"🏁 Endergebnis":"🏁 Endstand",`${nm(m.h)} ${sc} ${nm(m.a)}`);
+    n.snap=c; ch=true; }
+  if(ch) notifSave(); }
+const notifActive=()=>Object.keys(NOTIF).some(k=>{ const t=(NOTIF[k].snap||{}).t||0; return Date.now()>t-20*6e4&&Date.now()<t+5*36e5; });
 /* ---------- Korbball automatisch von korbball.net (öffentliche Ligaseite) ---------- */
 const KB_FULL={"KB Stöttwang":"SV Stöttwang","KB Germaringen":"SVO Germaringen","KB Marktoberdorf":"FSV Marktoberdorf","KB Geisenried III":"SV Geisenried III","KB Friesenried II":"TSV Friesenried II","KB Unterthingau II":"TSV Unterthingau II","KB Thalhofen":"FC Thalhofen","KB Aitrang":"TSV Aitrang I"};
 const KB_VIA=[u=>u, u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u), u=>"https://corsproxy.io/?url="+encodeURIComponent(u), u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u)];
@@ -760,11 +808,11 @@ async function refresh(manual){
   const ok = res.filter(r=>r.status==="fulfilled").length;
   if(ok || !lgs.length){ lastOk=new Date(); fails=0; err=null; if(full) fullAt=Date.now(); saveCache(); }
   else { fails++; if(manual || fails>=3) err = (()=>{ const t=lastOk||(D.bl1&&D.bl1.at?new Date(D.bl1.at):null); return "Gerade keine Verbindung zu den Live-Daten. "+(t?"Angezeigt wird der Stand von "+hm(t)+" Uhr":"Es sind noch keine Live-Daten gespeichert")+" – die App versucht es von selbst weiter. Tippe auf ⟳ für einen neuen Versuch."; })(); }
-  loading=false; $("#refresh").classList.remove("spin"); render(); schedule();
+  loading=false; $("#refresh").classList.remove("spin"); render(); try{ notifCheck(); }catch(e){} schedule();
 }
 async function loadGroup(lg,n){ try{ D[lg].groups[n]=await j(`/getmatchdata/${lg}/${SEASON}/${n}`); saveCache(); }catch(e){ err="Spieltag konnte nicht geladen werden."; } render(); }
 let timer=null;
-function schedule(){ clearTimeout(timer); const live=liveLeagues().length>0||tenLive||eplLive||ehLive; timer=setTimeout(()=>refresh(false), fails?30000:live?60000:600000); }
+function schedule(){ clearTimeout(timer); const live=liveLeagues().length>0||tenLive||eplLive||ehLive||notifActive(); timer=setTimeout(()=>refresh(false), fails?30000:live?60000:600000); }
 
 /* ---------- Aufbereitung ---------- */
 const $=s=>document.querySelector(s);
@@ -894,7 +942,7 @@ function row(m,showDate,icon){
   const left = st.s==="abg"?`<span class="tm ft">abges.</span>`: st.s==="live"?`<span class="live">${st.lbl||"LIVE"}</span>`: st.s==="ft"?`<span class="tm ft">Ende</span>`: st.s==="due"?`<span class="tm ft">Ende?</span>`:`<span class="tm">${m.tbd?"offen":hm(m.t)}</span>`;
   const sc = st.s==="abg"?"–": m.hs!=null?`${m.hs}:${m.as}${m.x?`<small class="x">${m.x}</small>`:""}`:st.s==="live"?(LG[m.lg].eh||LG[m.lg].tt?"–:–":"0:0"):"-:-";
   const pok=/pokal|meisterschaft/i.test(m.tv||"")||/pokal|meisterschaft/i.test(m.md||"");
-  return `<button class="m${icon?" wi":""}${pok?" pok":""}" data-m="${m.lg}|${m.id}">${icon?`<span class="spi">${SPI[spOf(m.lg)]}</span>`:""}<div>${dl}${left}</div><div class="h">${pfMini(m.h.key)}${pill(m.h)}</div><div class="sc ${m.hs==null&&st.s!=="live"?"ns":""} ${st.s==="live"?"lv":""}">${sc}</div><div class="a">${pill(m.a)}${pfMini(m.a.key)}</div><div class="tv">${pok?`<span class="pokb">🏆 Pokal</span>`:tv(m).split(" · ").join("<br>")}</div></button>`;
+  return `<button class="m${icon?" wi":""}${pok?" pok":""}" data-m="${m.lg}|${m.id}">${icon?`<span class="spi">${SPI[spOf(m.lg)]}</span>`:""}<div>${dl}${left}</div><div class="h">${pfMini(m.h.key)}${pill(m.h)}</div><div class="sc ${m.hs==null&&st.s!=="live"?"ns":""} ${st.s==="live"?"lv":""}">${sc}</div><div class="a">${pill(m.a)}${pfMini(m.a.key)}</div><div class="tv">${NOTIF[m.lg+"|"+m.id]?"🔔 ":""}${pok?`<span class="pokb">🏆 Pokal</span>`:tv(m).split(" · ").join("<br>")}</div></button>`;
 }
 function byDay(list){ let o="",last=null; list.sort((a,b)=>a.t-b.t).forEach(m=>{const k=dk(m.t); if(k!==last){o+=`<div class="day"><span>${dayLabel(k)}</span><span>${m.t.getDate()}.${m.t.getMonth()+1}.</span></div>`;last=k;} o+=row(m);}); return o; }
 
@@ -1251,6 +1299,7 @@ function openMatch(key){
   const st=status(m);
   const stTxt=st.s==="abg"?"Abgesagt – Nachholtermin folgt":st.s==="live"?`<span class="live">LIVE ${st.lbl}</span>`:st.s==="ft"?"Ende":st.s==="due"?"Ergebnis folgt":(m.tbd?"Zeit noch offen":"Anstoß "+hm(m.t)+" Uhr");
   let h=`<div class="card"><div class="sb"><div class="clk" data-club="${esc(m.h.key)}">${pill(m.h)}</div><div><div class="big">${m.hs!=null?m.hs+":"+m.as:st.s==="live"?"0:0":"–:–"}</div><div class="st">${stTxt}</div></div><div class="clk" data-club="${esc(m.a.key)}">${pill(m.a)}</div></div></div><div class="hint" style="text-align:center;padding-top:4px">Tippe auf ein Team für Vereinsinfos, Spiele und Torschützen.</div>`;
+  h+=notifBlock(m);
   if(m.lg==="ltt"){
     const R=TT_ROSTER[m.md]||{}, rh=R[m.h.key]||[], ra=R[m.a.key]||[], qh=avgQ(rh), qa=avgQ(ra);
     h+=`<div class="sec"><span>Aufstellungen · Q-TTR</span></div>`;
@@ -1258,7 +1307,7 @@ function openMatch(key){
     h+=`<div class="sec" style="margin-top:12px"><span>${esc(nm(m.h))}</span></div><div class="card">${rh.length?rosterRows(rh):'<div class="empty">Keine Meldung gefunden.</div>'}</div>`;
     h+=`<div class="sec"><span>${esc(nm(m.a))}</span></div><div class="card">${ra.length?rosterRows(ra):'<div class="empty">Keine Meldung gefunden.</div>'}</div>`;
     h+=`<div class="hint">Gemeldete Spieler laut Mannschaftsmeldung (Vorrunde) mit Q-TTR. Eingesetzte Spieler und Einzelergebnisse stehen in den Spielberichten, die click-TT nicht öffentlich freigibt. Tippe auf einen Spieler für Details.</div>`;
-    openSheet(h,true); return;
+    openSheet(h,true); notifWire(m); return;
   }
   h+=tickerBlock(m);
   const evStart=h.length;
@@ -1278,7 +1327,7 @@ function openMatch(key){
    <div class="info"><span class="i">🏆</span><span>${LG[m.lg].n}, ${esc(m.md)}</span></div>
    ${m.loc?`<div class="info"><span class="i">📍</span><span>${esc(m.loc)}</span></div>`:""}${mxInfoL(m)}
    ${["bl1","bl2","bl3","epl","esp","ita","fra","dfb","ucl","uel","uecl","unl","rlb","del","del2"].includes(m.lg)?`<a class="info" href="https://www.kicker.de/" target="_blank" rel="noopener"><span class="i">📰</span><span>Nachrichten bei kicker.de</span><span class="go">›</span></a>`:""}</div>`;
-  openSheet(h,true);
+  openSheet(h,true); notifWire(m);
 }
 const swStyle=c=>{ const [a,b]=c.split("|"); return b?`background:linear-gradient(90deg,${b} 0 30%,${a} 30%)`:`background:${a}`; };
 const PAL=["#ffd600|#111","#111|#ffd600|#ffd600","#e57373","#f48fb1","#ff7043","#ff9800","#ffeb3b","#cddc39","#8bc34a","#4caf50","#26a69a","#00bcd4","#42a5f5","#5c6bc0","#b39ddb","#90a4ae","#bcaaa4","#424242","#ffffff"];
