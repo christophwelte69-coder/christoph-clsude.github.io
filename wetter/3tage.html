@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 53 -->
+<!-- Wetter-App Version 54 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -37,8 +37,8 @@ button,input{font:inherit;color:inherit}
 .chip.on{border-color:var(--acc);color:var(--acc)}
 .obs{margin-top:8px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border-radius:10px;padding:6px 10px}.obs.warn{background:rgba(250,204,21,.28)}
 .snowbar{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px 6px;margin-bottom:10px}.snowbar:empty{display:none}
-.sbh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;color:var(--mute);font-weight:600}.sbh b{color:var(--ink);font-size:13px;margin-right:auto}.sbh i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.sbn{background:#ec4899}.sbd{background:#4f46e5;height:3px!important;vertical-align:3px!important}
-.sbf{position:relative;height:112px;margin-top:4px}.sbf>svg{position:absolute;inset:0;width:100%;height:100%}.sbe{font-size:13px;color:var(--mute);padding:4px 0 2px}
+.sbh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12px;color:var(--mute);font-weight:600}.sbh b{color:var(--ink);font-size:13px;margin-right:auto}.sbh i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.sbn{background:#ec4899}.sbl{background:repeating-linear-gradient(90deg,#8b5cf6 0 6px,transparent 6px 9px);height:3px!important;width:16px!important;vertical-align:3px!important}.sbd{background:#4f46e5;height:3px!important;vertical-align:3px!important}
+.sbf{position:relative;height:132px;margin-top:4px}.sbf>svg{position:absolute;inset:0;width:100%;height:100%}.sbe{font-size:13px;color:var(--mute);padding:4px 0 2px}
 .wmode #snowbar{display:none!important}
 .hnav{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;margin:-4px 0 2px}.hnav span{flex:1;min-width:0}.hnav .tag{vertical-align:2px;margin-left:4px}
 .hb{flex:none;width:42px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1;cursor:pointer}.hb:disabled{opacity:.3;cursor:default}
@@ -180,7 +180,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v53.html · Version 53</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v54.html · Version 54</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -206,7 +206,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 53</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 54</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -426,12 +426,12 @@ const sbRo=new ResizeObserver(()=>drawSnowbar());
 function renderSnowbar(){
   const el=$('#snowbar');if(!el||!D.length)return;const ds=D.slice(0,10),tot=ds.reduce((a,d)=>a+(d.sn||0),0),sd0=ds[0]?.sd;
   const anyDepth=ds.some(d=>d.sd!=null&&d.sd>=0.5);
-  el.innerHTML=`<div class="sbh"><b>Schnee · nächste 10 Tage</b><span><i class="sbn"></i>Neuschnee cm (oben) · gesamt ${mm(tot)} cm</span><span><i class="sbd"></i>Schneedecke cm (unten) · heute ${sd0==null?'–':Math.round(sd0)+' cm'}</span></div>`+
-    (tot<0.1&&!anyDepth?'<div class="sbe">Kein Neuschnee erwartet und keine Schneedecke.</div>':'<div class="sbf" id="sbf"><svg></svg></div>');
+  el.innerHTML=`<div class="sbh"><b>Schnee · nächste 10 Tage</b><span><i class="sbn"></i>Neuschnee cm (oben) · gesamt ${mm(tot)} cm</span><span><i class="sbd"></i>Schneedecke cm (unten) · heute ${sd0==null?'–':Math.round(sd0)+' cm'}</span><span><i class="sbl"></i>Schneefallgrenze m (Mitte)</span></div>`+
+    (tot<0.1&&!anyDepth?'<div class="sbe">Kein Neuschnee erwartet und keine Schneedecke.</div>':'')+'<div class="sbf" id="sbf"><svg></svg></div>';
   const f=$('#sbf');if(f){sbRo.disconnect();sbRo.observe(f);drawSnowbar()}}
 function drawSnowbar(){
   const f=$('#sbf');if(!f)return;const s=f.querySelector('svg'),W=f.clientWidth,Hh=f.clientHeight;if(!W)return;
-  const ds=D.slice(0,10),N=ds.length,cw=W/N,X=i=>(i+.5)*cw,top=20,base=Hh-36;
+  const ds=D.slice(0,10),N=ds.length,cw=W/N,X=i=>(i+.5)*cw,top=20,base=Hh-52;
   const mS=Math.max(3,...ds.map(d=>d.sn||0)),sdv=ds.map(d=>d.sd),mD=Math.max(10,...sdv.filter(v=>v!=null));let g='';
   ds.forEach((d,i)=>{const ty=dayType(d.date);if(ty.t)g+=`<rect x="${(i*cw+1).toFixed(1)}" y="0" width="${(cw-2).toFixed(1)}" height="${Hh}" rx="5" fill="var(--soft)"/>`;
     if((d.sn||0)>=0.1){const bh=Math.max(3,d.sn/mS*(base-top-4)),bw=Math.min(18,cw*.45);g+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(base-bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="#ec4899" opacity=".85"/><text x="${X(i)}" y="12" text-anchor="middle" class="ax" style="fill:#db2777;font-weight:800;font-size:11px">${mm(d.sn)}</text>`}
@@ -440,6 +440,12 @@ function drawSnowbar(){
   if(sdv.some(v=>v!=null&&v>=0.5)){const YD=v=>base-v/mD*(base-top);let p='',on=false;sdv.forEach((v,i)=>{if(v==null){on=false;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+YD(v).toFixed(1);on=true});
     g+=`<path d="${p}" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linejoin="round"/>`;
     sdv.forEach((v,i)=>{if(v==null)return;g+=`<circle cx="${X(i).toFixed(1)}" cy="${YD(v).toFixed(1)}" r="2.6" fill="#4f46e5"/>`;g+=`<text x="${X(i).toFixed(1)}" y="${Hh-19}" text-anchor="middle" class="ax" style="fill:#4f46e5;font-weight:800;font-size:11px">${Math.round(v)}</text>`})}
+  {const sl=ds.map(d=>d.sl),v=sl.filter(x=>x!=null),el=data.elevation||0;
+   if(v.length){const a0=Math.min(el,...v)-100,a1=Math.max(el,...v)+100,YF=x=>base-4-(x-a0)/(a1-a0)*(base-top-8);
+     g+=`<line x1="0" x2="${W}" y1="${YF(el).toFixed(1)}" y2="${YF(el).toFixed(1)}" stroke="var(--mute)" stroke-dasharray="3 4" stroke-width="1"/><text x="${W-2}" y="${(YF(el)-3).toFixed(1)}" text-anchor="end" class="ax" style="font-size:9px">Ort ${r0(el)} m</text>`;
+     let p='',on=false;sl.forEach((x,i)=>{if(x==null){on=false;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+YF(x).toFixed(1);on=true});
+     g+=`<path d="${p}" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6 3" stroke-linejoin="round"/>`;
+     sl.forEach((x,i)=>{if(x==null)return;g+=`<circle cx="${X(i).toFixed(1)}" cy="${YF(x).toFixed(1)}" r="2.3" fill="#8b5cf6"/><text x="${X(i).toFixed(1)}" y="${Hh-35}" text-anchor="middle" class="ax" style="fill:#8b5cf6;font-weight:800;font-size:${cw<36?9.5:11}px">${x}</text>`})}}
   s.innerHTML=g}
 function renderHero(){
   renderSnowbar();
@@ -1054,7 +1060,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,30);
-{let fn='wetter_widget_3tage_v53.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 53`}
+{let fn='wetter_widget_3tage_v54.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 54`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
