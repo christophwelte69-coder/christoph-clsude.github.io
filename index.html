@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=55;
+const BUILD_NR=56;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -461,7 +461,7 @@ function ehFind(txt,m,AL,allAl,dateStr){
       p=txt.indexOf(ha,p+1); } }
   return null; }
 let EH_HAD=null;
-function ehHad(){ if(EH_HAD) return EH_HAD; EH_HAD={}; for(const lg of ["del","del2"]) if(D[lg]) for(const g in D[lg].groups) for(const m of D[lg].groups[g]) EH_HAD[m.matchID]=!!(m.matchResults&&m.matchResults.length); return EH_HAD; }
+function ehHad(){ if(EH_HAD) return EH_HAD; EH_HAD={}; for(const lg of ["del","del2","ols"]) if(D[lg]) for(const g in D[lg].groups) for(const m of D[lg].groups[g]) EH_HAD[m.matchID]=!!(m.matchResults&&m.matchResults.length); return EH_HAD; }
 function ehTable(lg){ const d=D[lg], S=STATIC[lg]; if(!d||!S||!S.table) return; const had=ehHad();
   const rows=S.table.map(r=>({...r,live:false})), R={}; rows.forEach(r=>R[r.teamName]=r);
   for(const g in d.groups) for(const m of d.groups[g]){ if(!m.ehLive||had[m.matchID]) continue; const x=m.matchResults&&m.matchResults[0]; if(!x) continue;
@@ -477,7 +477,7 @@ function ehCacheSet(c){ try{ localStorage.setItem("anstoss-ehx",JSON.stringify(c
 function ehScan(txt,day,lgs){
   const occ=[]; for(const lg of lgs){ const AL=ehAliases(lg); for(const k in AL) for(const a of AL[k]){ let i=txt.indexOf(a); while(i>=0){ occ.push({s:i,e:i+a.length,k,lg}); i=txt.indexOf(a,i+1); } } }
   occ.sort((x,y)=>x.s-y.s||(y.e-y.s)-(x.e-x.s)); const o=[]; let lastE=-1;
-  for(const x of occ){ if(x.s<lastE) continue; const p=o[o.length-1]; if(p&&p.k===x.k&&x.s-p.e<60){ p.e=x.e; lastE=x.e; continue; } o.push({...x}); lastE=x.e; }
+  for(const x of occ){ if(x.s<lastE) continue; const p=o[o.length-1]; if(p&&p.k===x.k&&x.s-p.e<25&&!/\d[.:]\d/.test(txt.slice(p.e,x.s))){ p.e=x.e; lastE=x.e; continue; } o.push({...x}); lastE=x.e; }
   const AL={}; for(const lg of lgs) Object.assign(AL,ehAliases(lg)); const allAl=[].concat(...Object.values(AL)); const out=[];
   for(let i=0;i+1<o.length;i++){ const H=o[i], A=o[i+1]; if(H.lg!==A.lg||H.k===A.k||A.s-H.e>160) continue;
     const pre=txt.slice(Math.max(0,H.s-70),H.s), tm=[...pre.matchAll(/\b(1[2-9]|2[0-3]):([0-5]\d)\b/g)].pop();
@@ -487,7 +487,8 @@ function ehScan(txt,day,lgs){
     out.push({lg:H.lg,h:H.k,a:A.k,t:t.toISOString(),r:r?{state:r.state,hs:r.hs,as:r.as,ot:r.ot,clk:r.clk}:null}); i++; }
   return out; }
 let EH_ADDED=[];
-function ehApply(){ ehHad(); const c=ehCacheGet(), lgs=["del","del2"].filter(l=>D[l]);
+function olsCacheGet(){ try{ return JSON.parse(localStorage.getItem("anstoss-olsx")||"{}"); }catch(e){ return {}; } }
+function ehApply(){ ehHad(); const c=ehCacheGet(), oc=olsCacheGet(); for(const d in oc){ c[d]=c[d]?{...c[d],games:[...(c[d].games||[]).filter(g=>g.lg!=="ols"),...oc[d].games]}:oc[d]; } const lgs=["del","del2","ols"].filter(l=>D[l]);
   for(const [lg,k] of EH_ADDED) if(D[lg]) delete D[lg].groups[k]; EH_ADDED=[];
   const rowOf=(lg,k)=>(STATIC[lg].table||[]).find(r=>r.teamName===k)||{teamName:k,shortName:k.replace(/^EH /,"")};
   let any=false;
@@ -733,6 +734,34 @@ function notifCheck(){ const keys=Object.keys(NOTIF); if(!keys.length) return; c
     n.snap=c; ch=true; }
   if(ch) notifSave(); }
 const notifActive=()=>Object.keys(NOTIF).some(k=>{ const t=(NOTIF[k].snap||{}).t||0; return Date.now()>t-20*6e4&&Date.now()<t+5*36e5; });
+
+/* Oberliga Süd: DEB-Seite (lädt per Skript) über jina.ai fertig aufgebaut lesen */
+const OLS_URL="https://deb-online.live/liga/herren/oberliga-sued/?divisionId=15881";
+let olsAt=null;
+function olsScan(txt){ const AL=ehAliases("ols"), allAl=[].concat(...Object.values(AL)), occ=[];
+  for(const k in AL) for(const a of AL[k]){ let i=txt.indexOf(a); while(i>=0){ occ.push({s:i,e:i+a.length,k}); i=txt.indexOf(a,i+1); } }
+  occ.sort((x,y)=>x.s-y.s||(y.e-y.s)-(x.e-x.s)); const o=[]; let lastE=-1;
+  for(const x of occ){ if(x.s<lastE) continue; const p=o[o.length-1]; if(p&&p.k===x.k&&x.s-p.e<25&&!/\d[.:]\d/.test(txt.slice(p.e,x.s))){ p.e=x.e; lastE=x.e; continue; } o.push({...x}); lastE=x.e; }
+  const dates=[...txt.matchAll(/(\d{1,2})\.(\d{1,2})\.(20\d\d|\d\d)\b/g)].map(m=>({i:m.index,d:+m[1],mo:+m[2],y:+m[3]<100?2000+ +m[3]:+m[3]}));
+  const out=[]; ehFind.side="both";
+  for(let i=0;i+1<o.length;i++){ const H=o[i], A=o[i+1]; if(H.k===A.k||A.s-H.e>160) continue;
+    const dd=dates.filter(x=>x.i<H.s).pop(); if(!dd||H.s-dd.i>400) continue;
+    const pre=txt.slice(Math.max(0,H.s-80),H.s), tm=[...pre.matchAll(/\b(1[2-9]|2[0-3]):([0-5]\d)\b/g)].pop();
+    const t=new Date(dd.y,dd.mo-1,dd.d,tm?+tm[1]:19,tm?+tm[2]:30), day=dk(t);
+    const r=ehFind(txt,{team1:{teamName:H.k},team2:{teamName:A.k},matchDateTimeUTC:t.toISOString()},AL,allAl,null);
+    out.push({day,g:{lg:"ols",h:H.k,a:A.k,t:t.toISOString(),r:r&&(r.state==="post"||Date.now()-t<4*36e5)?{state:r.state,hs:r.hs,as:r.as,ot:r.ot,clk:r.clk}:null}}); i++; }
+  return out; }
+async function loadOLS(){ if(!D.ols) return; const tag="DEB Oberliga Süd (über jina)";
+  try{ const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),40000);
+    const r=await fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",signal:ctl.signal,headers:{"X-Return-Format":"text","X-No-Cache":"true","X-Timeout":"30"}}).catch(e=>{ if(/clone/i.test(e&&e.message)) return fetch("https://r.jina.ai/"+OLS_URL,{cache:"no-store",headers:{"X-Return-Format":"text","X-No-Cache":"true","X-Timeout":"30"}}); throw e; });
+    clearTimeout(to); if(!r.ok) throw new Error("HTTP "+r.status);
+    const txt=fold(await r.text()).replace(/\s+/g," "); const found=olsScan(txt);
+    if(!found.length) throw new Error("Seite ohne erkennbare Spiele ("+txt.length+" Zeichen)");
+    const c=olsCacheGet(); let n=0;
+    for(const {day,g} of found){ const x=c[day]=c[day]||{at:Date.now(),games:[]}; const i=x.games.findIndex(y=>y.lg==="ols"&&y.h===g.h&&y.a===g.a);
+      if(i>=0){ if(g.r||!x.games[i].r) x.games[i]=g; } else { x.games.push(g); } if(g.r) n++; }
+    try{ localStorage.setItem("anstoss-olsx",JSON.stringify(c)); }catch(e){} ehApply(); olsAt=new Date(); NETLOG[tag]={ok:true,at:new Date(),via:found.length+" Spiele erkannt · "+n+" mit Ergebnis"}; }
+  catch(e){ NETLOG[tag]={ok:false,at:new Date(),err:(e&&e.name==="AbortError"?"Zeitüberschreitung":(e&&e.message)||"Fehler")}; } }
 /* ---------- Korbball automatisch von korbball.net (öffentliche Ligaseite) ---------- */
 const KB_FULL={"KB Stöttwang":"SV Stöttwang","KB Germaringen":"SVO Germaringen","KB Marktoberdorf":"FSV Marktoberdorf","KB Geisenried III":"SV Geisenried III","KB Friesenried II":"TSV Friesenried II","KB Unterthingau II":"TSV Unterthingau II","KB Thalhofen":"FC Thalhofen","KB Aitrang":"TSV Aitrang I"};
 const KB_VIA=[u=>u, u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u), u=>"https://corsproxy.io/?url="+encodeURIComponent(u), u=>"https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u)];
@@ -802,9 +831,10 @@ async function refresh(manual){
   const ep = loadEPL().catch(e=>{});
   const kp = loadKB(manual).catch(e=>{});
   const hp = loadEH().catch(e=>{});
+  const op = loadOLS().catch(e=>{});
   const ttp = loadTT().then(()=>{ setTimeout(()=>loadTTR(false).catch(()=>{}),20000); }).catch(e=>{});
   const res = await Promise.allSettled(lgs.map(lg=>loadLeague(lg,!full)));
-  await tp; await ep; await kp; await hp; await ttp;
+  await tp; await ep; await kp; await hp; await op; await ttp;
   const ok = res.filter(r=>r.status==="fulfilled").length;
   if(ok || !lgs.length){ lastOk=new Date(); fails=0; err=null; if(full) fullAt=Date.now(); saveCache(); }
   else { fails++; if(manual || fails>=3) err = (()=>{ const t=lastOk||(D.bl1&&D.bl1.at?new Date(D.bl1.at):null); return "Gerade keine Verbindung zu den Live-Daten. "+(t?"Angezeigt wird der Stand von "+hm(t)+" Uhr":"Es sind noch keine Live-Daten gespeichert")+" – die App versucht es von selbst weiter. Tippe auf ⟳ für einen neuen Versuch."; })(); }
@@ -975,7 +1005,7 @@ function vHeute(){
   if(hsport==="tn") h+=`<div class="hint">Tennis: Alexander Zverev bei den ATP Finals in Turin. Ergebnis = gewonnene Sätze, rechts die Satzergebnisse. Weltrangliste unter „Ligen“. ${tenAt?"Spielstände kommen live von ESPN (zuletzt "+hm(tenAt)+" Uhr).":tenErr?"Der Live-Feed (ESPN) ist gerade nicht erreichbar – angezeigt wird der feste Datenstand.":"Live-Spielstände von ESPN werden geladen …"}</div>`;
   if(hsport==="kb") h+=`<div class="hint">Korbball Damen, Hallenrunde: FC Thalhofen in der Frauen Bezirksklasse A (Quelle korbball.net). Ergebnis = Körbe. Fester Datenstand vom ${dayLabel(HOCKEY_STAND.slice(0,10))}.</div>`;
   if(hsport==="tt") h+=`<div class="hint">Tischtennis TSV Leuterschach (TTG Leuterschach-Biessenhofen, bei den Damen SG Leuterschach-Marktoberdorf). Unter „Ligen“ wählst du die Mannschaft (Herren I–VI, Damen I–II, Jugend I–III) und siehst ihre Tabelle. ${ttAt&&!ttErr?"Ergebnisse, verlegte Termine und Tabellen kommen automatisch von click-TT – zuletzt "+dayLabel(dk(ttAt))+", "+hm(ttAt)+" Uhr.":ttErr?"click-TT gerade nicht erreichbar ("+esc(ttErr).slice(0,80)+") – angezeigt wird der zuletzt geladene Stand.":"Ergebnisse kommen automatisch von click-TT (wird geladen …)."}</div>`;
-  if(hsport==="eh") h+=`<div class="hint">Eishockey: DEL und DEL2 ${ehAt&&!ehErr?"live von sportschau.de – zuletzt "+hm(ehAt)+" Uhr":ehErr?"gerade nicht live abrufbar ("+esc(ehErr).slice(0,80)+")":"live von sportschau.de (wird an Spieltagen geladen)"}. Oberliga Süd: keine freie Live-Quelle – Datenstand vom ${dayLabel(HOCKEY_STAND.slice(0,10))}, neue Ergebnisse mit der nächsten Version.</div>`;
+  if(hsport==="eh") h+=`<div class="hint">Eishockey: DEL und DEL2 ${ehAt&&!ehErr?"live von sportschau.de – zuletzt "+hm(ehAt)+" Uhr":ehErr?"gerade nicht live abrufbar ("+esc(ehErr).slice(0,80)+")":"live von sportschau.de (wird an Spieltagen geladen)"}. Oberliga Süd: ${olsAt?"von der DEB-Seite (über jina.ai) – zuletzt "+hm(olsAt)+" Uhr":"wird von der DEB-Seite geladen (über jina.ai, kann etwas dauern)"}.</div>`;
   if(list.some(m=>m.lg==="bl1")) h+=`<div class="hint">* DAZN: Konferenz der 15:30-Spiele. Sender sind nach Anstoßzeit abgeleitet.</div>`;
   $("#main").innerHTML=h; const on=$("#chips .chip.on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"});
 }
