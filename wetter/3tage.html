@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 57 -->
+<!-- Wetter-App Version 58 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,7 +30,10 @@ button,input{font:inherit;color:inherit}
 .res button:hover,.res button:focus{background:var(--soft)}
 .res small{color:var(--mute)}
 .btn{height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
-.top #geo,.top #upd{height:34px;padding:0 9px;border-radius:10px;font-size:12px;font-weight:600;color:var(--mute)}
+.top #geo,.top #upd{height:26px;padding:0 7px;border-radius:8px;font-size:11px;font-weight:600;color:var(--mute)}
+.wrap{padding-top:6px}.top{gap:6px}.brand{font-size:17px;gap:4px}.brand #ver{font-size:10.5px!important}
+.search input{height:36px;border-radius:11px}.favs{margin:0;flex:1 1 auto;min-width:0}.top{margin-bottom:6px}.chip{font-size:13px}.chip button{min-height:28px;padding:4px 3px 4px 10px}.chip button.x{padding:4px 8px 4px 3px}
+.pin{padding-top:4px}
 .favs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;font-size:14px;font-weight:600}
 .chip button{border:0;background:none;cursor:pointer;padding:7px 4px 7px 12px;min-height:36px}
@@ -189,15 +192,15 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v57.html · Version 57</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v58.html · Version 58</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
     </div>
     <button class="btn" id="geo" title="Aktuellen Standort verwenden">⌖ Standort</button>
     <button class="btn" id="upd" title="Jetzt aktualisieren">↻ <span id="stand">Laden</span></button>
+    <div class="favs" id="favs"></div>
   </div>
-  <div class="favs" id="favs"></div>
   <div class="stick"><div id="pin" class="pin"></div><div class="tabs" id="tabs" role="tablist"></div></div>
   <div id="days6" class="days6"></div>
   <div id="snowbar" class="snowbar"></div>
@@ -216,7 +219,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 57</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 58</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -1100,8 +1103,8 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   $('#geo').textContent='⌖ …';navigator.geolocation.getCurrentPosition(p=>{$('#geo').textContent='⌖ Standort';setLoc({name:'Mein Standort',lat:p.coords.latitude.toFixed(4),lon:p.coords.longitude.toFixed(4)})},
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
-$('#logo').innerHTML=icon(2,1,30);
-{let fn='wetter_widget_3tage_v57.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 57`}
+$('#logo').innerHTML=icon(2,1,24);
+{let fn='wetter_widget_3tage_v58.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 58`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
