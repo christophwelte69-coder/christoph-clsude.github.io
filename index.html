@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=52;
+const BUILD_NR=53;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -626,7 +626,12 @@ const TTR_TEAMS={"TT TTG":["B010 2026/27",523792],"TT TTG II":["B010 2026/27",52
   "TT SG Leut.":["B010 2026/27",524124],"TT SG Leut. II":["B010 2026/27",523797],"TT TTG Jgd I":["B010 Jugend VR 2026/27",524263],"TT TTG Jgd II":["B010 Jugend VR 2026/27",524505],"TT TTG Jgd III":["B010 Jugend VR 2026/27",533518]};
 let ttrAt=null, ttrBusy=false;
 const CT="https://bttv.click-tt.de/cgi-bin/WebObjects/nuLigaTTDE.woa/wa/";
-function ttrApply(map){ let n=0; for(const md in TT_ROSTER) for(const key in TT_ROSTER[md]){ const L=map[key]; if(L&&L.length){ TT_ROSTER[md][key]=L.map(p=>[p[0],p[1],p[2]]); n++; } } return n; }
+const TT_ROSTER0=JSON.parse(JSON.stringify(TT_ROSTER));
+const nmKey=s=>fold(String(s||"")).replace(/[^a-z, ]/g,"").replace(/\s+/g," ").trim();
+function ttrApply(map){ const Q={}; for(const k in map) for(const p of map[k]||[]) if(p&&p[1]!=null&&p[1]>0) Q[nmKey(p[2])]=p[1];
+  let n=0; for(const md in TT_ROSTER) for(const key in TT_ROSTER[md]){ const base=(TT_ROSTER0[md]&&TT_ROSTER0[md][key])||[];
+    if(base.length){ TT_ROSTER[md][key]=base.map(p=>{ const q=Q[nmKey(p[2])]; if(q!=null&&q!==p[1]) n++; return [p[0],q!=null?q:p[1],p[2]]; }); }
+    else if(map[key]&&map[key].length){ TT_ROSTER[md][key]=map[key].map(p=>[p[0],p[1],p[2]]); } } return n; }
 function ttrParse(html){ const doc=new DOMParser().parseFromString(html,"text/html"), out=[], seen=new Set();
   for(const tr of doc.querySelectorAll("tr")){ const c=[...tr.querySelectorAll("td")].map(td=>td.textContent.replace(/\s+/g," ").trim());
     const rk=c.find(x=>/^\d{1,2}\.\d{1,2}$/.test(x)), nm=c.find(x=>/^[^\d,()]{2,},\s*[^\d,()]{2,}$/.test(x)), q=c.find(x=>/^\d{3,4}$/.test(x));
@@ -650,6 +655,9 @@ async function loadTTR(force){ if(ttrBusy) return; if(ttrAt&&Date.now()-ttrAt<(f
         const L=ttrParse(await ttFetch(href,"click-TT Q-TTR",t=>/Leuterschach/.test(t)));
         if(L.length){ map[key]=L; ok++; } else errs.push(key+": keine Spielerliste"); }
       catch(e){ errs.push(key+": "+((e&&e.message)||"Fehler").slice(0,60)); if(!ok&&errs.length>=2) break; } }
+    for(const ch of ["B010 2026/27","B010 Jugend VR 2026/27"]){ try{ await new Promise(r=>setTimeout(r,1500));
+        const pu=`${CT}clubPools?displayTyp=vorrunde&club=${TT_CLUB}&contestType=&championship=${encodeURIComponent(ch)}`;
+        const L=ttrParse(await ttFetch(pu,"click-TT Q-TTR",t=>/Leuterschach/.test(t))); if(L.some(p=>p[1]!=null)){ map["_pool_"+ch]=L; ok++; } }catch(e){ errs.push("Meldung: "+((e&&e.message)||"Fehler").slice(0,40)); } }
     if(ok){ ttrApply(map); ttrAt=new Date(); try{ const old=JSON.parse(localStorage.getItem("anstoss-ttr")||"null"); localStorage.setItem("anstoss-ttr",JSON.stringify({at:Date.now(),map:{...((old&&old.map)||{}),...map}})); }catch(e){} }
     NETLOG["click-TT Q-TTR"]=ok?{ok:true,at:new Date(),via:ok+" von "+Object.keys(TTR_TEAMS).length+" Mannschaften"+(errs.length?" · "+errs.length+" ohne Daten":"")}:{ok:false,at:new Date(),err:errs.join(" · ")||"keine Daten"};
     if(ok) render(); }
