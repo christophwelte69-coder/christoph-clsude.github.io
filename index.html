@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=50;
+const BUILD_NR=51;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -516,6 +516,25 @@ async function loadEH(){ ehHad();
       c[d]={at:Date.now(),games:ehScan(txt,d,lgs)}; n++; }
     catch(e){ errs.push(d.slice(5)+": "+((e&&e.message)||"Fehler").slice(0,50)); if(errs.length>=2&&!n) break; } }
   ehCacheSet(c); ehLive=ehApply(); ehAt=new Date(); ehErr=n||!need.length?null:errs.join(" · "); }
+
+/* Robuster Abruf für click-TT: alle Wege gleichzeitig, erste gültige Antwort gewinnt */
+const TT_WAYS=[
+  ["codetabs",u=>fetch("https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(u),{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))],
+  ["allorigins",u=>fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)+"&_="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))],
+  ["allorigins-json",u=>fetch("https://api.allorigins.win/get?url="+encodeURIComponent(u)+"&_="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(new Error("HTTP "+r.status))).then(j=>j&&j.contents?j.contents:Promise.reject(new Error("leer")))],
+  ["jina",u=>fetch("https://r.jina.ai/"+u,{cache:"no-store",headers:{"X-Return-Format":"html","X-No-Cache":"true"}}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))],
+  ["corsproxy",u=>fetch("https://corsproxy.io/?url="+encodeURIComponent(u),{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))],
+  ["cors.lol",u=>fetch("https://api.cors.lol/?url="+encodeURIComponent(u),{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))],
+  ["direkt",u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(new Error("HTTP "+r.status)))]];
+let TT_BEST=null; try{ TT_BEST=localStorage.getItem("anstoss-ttway"); }catch(e){}
+function ttFetch(u,tag,ok){ const errs={}; const ways=TT_WAYS.slice().sort((a,b)=>(b[0]===TT_BEST)-(a[0]===TT_BEST));
+  return new Promise((res,rej)=>{ let left=ways.length, done=false;
+    const fin=()=>{ if(--left===0&&!done){ NETLOG[tag]={ok:false,at:new Date(),err:Object.entries(errs).map(([k,v])=>k+": "+v).join(" · ")}; rej(new Error("kein Weg erreichbar")); } };
+    ways.forEach(([name,f],i)=>{ setTimeout(()=>{ if(done){ fin(); return; }
+      const to=new Promise((_,r)=>setTimeout(()=>r(new Error("Zeitüberschreitung")),25000));
+      Promise.race([f(u),to]).then(t=>{ if(done) return; if(!ok(t)){ errs[name]="ohne Spieldaten"; fin(); return; }
+          done=true; TT_BEST=name; try{ localStorage.setItem("anstoss-ttway",name); }catch(e){} NETLOG[tag]={ok:true,at:new Date(),via:name}; res(t); },
+        e=>{ errs[name]=(e&&(e.message==="Failed to fetch"?"blockiert":e.message))||"Fehler"; fin(); }); }, i===0?0:300*i); }); }); }
 /* ---------- Tischtennis automatisch von click-TT (Vereinsspielplan TTG Leuterschach-Biessenhofen) ---------- */
 let ttAt=null, ttErr=null, ttN=0;
 const TT_CLUB=24001;
@@ -565,7 +584,7 @@ async function loadTT(){ const now=new Date(), a=ttD(new Date(+now-28*864e5)), b
   try{ let html=null;
     if(/^https?:/.test(location.protocol)){ try{ const [r,s]=await Promise.all([fetch("data/tt.html",{cache:"no-store"}),fetch("data/stand.json",{cache:"no-store"}).then(x=>x.ok?x.json():{}).catch(()=>({}))]);
         if(r.ok){ const t=await r.text(); const at=s&&s.tt?new Date(s.tt):null; if(/Leuterschach/.test(t)&&(!at||Date.now()-at<3*36e5)){ html=t; NETLOG["click-TT (Tischtennis)"]={ok:true,at:at||new Date(),via:"über GitHub"+(at?" · Stand "+hm(at):"")}; } } }catch(e){} }
-    if(!html) html=await getText(u,"click-TT (Tischtennis)",t=>/Leuterschach/.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t));
+    if(!html) html=await ttFetch(u,"click-TT (Tischtennis)",t=>/Leuterschach/.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t));
     const rows=ttParse(html); ttN=ttApplyRows(rows); ttAt=new Date(); ttErr=rows.length?null:"keine Spiele gefunden";
     try{ localStorage.setItem("anstoss-tt",JSON.stringify({at:Date.now(),html:html.length<400000?html:""})); }catch(e){} }
   catch(e){ ttErr=(e&&e.message)||"Fehler"; throw e; } }
@@ -591,11 +610,11 @@ async function loadTTR(force){ if(ttrBusy) return; if(ttrAt&&Date.now()-ttrAt<(f
   if(ttrAt&&Date.now()-ttrAt<24*36e5){ ttrBusy=false; return; }
   try{ for(const key in TTR_TEAMS){ const [ch,gr]=TTR_TEAMS[key]; await new Promise(r=>setTimeout(r,1500));
       try{ const gu=`${CT}groupPage?championship=${encodeURIComponent(ch)}&group=${gr}`;
-        if(!groupHtml[gu]) groupHtml[gu]=await getText(gu,"click-TT Q-TTR",t=>/teamPortrait/.test(t));
+        if(!groupHtml[gu]) groupHtml[gu]=await ttFetch(gu,"click-TT Q-TTR",t=>/teamPortrait/.test(t));
         const doc=new DOMParser().parseFromString(groupHtml[gu],"text/html");
         const a=[...doc.querySelectorAll('a[href*="teamPortrait"]')].find(x=>ttTeamMatch(key,x.textContent)); if(!a){ errs.push(key+": Mannschaft nicht gefunden"); continue; }
         let href=a.getAttribute("href").replace(/&amp;/g,"&"); if(!/^https?:/.test(href)) href=new URL(href,"https://bttv.click-tt.de"+(href.startsWith("/")?"":"/cgi-bin/WebObjects/nuLigaTTDE.woa/wa/")).href;
-        const L=ttrParse(await getText(href,"click-TT Q-TTR",t=>/Leuterschach/.test(t)));
+        const L=ttrParse(await ttFetch(href,"click-TT Q-TTR",t=>/Leuterschach/.test(t)));
         if(L.length){ map[key]=L; ok++; } else errs.push(key+": keine Spielerliste"); }
       catch(e){ errs.push(key+": "+((e&&e.message)||"Fehler").slice(0,60)); if(!ok&&errs.length>=2) break; } }
     if(ok){ ttrApply(map); ttrAt=new Date(); try{ const old=JSON.parse(localStorage.getItem("anstoss-ttr")||"null"); localStorage.setItem("anstoss-ttr",JSON.stringify({at:Date.now(),map:{...((old&&old.map)||{}),...map}})); }catch(e){} }
