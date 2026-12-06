@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 70 -->
+<!-- Wetter-App Version 71 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -208,7 +208,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v70.html · Version 70</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v71.html · Version 71</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -236,7 +236,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 70</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 71</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -348,6 +348,7 @@ async function load(){
 function prep(){
   const h=data.hourly,d=data.daily;
   H=h.time.map((t,i)=>{const fl=h.freezing_level_height?.[i];return{t,date:t.slice(0,10),hh:t.slice(11,13),temp:h.temperature_2m[i],app:h.apparent_temperature[i],pp:h.precipitation_probability?.[i],pr:h.precipitation[i]??0,sn:h.snowfall?.[i]??0,code:h.weather_code[i],ws:h.wind_speed_10m[i],wg:h.wind_gusts_10m[i],wd:h.wind_direction_10m[i],day:h.is_day[i],rn:(h.rain?.[i]??0)+(h.showers?.[i]??0),ss:h.sunshine_duration?.[i]??null,sd:h.snow_depth?.[i]??null,cc:h.cloud_cover?.[i]??null,fl:fl==null?null:m50(fl),sl:fl==null?null:m50(fl-300)}});
+  {let prev=null;H.forEach(h=>{if(h.sd==null)return;h.sdRaw=h.sd;if(prev!=null){const cap=prev+(h.sn||0)/100+0.002;if(h.sd>cap)h.sd=cap}prev=h.sd})}// Schneehöhe plausibel: steigt nur so weit, wie Neuschnee fällt (Modellwechsel-Sprünge raus)
   D=d.time.map((t,i)=>({date:t,code:d.weather_code[i],tmax:d.temperature_2m_max[i],tmin:d.temperature_2m_min[i],pr:d.precipitation_sum[i]??0,pp:d.precipitation_probability_max[i],sn:d.snowfall_sum[i]??0,rise:d.sunrise[i],set:d.sunset[i],wmax:d.wind_speed_10m_max[i],gmax:d.wind_gusts_10m_max[i],wdir:d.wind_direction_10m_dominant[i],uv:d.uv_index_max[i],sun:d.sunshine_duration[i]}));
   D.forEach(x=>{const hs=H.filter(h=>h.date===x.date&&h.sl!=null),wet=hs.filter(h=>h.pr>=0.1),src=wet.length?wet:hs;x.sl=src.length?Math.min(...src.map(h=>h.sl)):null;x.fl=hs.length?Math.min(...hs.map(h=>h.fl)):null;x.wet=wet.length>0});
   D.forEach(x=>{const hs=H.filter(h=>h.date===x.date);let sun=null;
@@ -1267,7 +1268,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v70.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 70`}
+{let fn='wetter_widget_3tage_v71.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 71`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
