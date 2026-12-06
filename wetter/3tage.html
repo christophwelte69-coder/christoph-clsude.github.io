@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 68 -->
+<!-- Wetter-App Version 69 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -84,6 +84,7 @@ button,input{font:inherit;color:inherit}
 .tab{flex:none;height:32px;padding:0 11px;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;white-space:nowrap}
 .tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .hr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hrb{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.hrb.on,.hrs.on{background:var(--acc);color:#fff;border-color:var(--acc)}.hrs{height:32px;border-radius:999px;font-weight:700;font-size:13px}
+.hcr{align-items:center}.hvgl{font-size:12.5px;font-weight:700;color:var(--mute)}.hcb.on,#hcmp.on{background:#64748b;border-color:#64748b;color:#fff}.hk .hc{font-style:normal;font-size:11px;color:#64748b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcs{color:#64748b}.ht .cv{display:block;font-size:10.5px;color:#64748b;font-weight:600;opacity:.85}
 .hsub{font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:10px}
 .hks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}@media(min-width:700px){.hks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hk{background:var(--soft);border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;min-width:0}.hkl{font-size:11.5px;color:var(--mute);font-weight:700}.hk b{font-size:19px;line-height:1.25}.hk small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -207,7 +208,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v68.html · Version 68</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v69.html · Version 69</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -235,7 +236,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 68</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 69</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -841,86 +842,110 @@ const camLinks=()=>`<div class="card"><h2>Weitere Webcams<small>öffnen im Brows
   <a class="sw" href="https://www.bergfex.de/sommer/webcams/" target="_blank" rel="noopener">bergfex Webcams</a>
   <a class="sw" href="https://www.google.com/search?q=${encodeURIComponent('Webcam '+loc.name)}" target="_blank" rel="noopener">Webcam ${esc(loc.name)} suchen</a></div></div>`;
 const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],MNL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-let HIST=null,histR=store.get('wx_hr','10');
+let histR=store.get('wx_hr','10'),histC=store.get('wx_hcmp','prev');const HY=new Map();
 const isoD=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const n1=v=>v==null||isNaN(v)?'–':v.toFixed(1).replace('.',',');
-async function loadHist(){
-  const today=data.current.time.slice(0,10),key=loc.lat+','+loc.lon+','+today;if(HIST&&HIST.key===key)return HIST;
-  const e=dt(today);e.setDate(e.getDate()-1);const s=new Date(e);s.setDate(1);s.setMonth(s.getMonth()-12);
-  const u=`https://archive-api.open-meteo.com/v1/archive?latitude=${loc.lat}&longitude=${loc.lon}&start_date=${isoD(s)}&end_date=${isoD(e)}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,rain_sum,snowfall_sum,sunshine_duration&timezone=auto`;
-  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),d=j.daily;
-  const fc=new Map(DP.map(x=>[x.date,x]));
-  const days=d.time.map((t,i)=>{let o={date:t,tmax:d.temperature_2m_max[i],tmin:d.temperature_2m_min[i],tmean:d.temperature_2m_mean[i],pr:d.precipitation_sum[i],rain:d.rain_sum[i],sn:d.snowfall_sum[i],sh:d.sunshine_duration[i]!=null?d.sunshine_duration[i]/3600:null};
-    const f=fc.get(t);if((o.pr==null||o.tmax==null)&&f)o={date:t,tmax:f.tmax,tmin:f.tmin,tmean:(f.tmax+f.tmin)/2,pr:f.pr,rain:f.rain,sn:f.sn,sh:f.sh,fc:1};return o}).filter(o=>o.tmax!=null);
-  HIST={key,days,today};return HIST}
-function histRanges(h){const e=dt(h.today);const ms=[];for(let k=0;k<12;k++){const m=new Date(e.getFullYear(),e.getMonth()-k,1);const id=`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`;if(h.days.some(d=>d.date.startsWith(id)))ms.push([id,`${MNL[m.getMonth()]} ${m.getFullYear()}`])}return ms}
-function histSel(h,r){if(r.startsWith('m:'))return h.days.filter(d=>d.date.startsWith(r.slice(2)));const n=+r||10;return h.days.slice(-n)}
+const shiftY=(s,k)=>{let y=+s.slice(0,4)-k,m=s.slice(5,7),d=s.slice(8,10);if(m==='02'&&d==='29'&&!(y%4===0&&(y%100||y%400===0)))d='28';return `${y}-${m}-${d}`};
+function histEnd(){const e=dt(data.current.time.slice(0,10));e.setDate(e.getDate()-1);return isoD(e)}
+async function fetchYear(y){
+  const E=histEnd(),ey=+E.slice(0,4);if(y>ey||y<1940)return[];const cur=y===ey,key=`${loc.lat},${loc.lon},${y}${cur?','+E:''}`;
+  if(HY.has(key))return HY.get(key);
+  const p=(async()=>{const s=`${y}-01-01`,e=cur?E:`${y}-12-31`;
+    const u=`https://archive-api.open-meteo.com/v1/archive?latitude=${loc.lat}&longitude=${loc.lon}&start_date=${s}&end_date=${e}&daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,rain_sum,snowfall_sum,sunshine_duration&timezone=auto`;
+    const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const d=(await r.json()).daily;const fc=new Map(DP.map(x=>[x.date,x]));
+    return d.time.map((t,i)=>{let o={date:t,tmax:d.temperature_2m_max[i],tmin:d.temperature_2m_min[i],tmean:d.temperature_2m_mean[i],pr:d.precipitation_sum[i],rain:d.rain_sum[i],sn:d.snowfall_sum[i],sh:d.sunshine_duration[i]!=null?d.sunshine_duration[i]/3600:null};
+      const f=fc.get(t);if((o.pr==null||o.tmax==null)&&f)o={date:t,tmax:f.tmax,tmin:f.tmin,tmean:(f.tmax+f.tmin)/2,pr:f.pr,rain:f.rain,sn:f.sn,sh:f.sh,fc:1};return o}).filter(o=>o.tmax!=null)})();
+  HY.set(key,p);p.catch(()=>HY.delete(key));return p}
+async function getRange(a,b){const ys=[];for(let y=+a.slice(0,4);y<=+b.slice(0,4);y++)ys.push(y);const L=await Promise.all(ys.map(fetchYear));return L.flat().filter(d=>d.date>=a&&d.date<=b)}
+function rangeOf(r){const E=histEnd();if(r.startsWith('m:')){const y=+r.slice(2,6),m=+r.slice(7,9),l=new Date(y,m,0).getDate();const b=`${r.slice(2)}-${String(l).padStart(2,'0')}`;return[`${r.slice(2)}-01`,b<E?b:E]}
+  if(r.startsWith('y:')){const b=`${r.slice(2)}-12-31`;return[`${r.slice(2)}-01-01`,b<E?b:E]}
+  const s=dt(E);s.setDate(s.getDate()-((+r||10)-1));return[isoD(s),E]}
+function histMonthList(){const E=dt(histEnd()),ms=[];for(let k=0;k<24;k++){const m=new Date(E.getFullYear(),E.getMonth()-k,1);ms.push([`${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`,`${MNL[m.getMonth()]} ${m.getFullYear()}`])}return ms}
 function histStats(ds){const S=(f)=>ds.reduce((a,d)=>a+(d[f]||0),0),A=f=>{const v=ds.map(d=>d[f]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   const by=(f,m)=>ds.reduce((b,d)=>d[f]!=null&&(b==null||(m>0?d[f]>b[f]:d[f]<b[f]))?d:b,null);
   return{n:ds.length,pr:S('pr'),rain:S('rain'),sn:S('sn'),sh:S('sh'),tm:A('tmean'),hot:by('tmax',1),cold:by('tmin',-1),wet:by('pr',1),sunny:by('sh',1),
     wd:ds.filter(d=>(d.pr||0)>=1).length,sd:ds.filter(d=>(d.sh||0)>=6).length,frost:ds.filter(d=>d.tmin<0).length,ice:ds.filter(d=>d.tmax<0).length,snd:ds.filter(d=>(d.sn||0)>=0.5).length}}
 function histMonths(ds){const m=new Map();ds.forEach(d=>{const k=d.date.slice(0,7);if(!m.has(k))m.set(k,[]);m.get(k).push(d)});return[...m].map(([k,a])=>({k,lab:MON[+k.slice(5)-1],year:k.slice(0,4),st:histStats(a)}))}
 async function histView(){
-  const v=$('#view');v.innerHTML='<div class="card"><h2>Rückblick Wetterdaten</h2><p class="note">Lade Wetterdaten der letzten 12 Monate …</p></div>';
-  let h;try{h=await loadHist()}catch(e){if(view==='hist')v.innerHTML=`<div class="card"><h2>Rückblick Wetterdaten</h2><p>Die Archivdaten konnten nicht geladen werden (${esc(String(e.message||e))}).</p></div>`;return}
-  if(view!=='hist')return;const ms=histRanges(h);if(histR.startsWith('m:')&&!ms.some(m=>'m:'+m[0]===histR))histR='10';
-  const ds=histSel(h,histR),st=histStats(ds),long=ds.length>62;
+  const v=$('#view');const E=histEnd(),EY=+E.slice(0,4);
+  if(!v.querySelector('.hist'))v.innerHTML='<div class="card"><h2>Rückblick Wetterdaten</h2><p class="note">Lade Wetterdaten …</p></div>';else v.querySelector('.hist').style.opacity=.6;
+  const [a,b]=rangeOf(histR),ry=+b.slice(0,4),cy=histC==='off'?null:histC==='prev'?ry-1:+histC,off=cy!=null&&cy<ry?ry-cy:0;
+  let ds,cs=null;try{[ds,cs]=await Promise.all([getRange(a,b),off?getRange(shiftY(a,off),shiftY(b,off)):null])}catch(e){if(view==='hist')v.innerHTML=`<div class="card"><h2>Rückblick Wetterdaten</h2><p>Die Archivdaten konnten nicht geladen werden (${esc(String(e.message||e))}).</p></div>`;return}
+  if(view!=='hist')return;if(!ds.length){v.innerHTML='<div class="card"><h2>Rückblick Wetterdaten</h2><p>Für diesen Zeitraum gibt es keine Daten.</p></div>';return}
+  if(cs&&!cs.length)cs=null;
+  const st=histStats(ds),cst=cs&&histStats(cs),long=ds.length>62,ms=histMonthList();
   const R=[['10','10 Tage'],['30','30 Tage'],['182','½ Jahr'],['365','1 Jahr']];
-  const ttl=histR.startsWith('m:')?ms.find(m=>'m:'+m[0]===histR)[1]:({'10':'Letzte 10 Tage','30':'Letzte 30 Tage','182':'Letztes halbes Jahr','365':'Letztes Jahr'}[histR]||'');
-  const kpi=(ic,lab,val,sub,col)=>`<div class="hk"><span class="hkl">${ic} ${lab}</span><b style="color:${col||'var(--ink)'}">${val}</b><small>${sub||''}</small></div>`;
-  const dd=d=>d?`${WD[dt(d.date).getDay()]} ${dshort(d.date)}`:'';
+  const ttl=histR.startsWith('m:')?`${MNL[+histR.slice(7,9)-1]} ${histR.slice(2,6)}`:histR.startsWith('y:')?`Jahr ${histR.slice(2)}`:({'10':'Letzte 10 Tage','30':'Letzte 30 Tage','182':'Letztes halbes Jahr','365':'Letztes Jahr'}[histR]||'');
+  const pc=(x,y,u,dig)=>{if(y==null||x==null)return'';const d=x-y;return ` (${d>=0?'+':'−'}${dig?n1(Math.abs(d)):Math.round(Math.abs(d))}${u})`};
+  const cmpL=(txt)=>cst?`<em class="hc">${cy}: ${txt}</em>`:'';
+  const kpi=(ic,lab,val,sub,col,cm)=>`<div class="hk"><span class="hkl">${ic} ${lab}</span><b style="color:${col||'var(--ink)'}">${val}</b><small>${sub||''}</small>${cm||''}</div>`;
+  const dd=d=>d?`${WD[dt(d.date).getDay()]} ${dshort(d.date)}${d.date.slice(0,4)!==String(EY)?d.date.slice(2,4):''}`:'';
+  const yrs=[];for(let y=EY;y>=1950;y--)yrs.push(y);
   v.innerHTML=`<div class="card hist"><h2>Rückblick Wetterdaten<small>${esc(loc.name||'')}</small></h2>
    <div class="hr">${R.map(([k,l])=>`<button class="hrb ${histR===k?'on':''}" data-hr="${k}">${l}</button>`).join('')}
-    <select id="hmon" class="rsel hrs ${histR.startsWith('m:')?'on':''}"><option value="">Monat wählen …</option>${ms.map(([k,l])=>`<option value="m:${k}" ${histR==='m:'+k?'selected':''}>${l}</option>`).join('')}</select></div>
-   <div class="hsub">${ttl} · ${dshort(ds[0].date)}${ds[0].date.slice(0,4)!==ds[ds.length-1].date.slice(0,4)?ds[0].date.slice(0,4):''} – ${dshort(ds[ds.length-1].date)}${ds[ds.length-1].date.slice(0,4)} · ${ds.length} Tage</div>
+    <select id="hmon" class="rsel hrs ${histR.startsWith('m:')?'on':''}"><option value="">Monat …</option>${ms.map(([k,l])=>`<option value="m:${k}" ${histR==='m:'+k?'selected':''}>${l}</option>`).join('')}</select>
+    <select id="hyear" class="rsel hrs ${histR.startsWith('y:')?'on':''}"><option value="">Jahr …</option>${yrs.map(y=>`<option value="y:${y}" ${histR==='y:'+y?'selected':''}>${y}${y===EY?' (bis gestern)':''}</option>`).join('')}</select></div>
+   <div class="hr hcr"><span class="hvgl">Vergleich:</span>
+    <button class="hrb hcb ${histC==='off'?'on':''}" data-hc="off">Aus</button><button class="hrb hcb ${histC==='prev'?'on':''}" data-hc="prev">Vorjahr</button>
+    <select id="hcmp" class="rsel hrs ${/^\d+$/.test(histC)?'on':''}"><option value="">Jahr wählen …</option>${yrs.filter(y=>y<ry).map(y=>`<option value="${y}" ${histC===String(y)?'selected':''}>${y}</option>`).join('')}</select></div>
+   <div class="hsub">${ttl} · ${dshort(ds[0].date)}${ds[0].date.slice(0,4)!==ds[ds.length-1].date.slice(0,4)?ds[0].date.slice(0,4):''} – ${dshort(ds[ds.length-1].date)}${ds[ds.length-1].date.slice(0,4)} · ${ds.length} Tage${cst?` · <span class="hcs">grau im Hintergrund: ${cs[0].date.slice(0,4)!==cs[cs.length-1].date.slice(0,4)?cs[0].date.slice(0,4)+'/'+cs[cs.length-1].date.slice(2,4):cy}</span>`:''}</div>
    <div class="hks">
-    ${kpi('💧','Niederschlag',mm(st.pr)+' mm',`${st.wd} Tage ≥ 1 mm · Ø ${n1(st.pr/st.n)} mm/Tag`,'#2563eb')}
-    ${kpi('❄','Neuschnee',mm(st.sn)+' cm',`${st.snd} Schneetage`,'#db2777')}
-    ${kpi('☀','Sonnenschein',Math.round(st.sh)+' h',`Ø ${n1(st.sh/st.n)} h/Tag · ${st.sd} Tage ≥ 6 h`,'#d97706')}
-    ${kpi('🌡','Ø Temperatur',n1(st.tm)+' °C',`${st.frost} Frosttage · ${st.ice} Eistage`)}
-    ${kpi('🔺','Höchstwert',r0(st.hot?.tmax)+' °C',dd(st.hot),'#dc2626')}
-    ${kpi('🔻','Tiefstwert',r0(st.cold?.tmin)+' °C',dd(st.cold),'#2563eb')}
-    ${kpi('🌧','Nassester Tag',mm(st.wet?.pr)+' mm',dd(st.wet))}
-    ${kpi('🌞','Sonnigster Tag',n1(st.sunny?.sh)+' h',dd(st.sunny))}
+    ${kpi('💧','Niederschlag',mm(st.pr)+' mm',`${st.wd} Tage ≥ 1 mm · Ø ${n1(st.pr/st.n)} mm/Tag`,'#2563eb',cmpL(`${mm(cst?.pr)} mm${pc(st.pr,cst?.pr,' mm')}`))}
+    ${kpi('❄','Neuschnee',mm(st.sn)+' cm',`${st.snd} Schneetage`,'#db2777',cmpL(`${mm(cst?.sn)} cm · ${cst?.snd} Tage`))}
+    ${kpi('☀','Sonnenschein',Math.round(st.sh)+' h',`Ø ${n1(st.sh/st.n)} h/Tag · ${st.sd} Tage ≥ 6 h`,'#d97706',cmpL(`${Math.round(cst?.sh||0)} h${pc(st.sh,cst?.sh,' h')}`))}
+    ${kpi('🌡','Ø Temperatur',n1(st.tm)+' °C',`${st.frost} Frosttage · ${st.ice} Eistage`,null,cmpL(`${n1(cst?.tm)} °C${pc(st.tm,cst?.tm,' °',1)} · ${cst?.frost} Frosttage`))}
+    ${kpi('🔺','Höchstwert',r0(st.hot?.tmax)+' °C',dd(st.hot),'#dc2626',cmpL(`${r0(cst?.hot?.tmax)} °C`))}
+    ${kpi('🔻','Tiefstwert',r0(st.cold?.tmin)+' °C',dd(st.cold),'#2563eb',cmpL(`${r0(cst?.cold?.tmin)} °C`))}
+    ${kpi('🌧','Nassester Tag',mm(st.wet?.pr)+' mm',dd(st.wet),null,cmpL(`${mm(cst?.wet?.pr)} mm`))}
+    ${kpi('🌞','Sonnigster Tag',n1(st.sunny?.sh)+' h',dd(st.sunny),null,cmpL(`${n1(cst?.sunny?.sh)} h`))}
    </div>
    <div class="hch" id="hch"></div>
-   <div class="hleg"><span><i style="background:#ef4444"></i>Max</span><span><i style="background:#3b82f6"></i>Min</span><span><i style="background:#f97316"></i>Ø Temp.</span><span><i style="background:#60a5fa"></i>Regen mm</span><span><i style="background:#ec4899"></i>Schnee (als Wasser) mm</span><span><i style="background:#94a3b8;height:2px"></i>Summe Niederschlag</span><span><i style="background:#fbbf24"></i>Sonne h</span></div>
-   ${long?histTable(histMonths(ds)):''}
-   <p class="note">Quelle: Open-Meteo Wetterarchiv (Reanalyse ERA5, Rasterwerte für den Ort, keine Stationsmessung). Die letzten Tage, die im Archiv noch fehlen, kommen aus dem Wettermodell${ds.some(d=>d.fc)?' (gestrichelt umrandet)':''}.</p></div>`;
-  v.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{histR=b.dataset.hr;store.set('wx_hr',histR);histView()});
-  $('#hmon').onchange=e=>{if(!e.target.value)return;histR=e.target.value;store.set('wx_hr',histR);histView()};
-  v.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{histR='m:'+b.dataset.hm;store.set('wx_hr',histR);histView()});
-  const el=$('#hch');attach(el,()=>drawHist(el,long?histMonths(ds):ds,long))}
-function histTable(M){return `<div class="htw"><table class="ht"><thead><tr><th>Monat</th><th>Nieder&shy;schlag</th><th>Neu&shy;schnee</th><th>Sonne</th><th>Ø °C</th><th>Max</th><th>Min</th></tr></thead><tbody>${M.map(m=>`<tr data-hm="${m.k}"><td><b>${m.lab}</b> ${m.year.slice(2)}${m.st.n<28?`<small> (${m.st.n} T.)</small>`:''}</td><td style="color:#2563eb">${mm(m.st.pr)} mm</td><td style="color:#db2777">${m.st.sn>=0.5?mm(m.st.sn)+' cm':'–'}</td><td style="color:#d97706">${Math.round(m.st.sh)} h</td><td>${n1(m.st.tm)}</td><td>${r0(m.st.hot?.tmax)}°</td><td>${r0(m.st.cold?.tmin)}°</td></tr>`).join('')}</tbody></table></div><p class="note">Tipp: Eine Zeile antippen zeigt diesen Monat im Detail.</p>`}
-function drawHist(el,arr,long){
+   <div class="hleg"><span><i style="background:#ef4444"></i>Max</span><span><i style="background:#3b82f6"></i>Min</span><span><i style="background:#f97316"></i>Ø Temp.</span><span><i style="background:#60a5fa"></i>Regen mm</span><span><i style="background:#ec4899"></i>Schnee (als Wasser) mm</span><span><i style="background:#94a3b8;height:2px"></i>Summe Niederschlag</span><span><i style="background:#fbbf24"></i>Sonne h</span>${cst?`<span><i style="background:rgba(100,116,139,.35);border:1px dashed #64748b"></i>Vergleich ${cy}</span>`:''}</div>
+   ${long?histTable(histMonths(ds),cs&&histMonths(cs),cy):''}
+   <p class="note">Quelle: Open-Meteo Wetterarchiv (Reanalyse ERA5, Rasterwerte für den Ort, keine Stationsmessung). Die letzten Tage, die im Archiv noch fehlen, kommen aus dem Wettermodell.</p></div>`;
+  const go=()=>{store.set('wx_hr',histR);store.set('wx_hcmp',histC);histView()};
+  v.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{histR=b.dataset.hr;go()});
+  v.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{histC=b.dataset.hc;go()});
+  $('#hmon').onchange=e=>{if(!e.target.value)return;histR=e.target.value;go()};
+  $('#hyear').onchange=e=>{if(!e.target.value)return;histR=e.target.value;go()};
+  $('#hcmp').onchange=e=>{if(!e.target.value)return;histC=e.target.value;go()};
+  v.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{histR='m:'+b.dataset.hm;go()});
+  const el=$('#hch');attach(el,()=>drawHist(el,long?histMonths(ds):ds,long,cs?(long?histMonths(cs):cs):null))}
+function histTable(M,C,cy){const c=(i,f)=>C&&C[i]?`<small class="cv">${f(C[i].st)}</small>`:'';
+  return `<div class="htw"><table class="ht"><thead><tr><th>Monat</th><th>Nieder&shy;schlag</th><th>Neu&shy;schnee</th><th>Sonne</th><th>Ø °C</th><th>Max</th><th>Min</th></tr></thead><tbody>${M.map((m,i)=>`<tr data-hm="${m.k}"><td><b>${m.lab}</b> ${m.year.slice(2)}${m.st.n<28?`<small> (${m.st.n} T.)</small>`:''}${C&&C[i]?`<small class="cv">${C[i].lab} ${C[i].year.slice(2)}</small>`:''}</td><td style="color:#2563eb">${mm(m.st.pr)} mm${c(i,s=>mm(s.pr)+' mm')}</td><td style="color:#db2777">${m.st.sn>=0.5?mm(m.st.sn)+' cm':'–'}${c(i,s=>s.sn>=0.5?mm(s.sn)+' cm':'–')}</td><td style="color:#d97706">${Math.round(m.st.sh)} h${c(i,s=>Math.round(s.sh)+' h')}</td><td>${n1(m.st.tm)}${c(i,s=>n1(s.tm))}</td><td>${r0(m.st.hot?.tmax)}°${c(i,s=>r0(s.hot?.tmax)+'°')}</td><td>${r0(m.st.cold?.tmin)}°${c(i,s=>r0(s.cold?.tmin)+'°')}</td></tr>`).join('')}</tbody></table></div><p class="note">Tipp: Eine Zeile antippen zeigt diesen Monat im Detail.${C?` Graue Zahlen: Vergleich ${cy}.`:''}</p>`}
+function drawHist(el,arr,long,carr){
   const W=el.clientWidth;if(!W)return;const n=arr.length,L=30,Rr=30,cw=(W-L-Rr)/n,X=i=>L+(i+.5)*cw;
   const g0=14,gT=150,p0=gT+44,gP=78,s0=p0+gP+20,gS=58,Hh=s0+gS+20;let g='';
   const get=long?(m=>({tmax:m.st.hot?.tmax,tmin:m.st.cold?.tmin,tm:m.st.tm,pr:m.st.pr,rain:m.st.rain,sh:m.st.sh,date:m.k+'-15'})):(d=>({tmax:d.tmax,tmin:d.tmin,tm:d.tmean,pr:d.pr||0,rain:d.rain||0,sh:d.sh||0,date:d.date,fc:d.fc}));
-  const P=arr.map(get),hi=Math.ceil(Math.max(...P.map(p=>p.tmax))/5)*5,lo=Math.floor(Math.min(...P.map(p=>p.tmin))/5)*5,YT=t=>g0+(hi-t)/((hi-lo)||1)*gT;
-  // weekend shading / grid
+  const P=arr.map(get),C=carr?carr.slice(0,n).map(get):null,all=C?P.concat(C):P;
+  const hi=Math.ceil(Math.max(...all.map(p=>p.tmax))/5)*5,lo=Math.floor(Math.min(...all.map(p=>p.tmin))/5)*5,YT=t=>g0+(hi-t)/((hi-lo)||1)*gT;
   if(!long)P.forEach((p,i)=>{const wd=dt(p.date).getDay();if(wd===0||wd===6)g+=`<rect x="${(X(i)-cw/2).toFixed(1)}" y="${g0}" width="${cw.toFixed(1)}" height="${Hh-g0-18}" fill="var(--soft)" opacity=".7"/>`});
   for(let t=lo;t<=hi;t+=hi-lo>20?10:5){g+=`<line x1="${L}" x2="${W-Rr}" y1="${YT(t)}" y2="${YT(t)}" class="grid"${t===0?' stroke-width="1.5" style="stroke:var(--mute);opacity:.5"':''}/><text x="${L-4}" y="${YT(t)+3.5}" text-anchor="end" class="ax">${t}°</text>`}
-  const pl=k=>P.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${YT(p[k]).toFixed(1)}`).join('');
-  g+=`<path d="${pl('tmax')}L${P.map((p,i)=>`${X(n-1-i).toFixed(1)} ${YT(P[n-1-i].tmin).toFixed(1)}`).join('L')}Z" fill="rgba(249,115,22,.10)"/>`;
-  g+=`<path d="${pl('tmax')}" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/><path d="${pl('tmin')}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round"/>`;
-  g+=`<path d="${pl('tm')}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+  const pl=(A,k)=>A.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${YT(p[k]).toFixed(1)}`).join('');
+  const GC='#64748b';
+  if(C){g+=`<path d="${pl(C,'tmax')}L${C.map((p,i)=>`${X(C.length-1-i).toFixed(1)} ${YT(C[C.length-1-i].tmin).toFixed(1)}`).join('L')}Z" fill="rgba(100,116,139,.10)"/>`;
+    ['tmax','tmin','tm'].forEach(k=>g+=`<path d="${pl(C,k)}" fill="none" stroke="${GC}" stroke-width="1.3" stroke-dasharray="${k==='tm'?'2 3':'4 3'}" opacity=".55"/>`)}
+  g+=`<path d="${pl(P,'tmax')}L${P.map((p,i)=>`${X(n-1-i).toFixed(1)} ${YT(P[n-1-i].tmin).toFixed(1)}`).join('L')}Z" fill="rgba(249,115,22,.10)"/>`;
+  g+=`<path d="${pl(P,'tmax')}" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/><path d="${pl(P,'tmin')}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round"/>`;
+  g+=`<path d="${pl(P,'tm')}" fill="none" stroke="#f97316" stroke-width="2.2" stroke-dasharray="5 3"/>`;
   const lbl=n<=16||long;if(lbl)P.forEach((p,i)=>{g+=`<text x="${X(i)}" y="${YT(p.tmax)-5}" text-anchor="middle" class="hv" fill="#dc2626">${r0(p.tmax)}°</text><text x="${X(i)}" y="${YT(p.tmin)+13}" text-anchor="middle" class="hv" fill="#2563eb">${r0(p.tmin)}°</text><circle cx="${X(i)}" cy="${YT(p.tm)}" r="2.4" fill="#f97316"/><text x="${X(i)}" y="${YT(p.tm)+(YT(p.tmin)-YT(p.tm)>24?13:-5)}" text-anchor="middle" class="hv" fill="#c2410c">${n1(p.tm)}°</text>`});
   if(n>1)P.forEach((p,i)=>{if(n<=40||long)g+=`<circle cx="${X(i)}" cy="${YT(p.tmax)}" r="2.2" fill="#ef4444"/><circle cx="${X(i)}" cy="${YT(p.tmin)}" r="2.2" fill="#3b82f6"/>`});
-  // precipitation
-  const mP=Math.max(long?20:5,...P.map(p=>p.pr)),YP=v=>p0+gP-v/mP*(gP-12),bw=Math.max(2,Math.min(26,cw*.62));
+  const mP=Math.max(long?20:5,...all.map(p=>p.pr)),YP=v=>p0+gP-v/mP*(gP-12),bw=Math.max(2,Math.min(26,cw*.62)),gw=Math.min(cw*.92,bw+8);
   g+=`<text x="${L}" y="${p0-6}" class="ax" style="font-weight:700;fill:#2563eb">Niederschlag mm</text><line x1="${L}" x2="${W-Rr}" y1="${p0+gP}" y2="${p0+gP}" class="grid"/>`;
+  if(C)C.forEach((p,i)=>{if(p.pr>0)g+=`<rect x="${(X(i)-gw/2).toFixed(1)}" y="${YP(p.pr).toFixed(1)}" width="${gw.toFixed(1)}" height="${(p0+gP-YP(p.pr)).toFixed(1)}" fill="rgba(100,116,139,.16)" stroke="${GC}" stroke-opacity=".5" stroke-dasharray="3 2"/>`});
   P.forEach((p,i)=>{const r=Math.min(p.rain,p.pr),s=Math.max(0,p.pr-r),x=(X(i)-bw/2).toFixed(1);
-    if(r>0)g+=`<rect x="${x}" y="${YP(r).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p0+gP-YP(r)).toFixed(1)}" fill="#60a5fa"${p.fc?' stroke="#2563eb" stroke-dasharray="2 2"':''}/>`;
+    if(r>0)g+=`<rect x="${x}" y="${YP(r).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p0+gP-YP(r)).toFixed(1)}" fill="#60a5fa"/>`;
     if(s>0)g+=`<rect x="${x}" y="${YP(r+s).toFixed(1)}" width="${bw.toFixed(1)}" height="${(YP(r)-YP(r+s)).toFixed(1)}" fill="#ec4899"/>`;
     if(lbl&&p.pr>=0.1)g+=`<text x="${X(i)}" y="${YP(p.pr)-3}" text-anchor="middle" class="hv" fill="#2563eb">${mm(p.pr)}</text>`});
-  {let c=0;const tot=P.reduce((a,p)=>a+p.pr,0)||1,YC=v=>p0+gP-v/tot*gP;let d='';P.forEach((p,i)=>{c+=p.pr;d+=`${i?'L':'M'}${X(i).toFixed(1)} ${YC(c).toFixed(1)}`});
-   g+=`<path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.6"/><text x="${W-Rr+3}" y="${p0+6}" class="ax" style="font-weight:700">${Math.round(tot)}</text><text x="${W-Rr+3}" y="${p0+17}" class="ax">mm</text>`}
-  // sunshine
-  const mS=Math.max(long?100:8,...P.map(p=>p.sh)),YS=v=>s0+gS-v/mS*(gS-12);
+  {const tot=P.reduce((a,p)=>a+p.pr,0),ctot=C?C.reduce((a,p)=>a+p.pr,0):0,mx=Math.max(tot,ctot)||1,YC=v=>p0+gP-v/mx*(gP-6);
+   const cum=A=>{let c=0;return A.map((p,i)=>{c+=p.pr;return `${i?'L':'M'}${X(i).toFixed(1)} ${YC(c).toFixed(1)}`}).join('')};
+   if(C)g+=`<path d="${cum(C)}" fill="none" stroke="${GC}" stroke-width="1.4" stroke-dasharray="4 3" opacity=".6"/><text x="${W-Rr+3}" y="${YC(ctot)+(ctot>tot?-2:12)}" class="ax" style="opacity:.75">${Math.round(ctot)}</text>`;
+   g+=`<path d="${cum(P)}" fill="none" stroke="#94a3b8" stroke-width="1.6"/><text x="${W-Rr+3}" y="${YC(tot)+(C&&ctot>tot?12:-2)}" class="ax" style="font-weight:700">${Math.round(tot)}</text><text x="${W-Rr+3}" y="${p0+gP+12}" class="ax">mm</text>`}
+  const mS=Math.max(long?100:8,...all.map(p=>p.sh)),YS=v=>s0+gS-v/mS*(gS-12);
   g+=`<text x="${L}" y="${s0-6}" class="ax" style="font-weight:700;fill:#d97706">Sonnenschein h</text><line x1="${L}" x2="${W-Rr}" y1="${s0+gS}" y2="${s0+gS}" class="grid"/>`;
+  if(C)C.forEach((p,i)=>{if(p.sh>0)g+=`<rect x="${(X(i)-gw/2).toFixed(1)}" y="${YS(p.sh).toFixed(1)}" width="${gw.toFixed(1)}" height="${(s0+gS-YS(p.sh)).toFixed(1)}" fill="rgba(100,116,139,.16)" stroke="${GC}" stroke-opacity=".5" stroke-dasharray="3 2"/>`});
   P.forEach((p,i)=>{if(p.sh>0)g+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${YS(p.sh).toFixed(1)}" width="${bw.toFixed(1)}" height="${(s0+gS-YS(p.sh)).toFixed(1)}" rx="1.5" fill="#fbbf24"/>`;
     if(lbl&&p.sh>=0.1)g+=`<text x="${X(i)}" y="${YS(p.sh)-3}" text-anchor="middle" class="hv" fill="#b45309">${long?Math.round(p.sh):n1(p.sh)}</text>`});
-  // x labels
   const step=long?1:n<=16?1:n<=35?(cw<16?3:2):7;
   P.forEach((p,i)=>{const d=dt(p.date);let t='';if(long)t=MON[d.getMonth()];else if(i%step===0||d.getDate()===1)t=d.getDate()===1?`${d.getDate()}. ${MON[d.getMonth()]}`:n<=16?`${WD[d.getDay()]} ${d.getDate()}.`:`${d.getDate()}.`;
     if(t)g+=`<text x="${X(i)}" y="${Hh-4}" text-anchor="middle" class="ax" style="font-size:${n<=16&&cw<34?9:10}px">${t}</text>`});
@@ -1240,7 +1265,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v68.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 68`}
+{let fn='wetter_widget_3tage_v69.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 69`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
