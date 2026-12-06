@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 72 -->
+<!-- Wetter-App Version 73 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,6 +85,7 @@ button,input{font:inherit;color:inherit}
 .tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .hr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hrb{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.hrb.on,.hrs.on{background:var(--acc);color:#fff;border-color:var(--acc)}.hrs{height:32px;border-radius:999px;font-weight:700;font-size:13px}
 .hcr{align-items:center}.hvgl{font-size:12.5px;font-weight:700;color:var(--mute)}.hcb.on,#hcmp.on{background:#64748b;border-color:#64748b;color:#fff}.hk .hc{font-style:normal;font-size:11px;color:#64748b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcs{color:#64748b}.ht .cv{display:block;font-size:10.5px;color:#64748b;font-weight:600;opacity:.85}
+.hmode{border-bottom:1px solid var(--line);padding-bottom:8px}.hmode .hrb{height:34px;font-size:14px}#climch .hv{font-size:9.5px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px}#climch .ax{font-size:10px}.cmsg{font-size:12.5px;font-weight:700;color:var(--acc);min-height:4px}
 .hsub{font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:10px}
 .hks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}@media(min-width:700px){.hks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hk{background:var(--soft);border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;min-width:0}.hkl{font-size:11.5px;color:var(--mute);font-weight:700}.hk b{font-size:19px;line-height:1.25}.hk small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -208,7 +209,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v72.html · Version 72</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v73.html · Version 73</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -236,7 +237,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 72</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 73</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -868,7 +869,73 @@ function histStats(ds){const S=(f)=>ds.reduce((a,d)=>a+(d[f]||0),0),A=f=>{const 
   return{n:ds.length,pr:S('pr'),rain:S('rain'),sn:S('sn'),sh:S('sh'),tm:A('tmean'),hot:by('tmax',1),cold:by('tmin',-1),wet:by('pr',1),sunny:by('sh',1),
     wd:ds.filter(d=>(d.pr||0)>=1).length,sd:ds.filter(d=>(d.sh||0)>=6).length,frost:ds.filter(d=>d.tmin<0).length,ice:ds.filter(d=>d.tmax<0).length,snd:ds.filter(d=>(d.sn||0)>=0.5).length}}
 function histMonths(ds){const m=new Map();ds.forEach(d=>{const k=d.date.slice(0,7);if(!m.has(k))m.set(k,[]);m.get(k).push(d)});return[...m].map(([k,a])=>({k,lab:MON[+k.slice(5)-1],year:k.slice(0,4),st:histStats(a)}))}
+let histM=store.get('wx_hmode','range'),climG=store.get('wx_cg','1'),climS=+store.get('wx_cs','1950');
+const CLIM={key:null,y:{},busy:false,msg:'',done:0,total:0};
+const modeBar=()=>`<div class="hr hmode"><button class="hrb ${histM==='range'?'on':''}" data-hmode="range">Zeitraum</button><button class="hrb ${histM==='clim'?'on':''}" data-hmode="clim">Langzeit seit 1950</button></div>`;
+function bindMode(v){v.querySelectorAll('[data-hmode]').forEach(b=>b.onclick=()=>{histM=b.dataset.hmode;store.set('wx_hmode',histM);histView()})}
+const climKey=()=>`wx_clim_${(+loc.lat).toFixed(2)}_${(+loc.lon).toFixed(2)}`;
+async function climYear(y){
+  const u=`https://archive-api.open-meteo.com/v1/archive?latitude=${loc.lat}&longitude=${loc.lon}&start_date=${y}-01-01&end_date=${y}-12-31&daily=precipitation_sum,snowfall_sum,sunshine_duration,temperature_2m_mean&hourly=snow_depth&timeformat=unixtime&timezone=GMT`;
+  const r=await fetch(u,{cache:'no-store'});if(r.status===429)throw Object.assign(new Error('Limit'),{lim:1});if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),d=j.daily,sd=j.hourly?.snow_depth||[];const S=a=>a.reduce((s,v)=>s+(v||0),0),tv=d.temperature_2m_mean.filter(v=>v!=null);
+  let mx=0,days=0,sum=0,cnt=0;for(let i=0;i<sd.length;i+=24){let m=0;for(let k=i;k<i+24&&k<sd.length;k++)if(sd[k]!=null&&sd[k]>m)m=sd[k];if(m>mx)mx=m;if(m>=0.01)days++;}
+  const mon=Array.from({length:12},()=>({pr:0,sn:0,sh:0}));d.time.forEach((t,i)=>{const m=new Date(t*1000).getUTCMonth();mon[m].pr+=d.precipitation_sum[i]||0;mon[m].sn+=d.snowfall_sum[i]||0;mon[m].sh+=(d.sunshine_duration[i]||0)/3600});
+  return{pr:S(d.precipitation_sum),sn:S(d.snowfall_sum),sh:S(d.sunshine_duration)/3600,tm:tv.length?S(tv)/tv.length:null,sdx:mx*100,sdd:days,n:d.time.length}}
+async function climLoad(){
+  const k=climKey();if(CLIM.key!==k){CLIM.key=k;CLIM.y=store.get(k,{})||{};CLIM.busy=false}
+  if(CLIM.busy)return;const EY=+histEnd().slice(0,4),todo=[];for(let y=EY-1;y>=1950;y--)if(!CLIM.y[y])todo.push(y);
+  CLIM.total=EY-1950;CLIM.done=CLIM.total-todo.length;if(!todo.length){CLIM.msg='';return}
+  CLIM.busy=true;
+  try{for(const y of todo){if(CLIM.key!==k)break;let ok=false,tries=0;
+    while(!ok&&tries<4){try{CLIM.y[y]=await climYear(y);ok=true}catch(e){tries++;if(e.lim){for(let s=60;s>0;s--){CLIM.msg=`Abruf-Limit des Wetterarchivs erreicht – geht in ${s} s weiter …`;climRefresh();await new Promise(r=>setTimeout(r,1000))}}else await new Promise(r=>setTimeout(r,2000))}}
+    if(!ok)continue;CLIM.done++;CLIM.msg=`Lade Jahr ${y} … (${CLIM.done} von ${CLIM.total})`;try{store.set(k,CLIM.y)}catch(e){}climRefresh();await new Promise(r=>setTimeout(r,250))}}
+  finally{CLIM.busy=false;CLIM.msg='';climRefresh(true)}}
+let climT=0;function climRefresh(force){if(view!=='hist'||histM!=='clim')return;const m=$('#climmsg');if(m)m.textContent=CLIM.msg;const now=Date.now();if(force||now-climT>1500){climT=now;climDraw()}}
+function climGroups(){const EY=+histEnd().slice(0,4),g=+climG,G=[];
+  for(let y0=climS;y0<=EY-1;y0+=g){const ys=[];for(let y=y0;y<y0+g&&y<=EY-1;y++)if(CLIM.y[y])ys.push(CLIM.y[y]);const y1=Math.min(y0+g-1,EY-1);
+    const A=f=>{const v=ys.map(o=>o[f]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+    G.push({y0,y1,n:ys.length,full:y1-y0+1,lab:g===1||y0===y1?String(y0):g===10&&y0%10===0?`${y0}er`:`${y0}–${String(y1).slice(2)}`,pr:A('pr'),sn:A('sn'),sh:A('sh'),tm:A('tm'),sdx:A('sdx'),sdd:A('sdd')})}
+  return G}
+function climView(){
+  const v=$('#view'),EY=+histEnd().slice(0,4);climLoad();
+  const GB=[['1','Jedes Jahr'],['5','5 Jahre'],['10','10 Jahre'],['20','20 Jahre']],SB=[1950,1960,1970,1980,1990,2000,2010];
+  v.innerHTML=`<div class="card hist"><h2>Rückblick Wetterdaten<small>${esc(loc.name||'')}</small></h2>${modeBar()}
+   <div class="hr"><span class="hvgl">Zusammenfassen:</span>${GB.map(([k,l])=>`<button class="hrb ${climG===k?'on':''}" data-cg="${k}">${l}</button>`).join('')}</div>
+   <div class="hr"><span class="hvgl">Ab Jahr:</span><select id="cstart" class="rsel hrs">${SB.map(y=>`<option value="${y}" ${climS===y?'selected':''}>${y}</option>`).join('')}</select></div>
+   <div class="hsub">${climS} – ${EY-1} · ${climG==='1'?'Werte pro Jahr':`Ø pro Jahr im ${climG}-Jahres-Zeitraum`} · ${EY} fehlt noch, weil das Jahr nicht vorbei ist</div>
+   <div class="cmsg" id="climmsg">${CLIM.msg}</div>
+   <div id="climch"></div>
+   <div id="climtab"></div>
+   <p class="note">Quelle: Open-Meteo Wetterarchiv (Reanalyse ERA5, Rasterwerte für den Ort, keine Stationsmessung). Gestrichelte Linie: langjähriger Durchschnitt, gepunktete Linie: Trend. Die Schneehöhe aus der Reanalyse ist eher zu hoch geschätzt, gut geeignet zum Vergleich der Jahre untereinander. Beim ersten Aufruf werden alle Jahre einmal geladen (dauert ein paar Minuten), danach sind sie auf dem Gerät gespeichert.</p></div>`;
+  bindMode(v);
+  v.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{climG=b.dataset.cg;store.set('wx_cg',climG);climView()});
+  $('#cstart').onchange=e=>{climS=+e.target.value;store.set('wx_cs',climS);climView()};
+  const el=$('#climch');attach(el,()=>climDraw());reJump(v)}
+function climDraw(){
+  const el=$('#climch');if(!el)return;const W=el.clientWidth;if(!W)return;const G=climGroups(),n=G.length;
+  if(!G.some(g=>g.n)){el.innerHTML='<p class="note">Lade Wetterdaten …</p>';$('#climtab').innerHTML='';return}
+  const L=34,Rr=8,cw=(W-L-Rr)/n,X=i=>L+(i+.5)*cw,bw=Math.max(1.5,Math.min(30,cw*.7)),lbl=n<=16&&cw>=27;
+  const P=[['pr','Niederschlag','mm','#60a5fa','#2563eb',0],['sn','Neuschnee','cm','#f472b6','#db2777',0],['sdx','Größte Schneehöhe','cm','#a5b4fc','#4f46e5',0],['sdd','Tage mit Schneedecke','Tage','#c7d2fe','#4338ca',0],['sh','Sonnenschein','h','#fbbf24','#b45309',0],['tm','Ø Temperatur','°C','#f97316','#c2410c',1]];
+  let out='';const PH=108;
+  P.forEach(([f,t,u,c,tc,line])=>{const vals=G.map(g=>g[f]),ok=vals.filter(v=>v!=null);if(!ok.length)return;
+    let mx=Math.max(...ok),mn=line?Math.min(...ok):0;if(line){const r=Math.max(1,mx-mn);mx+=r*.15;mn-=r*.15}else mx*=1.15;const Y=v=>28+(mx-v)/((mx-mn)||1)*(PH-28);
+    const avg=ok.reduce((a,b)=>a+b,0)/ok.length,fmt=v=>f==='tm'?n1(v):v>=100?Math.round(v).toLocaleString('de-DE'):f==='sdd'?Math.round(v):mm(v);
+    let g=`<text x="${L}" y="11" class="ax" style="font-weight:700;fill:${tc}">${t}${f==='sdd'?'':' '+u}${climG==='1'?'':' · Ø pro Jahr'}</text><text x="${W-Rr}" y="11" text-anchor="end" class="ax">Ø ${fmt(avg)} ${u}</text>`;
+    g+=`<line x1="${L}" x2="${W-Rr}" y1="${PH}" y2="${PH}" class="grid"/><text x="${L-4}" y="${Y(avg)+3}" text-anchor="end" class="ax" style="font-size:9px">${fmt(avg)}</text>`;
+    if(line){const pts=G.map((gg,i)=>gg[f]==null?null:[X(i),Y(gg[f])]);let d='';pts.forEach(p=>{if(p)d+=(d?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)});g+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>`;if(n<=40)pts.forEach(p=>{if(p)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.3" fill="${c}"/>`})}
+    else G.forEach((gg,i)=>{const v=gg[f];if(v==null)return;g+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(PH-Y(v)).toFixed(1)}" rx="1.5" fill="${c}"${gg.n<gg.full?' opacity=".55"':''}/>`});
+    g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="var(--mute)" stroke-dasharray="5 3" opacity=".7"/>`;
+    const idx=G.map((gg,i)=>[i,gg[f]]).filter(p=>p[1]!=null);if(idx.length>2){const mxi=idx.reduce((a,p)=>a+p[0],0)/idx.length,my=idx.reduce((a,p)=>a+p[1],0)/idx.length;let sxy=0,sxx=0;idx.forEach(([x,y])=>{sxy+=(x-mxi)*(y-my);sxx+=(x-mxi)**2});const k=sxx?sxy/sxx:0,i0=idx[0][0],i1=idx[idx.length-1][0];
+      g+=`<line x1="${X(i0)}" x2="${X(i1)}" y1="${Y(my+k*(i0-mxi)).toFixed(1)}" y2="${Y(my+k*(i1-mxi)).toFixed(1)}" stroke="${tc}" stroke-width="1.6" stroke-dasharray="1.5 3" stroke-linecap="round"/>`}
+    if(lbl)G.forEach((gg,i)=>{const v=gg[f];if(v!=null)g+=`<text x="${X(i)}" y="${Y(v)-4}" text-anchor="middle" class="hv" fill="${tc}">${fmt(v)}</text>`});
+    else{const best=idx.reduce((a,p)=>p[1]>a[1]?p:a),worst=idx.reduce((a,p)=>p[1]<a[1]?p:a);[[best,-4],[worst,line?13:-4]].forEach(([p,dy])=>g+=`<text x="${X(p[0])}" y="${Y(p[1])+dy}" text-anchor="middle" class="hv" fill="${tc}">${fmt(p[1])} (${G[p[0]].lab})</text>`)}
+    out+=`<svg width="${W}" height="${PH+4}" style="display:block;margin-top:8px;overflow:visible">${g}</svg>`});
+  let ax='';const step=climG==='1'?(cw<9?10:5):cw<34?2:1;G.forEach((gg,i)=>{if(climG==='1'?gg.y0%step===0:i%step===0)ax+=`<text x="${X(i)}" y="12" text-anchor="middle" class="ax" style="font-size:${n>8?9:10}px">${climG==='1'?gg.y0:climG==='10'||gg.y0===gg.y1?gg.lab:(cw<40?`${String(gg.y0).slice(2)}–${String(gg.y1).slice(2)}`:gg.lab)}</text>`});
+  el.innerHTML=out+`<svg width="${W}" height="18" style="display:block">${ax}</svg>`;
+  $('#climtab').innerHTML=`<div class="htw"><table class="ht"><thead><tr><th>${climG==='1'?'Jahr':'Zeitraum'}</th><th>Nieder&shy;schlag</th><th>Neu&shy;schnee</th><th>Max. Schnee</th><th>Schnee&shy;tage</th><th>Sonne</th><th>Ø °C</th></tr></thead><tbody>${G.slice().reverse().filter(g=>g.n).map(g=>`<tr><td><b>${climG==='1'||g.y0===g.y1?g.y0:`${g.y0}–${g.y1}`}</b>${g.n<g.full?`<small> (${g.n} J.)</small>`:''}</td><td style="color:#2563eb">${Math.round(g.pr)} mm</td><td style="color:#db2777">${Math.round(g.sn)} cm</td><td style="color:#4f46e5">${Math.round(g.sdx)} cm</td><td style="color:#4338ca">${Math.round(g.sdd)}</td><td style="color:#d97706">${Math.round(g.sh)} h</td><td>${n1(g.tm)}</td></tr>`).join('')}</tbody></table></div>`}
+
 async function histView(){
+  if(histM==='clim'){climView();return}
   const v=$('#view');const E=histEnd(),EY=+E.slice(0,4);
   if(!v.querySelector('.hist'))v.innerHTML='<div class="card" style="min-height:110vh"><h2>Rückblick Wetterdaten</h2><p class="note">Lade Wetterdaten …</p></div>';else v.querySelector('.hist').style.opacity=.6;
   const [a,b]=rangeOf(histR),ry=+b.slice(0,4),cy=histC==='off'?null:histC==='prev'?ry-1:+histC,off=cy!=null&&cy<ry?ry-cy:0;
@@ -883,7 +950,7 @@ async function histView(){
   const kpi=(ic,lab,val,sub,col,cm)=>`<div class="hk"><span class="hkl">${ic} ${lab}</span><b style="color:${col||'var(--ink)'}">${val}</b><small>${sub||''}</small>${cm||''}</div>`;
   const dd=d=>d?`${WD[dt(d.date).getDay()]} ${dshort(d.date)}${d.date.slice(0,4)!==String(EY)?d.date.slice(2,4):''}`:'';
   const yrs=[];for(let y=EY;y>=1950;y--)yrs.push(y);
-  v.innerHTML=`<div class="card hist"><h2>Rückblick Wetterdaten<small>${esc(loc.name||'')}</small></h2>
+  v.innerHTML=`<div class="card hist"><h2>Rückblick Wetterdaten<small>${esc(loc.name||'')}</small></h2>${modeBar()}
    <div class="hr">${R.map(([k,l])=>`<button class="hrb ${histR===k?'on':''}" data-hr="${k}">${l}</button>`).join('')}
     <select id="hmon" class="rsel hrs ${histR.startsWith('m:')?'on':''}"><option value="">Monat …</option>${ms.map(([k,l])=>`<option value="m:${k}" ${histR==='m:'+k?'selected':''}>${l}</option>`).join('')}</select>
     <select id="hyear" class="rsel hrs ${histR.startsWith('y:')?'on':''}"><option value="">Jahr …</option>${yrs.map(y=>`<option value="y:${y}" ${histR==='y:'+y?'selected':''}>${y}${y===EY?' (bis gestern)':''}</option>`).join('')}</select></div>
@@ -905,7 +972,7 @@ async function histView(){
    <div class="hleg"><span><i style="background:#ef4444"></i>Max</span><span><i style="background:#3b82f6"></i>Min</span><span><i style="background:#f97316"></i>Ø Temp.</span><span><i style="background:#60a5fa"></i>Regen mm</span><span><i style="background:#ec4899"></i>Schnee (als Wasser) mm</span><span><i style="background:#94a3b8;height:2px"></i>Summe Niederschlag</span><span><i style="background:#fbbf24"></i>Sonne h</span>${cst?`<span><i style="background:rgba(100,116,139,.35);border:1px dashed #64748b"></i>Vergleich ${cy}</span>`:''}</div>
    ${long?histTable(histMonths(ds),cs&&histMonths(cs),cy):''}
    <p class="note">Quelle: Open-Meteo Wetterarchiv (Reanalyse ERA5, Rasterwerte für den Ort, keine Stationsmessung). Die letzten Tage, die im Archiv noch fehlen, kommen aus dem Wettermodell.</p></div>`;
-  const go=()=>{store.set('wx_hr',histR);store.set('wx_hcmp',histC);histView()};
+  bindMode(v);const go=()=>{store.set('wx_hr',histR);store.set('wx_hcmp',histC);histView()};
   v.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{histR=b.dataset.hr;go()});
   v.querySelectorAll('[data-hc]').forEach(b=>b.onclick=()=>{histC=b.dataset.hc;go()});
   $('#hmon').onchange=e=>{if(!e.target.value)return;histR=e.target.value;go()};
@@ -1267,7 +1334,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v72.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 72`}
+{let fn='wetter_v73.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 73`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
