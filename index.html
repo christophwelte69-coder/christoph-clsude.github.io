@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=58;
+const BUILD_NR=59;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1239,12 +1239,80 @@ let kbF=null;
 function kbScTable(f){ let r=0,prev=null; const L=KB_SC.map((x,i)=>{ if(x[2]!==prev){ r=i+1; prev=x[2]; } return [r,...x]; }).filter(x=>!f||x[2]===f); const sum=L.reduce((a,x)=>a+x[3],0);
   return `<div class="card">${L.map(x=>`<button class="sc-row" data-pn="${esc(x[1])}"><span class="r">${x[0]}.</span><span>${hl(x[1])}${fav(x[2])&&!f?" "+pill(tObj(x[2])):""}${!f&&!fav(x[2])?` <span style="color:var(--mut);font-size:12px">· ${esc(nm(tObj(x[2])))}</span>`:""}${f?` <span style="color:var(--mut);font-size:12px">· Platz ${x[0]} der Liga</span>`:""}</span><b>${x[3]}</b></button>`).join("")}</div>
   ${kbNewList()}<div class="hint">${f?`${L.length} Spielerinnen, zusammen ${sum} Körbe. `:""}Offizielle Liste der Liga (korbball.net), Stand ${KB_SC_STAND}. Die Liste zeigt die besten 40 Werferinnen; insgesamt fielen ${KB_SC_TOTAL} Körbe.</div>`; }
+
+/* ---------- Team-Vergleich ---------- */
+function cmpTeams(){ const seen=new Map();
+  for(const lg in D){ if(lg==="ten"||!D[lg]) continue; const d=D[lg]; const tabs=[...(d.table&&d.table.length?[d.table]:[]),...Object.values(d.tables||{}).map(t=>t&&t.rows).filter(Boolean)];
+    for(const t of tabs) for(const r of t){ const k=r.teamName; const cur=seen.get(k); if(!cur||(!DOM_LG.includes(cur.lg)&&DOM_LG.includes(lg))) seen.set(k,{key:k,lg}); } }
+  return [...seen.values()].map(x=>({...x,t:tObj(x.key),p:perf(x.key)})).filter(x=>x.p); }
+function cmpInfo(key){ const c=CLUBL[key]; let rk=0,row=null,n=0;
+  const inLg=l=>D[l]&&[...(D[l].table&&D[l].table.length?[D[l].table]:[]),...Object.values(D[l].tables||{}).map(t=>t&&t.rows).filter(Boolean)].some(t=>t.some(r=>r.teamName===key));
+  const lg=DOM_LG.find(inLg)||lgOfKey(key);
+  if(lg&&D[lg]){ const tabs=[...(D[lg].table&&D[lg].table.length?[D[lg].table]:[]),...Object.values(D[lg].tables||{}).map(t=>t&&t.rows).filter(Boolean)];
+    for(const t of tabs){ const i=t.findIndex(r=>r.teamName===key); if(i>=0){ rk=i+1; row=t[i]; n=t.length; break; } } }
+  const fm=c&&c.games&&c.games.length?c.games.slice(-6).map(resG):form(key);
+  const next=all().filter(m=>(m.h.key===key||m.a.key===key)&&m.hs==null&&!m.fin&&+m.t>Date.now()-3*36e5).sort((a,b)=>a.t-b.t)[0];
+  return {lg,rk,n,row,fm,next,p:perf(key),t:tObj(key)}; }
+function openComparePick(a,q){ const L=cmpTeams().filter(x=>x.key!==a); const spA=spOf(lgOfKey(a)||"");
+  const f=(q||"").trim().toLowerCase();
+  const list=L.filter(x=>!f||nm(x.t).toLowerCase().includes(f)||(x.t.name||"").toLowerCase().includes(f)||LG[x.lg].n.toLowerCase().includes(f))
+    .sort((x,y)=>(spOf(y.lg)===spA)-(spOf(x.lg)===spA)||(fav(y.key)?1:0)-(fav(x.key)?1:0)||y.p.score-x.p.score).slice(0,80);
+  openSheet(`<div style="padding:6px 6px 0"><div style="font-size:20px;font-weight:800">⇄ Vergleichen</div><div class="hint" style="padding-left:0">${pill(tObj(a))} mit …</div></div>
+    <input type="text" id="cmpq" placeholder="Team oder Liga suchen" value="${esc(q||"")}" style="margin-top:8px">
+    <div class="card" style="margin-top:8px">${list.map(x=>`<button class="ov-row" data-cmp="${esc(x.key)}" style="grid-template-columns:1fr auto 36px"><div style="min-width:0">${pill(x.t)}<div style="color:var(--mut);font-size:12px;margin-top:3px">${esc(LG[x.lg].n)}</div></div><div></div>${perfBadge(x.key)}</button>`).join("")||`<div class="hint">Kein Team gefunden.</div>`}</div>
+    <div class="hint">Mannschaften derselben Sportart stehen oben, deine Teams zuerst.</div>`);
+  const qi=$("#cmpq"); qi.oninput=()=>{ const v=qi.value, pos=qi.selectionStart; openComparePick(a,v); const n=$("#cmpq"); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
+  $("#sheet").querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>openCompare(a,b.dataset.cmp)); }
+function openCompare(a,b){ const A=cmpInfo(a), B=cmpInfo(b); if(!A.p||!B.p) return;
+  const cell=(x,y,f,better)=>{ const sa=f(x), sb=f(y); const wa=better&&better(x,y)>0, wb=better&&better(x,y)<0;
+    return `<div style="text-align:right;font-weight:${wa?800:500};${wa?"color:#2e7d32":""}">${sa}</div>`; };
+  const line=(lbl,va,vb,cmp)=>{ const c=cmp==null?0:cmp; return `<div style="display:grid;grid-template-columns:1fr 104px 1fr;align-items:center;padding:9px 12px;border-top:1px solid var(--line)">
+      <div style="text-align:left;font-weight:${c>0?800:500};${c>0?"color:#2e7d32":""}">${va}</div><div style="text-align:center;color:var(--mut);font-size:12.5px">${lbl}</div><div style="text-align:right;font-weight:${c<0?800:500};${c<0?"color:#2e7d32":""}">${vb}</div></div>`; };
+  const pb=(lbl,x,y,w)=>{ const va=Math.round(x*100), vb=Math.round(y*100);
+    return `<div style="padding:8px 12px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)"><b style="color:var(--txt);${va>vb?"color:#2e7d32":""}">${va}</b><span>${lbl} · ${Math.round(w*100)} %</span><b style="color:var(--txt);${vb>va?"color:#2e7d32":""}">${vb}</b></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px"><div style="background:var(--chip);border-radius:4px;height:8px;display:flex;justify-content:flex-end"><div style="width:${va}%;background:${perfCol(va)};border-radius:4px"></div></div><div style="background:var(--chip);border-radius:4px;height:8px"><div style="width:${vb}%;height:8px;background:${perfCol(vb)};border-radius:4px"></div></div></div></div>`; };
+  const pts=r=>r?(typeof r.points==="string"?r.points:String(r.points)):"–";
+  const gp=x=>x.row&&x.row.matches?(typeof x.row.points==="number"?(x.row.points/x.row.matches).toFixed(2):"–"):"–";
+  const tg=x=>x.row?`${x.row.goals}:${x.row.opponentGoals}`:"–";
+  const dg=x=>x.row?x.row.goals-x.row.opponentGoals:null;
+  const sameLg=A.lg&&A.lg===B.lg;
+  const h2h=all().filter(m=>((m.h.key===a&&m.a.key===b)||(m.h.key===b&&m.a.key===a))&&m.hs!=null).sort((x,y)=>y.t-x.t);
+  const diff=A.p.score-B.p.score, fav2=Math.abs(diff)<4?"Beide Teams sind derzeit etwa gleich stark.":`Vorteil <b>${esc(nm(diff>0?A.t:B.t))}</b> – ${Math.abs(diff)} Punkte mehr im Performance-Index.`;
+  const nx=x=>x.next?`${dayLabel(dk(new Date(x.next.t)))}<br><span style="color:var(--mut);font-size:12px">${x.next.h.key===x.t.key?"vs. ":"bei "}${esc(nm(x.next.h.key===x.t.key?x.next.a:x.next.h))}</span>`:"–";
+  let h=`<div style="padding:6px 6px 0;font-size:20px;font-weight:800">⇄ Team-Vergleich</div>
+   <div class="card" style="margin-top:8px;padding:12px">
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px">
+     <button data-club="${esc(a)}" style="text-align:left;background:none;border:0;padding:0;min-width:0">${pill(A.t)}<div style="color:var(--mut);font-size:12px;margin-top:4px">${A.lg?esc(LG[A.lg].n):""}</div></button>
+     <div style="color:var(--mut);font-weight:700">vs</div>
+     <button data-club="${esc(b)}" style="text-align:right;background:none;border:0;padding:0;min-width:0">${pill(B.t)}<div style="color:var(--mut);font-size:12px;margin-top:4px">${B.lg?esc(LG[B.lg].n):""}</div></button></div>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:12px">
+     <div>${perfBadge(a,true)}<div style="font-size:12.5px;margin-top:4px;font-weight:600">${perfLbl(A.p.score)} ${A.p.trend>0?"▲":A.p.trend<0?"▼":"●"}</div></div>
+     <div style="color:var(--mut);font-size:12px">Performance</div>
+     <div style="text-align:right">${perfBadge(b,true)}<div style="font-size:12.5px;margin-top:4px;font-weight:600">${B.p.trend>0?"▲":B.p.trend<0?"▼":"●"} ${perfLbl(B.p.score)}</div></div></div>
+    <div class="hint" style="padding:10px 0 0;text-align:center">${fav2}</div></div>
+   <div class="sec"><span>Performance im Detail</span></div><div class="card" style="padding:0">
+    ${pb("Saisonleistung",A.p.A,B.p.A,PERF_W.A)}${pb("Aktuelle Form",A.p.B,B.p.B,PERF_W.B)}${pb(A.p.tt||B.p.tt?"Einzel/Tore":"Torverhältnis",A.p.C,B.p.C,PERF_W.C)}${pb("Tabellenplätze",A.p.D,B.p.D,PERF_W.D)}</div>
+   <div class="sec"><span>Zahlen</span></div><div class="card" style="padding:0">
+    ${line("Platz",A.rk?`${A.rk}. <span style="color:var(--mut);font-size:12px">/${A.n}</span>`:"–",B.rk?`${B.rk}. <span style="color:var(--mut);font-size:12px">/${B.n}</span>`:"–",sameLg&&A.rk&&B.rk?B.rk-A.rk:null)}
+    ${line("Spiele",A.row?A.row.matches:"–",B.row?B.row.matches:"–",null)}
+    ${line(A.lg==="lkb"?"Körbe":A.lg==="ltt"?"Einzel":"Tore",tg(A),tg(B),dg(A)!=null&&dg(B)!=null&&sameLg?dg(A)-dg(B):null)}
+    ${line("Punkte",pts(A.row),pts(B.row),sameLg&&A.row&&B.row&&typeof A.row.points==="number"?A.row.points-B.row.points:null)}
+    ${line("Punkte/Spiel",gp(A),gp(B),gp(A)!=="–"&&gp(B)!=="–"?(+gp(A))-(+gp(B)):null)}
+    <div style="display:grid;grid-template-columns:1fr 104px 1fr;align-items:center;padding:9px 12px;border-top:1px solid var(--line)"><div>${formHtml(A.fm)}</div><div style="text-align:center;color:var(--mut);font-size:12.5px">Form</div><div style="display:flex;justify-content:flex-end">${formHtml(B.fm)}</div></div>
+    ${line("Nächstes Spiel",nx(A),nx(B),null)}</div>`;
+  if(h2h.length) h+=`<div class="sec"><span>Direkte Duelle in der App</span></div><div class="card">${h2h.slice(0,10).map(m=>row(m,true)).join("")}</div>`;
+  else if(!sameLg) h+=`<div class="hint">Die beiden Teams spielen in verschiedenen Ligen. Der Performance-Index macht sie trotzdem vergleichbar, weil er überall gleich berechnet wird; Platz und Punkte gelten jeweils für die eigene Liga.</div>`;
+  h+=`<button class="btn" id="cmpOther">Anderes Team wählen</button>`;
+  openSheet(h);
+  $("#cmpOther").onclick=()=>openComparePick(a,"");
+  $("#sheet").querySelectorAll("[data-club]").forEach(x=>x.onclick=()=>openClub(x.dataset.club)); }
 function openClub(key){
   const c=CLUBL[key], t=tObj(key), lg=lgOfKey(key);
   let trow=null, rk=0; if(lg&&D[lg]&&D[lg].table){ rk=D[lg].table.findIndex(r=>r.teamName===key)+1; trow=rk?D[lg].table[rk-1]:null; }
   let h=`<div style="padding:6px 6px 0"><div style="font-size:22px;font-weight:800">${pill(t)}</div><div class="hint" style="padding-left:0">${lg?esc(LG[lg].n):""}</div></div>`;
   if(trow){ h+=`<div class="card" style="margin-top:8px"><div class="kv"><div><b>${rk}.</b><span>Platz</span></div><div><b>${trow.matches}</b><span>Spiele</span></div><div><b>${trow.goals}:${trow.opponentGoals}</b><span>${lg==="lkb"?"Körbe":lg==="ltt"?"Spiele":"Tore"}</span></div><div><b>${trow.points}</b><span>Punkte</span></div></div><div class="frow"><span>Form</span>${formHtml(c&&c.games.length?c.games.slice(-6).map(resG):form(key))}</div></div>`; }
   h+=perfCard(key);
+  if(perf(key)) h+=`<button class="btn" id="cmpBtn" style="margin-top:8px">⇄ Mit anderem Team vergleichen</button>`;
   if(c&&c.stats){ h+=`<div class="sec"><span>Spielerstatistik</span></div><div class="card" style="overflow-x:auto"><table class="st"><thead><tr><th class="l">#</th><th class="l">Spieler</th><th>Sp</th><th>T</th><th>A</th><th>Pkt</th><th>Str</th><th>+/-</th></tr></thead><tbody>${c.stats.map(r=>`<tr><td class="l" style="color:var(--mut)">${r[0]}</td><td class="l" data-pn="${esc(r[1])}" style="cursor:pointer">${hl(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td><b>${r[5]}</b></td><td>${r[6]}</td><td>${r[7]>0?"+":""}${r[7]}</td></tr>`).join("")}</tbody></table></div><div class="hint">Torhüter: ${c.goalies.map(esc).join(", ")}. T = Tore, A = Vorlagen, Str = Strafminuten. Quelle: ${esc(c.src)}.</div>`; }
   if(["bzs","kls","kk3"].includes(lg)) h+=`<div class="sec"><span>Torschützen ${esc(nm(t))}</span></div>`+lscTable(lg,key);
   const sc=["bzs","kls","kk3"].includes(lg)?[]:clubGoals(key);
@@ -1255,6 +1323,7 @@ function openClub(key){
   if(lg==="ltt"){ for(const md in TT_ROSTER){ const L=TT_ROSTER[md][key]; if(L){ h+=`<div class="sec"><span>Aufstellung · Q-TTR</span><span style="text-transform:none;letter-spacing:0;font-weight:500">Ø ${avgQ(L)??"–"}</span></div><div class="card">${rosterRows(L)}</div>`; break; } } }
   if(lg==="lkb") h+=`<div class="sec"><span>Korbschützinnen ${esc(nm(t))}</span></div>`+kbScTable(key)+`<div class="sec"><span>Alle Vereine</span></div>`+kbScTable(null)+`<div class="card" style="margin-top:8px"><a class="info" href="${(window.KB_PDF_LIVE||KB_PDF)}" target="_blank" rel="noopener"><span class="i">📄</span><span>Original-Liste als PDF</span><span class="go">›</span></a><a class="info" href="${KB_URL}" target="_blank" rel="noopener"><span class="i">🔗</span><span>Liga bei korbball.net</span><span class="go">›</span></a></div>`;
   openSheet(h);
+  const cb=document.getElementById("cmpBtn"); if(cb) cb.onclick=()=>openComparePick(key,"");
 }
 function openClubGame(key,i){ const g=CLUBL[key].games[i], lg=lgOfKey(key), t=tObj(key);
   const tp=(n,me)=>me?pill(t):`<span class="pill" style="background:var(--chip)">${esc(n)}</span>`;
