@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 75 -->
+<!-- Wetter-App Version 76 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -53,7 +53,7 @@ button,input{font:inherit;color:inherit}
 .n24s{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:0 6px}
 .n24r{display:flex}.n24r>div{flex:none;text-align:center}
 .n24t{font-size:11px;font-weight:700;color:var(--mute);height:15px;line-height:15px}.n24t .nw{color:var(--acc)}.n24t .md{color:var(--ink)}
-.n24v{font-size:11px;font-weight:700;height:16px;line-height:16px}.n24v.r{color:var(--rain)}.n24v.s{color:#db2777}.n24v .z{opacity:.35;font-weight:600}
+.n24v{font-size:11px;font-weight:700;height:16px;line-height:16px}.n24v.r{color:var(--rain)}.n24v.sl{color:#7c3aed;font-size:10.5px;height:14px;line-height:14px}.n24v.s{color:#db2777}.n24v .z{opacity:.35;font-weight:600}
 .n24i{height:30px;display:flex;align-items:center;justify-content:center}
 .n24 svg text{font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
 .snowbar{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 0 6px;margin-bottom:10px}.snowbar .sbh,.snowbar .sbe{padding-left:12px;padding-right:12px}.sbs{overflow-x:auto;scrollbar-width:none}.sbs::-webkit-scrollbar{display:none}.snowbar:empty{display:none}
@@ -209,7 +209,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v75.html · Version 75</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v76.html · Version 76</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -237,7 +237,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 75</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 76</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -508,10 +508,11 @@ function renderNext24(ext){
    <div class="n24s"><div style="width:${W}px">
     <div class="n24r n24t">${hrs.map((h,i)=>`<div style="width:${C}px">${i===past&&now?'<span class="nw">Jetzt</span>':h.hh==='00'&&i>0?`<span class="md">${WD[dt(h.date).getDay()]}</span>`:+h.hh}</div>`).join('')}</div>
     <div class="n24r n24i">${hrs.map((h,i)=>`<div style="width:${C}px">${i===past&&now?nowIcon(28):wxIcon(hw(h),28)}</div>`).join('')}</div>
+    <div class="n24r n24v sl">${hrs.map(h=>`<div style="width:${C}px">${h.sl!=null?Math.round(h.sl).toLocaleString('de-DE'):'–'}</div>`).join('')}</div>
     <svg width="${W}" height="${base+3}" style="display:block">${g}</svg>
     <div class="n24r n24v r">${hrs.map(h=>`<div style="width:${C}px" class="${(h.rn||0)>=0.05?'':'z'}">${(h.rn||0)>=0.05?mm(h.rn):'0'}</div>`).join('')}</div>
     <div class="n24r n24v s">${hrs.map(h=>`<div style="width:${C}px" class="${(h.sn||0)>=0.05?'':'z'}">${(h.sn||0)>=0.05?mm(h.sn):'0'}</div>`).join('')}</div></div></div>
-   <div class="n24h" style="padding-top:2px;padding-bottom:0;font-size:11px"><span style="color:var(--rain)">obere Zeile: Regen mm</span><span style="color:#db2777">untere Zeile: Neuschnee cm</span><span>◀ nach rechts ziehen: zurückblicken</span></div>`;
+   <div class="n24h" style="padding-top:2px;padding-bottom:0;font-size:11px"><span style="color:var(--rain)">obere Zeile: Regen mm</span><span style="color:#db2777">untere Zeile: Neuschnee cm</span><span style="color:#7c3aed">Zeile unter den Symbolen: Schneefallgrenze m</span><span>◀ nach rechts ziehen: zurückblicken</span></div>`;
   const sc=el.querySelector('.n24s');if(sc){if(ext)sc.scrollLeft=oldL+(past-oldPast)*C;else{const k=now?0:main.findIndex(h=>h.hh==='06');sc.scrollLeft=(past+Math.max(0,k))*C}
     sc.onscroll=()=>{if(sc.scrollLeft<80&&n24.past<s0&&!n24.busy){n24.busy=1;n24.past=Math.min(s0,n24.past+48);requestAnimationFrame(()=>{renderNext24(1);n24.busy=0})}}}}
 function renderDays6(){
@@ -1341,7 +1342,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v75.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 75`}
+{let fn='wetter_widget_3tage_v76.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 76`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
