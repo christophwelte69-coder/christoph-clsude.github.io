@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=60;
+const BUILD_NR=61;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -927,6 +927,14 @@ function tv(m){
   if(m.lg==="dfb") return "Sky · ARD/ZDF";
   if(m.lg==="del") return "Magenta";
   if(m.lg==="del2"||m.lg==="ols") return "Sprade";
+  // Europapokal 2026/27: CL bei DAZN, Dienstags-Topspiel 21 Uhr bei Prime Video; EL/ECL bei RTL+
+  if(m.lg==="ucl") return (d===2&&h==="21:00")?"DAZN · Prime*":"DAZN";
+  if(m.lg==="uel"||m.lg==="uecl") return "RTL+";
+  if(m.lg==="unl") return "DAZN";
+  if(m.lg==="epl") return "Sky";
+  if(m.lg==="esp"||m.lg==="ita"||m.lg==="fra") return "DAZN";
+  if(m.lg==="rlb") return "BFV.TV*";
+  if(m.lg==="bzs"||m.lg==="kls"||m.lg==="kk3"||m.lg==="lkb") return "kein TV";
   return "";
 }
 const nm=t=>P.names[t.key]||t.name;
@@ -1455,7 +1463,7 @@ function openMatch(key){
   const ph=tablePos(m.h.key), pa=tablePos(m.a.key);
   h+=`<div class="sec"><span>Vergleich</span></div><div class="card"><div class="cmp"><div>${formHtml(fh)}</div><div class="c">Form</div><div>${formHtml(fa)}</div></div><div class="cmp"><div>${pct(fh)}</div><div class="c">Siege</div><div>${pct(fa)}</div></div>${ph.length||pa.length?`<div class="cmp"><div style="font-size:13px">${ph.join("<br>")||"–"}</div><div class="c">Tabelle</div><div style="font-size:13px">${pa.join("<br>")||"–"}</div></div>`:""}</div>`;
   h+=`<div class="sec"><span>Informationen</span></div><div class="card">
-   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span></span></div>`:""}
+   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)","RTL+":"RTL+ (einzelne Spiele auch bei RTL/Nitro oder Sky)","DAZN · Prime*":"DAZN oder Prime Video","BFV.TV*":"BFV.TV / BR – nur ausgewählte Spiele","kein TV":"keine TV-Übertragung"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span>${/\*/.test(tv(m))?`<br><span style="color:var(--mut);font-size:12px">* ${m.lg==="ucl"?"Das Dienstags-Topspiel um 21 Uhr zeigt Prime Video, alle anderen DAZN.":m.lg==="bl1"?"Samstag 15:30: Einzelspiele bei Sky, Konferenz bei DAZN.":"Live gibt es nur ausgewählte Spiele."}</span>`:""}</span></div>`:""}
    <div class="info"><span class="i">🗓</span><span>${dayLabel(dk(m.t),true)}${m.tbd?(m.fin?"":" · Uhrzeit noch offen"):", "+hm(m.t)+" Uhr"}</span></div>
    <div class="info"><span class="i">🏆</span><span>${LG[m.lg].n}, ${esc(m.md)}</span></div>
    ${m.loc?`<div class="info"><span class="i">📍</span><span>${esc(m.loc)}</span></div>`:""}${mxInfoL(m)}
