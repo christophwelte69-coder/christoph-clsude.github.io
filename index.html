@@ -203,7 +203,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=61;
+const BUILD_NR=62;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -917,6 +917,8 @@ function status(m){
   if(min<=130){ let x=min<=45?Math.max(1,min)+"'":min<60?"HZ":Math.min(min-15,90)+"'"; if(min-15>90&&min>=60)x="90+"; return {s:"live",lbl:x}; }
   return {s:"due"};
 }
+// Feste Amazon-Auswahl (Dienstags-Topspiel); andere Dienstagsspiele um 21 Uhr laufen dann bei DAZN
+const PRIME_CL={"2026-09-08":[/dortmund|bvb/,/villarreal/],"2026-10-13":[/viking|stavanger/,/bayern/],"2026-11-03":[/atl/,/bayern/],"2026-11-24":[/arsenal/,/dortmund|bvb/],"2026-12-08":[/bayern/,/slavia|prag/],"2027-01-19":[/aston|villa/,/dortmund|bvb/]};
 // Sender: Faustregel nach Wettbewerb und Anstoßzeit (OpenLigaDB liefert keine TV-Daten)
 function tv(m){
   if(m.tvx) return m.tvx;
@@ -928,7 +930,14 @@ function tv(m){
   if(m.lg==="del") return "Magenta";
   if(m.lg==="del2"||m.lg==="ols") return "Sprade";
   // Europapokal 2026/27: CL bei DAZN, Dienstags-Topspiel 21 Uhr bei Prime Video; EL/ECL bei RTL+
-  if(m.lg==="ucl") return (d===2&&h==="21:00")?"DAZN · Prime*":"DAZN";
+  if(m.lg==="ucl"){
+    if(d===2&&h==="21:00"){
+      const k=m.t.toISOString().slice(0,10), pk=PRIME_CL[k];
+      if(pk){ const nm=(m.h.key+" "+m.h.name+" | "+m.a.key+" "+m.a.name).toLowerCase(); return (pk[0].test(nm.split("|")[0])&&pk[1].test(nm.split("|")[1]))?"Amazon":"DAZN"; }
+      return "DAZN · Prime*";
+    }
+    return "DAZN";
+  }
   if(m.lg==="uel"||m.lg==="uecl") return "RTL+";
   if(m.lg==="unl") return "DAZN";
   if(m.lg==="epl") return "Sky";
@@ -1463,7 +1472,7 @@ function openMatch(key){
   const ph=tablePos(m.h.key), pa=tablePos(m.a.key);
   h+=`<div class="sec"><span>Vergleich</span></div><div class="card"><div class="cmp"><div>${formHtml(fh)}</div><div class="c">Form</div><div>${formHtml(fa)}</div></div><div class="cmp"><div>${pct(fh)}</div><div class="c">Siege</div><div>${pct(fa)}</div></div>${ph.length||pa.length?`<div class="cmp"><div style="font-size:13px">${ph.join("<br>")||"–"}</div><div class="c">Tabelle</div><div style="font-size:13px">${pa.join("<br>")||"–"}</div></div>`:""}</div>`;
   h+=`<div class="sec"><span>Informationen</span></div><div class="card">
-   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)","RTL+":"RTL+ (einzelne Spiele auch bei RTL/Nitro oder Sky)","DAZN · Prime*":"DAZN oder Prime Video","BFV.TV*":"BFV.TV / BR – nur ausgewählte Spiele","kein TV":"keine TV-Übertragung"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span>${/\*/.test(tv(m))?`<br><span style="color:var(--mut);font-size:12px">* ${m.lg==="ucl"?"Das Dienstags-Topspiel um 21 Uhr zeigt Prime Video, alle anderen DAZN.":m.lg==="bl1"?"Samstag 15:30: Einzelspiele bei Sky, Konferenz bei DAZN.":"Live gibt es nur ausgewählte Spiele."}</span>`:""}</span></div>`:""}
+   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)","RTL+":"RTL+ (einzelne Spiele auch bei RTL/Nitro oder Sky)","DAZN · Prime*":"DAZN oder Prime Video","Amazon":"Prime Video (Amazon, im Prime-Abo enthalten)","BFV.TV*":"BFV.TV / BR – nur ausgewählte Spiele","kein TV":"keine TV-Übertragung"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span>${/\*/.test(tv(m))?`<br><span style="color:var(--mut);font-size:12px">* ${m.lg==="ucl"?"Amazon hat das Dienstags-Topspiel für diesen Spieltag noch nicht festgelegt. Das Topspiel zeigt Prime Video, alle anderen DAZN.":m.lg==="bl1"?"Samstag 15:30: Einzelspiele bei Sky, Konferenz bei DAZN.":"Live gibt es nur ausgewählte Spiele."}</span>`:""}</span></div>`:""}
    <div class="info"><span class="i">🗓</span><span>${dayLabel(dk(m.t),true)}${m.tbd?(m.fin?"":" · Uhrzeit noch offen"):", "+hm(m.t)+" Uhr"}</span></div>
    <div class="info"><span class="i">🏆</span><span>${LG[m.lg].n}, ${esc(m.md)}</span></div>
    ${m.loc?`<div class="info"><span class="i">📍</span><span>${esc(m.loc)}</span></div>`:""}${mxInfoL(m)}
