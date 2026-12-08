@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 78 -->
+<!-- Wetter-App Version 79 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,6 +85,8 @@ button,input{font:inherit;color:inherit}
 .tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .hr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hrb{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.hrb.on,.hrs.on{background:var(--acc);color:#fff;border-color:var(--acc)}.hrs{height:32px;border-radius:999px;font-weight:700;font-size:13px}
 .hcr{align-items:center}.hvgl{font-size:12.5px;font-weight:700;color:var(--mute)}.hcb.on,#hcmp.on{background:#64748b;border-color:#64748b;color:#fff}.hk .hc{font-style:normal;font-size:11px;color:#64748b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcs{color:#64748b}.ht .cv{display:block;font-size:10.5px;color:#64748b;font-weight:600;opacity:.85}
+.pin>div:first-child{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d6{position:relative;overflow:hidden}.d6>*{position:relative}.d6>.d6f{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(96,165,250,.34),rgba(147,197,253,.14));border-top:1.5px solid rgba(96,165,250,.55);pointer-events:none}.d6d{font-size:10.5px;font-weight:700;color:light-dark(#2563eb,#93c5fd);white-space:nowrap;height:13px;line-height:13px}
+.pstar{border:0;background:none;cursor:pointer;font-size:21px;line-height:1;padding:0 4px;color:var(--mute);vertical-align:-2px}.pstar.on{color:#f59e0b}#hero{display:none!important}
 .chip.fix button{padding-right:12px}.hmode{border-bottom:1px solid var(--line);padding-bottom:8px}.hmode .hrb{height:34px;font-size:14px}#climch .hv{font-size:9.5px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px}#climch .ax{font-size:10px}.cmsg{font-size:12.5px;font-weight:700;color:var(--acc);min-height:4px}
 .hsub{font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:10px}
 .hks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}@media(min-width:700px){.hks{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -209,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v78.html · Version 78</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v79.html · Version 79</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -237,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 78</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 79</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='aussichten'</script>
@@ -527,11 +529,11 @@ function renderNext24(ext){
   const sc=el.querySelector('.n24s');if(sc){if(ext)sc.scrollLeft=oldL+(past-oldPast)*C;else{const k=now?0:main.findIndex(h=>h.hh==='06');sc.scrollLeft=(past+Math.max(0,k))*C}
     sc.onscroll=()=>{if(sc.scrollLeft<80&&n24.past<s0&&!n24.busy){n24.busy=1;n24.past=Math.min(s0,n24.past+48);requestAnimationFrame(()=>{renderNext24(1);n24.busy=0})}}}}
 function renderDays6(){
-  const el=$('#days6');if(!el||!D.length)return;const sel=view[0]==='d'?dayIdx:null,P=PB(),A=ALL(),N=A.length,key=loc.lat+','+loc.lon+','+P;let sl=el.scrollLeft;
+  const el=$('#days6');if(!el||!D.length)return;const sel=view[0]==='d'?dayIdx:null,P=PB(),A=ALL(),sdMax=Math.max(0,...A.map(d=>d.sd||0)),N=A.length,key=loc.lat+','+loc.lon+','+P;let sl=el.scrollLeft;
   el.innerHTML=`<div class="d6in" id="d6in" style="grid-template-columns:repeat(${N},minmax(0,1fr));width:calc((100% - 25px) / 6 * ${N} + ${5*(N-1)}px)">`+A.map((d,j)=>{const i=j-P,ty=dayType(d.date),wd=dt(d.date);
     return `<button class="d6 ${sel===i?'on':''} ${ty.t?'we-'+ty.t:''} ${i<0?'past':''} ${i===0?'td':''}" data-d6="${i}" title="${dayTitle(i)}">
       <span class="d6l">${i===0?'Heute':i===-1?'Gestern':WD[wd.getDay()]}<small>${dshort(d.date)}</small></span>${wxIcon(d.w,38)}
-      <span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span>
+      ${d.sd>=0.5?`<span class="d6f" style="height:${Math.round(Math.min(100,8+d.sd/Math.max(30,sdMax)*62))}%"></span>`:''}<span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span><span class="d6d">${d.sd>=0.5?`⛄ ${r0(d.sd)} cm`:''}</span>
       <span class="d6c"></span></button>`}).join('')+'<svg class="d6svg" id="d6svg"></svg></div>';
   if(el._k!==key){el._k=key;const t=el.querySelector('[data-d6="0"]');sl=t?t.offsetLeft:0}
   el.scrollLeft=sl;const b=sel!=null&&el.querySelector(`[data-d6="${sel}"]`);
@@ -560,13 +562,13 @@ function drawDays6(){
 function renderHero(){
   renderDays6();renderSnowbar();renderNext24();
   const c=data.current,d0=D[0],hNow=H[i0]||{};
-  $('#pin').innerHTML=`<div><svg width="14" height="18" viewBox="0 0 14 18" style="vertical-align:-2px;margin-right:4px"><path d="M7 0a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7z" fill="#ef4444"/><circle cx="7" cy="7" r="2.6" fill="#fff"/></svg><b>${esc(loc.name)}</b> <span class="pm">${r0(data.elevation)} m ü. NN${loc.admin?' · '+esc(loc.admin):''}</span></div><div class="pt">${nowIcon(30)}${r0(nowT())}°</div>`+(window.WMODE?`<div class="pbt"><span id="wstand"></span><button class="pbtn" id="pchg" aria-label="Ort ändern">Ort</button><button class="pbtn" id="prf" aria-label="Aktualisieren">↻</button></div>`:'');
+  $('#pin').innerHTML=`<div><svg width="14" height="18" viewBox="0 0 14 18" style="vertical-align:-2px;margin-right:4px"><path d="M7 0a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7z" fill="#ef4444"/><circle cx="7" cy="7" r="2.6" fill="#fff"/></svg><b>${esc(loc.name)}</b>${window.WMODE?'':`<button class="pstar ${isFav()||FIX.some(x=>near(x,loc))?'on':''}" id="star" title="${FIX.some(x=>near(x,loc))?'Fester Ort':isFav()?'Aus Favoriten entfernen':'Als Favorit speichern'}" aria-label="Favorit">${isFav()||FIX.some(x=>near(x,loc))?'★':'☆'}</button>`} <span class="pm">${r0(data.elevation)} m ü. NN${loc.admin?' · '+esc(loc.admin):''}</span></div><div class="pt">${nowIcon(30)}${r0(nowT())}°</div>`+(window.WMODE?`<div class="pbt"><span id="wstand"></span><button class="pbtn" id="pchg" aria-label="Ort ändern">Ort</button><button class="pbtn" id="prf" aria-label="Aktualisieren">↻</button></div>`:'');
   $('#pin').insertAdjacentHTML('beforeend','<div class="pday" id="pday"></div>');setPday();
   const inDay=view[0]==='d',n=inDay?dayIdx:0,dsel=getDay(n)||d0,ty=dayType(dsel.date);
   const tag=ty.t?` <span class="tag ${ty.t}">${ty.n?esc(ty.n):'Wochenende'}</span>`:'';
   const nav=`<div class="hnav">${inDay?`<button class="hb" data-nav="-1" ${n<=-DP.length?'disabled':''} aria-label="Vortag">‹</button>`:''}<span>${dayTitle(n)}${tag}</span>${inDay?`<button class="hb" data-nav="1" ${n>=D.length-1?'disabled':''} aria-label="Nächster Tag">›</button>`:''}</div>`;
   const place=`<div class="place"><div>${esc(loc.name)}<small>${esc([loc.admin,loc.country].filter(Boolean).join(', '))} · ${r0(data.elevation)} m ü. NN</small></div>
-     <button class="star" id="star" title="Als Favorit speichern" aria-label="Favorit">${isFav()?'★':'☆'}</button></div>`;
+</div>`;
   const F=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`,sh=v=>v!=null?v.toFixed(1).replace('.',','):'–',sdx=v=>v==null?'–':Math.round(v)+' cm';
   if(n===0){
     $('#hero').innerHTML=`<div class="hero" style="background:${nowSky()}">${nav}
@@ -598,7 +600,7 @@ function renderHero(){
     ${F('Sonne auf · unter',`${hm(d.rise)} · ${hm(d.set)}`)}${F('Wind',windGlyph(d.wmax,26,'style="vertical-align:-6px"')||'schwach')}
    </div></div>`;}
   if(window.WMODE){$('#pchg').onclick=()=>{document.body.classList.toggle('showsearch');if(document.body.classList.contains('showsearch'))$('#q').focus()};$('#prf').onclick=()=>$('#upd').click();$('#wstand').textContent=$('#stand').textContent.replace('Stand ','')}
-  $('#star').onclick=()=>{if(isFav())favs=favs.filter(f=>!(Math.abs(f.lat-loc.lat)<.01&&Math.abs(f.lon-loc.lon)<.01));else favs.push({...loc});store.set('wx_favs',favs);renderFavs();renderHero()};
+  if($('#star'))$('#star').onclick=()=>{if(FIX.some(x=>near(x,loc)))return;if(isFav())favs=favs.filter(f=>!(Math.abs(f.lat-loc.lat)<.01&&Math.abs(f.lon-loc.lon)<.01));else favs.push({...loc});store.set('wx_favs',favs);renderFavs();renderHero()};
 }
 function renderTabs(){
   const T=[['w16','Weitere Aussichten'],['radar','Regenradar'],['cam','Webcams'],['hist','Rückblick Wetterdaten']];
@@ -606,7 +608,7 @@ function renderTabs(){
   $('#tabs').innerHTML=T.map(([k,l])=>`<button class="tab ${k===view?'on':''}" role="tab" aria-selected="${k===view}" data-t="${k}">${l}</button>`).join('');
 }
 function goDay(i,dir){if(!getDay(i))return;view=i<0?'dm'+(-i):i<=2?'d'+i:'dx';dayIdx=i;renderTabs();renderView();const v=$('#view');v.classList.remove('sl','sr');void v.offsetWidth;v.classList.add(dir>0?'sl':'sr')}
-function setView(v,idx,stay){view=v;if(v[0]==='d')dayIdx=v==='dx'?idx:v[1]==='m'?-(+v[2]):+v[1];renderTabs();const sy=scrollY;renderView();if(stay){requestAnimationFrame(()=>window.scrollTo({top:sy,behavior:'instant'}));return}if(!window.WMODE){const el=v[0]==='d'?$('#hero'):v==='radar'?$('#radarWrap'):$('#view');jumpEl=el;jumpT=Date.now();requestAnimationFrame(()=>jumpTo(el))}}
+function setView(v,idx,stay){view=v;if(v[0]==='d')dayIdx=v==='dx'?idx:v[1]==='m'?-(+v[2]):+v[1];renderTabs();const sy=scrollY;renderView();if(stay){requestAnimationFrame(()=>window.scrollTo({top:sy,behavior:'instant'}));return}if(!window.WMODE){const el=v[0]==='d'?$('#next24'):v==='radar'?$('#radarWrap'):$('#view');jumpEl=el;jumpT=Date.now();requestAnimationFrame(()=>jumpTo(el))}}
 let jumpEl=null,jumpT=0;function jumpTo(el,inst){window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-$('.stick').offsetHeight-8),behavior:inst?'instant':'smooth'})}
 function reJump(el){if(jumpEl===el&&Date.now()-jumpT<6000){jumpEl=null;requestAnimationFrame(()=>jumpTo(el))}}
 function setPday(){const el=$('#pday');if(!el||!D.length)return;let t='';
@@ -1353,7 +1355,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_aussichten_v78.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 78`}
+{let fn='wetter_widget_aussichten_v79.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 79`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
