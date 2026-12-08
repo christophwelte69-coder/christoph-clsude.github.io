@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 84 -->
+<!-- Wetter-App Version 85 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -211,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v84.html · Version 84</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v85.html · Version 85</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -239,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 84</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 85</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -491,13 +491,17 @@ function drawSnowbar(){
   s.innerHTML=g}
 let n24={key:'',past:24};
 function slSvg(hrs,C,W){const ev=data.elevation||0,v=hrs.map(h=>h.sl).filter(x=>x!=null);if(!v.length)return'';
-  let hi=Math.max(ev,...v),lo=Math.min(ev,...v);const pad=Math.max(100,(hi-lo)*.15);hi+=pad;lo=Math.max(0,lo-pad);const Hh=40,Y=x=>+(3+(hi-x)/((hi-lo)||1)*(Hh-6)).toFixed(1);
-  const pts=hrs.map((h,i)=>h.sl==null?null:[i*C+C/2,Y(h.sl)]).filter(Boolean),ye=Y(ev);
-  const d=pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join('');
-  return `<svg width="${W}" height="${Hh}" style="display:block"><path d="${d}L${pts[pts.length-1][0]} ${Hh}L${pts[0][0]} ${Hh}Z" fill="rgba(124,58,237,.08)"/>
-   <line x1="0" x2="${W}" y1="${ye}" y2="${ye}" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 4"/>
-   ${Array.from({length:Math.ceil(hrs.length/8)},(_,k)=>`<text x="${k*8*C+4}" y="${ye>12?ye-3:ye+11}" font-size="9.5" font-weight="700" fill="#0f766e" style="paint-order:stroke;stroke:var(--card);stroke-width:3px">Ort ${Math.round(ev)} m</text>`).join('')}
-   <path d="${d}" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linejoin="round"/></svg>`}
+  let hi=Math.max(ev,...v),lo=Math.min(ev,...v);const pad=Math.max(100,(hi-lo)*.15);hi+=pad;lo=Math.max(0,lo-pad);const T=30,Y=x=>+(3+(hi-x)/((hi-lo)||1)*(T-6)).toFixed(1);
+  const pts=hrs.map((h,i)=>h.sl==null?null:[i*C+C/2,Y(h.sl)]).filter(Boolean),ye=Y(ev),d=pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join('');
+  const sd=hrs.map(h=>h.sd==null?null:h.sd*100),sdm=Math.max(10,...sd.filter(x=>x!=null)),B0=T+4,BH=18,YS=x=>+(B0+BH-x/sdm*BH).toFixed(1);
+  const sp=hrs.map((h,i)=>sd[i]==null?null:[i*C+C/2,YS(sd[i])]).filter(Boolean),ds=sp.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join('');
+  const Hh=B0+BH+2,lab=(i,t,y,c)=>`<text x="${i*C+4}" y="${y}" font-size="9" font-weight="600" fill="${c}" opacity=".85" style="paint-order:stroke;stroke:var(--card);stroke-width:3px">${t}</text>`;
+  let g=`<line x1="0" x2="${W}" y1="${ye}" y2="${ye}" stroke="#0f766e" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/>`;
+  g+=`<path d="${d}" fill="none" stroke="#8b5cf6" stroke-width="1.4" stroke-dasharray="5 3" opacity=".8"/>`;
+  g+=`<line x1="0" x2="${W}" y1="${B0+BH}" y2="${B0+BH}" stroke="var(--line)"/>`;
+  if(ds)g+=`<path d="${ds}L${sp[sp.length-1][0]} ${B0+BH}L${sp[0][0]} ${B0+BH}Z" fill="rgba(99,102,241,.10)"/><path d="${ds}" fill="none" stroke="#6366f1" stroke-width="1.4" opacity=".75"/>`;
+  for(let k=0;k*8<hrs.length;k++){const i=k*8;g+=lab(i,`Ort ${Math.round(ev)} m`,ye>11?ye-2:ye+10,'#0f766e');if(sd[i]!=null)g+=lab(i,`Schnee ${Math.round(sd[i])} cm`,Math.max(B0+8,YS(sd[i])-2),'#4f46e5')}
+  return `<svg width="${W}" height="${Hh}" style="display:block">${g}</svg>`}
 function renderNext24(ext){
   const el=$('#next24');if(!el||!H.length)return;const dn=view[0]==='d'?dayIdx:0,dd=getDay(dn),now=dn===0||!dd;
   const s0=now?i0:H.findIndex(h=>h.date===dd.date),key=loc.lat+','+loc.lon+','+(now?'now':dd.date);if(s0<0){el.innerHTML='';return}
@@ -509,13 +513,13 @@ function renderNext24(ext){
   if(now)g+=`<rect x="${past*C}" y="0" width="${C}" height="${base+3}" fill="rgba(37,99,235,.08)"/><line x1="${past*C}" x2="${past*C}" y1="0" y2="${base+3}" stroke="#2563eb" stroke-width="2"/>`;
   if(past)g+=`<rect x="0" y="0" width="${past*C}" height="${base+3}" fill="var(--soft)" opacity=".8"/><text x="${past*C-4}" y="${base-4}" text-anchor="end" font-size="10" fill="var(--mute)">◀ Vergangenheit</text>`;
   hrs.forEach((h,i)=>{if(h.hh==='00'&&i>0)g+=`<line x1="${i*C}" x2="${i*C}" y1="0" y2="${base+14}" stroke="var(--line)" stroke-width="1.5"/>`;
-    if(h.ss>0)g+=`<rect x="${i*C+1}" y="0" width="${C-2}" height="4" rx="2" fill="#f59e0b" opacity="${(0.2+0.8*Math.min(1,h.ss/3600)).toFixed(2)}"/>`});
+    if(h.ss>0)g+=`<rect x="${i*C+1}" y="0" width="${C-2}" height="4" rx="2" fill="#f59e0b" opacity="${(0.15+0.5*Math.min(1,h.ss/3600)).toFixed(2)}"/>`});
   g+=`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
   hrs.forEach((h,i)=>{const r=h.rn||0,sn=h.sn||0,both=r>=0.05&&sn>=0.05;
     if(r>=0.05){const bh=Math.max(2,Math.sqrt(r/mP)*22);g+=`<rect x="${both?X(i)-12:X(i)-7}" y="${(base-bh).toFixed(1)}" width="${both?11:14}" height="${bh.toFixed(1)}" rx="2" fill="#3b82f6" opacity=".55"/>`}
     if(sn>=0.05){const bh=Math.max(2,Math.sqrt(sn/mP)*22);g+=`<rect x="${both?X(i)+1:X(i)-7}" y="${(base-bh).toFixed(1)}" width="${both?11:14}" height="${bh.toFixed(1)}" rx="2" fill="#db2777" opacity=".6"/>`}});
   const p=hrs.map((h,i)=>[X(i),Y(h.temp)]);
-  g+=`<path d="M${p[0][0]} ${base}L${p.map(q=>q.join(' ')).join('L')}L${p[N-1][0]} ${base}Z" fill="rgba(249,115,22,.10)"/><path d="${d6Curve(p)}" fill="none" stroke="#f97316" stroke-width="2.2"/>`;
+  g+=`<path d="M${p[0][0]} ${base}L${p.map(q=>q.join(' ')).join('L')}L${p[N-1][0]} ${base}Z" fill="rgba(249,115,22,.10)"/><path d="${d6Curve(p)}" fill="none" stroke="#f97316" stroke-width="1.7" opacity=".9"/>`;
   hrs.forEach((h,i)=>{g+=`<circle cx="${p[i][0]}" cy="${p[i][1]}" r="2.4" fill="#f97316"/>`;if((i-past)%2===0||N<13)g+=`<text x="${p[i][0]}" y="${p[i][1]-5}" text-anchor="middle" font-size="11" fill="light-dark(#c2410c,#fdba74)">${r0(h.temp)}°</text>`});
   el.innerHTML=`<div class="n24h n24top"><b>${now?'Nächste 24 h':dayTitle(dn)}</b><button class="n24j">${now?'↺ Jetzt':'↺ 6 Uhr'}</button><span style="color:#d97706">☀ ${S.ss.toFixed(1).replace('.',',')} h</span><span style="color:var(--rain)">Regen ${mm(S.rn)} mm</span><span style="color:#db2777">❄ ${mm(S.sn)} cm</span></div>
    <div class="n24s"><div style="width:${W}px">
@@ -525,7 +529,7 @@ function renderNext24(ext){
     <svg width="${W}" height="${base+3}" style="display:block">${g}</svg>
     <div class="n24r n24v r">${hrs.map(h=>`<div style="width:${C}px" class="${(h.rn||0)>=0.05?'':'z'}">${(h.rn||0)>=0.05?mm(h.rn):'0'}</div>`).join('')}</div>
     <div class="n24r n24v s">${hrs.map(h=>`<div style="width:${C}px" class="${(h.sn||0)>=0.05?'':'z'}">${(h.sn||0)>=0.05?mm(h.sn):'0'}</div>`).join('')}</div></div></div>
-   <div class="n24h" style="padding-top:2px;padding-bottom:0;font-size:11px"><span style="color:var(--rain)">obere Zeile: Regen mm</span><span style="color:#db2777">untere Zeile: Neuschnee cm</span><span style="color:#7c3aed">Zeile und Kurve unter den Symbolen: Schneefallgrenze m</span><span style="color:#0f766e">gestrichelt: Höhe des Ortes</span><span>◀ nach rechts ziehen: zurückblicken</span></div>`;
+   <div class="n24h" style="padding-top:2px;padding-bottom:0;font-size:11px"><span style="color:var(--rain)">obere Zeile: Regen mm</span><span style="color:#db2777">untere Zeile: Neuschnee cm</span><span style="color:#7c3aed">- - Schneefallgrenze m (Zeile darüber)</span><span style="color:#0f766e">··· Höhe des Ortes</span><span style="color:#4f46e5">— Schneehöhe cm</span><span>◀ nach rechts ziehen: zurückblicken</span></div>`;
   const sc=el.querySelector('.n24s');if(sc){const home=()=>{const k=now?0:main.findIndex(h=>h.hh==='06');return (past+Math.max(0,k))*C-(now?6:0)};
     const setS=()=>{sc.scrollLeft=ext?oldL+(past-oldPast)*C:(n24.user&&oldSc?oldL:home())};setS();requestAnimationFrame(setS);
     const jb=el.querySelector('.n24j');const updJ=()=>{if(jb)jb.style.visibility=Math.abs(sc.scrollLeft-home())<C*2?'hidden':'visible'};updJ();if(jb)jb.onclick=()=>{n24.user=0;sc.scrollTo({left:home(),behavior:'smooth'})};
@@ -1360,7 +1364,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v84.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 84`}
+{let fn='wetter_v85.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 85`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
