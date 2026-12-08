@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 80 -->
+<!-- Wetter-App Version 81 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -211,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v80.html · Version 80</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v81.html · Version 81</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -239,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 80</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 81</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='aussichten'</script>
@@ -533,7 +533,7 @@ function renderDays6(){
   el.innerHTML=`<div class="d6in" id="d6in" style="grid-template-columns:repeat(${N},minmax(0,1fr));width:calc((100% - 25px) / 6 * ${N} + ${5*(N-1)}px)">`+A.map((d,j)=>{const i=j-P,ty=dayType(d.date),wd=dt(d.date);
     return `<button class="d6 ${sel===i?'on':''} ${ty.t?'we-'+ty.t:''} ${i<0?'past':''} ${i===0?'td':''}" data-d6="${i}" title="${dayTitle(i)}">
       <span class="d6l">${i===0?'Heute':i===-1?'Gestern':WD[wd.getDay()]}<small>${dshort(d.date)}</small></span>${wxIcon(d.w,38)}
-      ${d.sd>=0.5?`<span class="d6f" style="height:${Math.round(Math.min(100,8+d.sd/Math.max(30,sdMax)*62))}%"><i>${r0(d.sd)} cm</i></span>`:''}<span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span>
+      ${d.sd>=0.5?`<span class="d6f" style="height:${Math.round(Math.min(100,8+d.sd/Math.max(30,sdMax)*62))}%"></span>`:''}<span class="d6s">☀ ${d.sh!=null?d.sh.toFixed(1).replace('.',','):'–'} h</span>
       <span class="d6c"></span></button>`}).join('')+'<svg class="d6svg" id="d6svg"></svg></div>';
   if(el._k!==key){el._k=key;const t=el.querySelector('[data-d6="0"]');sl=t?t.offsetLeft:0}
   el.scrollLeft=sl;const b=sel!=null&&el.querySelector(`[data-d6="${sel}"]`);
@@ -553,7 +553,9 @@ function drawDays6(){
   ds.forEach((d,i)=>{const pr=d.pr||0,snow=(d.sn||0)>=0.1,h=pr>=0.1?Math.max(2,Math.sqrt(pr/maxP)*16):0,col=snow?'#db2777':'#3b82f6';
     g+=`<line x1="${(xs[i]-bw/2-3).toFixed(1)}" x2="${(xs[i]+bw/2+3).toFixed(1)}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
     if(h)g+=`<rect x="${(xs[i]-bw/2).toFixed(1)}" y="${(base-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}" opacity=".5"/>`;
-    g+=`<text x="${xs[i]}" y="${base+12}" text-anchor="middle" font-size="11" fill="${pr>=0.1?col:'var(--mute)'}"${pr>=0.1?'':' opacity=".6"'}>${pr>=0.1?(snow?mm(d.sn)+' cm':mm(pr)+' mm'):'0 mm'}</text>`});
+    const hs=(d.sd||0)>=0.5,cwh=sp[i].getBoundingClientRect().width/2;
+    if(hs)g+=`<text x="${(xs[i]+cwh-2).toFixed(1)}" y="${base+12}" text-anchor="end" font-size="8" fill="light-dark(#3b82f6,#93c5fd)" opacity=".9">${r0(d.sd)}cm</text>`;
+    g+=`<text x="${hs?(xs[i]-cwh+2).toFixed(1):xs[i]}" y="${base+12}" text-anchor="${hs?'start':'middle'}" font-size="${hs?9.5:11}" fill="${pr>=0.1?col:'var(--mute)'}"${pr>=0.1?'':' opacity=".6"'}>${pr>=0.1?(snow?mm(d.sn)+' cm':mm(pr)+' mm'):'0 mm'}</text>`});
   g+=`<path d="${d6Curve(pM)}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><path d="${d6Curve(pm)}" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round"/>`;
   ds.forEach((d,i)=>{g+=`<circle cx="${pM[i][0]}" cy="${pM[i][1]}" r="3" fill="#ef4444"/><circle cx="${pm[i][0]}" cy="${pm[i][1]}" r="3" fill="#3b82f6"/>`+
     `<text x="${pM[i][0]}" y="${pM[i][1]-6}" text-anchor="middle" font-size="12.5" fill="#dc2626">${r0(d.tmax)}°</text>`+
@@ -1355,7 +1357,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_aussichten_v80.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 80`}
+{let fn='wetter_widget_aussichten_v81.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 81`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
