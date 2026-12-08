@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=64;
+const BUILD_NR=65;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1354,6 +1354,31 @@ function openCompare(a,b){ const A=cmpInfo(a), B=cmpInfo(b); if(!A.p||!B.p) retu
   openSheet(h);
   $("#cmpOther").onclick=()=>openComparePick(a,"");
   $("#sheet").querySelectorAll("[data-club]").forEach(x=>x.onclick=()=>openClub(x.dataset.club)); }
+let CGF=null, CG_KEY=null;
+function clubGamesHtml(key){
+  if(CG_KEY!==key){ CG_KEY=key; CGF=null; }
+  const ms0=all().filter(m=>m.h.key===key||m.a.key===key);
+  const cnt={}; ms0.forEach(m=>cnt[m.lg]=(cnt[m.lg]||0)+1);
+  const lgs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  if(CGF&&!cnt[CGF]) CGF=null;
+  const ms=CGF?ms0.filter(m=>m.lg===CGF):ms0;
+  const isUp=m=>!m.fin&&status(m).s==="ns";
+  const up=ms.filter(isUp).sort((a,b)=>a.t-b.t), past=ms.filter(m=>!isUp(m)).sort((a,b)=>b.t-a.t);
+  let o="";
+  if(lgs.length>1) o+=`<div class="chips" style="display:flex;gap:6px;overflow-x:auto;padding:10px 2px 0;scrollbar-width:none">${[["", "Alle"],...lgs.map(l=>[l,LG[l]?LG[l].s:l])].map(([l,n])=>`<button class="chip${(CGF||"")===l?" on":""}" data-cgf="${l}" style="flex:none;padding:6px 12px;border-radius:16px;font-size:13px;font-weight:600;border:0;background:${(CGF||"")===l?"#e53935":"var(--chip)"};color:${(CGF||"")===l?"#fff":"inherit"}">${esc(n)}${l?` <span style="opacity:.6;font-weight:500">${cnt[l]}</span>`:""}</button>`).join("")}</div>`;
+  o+=`<div class="sec"><span>Kommende Spiele${CGF?" · "+esc(LG[CGF]?LG[CGF].n:CGF):""}</span><span style="text-transform:none;letter-spacing:0;font-weight:500">${up.length>6?"nächste 6 von "+up.length:up.length?up.length:""}</span></div>`;
+  o+=up.length?`<div class="card">${up.slice(0,6).map(m=>row(m,true)).join("")}</div>`:`<div class="card"><div class="empty">Noch keine weiteren Spiele angesetzt bzw. geladen.</div></div>`;
+  if(past.length) o+=`<div class="sec"><span>Letzte Spiele${CGF?" · "+esc(LG[CGF]?LG[CGF].n:CGF):""}</span></div><div class="card">${past.slice(0,30).map(m=>row(m,true)).join("")}</div>`;
+  return o;
+}
+// Für die Vereinsansicht weitere künftige Spieltage nachladen (OpenLigaDB)
+const CG_LOADED={};
+async function loadMoreFor(key){
+  const lgs=[...new Set(all().filter(m=>m.h.key===key||m.a.key===key).map(m=>m.lg))].filter(l=>LG[l]&&!LG[l].st&&D[l]&&D[l].cur);
+  let added=false;
+  for(const l of lgs){ const d=D[l]; for(let n=d.cur+2;n<=Math.min(d.cur+6,LG[l].max);n++){ if(d.groups[n]||CG_LOADED[l+n]) continue; CG_LOADED[l+n]=1; try{ d.groups[n]=await j(`/getmatchdata/${l}/${SEASON}/${n}`,0); added=true; }catch(e){} } }
+  if(added){ const el=document.getElementById("clubGames"); if(el&&el.dataset.k===key) el.innerHTML=clubGamesHtml(key); }
+}
 function openClub(key){
   const c=CLUBL[key], t=tObj(key), lg=lgOfKey(key);
   let trow=null, rk=0; if(lg&&D[lg]&&D[lg].table){ rk=D[lg].table.findIndex(r=>r.teamName===key)+1; trow=rk?D[lg].table[rk-1]:null; }
@@ -1366,11 +1391,10 @@ function openClub(key){
   const sc=["bzs","kls","kk3"].includes(lg)?[]:clubGoals(key);
   if(sc.length) h+=`<div class="sec"><span>${lg==="lkb"?"Korbschützinnen":"Torschützen"}${c&&c.games.length?"":" · aus Spielen in der App"}</span><span style="text-transform:none;letter-spacing:0;font-weight:500">${sc.reduce((a,x)=>a+x[1].length,0)} Tore</span></div><div class="card">${sc.map(([n,g],i)=>`<button class="sc-row" data-sc="${esc(key)}|${esc(n)}"><span class="r">${i+1}.</span><span>${hl(n)}${g.some(x=>x.pen)?` <span style="color:var(--mut);font-size:12px">(${g.filter(x=>x.pen).length} FE)</span>`:""}</span><b>${g.length}</b></button>`).join("")}</div>`;
   if(c&&c.games.length) h+=`<div class="sec"><span>Spiele mit Spielbericht</span></div><div class="card">${c.games.map((g,i)=>[g,i]).reverse().map(([g,i])=>{ const my=g.me==="h"?g.hs:g.as, ot=g.me==="h"?g.as:g.hs; return `<button class="gm" data-cg="${esc(key)}|${i}"><span class="d">${g.me==="h"?"Heim":"Ausw."}<br>${dShort(g.d)}</span><span class="o">${esc(g.me==="h"?g.a:g.h)}</span><span class="rs ${resG(g)}">${my}:${ot}</span></button>`; }).join("")}</div><div class="hint">${esc(c.note||"")} Quelle: ${esc(c.src)}. Datum = Datum des Spielberichts. Tippe ein Spiel für Torschützen und Details.</div>`;
-  const ms0=all().filter(m=>m.h.key===key||m.a.key===key), ms=[...ms0.filter(m=>m.hs==null&&!m.fin).sort((a,b)=>a.t-b.t),...ms0.filter(m=>!(m.hs==null&&!m.fin)).sort((a,b)=>b.t-a.t)];
-  if(ms.length) h+=`<div class="sec"><span>Spiele in der App</span></div><div class="card">${ms.slice(0,30).map(m=>row(m,true)).join("")}</div>`;
+  if(all().some(m=>m.h.key===key||m.a.key===key)) h+=`<div id="clubGames" data-k="${esc(key)}">${clubGamesHtml(key)}</div>`;
   if(lg==="ltt"){ for(const md in TT_ROSTER){ const L=TT_ROSTER[md][key]; if(L){ h+=`<div class="sec"><span>Aufstellung · Q-TTR</span><span style="text-transform:none;letter-spacing:0;font-weight:500">Ø ${avgQ(L)??"–"}</span></div><div class="card">${rosterRows(L)}</div>`; break; } } }
   if(lg==="lkb") h+=`<div class="sec"><span>Korbschützinnen ${esc(nm(t))}</span></div>`+kbScTable(key)+`<div class="sec"><span>Alle Vereine</span></div>`+kbScTable(null)+`<div class="card" style="margin-top:8px"><a class="info" href="${(window.KB_PDF_LIVE||KB_PDF)}" target="_blank" rel="noopener"><span class="i">📄</span><span>Original-Liste als PDF</span><span class="go">›</span></a><a class="info" href="${KB_URL}" target="_blank" rel="noopener"><span class="i">🔗</span><span>Liga bei korbball.net</span><span class="go">›</span></a></div>`;
-  openSheet(h);
+  openSheet(h); loadMoreFor(key).catch(()=>{});
   const cb=document.getElementById("cmpBtn"); if(cb) cb.onclick=()=>openComparePick(key,"");
 }
 function openClubGame(key,i){ const g=CLUBL[key].games[i], lg=lgOfKey(key), t=tObj(key);
@@ -1526,6 +1550,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.go){ const [lg,n]=t.dataset.go.split("|"); selLg=lg; sport=spOf(lg); if(n) selMd[lg]=+n; view="ligen"; scrollTo(0,0); render(); return; }
   if(t.dataset.team){ openTeam(t.dataset.team,t.dataset.tn); return; }
   if(t.dataset.theme){ P.theme=t.dataset.theme; save(); applyTheme(); render(); return; }
+  if(t.dataset.cgf!=null){ CGF=t.dataset.cgf||null; const el=document.getElementById("clubGames"); if(el) el.innerHTML=clubGamesHtml(el.dataset.k); return; }
   if(t.id==="pfTog"){ P.perf=P.perf===false; save(); applyPf(); return; }
   if(t.id==="onlyMine"){ P.onlyMine=!P.onlyMine; save(); render(); return; }
   if(t.id==="det"){ P.details=!P.details; save(); render(); return; }
