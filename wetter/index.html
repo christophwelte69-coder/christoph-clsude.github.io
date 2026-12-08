@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 82 -->
+<!-- Wetter-App Version 83 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,7 +52,7 @@ button,input{font:inherit;color:inherit}
 .n24h{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:0 12px 4px;font-size:12px;color:var(--mute);font-weight:600}.n24h b{color:var(--ink);font-size:13px}
 .n24s{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:0 6px}
 .n24r{display:flex}.n24r>div{flex:none;text-align:center}
-.n24t{font-size:11px;font-weight:700;color:var(--mute);height:15px;line-height:15px}.n24t .nw{color:#fff;background:#2563eb;border-radius:6px;padding:0 4px}.n24j{margin-left:auto;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:2px 9px;cursor:pointer}.n24t .md{color:var(--ink)}
+.n24t{font-size:11px;font-weight:700;color:var(--mute);height:15px;line-height:15px}.n24t .nw{color:#fff;background:#2563eb;border-radius:6px;padding:0 4px}.n24top{flex-wrap:nowrap;white-space:nowrap;gap:9px;font-size:11px;overflow:hidden}.n24top b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.n24top span{flex:none}.n24top .n24j{order:9}.n24j{flex:none;margin-left:auto;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:2px 9px;cursor:pointer}.n24t .md{color:var(--ink)}
 .n24v{font-size:11px;font-weight:700;height:16px;line-height:16px}.n24v.r{color:var(--rain)}.n24v.sl{color:#7c3aed;font-size:10.5px;height:14px;line-height:14px}.n24v.s{color:#db2777}.n24v .z{opacity:.35;font-weight:600}
 .n24i{height:30px;display:flex;align-items:center;justify-content:center}
 .n24 svg text{font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
@@ -211,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v82.html · Version 82</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v83.html · Version 83</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -239,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 82</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 83</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -517,7 +517,7 @@ function renderNext24(ext){
   const p=hrs.map((h,i)=>[X(i),Y(h.temp)]);
   g+=`<path d="M${p[0][0]} ${base}L${p.map(q=>q.join(' ')).join('L')}L${p[N-1][0]} ${base}Z" fill="rgba(249,115,22,.10)"/><path d="${d6Curve(p)}" fill="none" stroke="#f97316" stroke-width="2.2"/>`;
   hrs.forEach((h,i)=>{g+=`<circle cx="${p[i][0]}" cy="${p[i][1]}" r="2.4" fill="#f97316"/>`;if((i-past)%2===0||N<13)g+=`<text x="${p[i][0]}" y="${p[i][1]-5}" text-anchor="middle" font-size="11" fill="light-dark(#c2410c,#fdba74)">${r0(h.temp)}°</text>`});
-  el.innerHTML=`<div class="n24h"><b>${now?'Nächste 24 Stunden':'Stundenverlauf · '+dayTitle(dn)}</b><button class="n24j" hidden>${now?'↺ Jetzt':'↺ 6 Uhr'}</button><span style="color:#d97706">☀ ${S.ss.toFixed(1).replace('.',',')} h</span><span style="color:var(--rain)">Regen ${mm(S.rn)} mm</span><span style="color:#db2777">Neuschnee ${mm(S.sn)} cm</span></div>
+  el.innerHTML=`<div class="n24h n24top"><b>${now?'Nächste 24 h':dayTitle(dn)}</b><button class="n24j">${now?'↺ Jetzt':'↺ 6 Uhr'}</button><span style="color:#d97706">☀ ${S.ss.toFixed(1).replace('.',',')} h</span><span style="color:var(--rain)">Regen ${mm(S.rn)} mm</span><span style="color:#db2777">❄ ${mm(S.sn)} cm</span></div>
    <div class="n24s"><div style="width:${W}px">
     <div class="n24r n24t">${hrs.map((h,i)=>`<div style="width:${C}px">${i===past&&now?'<span class="nw">Jetzt</span>':h.hh==='00'&&i>0?`<span class="md">${WD[dt(h.date).getDay()]}</span>`:+h.hh}</div>`).join('')}</div>
     <div class="n24r n24i">${hrs.map((h,i)=>`<div style="width:${C}px">${i===past&&now?nowIcon(28):wxIcon(hw(h),28)}</div>`).join('')}</div>
@@ -528,7 +528,7 @@ function renderNext24(ext){
    <div class="n24h" style="padding-top:2px;padding-bottom:0;font-size:11px"><span style="color:var(--rain)">obere Zeile: Regen mm</span><span style="color:#db2777">untere Zeile: Neuschnee cm</span><span style="color:#7c3aed">Zeile und Kurve unter den Symbolen: Schneefallgrenze m</span><span style="color:#0f766e">gestrichelt: Höhe des Ortes</span><span>◀ nach rechts ziehen: zurückblicken</span></div>`;
   const sc=el.querySelector('.n24s');if(sc){const home=()=>{const k=now?0:main.findIndex(h=>h.hh==='06');return (past+Math.max(0,k))*C-(now?6:0)};
     const setS=()=>{sc.scrollLeft=ext?oldL+(past-oldPast)*C:(n24.user&&oldSc?oldL:home())};setS();requestAnimationFrame(setS);
-    const jb=el.querySelector('.n24j');const updJ=()=>{if(jb)jb.hidden=Math.abs(sc.scrollLeft-home())<C*2};updJ();if(jb)jb.onclick=()=>{n24.user=0;sc.scrollTo({left:home(),behavior:'smooth'})};
+    const jb=el.querySelector('.n24j');const updJ=()=>{if(jb)jb.style.visibility=Math.abs(sc.scrollLeft-home())<C*2?'hidden':'visible'};updJ();if(jb)jb.onclick=()=>{n24.user=0;sc.scrollTo({left:home(),behavior:'smooth'})};
     ['pointerdown','touchstart','wheel'].forEach(t=>sc.addEventListener(t,()=>n24.user=1,{passive:true}));
     sc.onscroll=()=>{updJ();if(n24.user&&sc.scrollLeft<80&&n24.past<s0&&!n24.busy){n24.busy=1;n24.past=Math.min(s0,n24.past+48);requestAnimationFrame(()=>{renderNext24(1);n24.busy=0})}}}}
 function renderDays6(){
@@ -1360,7 +1360,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v82.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 82`}
+{let fn='wetter_v83.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 83`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
