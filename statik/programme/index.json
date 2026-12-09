@@ -1,0 +1,83 @@
+{
+ "format": "statik-programme",
+ "stand": "09.12.2026",
+ "programme": [
+  {
+   "id": "sparren",
+   "name": "Sparrenstatik",
+   "file": "sparren.html",
+   "v": "8564182717c0",
+   "size": 71488
+  },
+  {
+   "id": "platte",
+   "name": "Plattenbemessung FEM",
+   "file": "platte.html",
+   "v": "f01c4d3628bc",
+   "size": 703688
+  },
+  {
+   "id": "dlt",
+   "name": "DLT Durchlaufträger",
+   "file": "dlt.html",
+   "v": "8ee6c436cc6f",
+   "size": 122782
+  },
+  {
+   "id": "geb",
+   "name": "Gebäudemodell",
+   "file": "geb.html",
+   "v": "1c3587c6e779",
+   "size": 62804
+  },
+  {
+   "id": "stuetze",
+   "name": "Stützen",
+   "file": "stuetze.html",
+   "v": "edf787073e70",
+   "size": 198297
+  },
+  {
+   "id": "fk",
+   "name": "FD-Fundament",
+   "file": "fk.html",
+   "v": "3c2f79225d4c",
+   "size": 224187
+  },
+  {
+   "id": "scheibe",
+   "name": "Wandscheibe FEM",
+   "file": "scheibe.html",
+   "v": "9569df863c61",
+   "size": 145737
+  },
+  {
+   "id": "bwm",
+   "name": "Bewehrungsmodul",
+   "file": "bwm.html",
+   "v": "59022893bf47",
+   "size": 926207
+  },
+  {
+   "id": "ds",
+   "name": "Durchstanzen",
+   "file": "ds.html",
+   "v": "64a59b3dc043",
+   "size": 145457
+  },
+  {
+   "id": "qs",
+   "name": "Querschnittsbemessung",
+   "file": "qs.html",
+   "v": "e44d76451346",
+   "size": 190688
+  },
+  {
+   "id": "wsw",
+   "name": "Winkelstützwand",
+   "file": "wsw.html",
+   "v": "aadd5153c802",
+   "size": 186805
+  }
+ ]
+}

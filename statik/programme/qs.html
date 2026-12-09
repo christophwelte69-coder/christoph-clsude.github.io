@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Querschnittsbemessung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f3f5f3; --panel: #ffffff; --ink: #1b2420; --muted: #5d6b64; --line: #d6ddd8; --soft: #e9eeea;
+  --accent: #1f6b4f; --accent-ink: #ffffff; --accent-soft: #dcebe3;
+  --ok: #2f7d3a; --warn: #b7700d; --bad: #b3261e; --okbg: #e3f1e2; --warnbg: #fbefd9; --badbg: #f8e0de;
+  --conc: #d3d8dd; --concS: #6b7480; --wood: #ecd9b0; --woodS: #9a7642; --steel: #c4ccd6; --steelS: #4d5866; --dim: #59616b; --bar: #b3261e; --bar2: #1f4fa8; --load: #3e8f5a; --loadQ: #c0262d;
+  --f-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --panel: #1a211e; --ink: #e5ece8; --muted: #9aa9a1; --line: #2d3833; --soft: #222b27;
+  --accent: #5fbf93; --accent-ink: #0d1411; --accent-soft: #23362d;
+  --ok: #7fcf86; --warn: #e6a94a; --bad: #f07b72; --okbg: #1e3022; --warnbg: #352a17; --badbg: #3a1f1c;
+  --conc: #3a434c; --concS: #a4adb7; --wood: #4d3f26; --woodS: #c49a5a; --steel: #3b4450; --steelS: #aab4c0; --dim: #a4adb7; --bar: #ff7b6e; --bar2: #7aa7ff; --load: #6cc48c; --loadQ: #ff6b6b;
+  color-scheme: dark; } }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-sans); margin: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.app { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 40px; max-width: 1500px; margin: 0 auto; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 14px 10px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.brand h1 { font: 600 20px/1.1 var(--f-cond); letter-spacing: .01em; margin: 0; }
+.brand span { color: var(--muted); font-size: 12px; }
+.bar .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-items: center; }
+button, .btn { font: 500 13px var(--f-sans); border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, [data-k]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.ghost { background: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+.sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.status { font: 12px var(--f-mono); color: var(--muted); width: 100%; display: flex; gap: 6px 18px; flex-wrap: wrap; }
+.status b { color: var(--ink); font-weight: 500; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+nav.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 10px 14px; color: var(--muted); white-space: nowrap; font-family: var(--f-cond); font-size: 15px; }
+nav.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+@media (max-width: 980px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.cards2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 0 16px; align-items: start; }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
+section.card h2 { font: 600 15px var(--f-cond); margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+section.card h2 .sp { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.hint { color: var(--muted); font-size: 12px; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 14px; }
+.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+input, select, textarea { font: 13px var(--f-sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; min-width: 0; width: 100%; }
+input[type=number], input.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+input[type=checkbox] { width: auto; }
+.chk { flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--ink) !important; font-size: 13px; }
+.tw { overflow-x: auto; }
+table.ed { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.ed th { text-align: left; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 4px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.ed td { padding: 2px 3px; border-bottom: 1px solid var(--soft); }
+table.ed input[type=number] { min-width: 70px; }
+table.res { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.res th { text-align: right; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.res th:first-child, table.res td:first-child, table.res .l { text-align: left; }
+table.res td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--soft); font-family: var(--f-mono); white-space: nowrap; }
+table.res td.l { font-family: var(--f-sans); white-space: normal; }
+table.res tr.click { cursor: pointer; }
+table.res tr.click:hover td { background: var(--soft); }
+table.res tr.bad td { background: var(--badbg); }
+table.res tr.gov td { font-weight: 600; }
+table.res tr.det td { background: var(--soft); padding: 6px 10px 10px; }
+.chip { display: inline-block; font: 600 11px var(--f-sans); padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.chip.ok { background: var(--okbg); color: var(--ok); } .chip.warn { background: var(--warnbg); color: var(--warn); } .chip.bad { background: var(--badbg); color: var(--bad); } .chip.info { background: var(--soft); color: var(--muted); }
+.etab { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.etab i { position: relative; display: inline-block; width: 74px; height: 8px; background: var(--soft); border-radius: 2px; }
+.etab i b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--ok); }
+.etab i u { position: absolute; left: 80%; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink); }
+.etab.bad i b { background: var(--bad); } .etab.bad span { color: var(--bad); font-weight: 600; }
+.canvasWrap { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 14px; }
+.canvasWrap svg { width: 100%; max-width: 900px; max-height: 560px; height: auto; display: block; margin: 0 auto; }
+.canvasWrap .cap { margin: 4px 4px 0; }
+svg [data-k] { cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+svg [data-k]:hover { fill: var(--accent); }
+.ashero { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 26px; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+.ashero.bad { background: var(--bad); color: #fff; }
+.ashero > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ashero small { font: 600 11.5px var(--f-sans); text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+.ashero b { font: 600 22px/1.2 var(--f-mono); overflow-wrap: anywhere; }
+.ashero span { font-size: 12.5px; opacity: .92; }
+.cedit { position: absolute; z-index: 20; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); width: 220px; }
+.cedit input { font-family: var(--f-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.empty { padding: 40px 10px; text-align: center; color: var(--muted); }
+dl.kv { display: grid; grid-template-columns: minmax(130px, 1.2fr) minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 12.5px; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-family: var(--f-mono); font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.result { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+.result.ok { background: var(--okbg); color: var(--ok); } .result.bad { background: var(--badbg); color: var(--bad); }
+.err { border-color: var(--bad) !important; }
+.warnlist { background: var(--warnbg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 12px; }
+.warnlist p { margin: 2px 0; }
+.errlist { background: var(--badbg); color: var(--bad); }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 6px; font-size: 13px; z-index: 70; max-width: 420px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 6px 11px; font-size: 12.5px; background: transparent; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+.seg.big button { padding: 9px 16px; font: 600 14px var(--f-cond); }
+.savedlg { position: fixed; inset: 0; background: rgba(10,16,13,.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.savebox { background: var(--panel); color: var(--ink); border-radius: 10px; padding: 18px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); max-height: 92vh; overflow: auto; }
+.savebox h2 { margin: 0; font: 600 17px var(--f-cond); }
+.savebox p { margin: 0; }
+.savebox .btn { text-decoration: none; display: inline-block; }
+.savecopy { display: flex; flex-direction: column; gap: 6px; }
+.savecopy textarea { width: 100%; font: 11px var(--f-mono); background: var(--soft); resize: vertical; }
+.warnbox { background: var(--warnbg); color: var(--warn); padding: 8px 10px; border-radius: 6px; font-size: 12.5px; }
+.restitle { font: 600 13px var(--f-sans); margin: 2px 2px 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 4px 4px 0; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: 3px; margin-right: 5px; }
+.sketchrow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+@media (max-width: 860px) { .sketchrow { grid-template-columns: minmax(0, 1fr); } }
+/* Bericht */
+#reportPages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-bottom: 20px; zoom: var(--fit, 1); }
+#exportHost { position: fixed; left: -12000px; top: 0; width: 210mm; background: #fff; }
+.page { width: 210mm; height: 296.5mm; background: #fff; color: #111; position: relative; box-shadow: 0 1px 6px rgba(0,0,0,.18); flex: none; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; overflow: hidden; }
+.page .ph { position: absolute; left: 14mm; right: 14mm; top: 12mm; height: 24mm; display: flex; justify-content: space-between; }
+.logo { background: #1d6b45; color: #fff; padding: 2.5mm 4mm; display: flex; flex-direction: column; justify-content: center; min-width: 54mm; height: 19mm; }
+.logo b { font: 700 19pt/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; letter-spacing: .01em; }
+.logo small { font: 600 6.3pt/1.2 "IBM Plex Sans", Arial, sans-serif; letter-spacing: .06em; margin-top: 1.2mm; font-variant: small-caps; }
+.logo img { max-height: 19mm; max-width: 60mm; }
+.page .meta { font: 8.6pt/1.35 "IBM Plex Mono", monospace; white-space: pre; width: 62mm; }
+.page .pb { position: absolute; left: 24mm; right: 18mm; top: 39mm; bottom: 15mm; }
+.page .pf { position: absolute; left: 14mm; right: 14mm; bottom: 8mm; display: flex; font: 6.8pt "IBM Plex Mono", monospace; color: #333; }
+.page .pf span:nth-child(2) { position: absolute; left: 0; right: 0; text-align: center; font: 8.5pt "IBM Plex Sans", sans-serif; }
+.rb { margin-bottom: 3.2mm; }
+.rh1 { background: #cde3bf; font-weight: 700; font-size: 10.2pt; padding: 1.2mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.rh1 small, .rh2 small { font-weight: 400; font-size: 7.8pt; color: #3c4a3c; }
+.rh2 { background: #e5f0dc; font-weight: 700; font-size: 9.6pt; padding: 1mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; margin-top: 1.2mm; }
+.rh2 .no, .rh1 .no { color: #1d6b45; margin-right: 1.5mm; }
+.rcap { font-size: 7.2pt; margin: 1mm 0 .6mm; color: #333; }
+.rkv { display: grid; grid-template-columns: 62mm 1fr; gap: 0 3mm; font-size: 8.2pt; margin: 1.5mm 0; }
+.rkv .s { grid-column: 1 / -1; font-weight: 700; margin-top: 1.2mm; }
+.rt { width: 100%; border-collapse: collapse; font-size: 8pt; font-variant-numeric: tabular-nums; margin-top: 1mm; }
+.rt th { background: #dcdcdc; text-align: right; padding: .7mm 1.5mm; font-weight: 700; }
+.rt td { text-align: right; padding: .5mm 1.5mm; border-bottom: .2mm solid #d5d5d5; }
+.rt th.l, .rt td.l { text-align: left; }
+.rt td.rd { color: #b3261e; font-weight: 700; } .rt td.og { color: #b7700d; font-weight: 700; } .rt td.gn { color: #2f7d3a; font-weight: 700; }
+.rt tr.gv td { font-weight: 700; }
+.rimg { width: 100%; height: auto; display: block; }
+.rres { padding: 1.2mm 2mm; font-weight: 700; font-size: 8.6pt; margin-top: 1mm; }
+.rres.ok { background: #e6f2e6; color: #2f7d3a; } .rres.bad { background: #f8e0de; color: #b3261e; }
+.rnote { color: #b7700d; font-size: 8pt; margin: .6mm 0; }
+.rtext { font-size: 8.2pt; } .rtext p { margin: 0 0 1mm; }
+.rhero { border: .4mm solid #1d6b45; padding: 1.5mm 2.5mm; margin-top: 1.5mm; font-size: 8.6pt; }
+.rhero b { color: #1d6b45; }
+.rimgs { display: flex; gap: 3mm; align-items: flex-start; } .rimgs > * { flex: 1; min-width: 0; }
+#measure { position: absolute; left: -10000px; top: 0; width: 168mm; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; color: #111; background: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><h1>Querschnittsbemessung</h1><span id="brandSub">Stahlbeton DIN EN 1992-1-1/NA · Holz DIN EN 1995-1-1/NA · Stahl DIN EN 1993-1-1/NA</span></div>
+    <div class="actions">
+      <button id="btnNew" type="button">Neu</button>
+      <button id="btnEx" type="button">Beispiel</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="btnOpen" type="button">Öffnen</button>
+      <button id="btnSave" type="button">Speichern</button>
+      <button id="btnSaveAs" type="button">Speichern unter</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="btnCalc" type="button" class="primary">Berechnen</button>
+    </div>
+    <div class="status" aria-live="polite"><span id="fileInfo"></span><span id="status"></span></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
+  <main id="tab-projekt" hidden></main>
+  <main id="tab-querschnitt" hidden></main>
+  <main id="tab-lasten" hidden></main>
+  <main id="tab-ergebnisse" hidden></main>
+  <main id="tab-bericht" hidden></main>
+</div>
+<script>
+'use strict';
+/* ==========================================================================
+   Rechenkern Querschnittsbemessung
+   Stahlbeton DIN EN 1992-1-1/NA (Biegung mit Längskraft, Querkraft, GZG)
+   Holz DIN EN 1995-1-1/NA (Querschnittsnachweise), Stahl DIN EN 1993-1-1/NA (6.2)
+   Vorzeichen: N Zug positiv, M positiv = Zug unten, V Betrag maßgebend
+   Einheiten intern: m, kN, kNm, kN/m²; Querschnittsmaße in der Eingabe in cm
+   ========================================================================== */
+const CORE = (function () {
+  const num = (v, d = 0) => { const x = +v; return isFinite(x) ? x : d; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function fmtN(v, d) { if (v == null || !isFinite(v)) return '–'; if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  const f0 = v => fmtN(v, 0), f1 = v => fmtN(v, 1), f2 = v => fmtN(v, 2), f3 = v => fmtN(v, 3);
+
+  /* ---------------- Einwirkungen (DIN EN 1990/NA) ---------------- */
+  const CATS = {
+    A: { name: 'Nutzlast Kat. A/B (Wohnen, Büro)', p0: 0.7, p1: 0.5, p2: 0.3, kled: 'mittel' },
+    C: { name: 'Nutzlast Kat. C/D (Versammlung, Verkauf)', p0: 0.7, p1: 0.7, p2: 0.6, kled: 'mittel' },
+    E: { name: 'Nutzlast Kat. E (Lager)', p0: 1.0, p1: 0.9, p2: 0.8, kled: 'lang' },
+    F: { name: 'Verkehr Kat. F (Fahrzeuge ≤ 30 kN)', p0: 0.7, p1: 0.7, p2: 0.6, kled: 'mittel' },
+    H: { name: 'Nutzlast Kat. H (Dächer)', p0: 0, p1: 0, p2: 0, kled: 'kurz' },
+    S: { name: 'Schnee (≤ 1000 m ü. NN)', p0: 0.5, p1: 0.2, p2: 0, kled: 'kurz' },
+    W: { name: 'Wind', p0: 0.6, p1: 0.2, p2: 0, kled: 'kurz' },
+    T: { name: 'Temperatur', p0: 0.6, p1: 0.5, p2: 0, kled: 'kurz' },
+  };
+  const KLED = { staendig: 'ständig', lang: 'lang', mittel: 'mittel', kurz: 'kurz', sehrkurz: 'sehr kurz' };
+  const KORD = ['staendig', 'lang', 'mittel', 'kurz', 'sehrkurz'];
+  const shorter = (a, b) => KORD.indexOf(a) >= KORD.indexOf(b) ? a : b;
+
+  function sumParts(parts) { const s = { N: 0, M: 0, V: 0 }; parts.forEach(p => { s.N += p.f * p.lf.N; s.M += p.f * p.lf.M; s.V += p.f * p.lf.V; }); return s; }
+  function comboName(parts) { return parts.map(p => fmtN(Math.abs(p.f), 2) + '·' + (p.lf.short || p.lf.name)).join(' + ').replace(/\+ -/g, '− ') || '–'; }
+  function kledOf(parts) { let k = 'staendig'; parts.forEach(p => { if (Math.abs(p.f) > 1e-9) k = shorter(k, p.lf.einw === 'G' ? 'staendig' : (CATS[p.lf.einw] || CATS.A).kled); }); return k; }
+  // Kombinationen: Extremwerte max/min M, max/min N, max/min V, jeweils γ_G = 1,35 und 1,00, jede Q als Leiteinwirkung
+  function combos(m) {
+    const L = m.loads || {}, out = { uls: [], qp: [], rare: [] };
+    if (L.mode === 'design') {
+      (L.ed || []).forEach((r, i) => {
+        out.uls.push({ id: 'K' + (i + 1), name: r.name || 'Kombination ' + (i + 1), N: num(r.N), M: num(r.M), V: num(r.V), kled: r.kled || 'mittel', src: r.src });
+        if (r.Mqp !== '' && r.Mqp != null && isFinite(+r.Mqp)) out.qp.push({ id: 'Q' + (i + 1), name: (r.name || 'Kombination ' + (i + 1)) + ' (quasi-ständig)', N: num(r.Nqp), M: num(r.Mqp), V: 0 });
+        if (r.Mrare !== '' && r.Mrare != null && isFinite(+r.Mrare)) out.rare.push({ id: 'C' + (i + 1), name: (r.name || 'Kombination ' + (i + 1)) + ' (selten)', N: num(r.Nqp), M: num(r.Mrare), V: 0 });
+      });
+      return out;
+    }
+    const lfs = (L.lf || []).map((l, i) => ({ name: l.name || 'LF ' + (i + 1), short: 'LF' + (i + 1), einw: l.einw === 'G' ? 'G' : (CATS[l.einw] ? l.einw : 'A'), N: num(l.N), M: num(l.M), V: num(l.V), pm: !!l.pm }));
+    const G = lfs.filter(l => l.einw === 'G'), Q = lfs.filter(l => l.einw !== 'G');
+    const targets = [c => c.M, c => -c.M, c => c.N, c => -c.N, c => c.V, c => -c.V];
+    const seen = new Set(), add = (arr, parts, pre, extra) => {
+      const key = parts.filter(p => Math.abs(p.f) > 1e-9).map(p => p.lf.short + ':' + p.f.toFixed(4)).sort().join('|'); if (seen.has(pre + key)) return; seen.add(pre + key);
+      const s = sumParts(parts); arr.push(Object.assign({ id: '', name: comboName(parts.filter(p => Math.abs(p.f) > 1e-9)), N: s.N, M: s.M, V: s.V, kled: kledOf(parts) }, extra || {}));
+    };
+    const best = (base, cand, fac, T) => { // Begleiteinwirkungen nur, wenn ungünstig
+      const parts = base.slice();
+      cand.forEach(q => { const s = sumParts(parts); [1, -1].forEach(sg => { if (sg < 0 && !q.pm) return; const t = parts.concat([{ f: sg * fac(q), lf: q }]); if (T(sumParts(t)) > T(s) + 1e-9 && !parts.some(p => p.lf === q)) parts.push({ f: sg * fac(q), lf: q }); }); });
+      return parts;
+    };
+    [1.35, 1.0].forEach(gG => {
+      const gp = G.map(g => ({ f: gG, lf: g }));
+      targets.forEach(T => {
+        add(out.uls, gp, 'U');
+        Q.forEach(lead => [1, -1].forEach(sg => { if (sg < 0 && !lead.pm) return;
+          const base = gp.concat([{ f: 1.5 * sg, lf: lead }]); if (T(sumParts(base)) <= T(sumParts(gp)) + 1e-9) return;
+          add(out.uls, best(base, Q.filter(q => q !== lead), q => 1.5 * CATS[q.einw].p0, T), 'U'); }));
+      });
+    });
+    const g1 = G.map(g => ({ f: 1, lf: g }));
+    [c => c.M, c => -c.M].forEach(T => {
+      add(out.qp, best(g1, Q.filter(q => CATS[q.einw].p2 > 0), q => CATS[q.einw].p2, T), 'Q');
+      add(out.rare, g1, 'R');
+      Q.forEach(lead => [1, -1].forEach(sg => { if (sg < 0 && !lead.pm) return; const base = g1.concat([{ f: sg, lf: lead }]); if (T(sumParts(base)) <= T(sumParts(g1))) return; add(out.rare, best(base, Q.filter(q => q !== lead), q => CATS[q.einw].p0, T), 'R'); }));
+    });
+    out.uls.forEach((c, i) => c.id = 'K' + (i + 1)); out.qp.forEach((c, i) => c.id = 'Q' + (i + 1)); out.rare.forEach((c, i) => c.id = 'C' + (i + 1));
+    return out;
+  }
+
+  /* =====================================================================
+     STAHLBETON
+     ===================================================================== */
+  const CONCRETE = {
+    'C12/15': { fck: 12, fctm: 1.6, Ecm: 27000 }, 'C16/20': { fck: 16, fctm: 1.9, Ecm: 29000 }, 'C20/25': { fck: 20, fctm: 2.2, Ecm: 30000 },
+    'C25/30': { fck: 25, fctm: 2.6, Ecm: 31000 }, 'C30/37': { fck: 30, fctm: 2.9, Ecm: 33000 }, 'C35/45': { fck: 35, fctm: 3.2, Ecm: 34000 },
+    'C40/50': { fck: 40, fctm: 3.5, Ecm: 35000 }, 'C45/55': { fck: 45, fctm: 3.8, Ecm: 36000 }, 'C50/60': { fck: 50, fctm: 4.1, Ecm: 37000 },
+  };
+  const FYK = 500, FYD = FYK / 1.15, ES = 200000, EUD = 0.025, EC2 = -0.002, ECU = -0.0035;
+  const DS = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32], SP = [7.5, 10, 12.5, 15, 17.5, 20, 25];
+  const barA = ds => Math.PI * ds * ds / 4e6; // m²
+
+  function rcGeom(m) {
+    const r = m.rc, sh = r.shape, cm = v => num(v) / 100;
+    let h, b, bw, beff = 0, hf = 0, D = 0, width;
+    if (sh === 'circ') { D = Math.max(0.1, cm(r.D)); h = D; b = D; bw = D; width = y => { const z = y - D / 2; return 2 * Math.sqrt(Math.max(0, D * D / 4 - z * z)); }; }
+    else if (sh === 'tee') { h = Math.max(0.1, cm(r.h)); bw = Math.max(0.05, cm(r.b)); beff = Math.max(bw, cm(r.beff)); hf = clamp(cm(r.hf), 0.02, h - 0.02); b = bw; width = y => y >= h - hf ? beff : bw; }
+    else if (sh === 'slab') { h = Math.max(0.05, cm(r.h)); b = 1; bw = 1; width = () => 1; }
+    else { h = Math.max(0.05, cm(r.h)); b = Math.max(0.05, cm(r.b)); bw = b; width = () => b; }
+    const n = 240, dy = h / n, strips = [];
+    let Ac = 0, Sy = 0;
+    for (let i = 0; i < n; i++) { const y = (i + 0.5) * dy; let w = width(y);
+      if (sh === 'circ') { const y1 = i * dy, y2 = (i + 1) * dy, seg = t => { const z = clamp(t - D / 2, -D / 2, D / 2), R = D / 2; return z * Math.sqrt(R * R - z * z) + R * R * Math.asin(z / R); }; w = (seg(y2) - seg(y1)) / dy; }
+      const A = w * dy; strips.push({ y, A, w }); Ac += A; Sy += A * y; }
+    const ys = Sy / Ac; let Ic = 0; strips.forEach(s => { Ic += s.A * (s.y - ys) ** 2 + s.w * dy ** 3 / 12; });
+    return { sh, h, b, bw, beff, hf, D, Ac, ys, Ic, strips, dy, width, d1: cm(r.d1), d2: cm(r.d2) };
+  }
+  function concP(m) {
+    const c = CONCRETE[m.rc.con] || CONCRETE['C30/37'], fcd = 0.85 * c.fck / 1.5;
+    return { name: m.rc.con, fck: c.fck, fctm: c.fctm, Ecm: c.Ecm, fcd, fcdk: fcd * 1000, rise: m.rc.curve === 'r' };
+  }
+  const sigC = (e, P) => e >= 0 ? 0 : e <= EC2 ? -P.fcdk : -P.fcdk * (1 - (1 - e / EC2) ** 2);
+  function sigS(e, P) {
+    const ey = FYD / ES, a = Math.abs(e); let s;
+    if (a <= ey) s = ES * a; else if (P.rise) s = FYD + (525 / 1.15 - FYD) * Math.min(1, (a - ey) / (EUD - ey)); else s = FYD;
+    return Math.sign(e) * s * 1000;
+  }
+  // Querschnitt mit Stäben: { g, bars:[{y,A,ds}], P, mir }
+  function mkSec(g, bars, P) { return { g, bars, P, h: g.h, ys: g.ys, strips: g.strips }; }
+  function mirror(S) { const h = S.h; return { g: S.g, P: S.P, h, ys: h - S.ys, strips: S.strips.map(s => ({ y: h - s.y, A: s.A, w: s.w })).reverse(), bars: S.bars.map(b => Object.assign({}, b, { y: h - b.y })), mir: !S.mir }; }
+  function forcesAt(S, e0, et) {
+    const h = S.h, k = (et - e0) / h; let N = 0, M = 0;
+    for (const s of S.strips) { const e = e0 + k * s.y; if (e < 0) { const F = sigC(e, S.P) * s.A; N += F; M -= F * (s.y - S.ys); } }
+    for (const b of S.bars) { const e = e0 + k * b.y, sc = e < 0 ? sigC(e, S.P) : 0, F = (sigS(e, S.P) - sc) * b.A; N += F; M -= F * (b.y - S.ys); }
+    return { N, M };
+  }
+  // Grenzdehnungszustände, Parameter s ∈ [0,3]: Zug → Biegung → Druck (Druckrand oben)
+  function lineAt(S, s) {
+    const h = S.h, yb = S.bars.length ? Math.max(0, Math.min(...S.bars.map(b => b.y))) : 0;
+    const two = (y1, e1, y2, e2) => { const k = (e2 - e1) / (y2 - y1); return { e0: e1 - k * y1, et: e1 + k * (h - y1) }; };
+    if (s <= 1) return two(yb, EUD, h, EUD + s * (ECU - EUD));
+    if (s <= 2) { const eEnd = yb < h * 0.999 ? ECU * yb / h : 0; return two(yb, EUD + (s - 1) * (eEnd - EUD), h, ECU); }
+    const t = s - 2, et = ECU + t * (EC2 - ECU), a = h * (1 - EC2 / ECU), eb = et + (EC2 - et) * h / a; return { e0: eb, et };
+  }
+  function mrd(S, N) {
+    const fN = s => { const l = lineAt(S, s); return forcesAt(S, l.e0, l.et).N; };
+    const Nmax = fN(0), Nmin = fN(3);
+    if (N > Nmax + 1e-9 || N < Nmin - 1e-9) return null;
+    let a = 0, b = 3;
+    for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (fN(c) > N) a = c; else b = c; }
+    const s = (a + b) / 2, l = lineAt(S, s), F = forcesAt(S, l.e0, l.et);
+    return { M: F.M, s, e0: l.e0, et: l.et, Nmax, Nmin };
+  }
+  function inside(S, N, M) {
+    const up = mrd(S, N); if (!up) return false;
+    const dn = mrd(mirror(S), N); if (!dn) return false;
+    const tol = 1e-6 * Math.max(1, Math.abs(M));
+    return M <= up.M + tol && M >= -dn.M - tol;
+  }
+  function etaRC(S, N, M) {
+    if (!(Math.abs(N) + Math.abs(M) > 1e-9)) return 0;
+    if (!inside(S, 0, 0)) return 99;
+    let a = 0, b = 1; while (inside(S, b * N, b * M) && b < 1e4) { a = b; b *= 2; }
+    for (let i = 0; i < 50; i++) { const c = (a + b) / 2; if (inside(S, c * N, c * M)) a = c; else b = c; }
+    return a > 0 ? 1 / a : 99;
+  }
+  function stateFor(S, N, M) { // Grenzzustand passend zum Vorzeichen von M
+    const T = M >= 0 ? S : mirror(S), r = mrd(T, N); if (!r) return null;
+    const h = T.h, x = r.et < 0 && r.e0 > 0 ? h * r.et / (r.et - r.e0) : r.et < 0 ? h : 0;
+    const tb = T.bars.filter(b => b.y < T.ys), yb = tb.length ? Math.min(...tb.map(b => b.y)) : (T.bars.length ? Math.min(...T.bars.map(b => b.y)) : 0.1 * h);
+    return Object.assign(r, { x, d: h - yb, xi: x / Math.max(1e-6, h - yb), mir: M < 0 });
+  }
+  // Bewehrungslagen
+  function ringBars(g, As, n, cover) { const R = g.D / 2 - cover, out = []; for (let i = 0; i < n; i++) { const t = -Math.PI / 2 + 2 * Math.PI * i / n; out.push({ y: g.D / 2 + R * Math.sin(t), A: As / n, x: R * Math.cos(t) }); } return out; }
+  function layerBars(g, Au, Ao) { const b = []; if (Au > 0) b.push({ y: g.d1, A: Au, lay: 'u' }); if (Ao > 0) b.push({ y: g.h - g.d2, A: Ao, lay: 'o' }); return b; }
+
+  // Bemessung einer Kombination (unsymmetrisch, symmetrisch, Kreis)
+  function designRC(g, P, m, N, M) {
+    const xiLim = num(m.rc.xiLim, 0.617), Amax = 0.25 * g.Ac, mode = g.sh === 'circ' ? 'ring' : m.rc.reinf === 'sym' ? 'sym' : 'opt';
+    const ringN = Math.max(6, Math.round(num(m.rc.ringN, 8))), rCov = g.d1;
+    const sec = (Au, Ao) => mkSec(g, mode === 'ring' ? ringBars(g, Au, ringN, rCov) : layerBars(g, Au, Ao), P);
+    const bis = (fn, hi) => { if (!fn(hi)) return null; let a = 0, b = hi; for (let i = 0; i < 46; i++) { const c = (a + b) / 2; if (fn(c)) b = c; else a = c; } return b; };
+    if (inside(sec(0, 0), N, M)) return { Au: 0, Ao: 0, tot: 0, cas: '0', st: stateFor(sec(0, 0), N, M) };
+    if (mode === 'ring') { const A = bis(A => inside(sec(A, 0), N, M), Amax); if (A == null) return { fail: true }; const S = sec(A, 0); return { tot: A, Au: A / 2, Ao: A / 2, cas: 'R', st: stateFor(S, N, M) }; }
+    const pos = M >= 0, put = (A1, A2) => pos ? sec(A1, A2) : sec(A2, A1), res = (A1, A2, cas, S) => ({ Au: pos ? A1 : A2, Ao: pos ? A2 : A1, tot: A1 + A2, cas, st: stateFor(S, N, M) });
+    if (mode === 'opt') {
+      const A1 = bis(A => inside(put(A, 0), N, M), Amax);
+      if (A1 != null) { const S = put(A1, 0), st = stateFor(S, N, M); if (st && st.xi <= xiLim + 1e-6) return Object.assign(res(A1, 0, 'A', S), { st }); }
+      // Druckbewehrung bei x/d = ξ_lim
+      const T = pos ? mkSec(g, [], P) : mirror(mkSec(g, [], P)), h = g.h, d = h - (pos ? g.d1 : g.d2), x = xiLim * d, y1 = h - d, y2 = h - (pos ? g.d2 : g.d1);
+      const k = -ECU / x, e0 = ECU - k * h * 0 + 0; // ε(y) = ECU·(y − (h − x))/x
+      const eps = y => ECU * (y - (h - x)) / x;
+      let Fc = 0, Mc = 0; T.strips.forEach(s => { const e = eps(s.y); if (e < 0) { const F = sigC(e, P) * s.A; Fc += F; Mc -= F * (s.y - T.ys); } });
+      void k; void e0;
+      const a1 = sigS(eps(y1), P), e2 = eps(y2), a2 = sigS(e2, P) - (e2 < 0 ? sigC(e2, P) : 0), Mloc = pos ? M : -M;
+      const A11 = a1, A12 = a2, A21 = -a1 * (y1 - T.ys), A22 = -a2 * (y2 - T.ys), r1 = N - Fc, r2 = Mloc - Mc, det = A11 * A22 - A12 * A21;
+      if (Math.abs(det) > 1e-9) { const As1 = (r1 * A22 - A12 * r2) / det, As2 = (A11 * r2 - A21 * r1) / det;
+        if (As1 >= -1e-9 && As2 >= -1e-9) { const B1 = Math.max(0, As1), B2 = Math.max(0, As2); if (inside(put(B1 * 1.0001 + 1e-9, B2 * 1.0001 + 1e-9), N, M)) return res(B1, B2, 'B', put(B1, B2)); } }
+      if (A1 != null) { const S = put(A1, 0); return res(A1, 0, 'A', S); }
+    }
+    const A = bis(A => inside(put(A / 2, A / 2), N, M), Amax); if (A == null) return { fail: true };
+    return res(A / 2, A / 2, 'S', put(A / 2, A / 2));
+  }
+  // Stabwahl
+  function pickBeam(Areq, wAvail, cnomBu) {
+    if (!(Areq > 1e-9)) return { n: 2, ds: 10, A: 2 * barA(10), fit: true };
+    let best = null;
+    [10, 12, 14, 16, 20, 25, 28, 32].forEach(ds => { const n = Math.max(2, Math.ceil(Areq / barA(ds) - 1e-9)), sMin = Math.max(ds, 20) / 1000, need = n * ds / 1000 + (n - 1) * sMin, fit = need <= wAvail + 1e-9, A = n * barA(ds);
+      const o = { n, ds, A, fit }; if (!best || (fit && !best.fit) || (fit === best.fit && A < best.A - 1e-9)) best = o; });
+    if (!best.fit) { const ds = 32, nPer = Math.max(2, Math.floor((wAvail + 0.032) / (0.032 + 0.032))), n = Math.max(2, Math.ceil(Areq / barA(ds))); best = { n, ds, A: n * barA(ds), fit: false, layers: Math.ceil(n / nPer) }; }
+    return best;
+  }
+  function pickSlab(Areq, h) {
+    const sMax = h <= 0.15 ? 15 : h >= 0.25 ? 25 : 15 + (h - 0.15) / 0.1 * 10; let best = null;
+    [6, 8, 10, 12, 14, 16, 20, 25].forEach(ds => SP.forEach(s => { if (s > sMax + 1e-9) return; const A = barA(ds) * 100 / s; if (A + 1e-12 < Areq) return; if (!best || A < best.A - 1e-12 || (Math.abs(A - best.A) < 1e-12 && s > best.s)) best = { ds, s, A }; }));
+    return best || { ds: 25, s: 7.5, A: barA(25) * 100 / 7.5, short: true };
+  }
+  function pickRing(Areq, g, cover) {
+    const circ = 2 * Math.PI * (g.D / 2 - cover); let best = null;
+    [12, 14, 16, 20, 25, 28, 32].forEach(ds => { const n = Math.max(6, Math.ceil(Areq / barA(ds) - 1e-9)), clear = circ / n - ds / 1000; if (clear < Math.max(ds, 20) / 1000) return; const A = n * barA(ds); if (!best || A < best.A - 1e-12) best = { n, ds, A }; });
+    return best || { n: Math.max(6, Math.ceil(Areq / barA(32))), ds: 32, A: Math.max(6, Math.ceil(Areq / barA(32))) * barA(32), short: true };
+  }
+  function pickStirrup(asw, legs, sMax) {
+    let best = null;
+    [6, 8, 10, 12, 14, 16].forEach(ds => SP.concat([30]).forEach(s => { if (s > sMax * 100 + 1e-9) return; const a = legs * barA(ds) * 100 / s; if (a + 1e-12 < asw) return; if (!best || a < best.a - 1e-12 || (Math.abs(a - best.a) < 1e-12 && s > best.s)) best = { ds, s, a }; }));
+    return best || { ds: 16, s: 7.5, a: legs * barA(16) * 100 / 7.5, short: true };
+  }
+  // Zustand II, linear-elastisch (Beton ohne Zug)
+  function elasticII(S, N, M, Ec) {
+    const h = S.h, res = (a, b) => { let n = 0, mm = 0, sc = 0;
+      for (const s of S.strips) { const e = a + b * s.y; if (e < 0) { const F = Ec * 1000 * e * s.A; n += F; mm -= F * (s.y - S.ys); } }
+      for (const br of S.bars) { const e = a + b * br.y, F = (ES * 1000 - (e < 0 ? Ec * 1000 : 0)) * e * br.A; n += F; mm -= F * (br.y - S.ys); }
+      void sc; return [n - N, mm - M]; };
+    const g = S.g, k0 = -M / (Ec * 1000 * g.Ic), e0 = N / (Ec * 1000 * g.Ac); let a = e0 - k0 * S.ys, b = k0;
+    const sN = Math.max(1, Math.abs(N)), sM = Math.max(1, Math.abs(M)), nrm = r => Math.hypot(r[0] / sN, r[1] / sM);
+    let r = res(a, b);
+    for (let it = 0; it < 80 && nrm(r) > 1e-7; it++) {
+      const da = 1e-7, db = 1e-7 / h, ra = res(a + da, b), rb = res(a, b + db);
+      const J = [[(ra[0] - r[0]) / da, (rb[0] - r[0]) / db], [(ra[1] - r[1]) / da, (rb[1] - r[1]) / db]], det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+      if (Math.abs(det) < 1e-30) break;
+      const xa = (-r[0] * J[1][1] + J[0][1] * r[1]) / det, xb = (-J[0][0] * r[1] + J[1][0] * r[0]) / det;
+      let t = 1, ok = false; for (let k = 0; k < 30; k++) { const rn = res(a + t * xa, b + t * xb); if (nrm(rn) < nrm(r)) { a += t * xa; b += t * xb; r = rn; ok = true; break; } t /= 2; }
+      if (!ok) break;
+    }
+    const conv = nrm(r) < 1e-4, eps = y => a + b * y;
+    let scMin = 0; S.strips.forEach(s => { const e = eps(s.y); if (e < 0) scMin = Math.min(scMin, Ec * e); });
+    const bs = S.bars.map(br => ({ y: br.y, A: br.A, ds: br.ds, s: ES * eps(br.y) }));
+    const x = (() => { const et = eps(h), e0b = eps(0); if (et < 0 && e0b > 0) return h * et / (et - e0b); if (e0b < 0 && et > 0) return h * e0b / (e0b - et); return et < 0 && e0b < 0 ? h : 0; })();
+    return { a, b, conv, scMin, bars: bs, x, eps };
+  }
+
+  function analyzeRC(m) {
+    const g = rcGeom(m), P = concP(m), rc = m.rc, C = combos(m), checks = [], warn = [], err = [];
+    const addC = c => checks.push(c);
+    const isCol = rc.member === 'column', circ = g.sh === 'circ', slab = g.sh === 'slab';
+    if (!C.uls.length) err.push('Keine Schnittgrößen – im Register Lasten Lastfälle oder Bemessungsschnittgrößen eingeben.');
+    if (!circ && (g.d1 <= 0 || g.d2 <= 0 || g.d1 + g.d2 >= g.h)) err.push('Achsabstände d₁ / d₂ prüfen (0 < d₁ + d₂ < h).');
+    // Biegebemessung je Kombination
+    const des = C.uls.map(c => Object.assign({ c }, designRC(g, P, m, c.N, c.M)));
+    let reqU = 0, reqO = 0, reqT = 0, fails = des.filter(d => d.fail);
+    des.forEach(d => { if (d.fail) return; reqU = Math.max(reqU, d.Au); reqO = Math.max(reqO, d.Ao); reqT = Math.max(reqT, d.tot); });
+    if (fails.length) err.push(`Querschnitt zu klein: für ${fails.length} Kombination(en) ist auch mit ${f1(25)} % Bewehrung kein Gleichgewicht möglich.`);
+    const hasPos = C.uls.some(c => c.M > 1e-6), hasNeg = C.uls.some(c => c.M < -1e-6);
+    // Mindestbewehrung
+    const dU = g.h - g.d1, dO = g.h - g.d2, fctm = P.fctm * 1000, fyk = FYK * 1000, fydk = FYD * 1000;
+    let minU = 0, minO = 0, minT = 0, minTxt = '';
+    if (isCol) {
+      const Nc = Math.max(0, ...C.uls.map(c => -c.N)); minT = 0.15 * Nc / fydk; minTxt = `A_s,min = 0,15·|N_Ed|/f_yd = 0,15·${f1(Nc)}/${f1(FYD / 10)} kN/cm² (9.5.2)`;
+      if (!circ) { minU = minT / 2; minO = minT / 2; }
+    } else if (circ) { const W = Math.PI * g.D ** 3 / 32, d = g.D / 2 + (g.D / 2 - g.d1) * 2 / Math.PI; minT = fctm * W / (fyk * 0.9 * d) * 2; minTxt = 'A_s,min aus M_cr = f_ctm·W, z = 0,9·d, verteilt (9.2.1.1)'; }
+    else { const Wu = g.Ic / g.ys, Wo = g.Ic / (g.h - g.ys); if (hasPos || !hasNeg) minU = fctm * Wu / (fyk * 0.9 * dU); if (hasNeg) minO = fctm * Wo / (fyk * 0.9 * dO); minTxt = 'A_s,min = f_ctm·W / (f_yk·0,9·d) (Robustheit, 9.2.1.1 / 9.3.1.1)'; }
+    if (rc.minOn === false && !isCol) { minU = 0; minO = 0; minT = 0; }
+    // Mindestbewehrung zur Rissbreitenbegrenzung (7.3.2)
+    const wk = num(rc.wk, 0.3), fcte = num(rc.fctF, 1) * P.fctm, gzg = !!rc.gzg;
+    const crMin = (ds, side) => { if (!gzg || rc.crackMin === false) return 0; const kc = 0.4, hm = g.h, k = hm <= 0.3 ? 0.8 : hm >= 0.8 ? 0.5 : 0.8 - (hm - 0.3) / 0.5 * 0.3;
+      let Act = 0; g.strips.forEach(s => { if (side === 'u' ? s.y < g.ys : s.y > g.ys) Act += s.A; });
+      const dss = ds * 2.9 / fcte, ss = Math.min(FYK, Math.sqrt(wk * 3.48e6 / dss)); return { A: kc * k * fcte * 1000 * Act / (ss * 1000), kc, k, Act, ss, dss }; };
+    // Wahl der Bewehrung
+    const cnom = num(rc.cnom, 3) / 100, dsBu = num(rc.dsBu, 8) / 1000, fixed = rc.barMode === 'fest', B = rc.bars || {};
+    let prov = {}, crU = null, crO = null;
+    const reqUe = Math.max(reqU, minU), reqOe = Math.max(reqO, minO), reqTe = Math.max(reqT, minT);
+    if (circ) {
+      prov.ring = fixed ? { n: Math.max(6, Math.round(num(B.ringN, 8))), ds: num(B.ringDs, 16) } : pickRing(reqTe, g, g.d1);
+      if (fixed) prov.ring.A = prov.ring.n * barA(prov.ring.ds);
+    } else if (slab) {
+      const mk = (o, req) => fixed ? { ds: num(o && o.ds, 10), s: num(o && o.s, 15), A: barA(num(o && o.ds, 10)) * 100 / num(o && o.s, 15) } : pickSlab(req, g.h);
+      prov.u = mk(B.u, reqUe); prov.o = mk(B.o, reqOe);
+      if (!fixed && gzg) { crU = (hasPos || !hasNeg) ? crMin(prov.u.ds, 'u') : null; crO = hasNeg ? crMin(prov.o.ds, 'o') : null; if (crU && crU.A > prov.u.A) prov.u = pickSlab(crU.A, g.h); if (crO && crO.A > prov.o.A) prov.o = pickSlab(crO.A, g.h); }
+    } else {
+      const wB = g.bw - 2 * (cnom + dsBu), wT = (g.sh === 'tee' ? g.beff : g.bw) - 2 * (cnom + dsBu);
+      const mk = (o, req, w) => fixed ? { n: Math.max(2, Math.round(num(o && o.n, 2))), ds: num(o && o.ds, 12), fit: true } : pickBeam(req, w);
+      prov.u = mk(B.u, reqUe, wB); prov.o = mk(B.o, reqOe, wT); ['u', 'o'].forEach(k => { prov[k].A = prov[k].n * barA(prov[k].ds); });
+      if (!fixed && gzg) { crU = (hasPos || !hasNeg) ? crMin(prov.u.ds, 'u') : null; crO = hasNeg ? crMin(prov.o.ds, 'o') : null; if (crU && crU.A > prov.u.A) { prov.u = pickBeam(crU.A, wB); prov.u.A = prov.u.n * barA(prov.u.ds); } if (crO && crO.A > prov.o.A) { prov.o = pickBeam(crO.A, wT); prov.o.A = prov.o.n * barA(prov.o.ds); } }
+      ['u', 'o'].forEach(k => { if (prov[k].fit === false) warn.push(`Bewehrung ${k === 'u' ? 'unten' : 'oben'} ${prov[k].n} Ø ${prov[k].ds} passt nicht in eine Lage – d₁/d₂ für mehrere Lagen anpassen.`); });
+    }
+    if (fixed && gzg) { if (!circ) { crU = (hasPos || !hasNeg) ? crMin(slab ? prov.u.ds : prov.u.ds, 'u') : null; crO = hasNeg ? crMin(prov.o.ds, 'o') : null; } }
+    const provBars = () => circ ? ringBars(g, prov.ring.A, prov.ring.n, g.d1).map(b => Object.assign(b, { ds: prov.ring.ds })) : [{ y: g.d1, A: prov.u.A, ds: prov.u.ds, lay: 'u' }, { y: g.h - g.d2, A: prov.o.A, ds: prov.o.ds, lay: 'o' }];
+    if (circ && !fixed) { // Stabanzahl und Ø so wählen, dass der Nachweis mit der tatsächlichen Stablage aufgeht
+      const circ2 = 2 * Math.PI * (g.D / 2 - g.d1), cand = [];
+      [12, 14, 16, 20, 25, 28, 32].forEach(ds => { for (let n = 6; n <= 40; n++) { if (circ2 / n - ds / 1000 < Math.max(ds, 20) / 1000) break; const A = n * barA(ds); if (A + 1e-12 >= reqTe) cand.push({ n, ds, A }); } });
+      cand.sort((a, b) => a.A - b.A);
+      const okC = c => C.uls.every(k => etaRC(mkSec(g, ringBars(g, c.A, c.n, g.d1).map(b => Object.assign(b, { ds: c.ds })), P), k.N, k.M) <= 1 + 1e-6);
+      const hit = cand.find(okC); if (hit) prov.ring = hit;
+    }
+    if (!circ && !fixed && C.uls.length) { // Kontrolle; bei Rundungseffekten Bewehrung anheben
+      for (let it = 0; it < 12; it++) { const S = mkSec(g, provBars(), P), bad = C.uls.filter(k => etaRC(S, k.N, k.M) > 1 + 1e-6); if (!bad.length) break;
+        const up = bad.some(k => k.M >= 0), dn = bad.some(k => k.M < 0), bump = (k, w) => { const req = prov[k].A * 1.05 + 1e-6; if (slab) prov[k] = pickSlab(req, g.h); else { prov[k] = pickBeam(req, w); prov[k].A = prov[k].n * barA(prov[k].ds); } };
+        const wB = g.bw - 2 * (cnom + dsBu), wT = (g.sh === 'tee' ? g.beff : g.bw) - 2 * (cnom + dsBu);
+        if (up || !dn) bump('u', wB); if (dn) bump('o', wT); }
+    }
+    const Sp = mkSec(g, provBars(), P), AsTot = circ ? prov.ring.A : prov.u.A + prov.o.A;
+    // Nachweis mit vorhandener Bewehrung
+    const etas = C.uls.map(c => etaRC(Sp, c.N, c.M));
+    let iGov = 0; etas.forEach((e, i) => { if (e > etas[iGov]) iGov = i; });
+    // maßgebende Kombination für die Bemessung (größte Bewehrung)
+    let iDes = 0; des.forEach((d, i) => { if (!d.fail && (des[iDes].fail || d.tot > des[iDes].tot)) iDes = i; });
+    const gd = des[iDes] || {}, gc = C.uls[iDes];
+    const casTxt = { '0': 'Beton allein trägt (rechnerisch keine Bewehrung)', A: 'Zugbewehrung ohne Druckbewehrung', B: `mit Druckbewehrung (x/d = ξ_lim = ${f3(num(rc.xiLim, 0.617))})`, S: 'symmetrische Bewehrung (Längsdruck überwiegt bzw. Vorgabe)', R: 'umlaufende Bewehrung' };
+    if (C.uls.length) {
+      const rows = [['Maßgebende Kombination', `${gc.id}: ${gc.name}`], ['N_Ed / M_Ed', `${f2(gc.N)} kN / ${f2(gc.M)} kNm`], ['Bemessungsfall', casTxt[gd.cas] || '–']];
+      if (gd.st) rows.push(['Dehnungen Druckrand / Zugbewehrung', `ε_c = ${f2(gd.st.et * 1000)} ‰ / ε_s1 = ${f2((gd.st.e0 + (gd.st.et - gd.st.e0) * (g.h - gd.st.d) / g.h) * 1000)} ‰`], ['x / d = ξ', `${f3(gd.st.x)} m / ${f3(gd.st.d)} m = ${f3(gd.st.xi)}${gd.cas === 'A' ? ' ≤ ' + f3(num(rc.xiLim, 0.617)) : ''}`]);
+      if (circ) rows.push(['A_s,erf gesamt (umlaufend, ' + Math.max(6, Math.round(num(rc.ringN, 8))) + ' Stäbe)', f2(reqT * 1e4) + ' cm²']);
+      else rows.push(['A_s,erf unten / oben', `${f2(reqU * 1e4)} / ${f2(reqO * 1e4)} cm²${slab ? '/m' : ''}`]);
+      rows.push(['Mindestbewehrung', circ || isCol ? f2(minT * 1e4) + ' cm² · ' + minTxt : `unten ${f2(minU * 1e4)} / oben ${f2(minO * 1e4)} cm²${slab ? '/m' : ''} · ${minTxt}`]);
+      if (crU || crO) rows.push(['Mindestbewehrung Rissbreite (7.3.2)', [crU ? `unten ${f2(crU.A * 1e4)}` : '', crO ? `oben ${f2(crO.A * 1e4)}` : ''].filter(Boolean).join(' / ') + ` cm²${slab ? '/m' : ''} (k_c = 0,4, k = ${f2((crU || crO).k)}, σ_s = ${f0((crU || crO).ss)} N/mm²)`]);
+      rows.push(['gewählt', provTxt(g, prov, slab, circ)], ['η = max |S_Ed| / S_Rd (proportional gesteigert)', `${f3(etas[iGov])} in ${C.uls[iGov].id}`]);
+      addC({ key: 'bieg', grp: 'STR', name: 'Biegung mit Längskraft', ref: 'DIN EN 1992-1-1, 6.1', eta: fails.length ? 9.99 : etas[iGov], rows });
+    }
+    // Höchstbewehrung
+    const Amax = (isCol ? 0.09 : 0.08) * g.Ac;
+    addC({ key: 'amax', grp: 'STR', name: 'Höchstbewehrung', ref: isCol ? 'DIN EN 1992-1-1/NA, 9.5.2(3)' : 'DIN EN 1992-1-1/NA, 9.2.1.1(3)', eta: AsTot / Amax, rows: [['A_s,vorh gesamt', f2(AsTot * 1e4) + ' cm²'], ['A_s,max = ' + (isCol ? '0,09' : '0,08') + '·A_c (auch im Stoßbereich)', f2(Amax * 1e4) + ' cm²']] });
+    // Querkraft
+    let shear = null;
+    const Vmax = Math.max(0, ...C.uls.map(c => Math.abs(c.V)));
+    if (C.uls.length && Vmax > 1e-6) {
+      const bw = circ ? g.D : g.bw, legs = Math.max(2, Math.round(num(rc.legs, 2))), fywd = FYD * 1000, fck = P.fck;
+      const ev = C.uls.map(c => {
+        const pos = c.M >= 0, d = circ ? g.D / 2 + (g.D / 2 - g.d1) * 2 / Math.PI : pos ? dU : dO, Asl = circ ? prov.ring.A / 2 : pos ? prov.u.A : prov.o.A;
+        const rho = Math.min(0.02, Asl / (bw * d)), dmm = d * 1000, k = Math.min(2, 1 + Math.sqrt(200 / dmm)), fcd = P.fcd;
+        const scp = clamp(-c.N / g.Ac / 1000, -1e9, 0.2 * fcd), k1 = 0.12, kap = dmm <= 600 ? 0.0525 : dmm >= 800 ? 0.0375 : 0.0525 - (dmm - 600) / 200 * 0.015;
+        const vmin = kap / 1.5 * Math.sqrt(k ** 3 * fck), v1 = 0.15 / 1.5 * k * Math.cbrt(100 * rho * fck);
+        const VRdc = Math.max(v1 + k1 * scp, vmin + k1 * scp) * bw * d * 1000;
+        const z = circ ? 0.9 * d : Math.max(0.5 * d, Math.min(0.9 * d, Math.max(d - 2 * cnom, d - cnom - 0.03)));
+        const V = Math.abs(c.V), scd = scp, VRdcc = 0.5 * 0.48 * Math.cbrt(fck) * (1 - 1.2 * scd / fcd) * bw * z * 1000;
+        let cot = rc.cotMode === 'fix' ? clamp(num(rc.cot, 1.2), 1, 3) : V <= VRdcc ? 3 : clamp((1.2 + 1.4 * scd / fcd) / (1 - VRdcc / V), 1, 3);
+        if (scd < 0 && rc.cotMode !== 'fix') cot = Math.min(cot, 3);
+        const nu2 = Math.min(1, 1.1 - fck / 500), nu1 = 0.75 * nu2, VRdmax = bw * z * nu1 * fcd * 1000 / (cot + 1 / cot);
+        const asw = V / (z * fywd * cot);
+        return { c, d, rho, k, scp, vmin, v1, VRdc, z, VRdcc, cot, VRdmax, asw, V, nu1 };
+      });
+      let iv = 0; ev.forEach((e, i) => { if (e.V / e.VRdmax > ev[iv].V / ev[iv].VRdmax) iv = i; });
+      let ia = 0; ev.forEach((e, i) => { if (e.asw > ev[ia].asw) ia = i; });
+      let ic = 0; ev.forEach((e, i) => { if (e.V / e.VRdc > ev[ic].V / ev[ic].VRdc) ic = i; });
+      const needBu = !slab || ev.some(e => e.V > e.VRdc + 1e-9);
+      const rhoMin = 0.16 * P.fctm / FYK, aswMin = slab ? 0 : rhoMin * bw;
+      const aswReq = needBu ? Math.max(slab ? 0 : aswMin, ...ev.filter(e => !slab || e.V > e.VRdc).map(e => e.asw)) : 0;
+      const ratio = ev[iv].V / ev[iv].VRdmax, sMax = ratio <= 0.3 ? Math.min(0.7 * g.h, 0.3) : ratio <= 0.6 ? Math.min(0.5 * g.h, 0.3) : Math.min(0.25 * g.h, 0.2);
+      const stir = needBu ? (fixed && rc.bars && rc.bars.bu ? (() => { const o = rc.bars.bu, ds = num(o.ds, 8), s = num(o.s, 15); return { ds, s, a: legs * barA(ds) * 100 / s }; })() : pickStirrup(aswReq, legs, sMax)) : null;
+      const e = ev[ic];
+      addC({ key: 'vrdc', grp: 'STR', name: 'Querkraft ohne Querkraftbewehrung', ref: 'DIN EN 1992-1-1/NA, 6.2.2', eta: e.V / e.VRdc, info: !slab, rows: [['Kombination', `${e.c.id}: V_Ed = ${f2(e.V)} kN${slab ? '/m' : ''}, N_Ed = ${f2(e.c.N)} kN`], ['b_w / d', `${f3(circ ? g.D : g.bw)} m / ${f3(e.d)} m${circ ? ' (Kreis: b_w = D, d = r + 2·r_s/π)' : ''}`], ['k / ρ_l / σ_cp', `${f3(e.k)} / ${f2(e.rho * 100)} % / ${f2(e.scp)} N/mm²`],
+        ['v_Rd,c = 0,10·k·(100·ρ_l·f_ck)^⅓ + 0,12·σ_cp', f3(e.v1 + 0.12 * e.scp) + ' N/mm²'], ['v_min = κ₁/γ_c·√(k³·f_ck) + 0,12·σ_cp', f3(e.vmin + 0.12 * e.scp) + ' N/mm²'], ['V_Rd,c', f2(e.VRdc) + ` kN${slab ? '/m' : ''}`]].concat(slab ? [] : [['Hinweis', 'Balken: Querkraftbewehrung ist immer anzuordnen (mind. ρ_w,min)']]) });
+      if (needBu) {
+        const ea = ev[ia], ex = ev[iv];
+        addC({ key: 'vrds', grp: 'STR', name: 'Querkraftbewehrung', ref: 'DIN EN 1992-1-1/NA, 6.2.3', eta: aswReq / stir.a, rows: [['Kombination', `${ea.c.id}: V_Ed = ${f2(ea.V)} kN`], ['z / cot θ', `${f3(ea.z)} m / ${f2(ea.cot)}${rc.cotMode === 'fix' ? ' (vorgegeben)' : ' (NA (6.7aDE), 1,0 ≤ cot θ ≤ 3,0)'}`], ['V_Rd,cc', f2(ea.VRdcc) + ' kN'],
+          ['a_sw,erf = V_Ed / (z·f_ywd·cot θ)', f2(ea.asw * 1e4) + ' cm²/m'], ['a_sw,min = ρ_w,min·b_w (ρ_w,min = 0,16·f_ctm/f_yk)', slab ? '–' : f2(aswMin * 1e4) + ' cm²/m'], ['s_max (Tab. 9.1DE)', f0(sMax * 100) + ' cm'],
+          ['gewählt', `Bügel Ø ${stir.ds} / ${fmtN(stir.s, stir.s % 1 ? 1 : 0)} cm, ${legs}-schnittig = ${f2(stir.a * 1e4)} cm²/m`]] });
+        addC({ key: 'vmax', grp: 'STR', name: 'Druckstrebe V_Rd,max', ref: 'DIN EN 1992-1-1/NA, 6.2.3 (6.9)', eta: ex.V / ex.VRdmax, rows: [['Kombination', `${ex.c.id}: V_Ed = ${f2(ex.V)} kN`], ['ν₁ = 0,75·ν₂', f3(ex.nu1)], ['V_Rd,max = b_w·z·ν₁·f_cd / (cot θ + tan θ)', f2(ex.VRdmax) + ' kN']] });
+      }
+      shear = { ev, needBu, aswReq, aswMin, stir, sMax, legs };
+    }
+    // Gebrauchstauglichkeit
+    let gz = null;
+    if (gzg && (C.qp.length || C.rare.length)) {
+      const phi = num(rc.phi, 2), Eqp = P.Ecm / (1 + phi), Er = P.Ecm;
+      const qpR = C.qp.map(c => ({ c, r: elasticII(Sp, c.N, c.M, Eqp) })), rR = C.rare.map(c => ({ c, r: elasticII(Sp, c.N, c.M, Er) }));
+      const sc = arr => arr.reduce((a, x) => x.r.scMin < a.v ? { v: x.r.scMin, x } : a, { v: 0, x: arr[0] });
+      const ssMax = arr => arr.reduce((a, x) => { const s = Math.max(0, ...x.r.bars.map(b => b.s)); return s > a.v ? { v: s, x } : a; }, { v: 0, x: arr[0] });
+      if (qpR.length) { const q = sc(qpR); addC({ key: 'scqp', grp: 'GZG', name: 'Betondruckspannung quasi-ständig', ref: 'DIN EN 1992-1-1, 7.2(3)', eta: -q.v / (0.45 * P.fck), rows: [['Kombination', q.x ? q.x.c.id + ': ' + q.x.c.name : '–'], ['E_c,eff = E_cm/(1+φ)', f0(Eqp) + ' N/mm² (φ = ' + f2(phi) + ')'], ['|σ_c| / 0,45·f_ck', `${f2(-q.v)} / ${f2(0.45 * P.fck)} N/mm²`]] }); }
+      if (rR.length) { const s = ssMax(rR), q = sc(rR);
+        addC({ key: 'ssr', grp: 'GZG', name: 'Betonstahlspannung selten', ref: 'DIN EN 1992-1-1, 7.2(5)', eta: s.v / (0.8 * FYK), rows: [['Kombination', s.x ? s.x.c.id + ': ' + s.x.c.name : '–'], ['σ_s / 0,8·f_yk', `${f1(s.v)} / 400 N/mm²`]] });
+        addC({ key: 'scr', grp: 'GZG', name: 'Betondruckspannung selten', ref: 'DIN EN 1992-1-1, 7.2(2) – nur bei XD, XF, XS', eta: -q.v / (0.6 * P.fck), info: true, rows: [['|σ_c| / 0,6·f_ck', `${f2(-q.v)} / ${f2(0.6 * P.fck)} N/mm²`]] }); }
+      // Rissbreite
+      let wmax = { wk: 0 };
+      qpR.forEach(x => { const r = x.r, tb = r.bars.filter(b => b.s > 0); if (!tb.length) return;
+        const ssm = Math.max(...tb.map(b => b.s)), top = r.b < 0 ? false : true; // b<0: Zug unten
+        const edgeY = r.b <= 0 ? 0 : g.h, dist = b => Math.abs(b.y - edgeY), lay = tb.filter(b => b.s > 0.6 * ssm), dd = Math.min(...lay.map(dist)), hce = Math.min(2.5 * dd, (g.h - r.x) / 3, g.h / 2);
+        let Ace = 0; g.strips.forEach(s => { if (Math.abs(s.y - edgeY) <= hce) Ace += s.A; });
+        const Asl = lay.reduce((a, b) => a + b.A, 0), rho = Asl / Math.max(1e-9, Ace), ds = Math.max(...lay.map(b => b.ds || 12)), ae = ES / P.Ecm;
+        const srm = Math.min(ds / (3.6 * rho), ssm * ds / (3.6 * fcte)), de = Math.max((ssm - 0.4 * fcte / rho * (1 + ae * rho)) / ES, 0.6 * ssm / ES), w = srm * de;
+        void top; if (w > wmax.wk) wmax = { wk: w, x, ssm, rho, hce, srm, de, ds, Ace, Asl };
+      });
+      if (wmax.x) addC({ key: 'wk', grp: 'GZG', name: 'Rissbreite (direkte Berechnung)', ref: 'DIN EN 1992-1-1/NA, 7.3.4', eta: wmax.wk / wk, rows: [['Kombination', wmax.x.c.id + ': ' + wmax.x.c.name], ['σ_s (Zustand II)', f1(wmax.ssm) + ' N/mm²'], ['h_c,ef / A_c,eff / ρ_p,eff', `${f3(wmax.hce)} m / ${f1(wmax.Ace * 1e4)} cm² / ${f2(wmax.rho * 100)} %`], ['s_r,max = Ø/(3,6·ρ) ≤ σ_s·Ø/(3,6·f_ct,eff)', f1(wmax.srm) + ' mm'], ['ε_sm − ε_cm', f3(wmax.de * 1000) + ' ‰'], ['w_k / w_max', `${f3(wmax.wk)} / ${f2(wk)} mm`]] });
+      else if (qpR.length) addC({ key: 'wk', grp: 'GZG', name: 'Rissbreite (direkte Berechnung)', ref: 'DIN EN 1992-1-1/NA, 7.3.4', eta: 0, rows: [['Ergebnis', 'quasi-ständig keine Zugspannung im Betonstahl']] });
+      if (crU || crO) { const ok = (!crU || prov.u.A >= crU.A - 1e-12) && (!crO || prov.o.A >= crO.A - 1e-12);
+        addC({ key: 'crmin', grp: 'GZG', name: 'Mindestbewehrung Rissbreite', ref: 'DIN EN 1992-1-1/NA, 7.3.2', eta: Math.max(crU ? crU.A / prov.u.A : 0, crO ? crO.A / prov.o.A : 0), rows: [['A_s,min = k_c·k·f_ct,eff·A_ct/σ_s', [crU ? `unten ${f2(crU.A * 1e4)}` : '', crO ? `oben ${f2(crO.A * 1e4)}` : ''].filter(Boolean).join(' / ') + ' cm²'], ['f_ct,eff / w_max', `${f2(fcte)} N/mm² / ${f2(wk)} mm`], ['Ergebnis', ok ? 'eingehalten' : 'nicht eingehalten']] }); }
+      gz = { qpR, rR, Eqp, Er, wmax };
+    }
+    // Zustand an maßgebender Kombination (für die Dehnungsgrafik)
+    const govState = C.uls.length ? stateFor(Sp, C.uls[iGov].N / Math.max(1e-9, etas[iGov]), C.uls[iGov].M / Math.max(1e-9, etas[iGov])) : null;
+    const etaMax = checks.reduce((a, c) => Math.max(a, c.info ? 0 : c.eta), 0);
+    const hero = [];
+    if (circ) hero.push({ l: 'Längsbewehrung umlaufend', b: `${prov.ring.n} Ø ${prov.ring.ds}`, s: `erf. ${f2(reqTe * 1e4)} · vorh. ${f2(prov.ring.A * 1e4)} cm²` });
+    else { const u = slab ? `Ø ${prov.u.ds}/${fmtN(prov.u.s, prov.u.s % 1 ? 1 : 0)}` : `${prov.u.n} Ø ${prov.u.ds}`, o = slab ? `Ø ${prov.o.ds}/${fmtN(prov.o.s, prov.o.s % 1 ? 1 : 0)}` : `${prov.o.n} Ø ${prov.o.ds}`;
+      hero.push({ l: 'Bewehrung unten' + (slab ? ' je m' : ''), b: u, s: `erf. ${f2(Math.max(reqUe, crU ? crU.A : 0) * 1e4)} · vorh. ${f2(prov.u.A * 1e4)} cm²${slab ? '/m' : ''}` });
+      hero.push({ l: 'Bewehrung oben' + (slab ? ' je m' : ''), b: o, s: `erf. ${f2(Math.max(reqOe, crO ? crO.A : 0) * 1e4)} · vorh. ${f2(prov.o.A * 1e4)} cm²${slab ? '/m' : ''}` }); }
+    if (shear) hero.push({ l: 'Querkraftbewehrung', b: shear.stir ? `Ø ${shear.stir.ds}/${fmtN(shear.stir.s, shear.stir.s % 1 ? 1 : 0)}` : 'keine', s: shear.stir ? `erf. ${f2(shear.aswReq * 1e4)} · vorh. ${f2(shear.stir.a * 1e4)} cm²/m` : 'V_Ed ≤ V_Rd,c' });
+    if (gd.cas === 'B') warn.push('Druckbewehrung erforderlich (x/d > ξ_lim) – größere Querschnittshöhe ist meist wirtschaftlicher.');
+    if (!fixed && prov.ring && prov.ring.short) warn.push('Umlaufende Bewehrung passt nicht mit Ø 32 – Querschnitt vergrößern.');
+    const table = { cols: ['Komb.', 'N_Ed', 'M_Ed', 'V_Ed', 'A_s,u', 'A_s,o', 'x/d', 'η'], rows: C.uls.map((c, i) => { const d = des[i]; return [c.id, f2(c.N), f2(c.M), f2(c.V), d.fail ? '–' : f2(d.Au * 1e4), d.fail ? '–' : f2(d.Ao * 1e4), d.st ? f3(d.st.xi) : '–', f2(etas[i])]; }), names: C.uls.map(c => c.name), gov: iGov };
+    if (circ) table.cols = ['Komb.', 'N_Ed', 'M_Ed', 'V_Ed', 'A_s,ges', '', 'x/d', 'η'], table.rows = C.uls.map((c, i) => { const d = des[i]; return [c.id, f2(c.N), f2(c.M), f2(c.V), d.fail ? '–' : f2(d.tot * 1e4), '', d.st ? f3(d.st.xi) : '–', f2(etas[i])]; });
+    return { mat: 'rc', model: m, g, P, C, des, checks, etaMax, hero, warn, err, prov, reqU: reqUe, reqO: reqOe, reqT: reqTe, minU, minO, minT, Sp, shear, gz, iGov, etas, govState, table, AsTot };
+  }
+  function provTxt(g, prov, slab, circ) {
+    if (circ) return `${prov.ring.n} Ø ${prov.ring.ds} = ${f2(prov.ring.A * 1e4)} cm²`;
+    if (slab) return `unten Ø ${prov.u.ds}/${fmtN(prov.u.s, prov.u.s % 1 ? 1 : 0)} cm = ${f2(prov.u.A * 1e4)} cm²/m · oben Ø ${prov.o.ds}/${fmtN(prov.o.s, prov.o.s % 1 ? 1 : 0)} cm = ${f2(prov.o.A * 1e4)} cm²/m`;
+    return `unten ${prov.u.n} Ø ${prov.u.ds} = ${f2(prov.u.A * 1e4)} cm² · oben ${prov.o.n} Ø ${prov.o.ds} = ${f2(prov.o.A * 1e4)} cm²`;
+  }
+
+  /* =====================================================================
+     HOLZ (DIN EN 1995-1-1/NA)
+     ===================================================================== */
+  const TIMBER = {
+    C16: { t: 'VH', fm: 16, ft: 8.5, fc: 17, fv: 3.2, E: 8000, rho: 310 }, C24: { t: 'VH', fm: 24, ft: 14.5, fc: 21, fv: 4.0, E: 11000, rho: 350 }, C30: { t: 'VH', fm: 30, ft: 19, fc: 24, fv: 4.0, E: 12000, rho: 380 },
+    GL24h: { t: 'BSH', fm: 24, ft: 19.2, fc: 24, fv: 3.5, E: 11500, rho: 385 }, GL28h: { t: 'BSH', fm: 28, ft: 22.3, fc: 28, fv: 3.5, E: 12600, rho: 425 }, GL30h: { t: 'BSH', fm: 30, ft: 24, fc: 30, fv: 3.5, E: 13600, rho: 430 }, GL32h: { t: 'BSH', fm: 32, ft: 25.6, fc: 32, fv: 3.5, E: 14200, rho: 440 },
+    GL24c: { t: 'BSH', fm: 24, ft: 17, fc: 21.5, fv: 3.5, E: 11000, rho: 365 }, GL28c: { t: 'BSH', fm: 28, ft: 19.5, fc: 24, fv: 3.5, E: 12500, rho: 390 }, GL30c: { t: 'BSH', fm: 30, ft: 19.5, fc: 24.5, fv: 3.5, E: 13000, rho: 390 },
+  };
+  const KMOD = { 1: [0.6, 0.7, 0.8, 0.9, 1.1], 2: [0.6, 0.7, 0.8, 0.9, 1.1], 3: [0.5, 0.55, 0.65, 0.7, 0.9] };
+  function timberGeom(m) {
+    const t = m.timber, cm = v => num(v) / 100;
+    if (t.shape === 'round') { const D = Math.max(0.04, cm(t.D)); return { sh: 'round', D, h: D, b: D, A: Math.PI * D * D / 4, W: Math.PI * D ** 3 / 32, I: Math.PI * D ** 4 / 64, tauF: 4 / 3 }; }
+    const b = Math.max(0.02, cm(t.b)), h = Math.max(0.02, cm(t.h)); return { sh: 'rect', b, h, A: b * h, W: b * h * h / 6, I: b * h ** 3 / 12, tauF: 1.5 };
+  }
+  function analyzeTimber(m) {
+    const t = m.timber, g = timberGeom(m), M = TIMBER[t.grade] || TIMBER.C24, C = combos(m), checks = [], warn = [], err = [], nkl = clamp(Math.round(num(t.nkl, 1)), 1, 3), gM = num(t.gM, 1.3);
+    if (!C.uls.length) err.push('Keine Schnittgrößen – im Register Lasten Lastfälle oder Bemessungsschnittgrößen eingeben.');
+    const hmm = g.h * 1000, kh = M.t === 'VH' ? (hmm < 150 ? Math.min(1.3, (150 / hmm) ** 0.2) : 1) : (hmm < 600 ? Math.min(1.1, (600 / hmm) ** 0.1) : 1);
+    const big = Math.max(g.h, g.b) * 1000, khT = M.t === 'VH' ? (big < 150 ? Math.min(1.3, (150 / big) ** 0.2) : 1) : (big < 600 ? Math.min(1.1, (600 / big) ** 0.1) : 1);
+    const kcr = M.t === 'VH' ? 2.0 / M.fv : 2.5 / M.fv;
+    const ev = C.uls.map(c => {
+      const km = KMOD[nkl][KORD.indexOf(c.kled || 'mittel')], fmd = km * kh * M.fm / gM, ftd = km * khT * M.ft / gM, fcd = km * M.fc / gM, fvd = km * M.fv / gM;
+      const sm = Math.abs(c.M) / g.W / 1000, sn = c.N / g.A / 1000, tau = g.tauF * Math.abs(c.V) / (kcr * g.A) / 1000;
+      const eNM = sn >= 0 ? sn / ftd + sm / fmd : (sn / fcd) ** 2 + sm / fmd;
+      return { c, km, fmd, ftd, fcd, fvd, sm, sn, tau, eNM, eV: tau / fvd };
+    });
+    const arg = k => ev.reduce((a, e, i) => e[k] > ev[a][k] ? i : a, 0);
+    if (C.uls.length) {
+      const e = ev[arg('eNM')];
+      addC(checks, { key: 'nm', grp: 'STR', name: e.sn >= 0 ? 'Biegung und Zug' : 'Biegung und Druck', ref: e.sn >= 0 ? 'DIN EN 1995-1-1, 6.2.3 (6.17)' : 'DIN EN 1995-1-1, 6.2.4 (6.19)', eta: e.eNM, rows: [['Kombination', `${e.c.id}: ${e.c.name}`], ['N_Ed / M_Ed', `${f2(e.c.N)} kN / ${f2(e.c.M)} kNm`],
+        ['KLED / k_mod / γ_M', `${KLED[e.c.kled || 'mittel']} / ${f2(e.km)} / ${f2(gM)}`], ['k_h (Biegung / Zug)', `${f3(kh)} / ${f3(khT)}`],
+        ['σ_m,d = M/W', `${f2(e.sm)} N/mm² (W = ${f1(g.W * 1e6)} cm³)`], ['f_m,d', f2(e.fmd) + ' N/mm²'], [e.sn >= 0 ? 'σ_t,0,d / f_t,0,d' : 'σ_c,0,d / f_c,0,d', `${f2(Math.abs(e.sn))} / ${f2(e.sn >= 0 ? e.ftd : e.fcd)} N/mm²`],
+        ['Nachweis', e.sn >= 0 ? 'σ_t/f_t + σ_m/f_m ≤ 1' : '(σ_c/f_c)² + σ_m/f_m ≤ 1']] });
+      const v = ev[arg('eV')];
+      addC(checks, { key: 'v', grp: 'STR', name: 'Schub', ref: 'DIN EN 1995-1-1/NA, 6.1.7', eta: v.eV, rows: [['Kombination', `${v.c.id}: V_Ed = ${f2(Math.abs(v.c.V))} kN`], ['k_cr (NA)', `${f3(kcr)} = ${M.t === 'VH' ? '2,0' : '2,5'}/f_v,k`], ['τ_d = ' + (g.sh === 'round' ? '4/3' : '1,5') + '·V/(k_cr·A)', f3(v.tau) + ' N/mm²'], ['f_v,d = k_mod·f_v,k/γ_M', `${f3(v.fvd)} N/mm² (k_mod = ${f2(v.km)})`]] });
+    }
+    const st = t.stab || {};
+    if (st.on && C.uls.length) {
+      const L = Math.max(0.1, num(st.L, 4)), Lcy = num(st.by, 1) * L, Lcz = num(st.bz, 1) * L, VH = M.t === 'VH', E05 = (VH ? 0.67 : 0.833) * M.E, bc = VH ? 0.2 : 0.1, round = g.sh === 'round';
+      const iy = Math.sqrt(g.I / g.A), iz = round ? iy : g.b / Math.sqrt(12), lamY = Lcy / iy, lamZ = Lcz / iz, rel = l => l / Math.PI * Math.sqrt(M.fc / E05);
+      const kcOf = lr => { if (lr <= 0.3) return 1; const k = 0.5 * (1 + bc * (lr - 0.3) + lr * lr); return Math.min(1, 1 / (k + Math.sqrt(k * k - lr * lr))); };
+      const lrY = rel(lamY), lrZ = rel(lamZ), kcY = kcOf(lrY), kcZ = kcOf(lrZ);
+      // Kippen (6.3.3): l_ef nach Tab. 6.1 und Lastangriff
+      const Llt = num(st.Llt, 0) > 0 ? num(st.Llt) : Lcz, fac = st.mshape === 'pt' ? 0.8 : st.mshape === 'lin' ? 1.0 : st.mshape === 'kragG' ? 0.5 : 0.9;
+      let lef = fac * Llt + (st.zg === 'top' ? 2 * g.h : st.zg === 'bot' ? -0.5 * g.h : 0); lef = Math.max(0.1, lef);
+      let smcrit = Infinity, lrm = 0, kcrit = 1;
+      if (!round && g.h > g.b) { const Itor = g.h * g.b ** 3 / 3 * (1 - 0.63 * g.b / g.h), Iz = g.h * g.b ** 3 / 12; smcrit = Math.PI * Math.sqrt(E05 * Iz * (E05 / 16) * Itor) / (lef * g.W);
+        lrm = Math.sqrt(M.fm / smcrit); kcrit = lrm <= 0.75 ? 1 : lrm <= 1.4 ? 1.56 - 0.75 * lrm : 1 / lrm ** 2; }
+      const km = round ? 1 : 0.7;
+      const sr = ev.map(e => { const sc = Math.max(0, -e.sn), eY = sc / (kcY * e.fcd) + e.sm / e.fmd, eZ = sc / (kcZ * e.fcd) + km * e.sm / e.fmd, eK = e.sm / (kcrit * e.fmd) + sc / (kcZ * e.fcd); return { e, sc, eY, eZ, eK, eKn: Math.max(eY, eZ) }; });
+      const arg2 = k => sr.reduce((a, r, i) => r[k] > sr[a][k] ? i : a, 0);
+      if (sr.some(r => r.sc > 1e-9)) { const r = sr[arg2('eKn')];
+        checks.push({ key: 'knick', grp: 'STR', name: 'Knicken (Ersatzstabverfahren)', ref: 'DIN EN 1995-1-1, 6.3.2 (6.23/6.24)', eta: r.eKn, rows: [['Kombination', `${r.e.c.id}: N_Ed = ${f2(r.e.c.N)} kN, M_Ed = ${f2(r.e.c.M)} kNm, k_mod = ${f2(r.e.km)}`],
+          ['L / L_cr,y / L_cr,z', `${f2(L)} / ${f2(Lcy)} / ${f2(Lcz)} m`], ['λ_y / λ_z', `${f1(lamY)} / ${f1(lamZ)}`], ['E_0,05', f0(E05) + ' N/mm²'], ['λ_rel,y / λ_rel,z', `${f3(lrY)} / ${f3(lrZ)}`], ['β_c / k_c,y / k_c,z', `${f1(bc)} / ${f3(kcY)} / ${f3(kcZ)}`],
+          ['σ_c,0,d / f_c,0,d', `${f2(r.sc)} / ${f2(r.e.fcd)} N/mm²`], ['(6.23): σ_c/(k_c,y·f_c) + σ_m/f_m', f3(r.eY)], [`(6.24): σ_c/(k_c,z·f_c) + k_m·σ_m/f_m (k_m = ${f1(km)})`, f3(r.eZ)]] }); }
+      if (!round && g.h > g.b && sr.some(r => r.e.sm > 1e-9)) { const r = sr[arg2('eK')];
+        checks.push({ key: 'kipp', grp: 'STR', name: 'Kippen' + (r.sc > 1e-9 ? ' mit Druck' : ''), ref: 'DIN EN 1995-1-1, 6.3.3 (6.33/6.35)', eta: r.eK, rows: [['Kombination', `${r.e.c.id}: M_Ed = ${f2(r.e.c.M)} kNm, N_Ed = ${f2(r.e.c.N)} kN`],
+          ['Kipplänge / l_ef', `${f2(Llt)} m / ${f2(lef)} m (Faktor ${f2(fac)}${st.zg === 'top' ? ', + 2h Last am Druckrand' : st.zg === 'bot' ? ', − 0,5h Last am Zugrand' : ''})`], ['σ_m,crit = π·√(E_0,05·I_z·G_0,05·I_tor)/(l_ef·W_y)', f2(smcrit) + ' N/mm²'],
+          ['λ_rel,m = √(f_m,k/σ_m,crit) / k_crit', `${f3(lrm)} / ${f3(kcrit)}`], ['σ_m,d / (k_crit·f_m,d)', `${f2(r.e.sm)} / ${f2(kcrit * r.e.fmd)} N/mm²`], ['Nachweis', r.sc > 1e-9 ? 'σ_m/(k_crit·f_m) + σ_c/(k_c,z·f_c) ≤ 1 (linear, auf der sicheren Seite)' : 'σ_m/(k_crit·f_m) ≤ 1']] }); }
+      warn.push('Stabilität: G_0,05 = E_0,05/16; Auflagerpressung, Querzug und Durchbiegung gesondert nachweisen.');
+    } else warn.push('Nur Querschnittsnachweise – Knicken und Kippen über „Stabilität“ im Register Querschnitt einschalten.');
+    const etaMax = checks.reduce((a, c) => Math.max(a, c.info ? 0 : c.eta), 0);
+    const hero = [{ l: 'Querschnitt', b: g.sh === 'round' ? `Ø ${f0(g.D * 100)} cm` : `${f0(g.b * 100)}/${f0(g.h * 100)} cm`, s: `${t.grade}, NKL ${nkl}` }, { l: 'Ausnutzung', b: 'max η = ' + f2(Math.min(etaMax, 9.99)), s: etaMax <= 1 ? 'alle Nachweise erfüllt' : 'nicht erfüllt' }];
+    const table = { cols: ['Komb.', 'N_Ed', 'M_Ed', 'V_Ed', 'KLED', 'k_mod', 'η N+M', 'η V'], rows: ev.map(e => [e.c.id, f2(e.c.N), f2(e.c.M), f2(e.c.V), KLED[e.c.kled || 'mittel'], f2(e.km), f2(e.eNM), f2(e.eV)]), names: C.uls.map(c => c.name), gov: arg('eNM') };
+    return { mat: 'timber', model: m, g, M, C, ev, checks, etaMax, hero, warn, err, kh, khT, kcr, table };
+  }
+  function addC(arr, c) { arr.push(c); }
+
+  /* =====================================================================
+     STAHL (DIN EN 1993-1-1/NA, Abschnitt 5.5 und 6.2)
+     ===================================================================== */
+  // h, b, t_w, t_f, r [mm]
+  const PROF = {
+    IPE: { 80: [80, 46, 3.8, 5.2, 5], 100: [100, 55, 4.1, 5.7, 7], 120: [120, 64, 4.4, 6.3, 7], 140: [140, 73, 4.7, 6.9, 7], 160: [160, 82, 5, 7.4, 9], 180: [180, 91, 5.3, 8, 9], 200: [200, 100, 5.6, 8.5, 12], 220: [220, 110, 5.9, 9.2, 12], 240: [240, 120, 6.2, 9.8, 15], 270: [270, 135, 6.6, 10.2, 15], 300: [300, 150, 7.1, 10.7, 15], 330: [330, 160, 7.5, 11.5, 18], 360: [360, 170, 8, 12.7, 18], 400: [400, 180, 8.6, 13.5, 21], 450: [450, 190, 9.4, 14.6, 21], 500: [500, 200, 10.2, 16, 21], 550: [550, 210, 11.1, 17.2, 24], 600: [600, 220, 12, 19, 24] },
+    HEA: { 100: [96, 100, 5, 8, 12], 120: [114, 120, 5, 8, 12], 140: [133, 140, 5.5, 8.5, 12], 160: [152, 160, 6, 9, 15], 180: [171, 180, 6, 9.5, 15], 200: [190, 200, 6.5, 10, 18], 220: [210, 220, 7, 11, 18], 240: [230, 240, 7.5, 12, 21], 260: [250, 260, 7.5, 12.5, 24], 280: [270, 280, 8, 13, 24], 300: [290, 300, 8.5, 14, 27], 320: [310, 300, 9, 15.5, 27], 340: [330, 300, 9.5, 16.5, 27], 360: [350, 300, 10, 17.5, 27], 400: [390, 300, 11, 19, 27], 450: [440, 300, 11.5, 21, 27], 500: [490, 300, 12, 23, 27], 550: [540, 300, 12.5, 24, 27], 600: [590, 300, 13, 25, 27] },
+    HEB: { 100: [100, 100, 6, 10, 12], 120: [120, 120, 6.5, 11, 12], 140: [140, 140, 7, 12, 12], 160: [160, 160, 8, 13, 15], 180: [180, 180, 8.5, 14, 15], 200: [200, 200, 9, 15, 18], 220: [220, 220, 9.5, 16, 18], 240: [240, 240, 10, 17, 21], 260: [260, 260, 10, 17.5, 24], 280: [280, 280, 10.5, 18, 24], 300: [300, 300, 11, 19, 27], 320: [320, 300, 11.5, 20.5, 27], 340: [340, 300, 12, 21.5, 27], 360: [360, 300, 12.5, 22.5, 27], 400: [400, 300, 13.5, 24, 27], 450: [450, 300, 14, 26, 27], 500: [500, 300, 14.5, 28, 27], 550: [550, 300, 15, 29, 27], 600: [600, 300, 15.5, 30, 27] },
+    HEM: { 100: [120, 106, 12, 20, 12], 120: [140, 126, 12.5, 21, 12], 140: [160, 146, 13, 22, 12], 160: [180, 166, 14, 23, 15], 180: [200, 186, 14.5, 24, 15], 200: [220, 206, 15, 25, 18], 220: [240, 226, 15.5, 26, 18], 240: [270, 248, 18, 32, 21], 260: [290, 268, 18, 32.5, 24], 280: [310, 288, 18.5, 33, 24], 300: [340, 310, 21, 39, 27], 320: [359, 309, 21, 40, 27], 340: [377, 309, 21, 40, 27], 360: [395, 308, 21, 40, 27], 400: [432, 307, 21, 40, 27], 450: [478, 307, 21, 40, 27], 500: [524, 306, 21, 40, 27], 550: [572, 306, 21, 40, 27], 600: [620, 305, 21, 40, 27] },
+  };
+  const STEEL = { S235: { fy: 235, fy40: 215, fu: 360 }, S275: { fy: 275, fy40: 255, fu: 430 }, S355: { fy: 355, fy40: 335, fu: 490 } };
+  function steelGeom(m) {
+    const s = m.steel, mm = v => num(v) / 1000;
+    let G;
+    if (s.shape === 'I') {
+      const p = (PROF[s.series] || PROF.IPE)[s.size] || PROF.IPE[200], [h, b, tw, tf, r] = p.map(v => v / 1000);
+      const hw = h - 2 * tf, Af = (1 - Math.PI / 4) * r * r, ea = h / 2 - tf - 0.2234 * r;
+      const A = 2 * b * tf + hw * tw + 4 * Af, I = (b * h ** 3 - (b - tw) * hw ** 3) / 12 + 4 * Af * ea * ea, Wpl = 2 * (b * tf * (h - tf) / 2 + tw * hw * hw / 8 + 2 * Af * ea);
+      const Av = Math.max(A - 2 * b * tf + (tw + 2 * r) * tf, 1.2 * hw * tw);
+      const width = y => { const u = Math.min(y, h - y); if (u <= tf) return b; const q = u - tf; if (q < r) return tw + 2 * (r - Math.sqrt(Math.max(0, r * r - (r - q) ** 2))); return tw; };
+      G = { sh: 'I', name: (s.series || 'IPE') + ' ' + (s.size || 200), h, b, tw, tf, r, A, I, Wel: I / (h / 2), Wpl, Av, width, web: y => { const u = Math.min(y, h - y); return u > tf; }, cF: (b - tw - 2 * r) / 2, tF: tf, cW: hw - 2 * r, tW: tw, tmax: tf };
+    } else if (s.shape === 'rhs') {
+      const h = mm(s.h), b = mm(s.b), t = Math.min(mm(s.t), Math.min(h, b) / 2.1), A = 2 * t * (b + h - 2 * t), I = (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12, Wpl = (b * h * h - (b - 2 * t) * (h - 2 * t) ** 2) / 4;
+      G = { sh: 'rhs', name: `RHS ${f0(h * 1000)}×${f0(b * 1000)}×${f1(t * 1000)}`, h, b, t, A, I, Wel: I / (h / 2), Wpl, Av: A * h / (b + h), width: y => y < t || y > h - t ? b : 2 * t, web: y => !(y < t || y > h - t), cF: b - 3 * t, tF: t, cW: h - 3 * t, tW: t, tmax: t, intF: true };
+    } else if (s.shape === 'chs') {
+      const D = mm(s.D), t = Math.min(mm(s.t), D / 2.1), d = D - 2 * t, A = Math.PI * (D * D - d * d) / 4, I = Math.PI * (D ** 4 - d ** 4) / 64;
+      G = { sh: 'chs', name: `RO ${f1(D * 1000)}×${f1(t * 1000)}`, h: D, b: D, D, t, A, I, Wel: I / (D / 2), Wpl: (D ** 3 - d ** 3) / 6, Av: 2 * A / Math.PI, width: y => { const z = y - D / 2, R = D / 2, ri = d / 2; return 2 * Math.sqrt(Math.max(0, R * R - z * z)) - 2 * Math.sqrt(Math.max(0, ri * ri - z * z)); }, web: () => true, tmax: t };
+    } else if (s.shape === 'round') {
+      const D = mm(s.D); G = { sh: 'round', name: `Rund Ø ${f0(D * 1000)}`, h: D, b: D, D, A: Math.PI * D * D / 4, I: Math.PI * D ** 4 / 64, Wel: Math.PI * D ** 3 / 32, Wpl: D ** 3 / 6, Av: Math.PI * D * D / 4, width: y => { const z = y - D / 2; return 2 * Math.sqrt(Math.max(0, D * D / 4 - z * z)); }, web: () => true, tmax: D };
+    } else {
+      const h = mm(s.h), b = mm(s.b); G = { sh: 'rect', name: `Flach ${f0(b * 1000)}×${f0(h * 1000)}`, h, b, A: b * h, I: b * h ** 3 / 12, Wel: b * h * h / 6, Wpl: b * h * h / 4, Av: b * h, width: () => b, web: () => true, tmax: Math.min(b, h) };
+    }
+    const n = 400, dy = G.h / n; G.strips = []; for (let i = 0; i < n; i++) { const y = (i + 0.5) * dy; G.strips.push({ y, A: G.width(y) * dy, web: G.web(y) }); }
+    const As = G.strips.reduce((a, s) => a + s.A, 0); G.kA = G.A / As; // Feinabgleich der Streifen auf die Fläche
+    G.ys = G.h / 2; G.kg = G.A * 7850;
+    // Werte für die Stabilität: I_z, I_T, I_w, Knicklinien
+    if (G.sh === 'I') { const { h, b, tw, tf, r } = G, Af = (1 - Math.PI / 4) * r * r, dz = tw / 2 + 0.2234 * r;
+      G.Iz = 2 * tf * b ** 3 / 12 + (h - 2 * tf) * tw ** 3 / 12 + 4 * Af * dz * dz;
+      const al = -0.042 + 0.2204 * tw / tf + 0.1355 * r / tf - 0.0865 * r * tw / tf ** 2 - 0.0725 * tw ** 2 / tf ** 2, Dd = ((tf + r) ** 2 + tw * (r + tw / 4)) / (2 * r + tf);
+      G.It = 2 / 3 * b * tf ** 3 + (h - 2 * tf) * tw ** 3 / 3 + 2 * al * Dd ** 4 - 0.42 * tf ** 4; G.Iw = G.Iz * (h - tf) ** 2 / 4;
+      const tall = h / b > 1.2; G.cY = tall ? 'a' : 'b'; G.cZ = tall ? 'b' : 'c'; G.ltb = 'rolled'; G.cLT = h / b <= 2 ? 'b' : 'c'; G.tors = true; }
+    else if (G.sh === 'rhs') { const { h, b, t } = G, Am = (b - t) * (h - t), U = 2 * (b + h - 2 * t); G.Iz = (h * b ** 3 - (h - 2 * t) * (b - 2 * t) ** 3) / 12; G.It = 4 * Am * Am * t / U; G.Iw = 0; G.cY = G.cZ = 'a'; G.ltb = null; G.tors = false; }
+    else if (G.sh === 'chs' || G.sh === 'round') { G.Iz = G.I; G.It = 2 * G.I; G.Iw = 0; G.cY = G.cZ = G.sh === 'chs' ? 'a' : 'c'; G.ltb = null; G.tors = false; }
+    else { const { h, b } = G, t1 = Math.min(b, h), t2 = Math.max(b, h); G.Iz = h * b ** 3 / 12; G.It = t2 * t1 ** 3 / 3 * (1 - 0.63 * t1 / t2); G.Iw = 0; G.cY = G.cZ = 'c'; G.ltb = b < h ? 'general' : null; G.cLT = 'd'; G.tors = true; }
+    return G;
+  }
+  function mnRd(G, fy, N, rho) { // plastische Interaktion über Streifen, fy in kN/m²
+    const st = G.strips.map(s => ({ y: s.y, A: s.A * G.kA * (s.web ? 1 - rho : 1) })), Np = st.reduce((a, s) => a + s.A, 0) * fy;
+    if (Math.abs(N) >= Np) return { M: 0, Np };
+    const dy = G.h / st.length, sgn = (s, yp) => 2 * clamp((yp - (s.y - dy / 2)) / dy, 0, 1) - 1; // anteilig im Streifen der Nulllinie
+    const Nof = yp => st.reduce((a, s) => a + sgn(s, yp) * s.A * fy, 0);
+    let a = 0, b = G.h; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (Nof(c) < N) a = c; else b = c; }
+    const yp = (a + b) / 2; let M = 0; st.forEach(s => { M -= sgn(s, yp) * s.A * fy * (s.y - G.ys); });
+    return { M: Math.abs(M), Np, yp };
+  }
+  function steelClass(G, fy, N, M) { // N Zug positiv; Druck für die Klassifizierung
+    const e = Math.sqrt(235 / fy), Nc = Math.max(0, -N);
+    if (G.sh === 'chs') { const r = G.D / G.t; return { cls: r <= 50 * e * e ? 1 : r <= 70 * e * e ? 2 : r <= 90 * e * e ? 3 : 4, txt: `d/t = ${f1(r)} (Grenzen 50/70/90·ε²)` }; }
+    if (G.sh === 'round' || G.sh === 'rect') return { cls: 1, txt: 'Vollquerschnitt' };
+    const fl = G.cF / G.tF, lf = G.intF ? [33, 38, 42] : [9, 10, 14], fc = Math.max(0, Nc) > 0 || Math.abs(M) > 0 ? (fl <= lf[0] * e ? 1 : fl <= lf[1] * e ? 2 : fl <= lf[2] * e ? 3 : 4) : 1;
+    const cw = G.cW, tw = G.tW, nW = G.sh === 'rhs' ? 2 : 1, alpha = clamp(0.5 * (1 + Nc / (fy * nW * cw * tw)), 0, 1), wr = cw / tw;
+    const l1 = alpha > 0.5 ? 396 * e / (13 * alpha - 1) : 36 * e / alpha, l2 = alpha > 0.5 ? 456 * e / (13 * alpha - 1) : 41.5 * e / alpha;
+    const s1 = -Nc / G.A - Math.abs(M) / G.Wel, s2 = -Nc / G.A + Math.abs(M) / G.Wel, psi = Math.abs(s1) > 1e-9 ? clamp(s2 / s1, -3, 1) : 1;
+    const l3 = psi > -1 ? 42 * e / (0.67 + 0.33 * psi) : 62 * e * (1 - psi) * Math.sqrt(-psi);
+    const wc = wr <= l1 ? 1 : wr <= l2 ? 2 : wr <= l3 ? 3 : 4;
+    return { cls: Math.max(fc, wc), txt: `Gurt c/t = ${f1(fl)} (Kl. ${fc}), Steg c/t = ${f1(wr)} (Kl. ${wc}, α = ${f2(alpha)}, ψ = ${f2(psi)}), ε = ${f3(e)}` };
+  }
+
+  /* ---------- Stabilität Stahl (DIN EN 1993-1-1/NA, 6.3 und Anhang B) ---------- */
+  const ALPHA = { a0: 0.13, a: 0.21, b: 0.34, c: 0.49, d: 0.76 };
+  const chiOf = (lam, cur) => { if (lam <= 0.2) return 1; const al = ALPHA[cur], ph = 0.5 * (1 + al * (lam - 0.2) + lam * lam); return Math.min(1, 1 / (ph + Math.sqrt(Math.max(0, ph * ph - lam * lam)))); };
+  function momShape(st) {
+    const ms = st.mshape || 'udl', psi = clamp(num(st.psi, 1), -1, 1);
+    if (ms === 'lin') return { txt: `linear, ψ = ${f2(psi)}`, C1: Math.min(2.7, 1.88 - 1.40 * psi + 0.52 * psi * psi), C2: 0, Cm: Math.max(0.4, 0.6 + 0.4 * psi), kc: 1 / (1.33 - 0.33 * psi) };
+    if (ms === 'pt') return { txt: 'Einzellast in Feldmitte (Einfeldträger)', C1: 1.35, C2: 0.59, Cm: 0.90, kc: 0.90 };
+    if (ms === 'kragG') return { txt: 'Kragträger, Gleichlast', C1: 2.05, C2: 0.83, Cm: 0.95, kc: 0.90 };
+    return { txt: 'Gleichlast (Einfeldträger)', C1: 1.12, C2: 0.45, Cm: 0.95, kc: 0.94 };
+  }
+  function steelStab(G, fy, gM1, st, ev) {
+    const E = 210000e3, Gm = 81000e3, L = Math.max(0.1, num(st.L, 5)), Lcy = num(st.by, 1) * L, Lcz = num(st.bz, 1) * L, Llt = num(st.Llt, 0) > 0 ? num(st.Llt) : Lcz;
+    const fyk = fy * 1000, NRk = G.A * fyk, ms = momShape(st), zg = st.zg === 'top' ? G.h / 2 : st.zg === 'bot' ? -G.h / 2 : 0, checks = [], warn = [];
+    const Ncy = Math.PI ** 2 * E * G.I / Lcy ** 2, Ncz = Math.PI ** 2 * E * G.Iz / Lcz ** 2, lamY = Math.sqrt(NRk / Ncy), lamZ = Math.sqrt(NRk / Ncz), chiY = chiOf(lamY, G.cY), chiZ = chiOf(lamZ, G.cZ);
+    let Mcr = Infinity, kL = Llt;
+    if (G.ltb) Mcr = ms.C1 * Math.PI ** 2 * E * G.Iz / kL ** 2 * (Math.sqrt(G.Iw / G.Iz + kL ** 2 * Gm * G.It / (Math.PI ** 2 * E * G.Iz) + (ms.C2 * zg) ** 2) - ms.C2 * zg);
+    const cls = Math.max(...ev.map(e => e.cl.cls)), Wy = cls <= 2 ? G.Wpl : G.Wel, MRk = Wy * fyk;
+    let lamLT = 0, chiLT = 1, chiLT0 = 1, f = 1;
+    if (G.ltb) { lamLT = Math.sqrt(MRk / Mcr);
+      if (G.ltb === 'rolled') { const al = ALPHA[G.cLT]; if (lamLT > 0.4) { const ph = 0.5 * (1 + al * (lamLT - 0.4) + 0.75 * lamLT * lamLT); chiLT0 = Math.min(1, 1 / lamLT ** 2, 1 / (ph + Math.sqrt(Math.max(0, ph * ph - 0.75 * lamLT * lamLT)))); }
+        f = Math.min(1, 1 - 0.5 * (1 - ms.kc) * (1 - 2 * (lamLT - 0.8) ** 2)); chiLT = Math.min(1, 1 / lamLT ** 2, chiLT0 / f); }
+      else { chiLT0 = chiOf(lamLT, G.cLT); chiLT = chiLT0; } }
+    const NbY = chiY * NRk / gM1, NbZ = chiZ * NRk / gM1, Mb = chiLT * MRk / gM1;
+    const rows = ev.map(e => {
+      const Nc = Math.max(0, -e.c.N), My = Math.abs(e.c.M), ny = Nc / NbY, nz = Nc / NbZ, Cm = ms.Cm;
+      let kyy = cls <= 2 ? Math.min(Cm * (1 + (lamY - 0.2) * ny), Cm * (1 + 0.8 * ny)) : Math.min(Cm * (1 + 0.6 * lamY * ny), Cm * (1 + 0.6 * ny));
+      let kzy;
+      if (!G.tors || !G.ltb) kzy = 0.6 * kyy;
+      else if (cls <= 2) kzy = lamZ < 0.4 ? Math.min(0.6 + lamZ, 1 - 0.1 * lamZ * nz / (Cm - 0.25)) : Math.max(1 - 0.1 * lamZ * nz / (Cm - 0.25), 1 - 0.1 * nz / (Cm - 0.25));
+      else kzy = Math.max(1 - 0.05 * lamZ * nz / (Cm - 0.25), 1 - 0.05 * nz / (Cm - 0.25));
+      const eY = ny + kyy * My / Mb, eZ = nz + kzy * My / Mb;
+      return { e, Nc, My, ny, nz, kyy, kzy, eY, eZ, eN: Math.max(ny, nz), eLT: My / Mb, eI: Nc > 1e-9 ? Math.max(eY, eZ) : My / Mb };
+    });
+    const arg = k => rows.reduce((a, r, i) => r[k] > rows[a][k] ? i : a, 0);
+    const base = [['Systemlänge L / Knicklängen L_cr,y / L_cr,z', `${f2(L)} / ${f2(Lcy)} / ${f2(Lcz)} m`], ['γ_M1', f2(gM1)]];
+    if (rows.some(r => r.Nc > 1e-9)) { const r = rows[arg('eN')];
+      checks.push({ key: 'bk', grp: 'STR', name: 'Biegeknicken', ref: 'DIN EN 1993-1-1, 6.3.1', eta: r.eN, rows: [['Kombination', `${r.e.c.id}: N_Ed = ${f2(-r.Nc)} kN`]].concat(base, [
+        ['N_cr,y / N_cr,z', `${f1(Ncy)} / ${f1(Ncz)} kN`], ['λ̄_y / λ̄_z', `${f3(lamY)} / ${f3(lamZ)}`], ['Knicklinie y / z', `${G.cY} / ${G.cZ}`], ['χ_y / χ_z', `${f3(chiY)} / ${f3(chiZ)}`],
+        ['N_b,Rd,y / N_b,Rd,z = χ·A·f_y/γ_M1', `${f1(NbY)} / ${f1(NbZ)} kN`], ['N_Ed / N_b,Rd,y ; N_Ed / N_b,Rd,z', `${f3(r.ny)} ; ${f3(r.nz)}`]]) }); }
+    if (G.ltb) { const r = rows[arg('eLT')];
+      checks.push({ key: 'bdk', grp: 'STR', name: 'Biegedrillknicken', ref: G.ltb === 'rolled' ? 'DIN EN 1993-1-1/NA, 6.3.2.3' : 'DIN EN 1993-1-1, 6.3.2.2', eta: r.eLT, rows: [['Kombination', `${r.e.c.id}: M_y,Ed = ${f2(r.My)} kNm`],
+        ['Länge zwischen seitlichen Halterungen L', f2(Llt) + ' m'], ['Momentenverlauf / C₁ / C₂', `${ms.txt} / ${f2(ms.C1)} / ${f2(ms.C2)}`], ['Lastangriff z_g', st.zg === 'top' ? `Obergurt (+${f0(G.h * 500)} mm)` : st.zg === 'bot' ? `Untergurt (−${f0(G.h * 500)} mm)` : 'Schubmittelpunkt'],
+        ['I_z / I_T / I_w', `${f1(G.Iz * 1e8)} cm⁴ / ${f2(G.It * 1e8)} cm⁴ / ${f0(G.Iw * 1e12)} cm⁶`], ['M_cr', f2(Mcr) + ' kNm'], ['λ̄_LT = √(W_y·f_y/M_cr)', f3(lamLT)],
+        ['Knicklinie / χ_LT' + (G.ltb === 'rolled' ? ' / f / χ_LT,mod' : ''), G.ltb === 'rolled' ? `${G.cLT} / ${f3(chiLT0)} / ${f3(f)} / ${f3(chiLT)}` : `${G.cLT} / ${f3(chiLT)}`], ['M_b,Rd = χ_LT·W_y·f_y/γ_M1', f2(Mb) + ' kNm']] }); }
+    else warn.push(G.sh === 'rect' ? 'Flachstahl hochkant? Biegedrillknicken nur bei b < h untersucht.' : 'Geschlossener bzw. runder Querschnitt – kein Biegedrillknicken (χ_LT = 1).');
+    if (rows.some(r => r.Nc > 1e-9 && r.My > 1e-9)) { const r = rows[arg('eI')];
+      checks.push({ key: 'bkbdk', grp: 'STR', name: 'Biegeknicken und Biegedrillknicken (Interaktion)', ref: 'DIN EN 1993-1-1, 6.3.3, Anhang B', eta: r.eI, rows: [['Kombination', `${r.e.c.id}: N_Ed = ${f2(-r.Nc)} kN, M_y,Ed = ${f2(r.My)} kNm`],
+        ['C_my = C_mLT', f3(ms.Cm)], ['k_yy / k_zy', `${f3(r.kyy)} / ${f3(r.kzy)}${G.tors && G.ltb ? '' : ' (k_zy = 0,6·k_yy, nicht verdrehweich)'}`], ['χ_LT', f3(chiLT)],
+        ['(6.61): N/N_b,y + k_yy·M/M_b', `${f3(r.ny)} + ${f3(r.kyy * r.My / Mb)} = ${f3(r.eY)}`], ['(6.62): N/N_b,z + k_zy·M/M_b', `${f3(r.nz)} + ${f3(r.kzy * r.My / Mb)} = ${f3(r.eZ)}`]] }); }
+    if (ev.some(e => e.cl.cls === 4)) warn.push('Klasse 4: Stabilitätsnachweise mit Bruttowerten – wirksame Werte nicht berücksichtigt.');
+    return { checks, warn, L, Lcy, Lcz, Llt, Mcr, lamY, lamZ, lamLT, chiY, chiZ, chiLT, ms };
+  }
+  function analyzeSteel(m) {
+    const s = m.steel, G = steelGeom(m), Gr = STEEL[s.grade] || STEEL.S235, C = combos(m), checks = [], warn = [], err = [], gM0 = num(s.gM0, 1.0);
+    if (!C.uls.length) err.push('Keine Schnittgrößen – im Register Lasten Lastfälle oder Bemessungsschnittgrößen eingeben.');
+    const fy = (G.tmax > 0.04 ? Gr.fy40 : Gr.fy), fyd = fy / gM0 * 1000, Npl = G.A * fyd, Vpl = G.Av * fyd / Math.sqrt(3), Mpl = G.Wpl * fyd, Mel = G.Wel * fyd;
+    const ev = C.uls.map(c => {
+      const cl = steelClass(G, fy, c.N, c.M), V = Math.abs(c.V), rho = V > 0.5 * Vpl ? Math.min(1, (2 * V / Vpl - 1) ** 2) : 0;
+      let eM, MR, how;
+      if (cl.cls <= 2) { const r = mnRd(G, fyd, c.N, rho); MR = r.M; eM = Math.abs(c.N) >= r.Np ? Math.abs(c.N) / r.Np * 9.99 : Math.abs(c.M) / Math.max(1e-9, MR); if (Math.abs(c.M) < 1e-9) eM = Math.abs(c.N) / r.Np; how = 'plastisch'; }
+      else { const fr = 1 - rho; eM = (Math.abs(c.N) / G.A + Math.abs(c.M) / G.Wel) / (fyd * fr); MR = Mel * fr * (1 - Math.abs(c.N) / (Npl * fr)); how = 'elastisch'; }
+      return { c, cl, V, rho, eM, MR, how, eV: V / Vpl, eN: Math.abs(c.N) / Npl };
+    });
+    const arg = k => ev.reduce((a, e, i) => e[k] > ev[a][k] ? i : a, 0);
+    if (C.uls.length) {
+      const e = ev[arg('eM')], cls = Math.max(...ev.map(x => x.cl.cls));
+      if (cls === 4) warn.push('Querschnittsklasse 4 – wirksame Querschnittswerte (EN 1993-1-5) sind nicht berücksichtigt; Nachweis elastisch mit Bruttowerten (unsicher).');
+      checks.push({ key: 'kl', grp: 'STR', name: 'Querschnittsklasse', ref: 'DIN EN 1993-1-1, 5.5 / Tab. 5.2', eta: 0, info: true, rows: [['maßgebend', 'Klasse ' + cls], ['Schlankheiten (' + e.c.id + ')', e.cl.txt]] });
+      checks.push({ key: 'nm', grp: 'STR', name: 'Biegung und Normalkraft' + (e.rho > 0 ? ' mit Querkraft' : ''), ref: e.how === 'plastisch' ? 'DIN EN 1993-1-1, 6.2.1(7), 6.2.9.1, 6.2.10' : 'DIN EN 1993-1-1, 6.2.1(7), 6.2.9.2', eta: e.eM, rows: [['Kombination', `${e.c.id}: ${e.c.name}`], ['N_Ed / M_Ed / V_Ed', `${f2(e.c.N)} kN / ${f2(e.c.M)} kNm / ${f2(e.V)} kN`], ['Klasse / Verfahren', `${e.cl.cls} / ${e.how}`],
+        ['N_pl,Rd = A·f_y/γ_M0', `${f1(Npl)} kN (A = ${f2(G.A * 1e4)} cm², f_y = ${f0(fy)} N/mm²)`], [e.how === 'plastisch' ? 'M_pl,Rd = W_pl·f_y/γ_M0' : 'M_el,Rd = W_el·f_y/γ_M0', e.how === 'plastisch' ? `${f2(Mpl)} kNm (W_pl = ${f1(G.Wpl * 1e6)} cm³)` : `${f2(Mel)} kNm (W_el = ${f1(G.Wel * 1e6)} cm³)`],
+        e.rho > 0 ? ['Abminderung Schubfläche ρ = (2·V_Ed/V_pl,Rd − 1)²', f3(e.rho)] : ['Querkraft', 'V_Ed ≤ 0,5·V_pl,Rd – keine Abminderung'],
+        [e.how === 'plastisch' ? 'M_N,Rd (plastische Interaktion)' : 'M_Rd bei N_Ed', f2(e.MR) + ' kNm']] });
+      const v = ev[arg('eV')];
+      checks.push({ key: 'v', grp: 'STR', name: 'Querkraft', ref: 'DIN EN 1993-1-1, 6.2.6', eta: v.eV, rows: [['Kombination', `${v.c.id}: V_Ed = ${f2(v.V)} kN`], ['A_v', f2(G.Av * 1e4) + ' cm²'], ['V_pl,Rd = A_v·f_y/(√3·γ_M0)', f1(Vpl) + ' kN']] });
+      if (G.sh === 'I' || G.sh === 'rhs') { const e2 = Math.sqrt(235 / fy), r = (G.h - 2 * (G.tF)) / G.tW; if (r > 72 * e2 / 1.2) warn.push(`Steg h_w/t_w = ${f1(r)} > 72·ε/η – Schubbeulen nach EN 1993-1-5 nachweisen.`); }
+    }
+    const stab = s.stab || {};
+    let stabRes = null;
+    if (stab.on && C.uls.length) { stabRes = steelStab(G, fy, num(s.gM1, 1.1), stab, ev); stabRes.checks.forEach(c => checks.push(c)); stabRes.warn.forEach(w => warn.push(w)); }
+    else warn.push('Nur Querschnittsnachweise – Biegeknicken und Biegedrillknicken über „Stabilität“ im Register Querschnitt einschalten.');
+    const etaMax = checks.reduce((a, c) => Math.max(a, c.info ? 0 : c.eta), 0);
+    const hero = [{ l: 'Profil', b: G.name, s: `${s.grade}, ${f1(G.kg)} kg/m` }, { l: 'Ausnutzung', b: 'max η = ' + f2(Math.min(etaMax, 9.99)), s: etaMax <= 1 ? 'alle Nachweise erfüllt' : 'nicht erfüllt' }];
+    const table = { cols: ['Komb.', 'N_Ed', 'M_Ed', 'V_Ed', 'Klasse', 'η N+M', 'η V', ''], rows: ev.map(e => [e.c.id, f2(e.c.N), f2(e.c.M), f2(e.c.V), String(e.cl.cls), f2(e.eM), f2(e.eV), '']), names: C.uls.map(c => c.name), gov: arg('eM') };
+    return { mat: 'steel', model: m, G, fy, Npl, Vpl, Mpl, Mel, C, ev, checks, etaMax, hero, warn, err, table, stabRes };
+  }
+
+  function analyze(m) { const r = m.mat === 'timber' ? analyzeTimber(m) : m.mat === 'steel' ? analyzeSteel(m) : analyzeRC(m); r.checks.forEach(c => { if (!isFinite(c.eta)) c.eta = 9.99; }); r.etaMax = r.checks.reduce((a, c) => Math.max(a, c.info ? 0 : c.eta), 0); return r; }
+
+  /* ---------------- Lastübernahme ---------------- */
+  const mapAct = s => { const t = String(s || '').toUpperCase(); if (t === 'G' || /STÄND|EIGEN/.test(t)) return 'G'; if (CATS[t]) return t; if (t.startsWith('S')) return 'S'; if (t.startsWith('W')) return 'W'; if (t.startsWith('B')) return 'A'; if (t.startsWith('C') || t.startsWith('D')) return 'C'; if (t.startsWith('E')) return 'E'; if (t.startsWith('V')) return 'F'; return 'A'; };
+  function solveDense(A, b) { const n = b.length, M = A.map((r, i) => Array.from(r).concat([b[i]]));
+    for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; const pv = M[k][k] || 1e-30;
+      for (let i = k + 1; i < n; i++) { const f = M[i][k] / pv; if (f) for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+    const x = new Float64Array(n); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / (M[i][i] || 1e-30); } return x; }
+  // Durchlaufträger: Schnittgrößen M und V (g und feldweise ungünstiges q) an Feldern und Lagern
+  function dltSchnitt(d) {
+    const spans = (d.spans || []).map(s => Math.max(1e-3, +s.L || 0)), n = spans.length, sup = d.sup || [];
+    if (!n) throw new Error('Durchlaufträger ohne Felder.');
+    const off = [0]; spans.forEach(L => off.push(off[off.length - 1] + L));
+    const pts = []; spans.forEach((L, i) => { for (let k = 1; k <= 40; k++) pts.push(off[i] + L * k / 40); });
+    (d.loads || []).forEach(l => { const i = +l.span; if (!(i >= 0 && i < n)) return; const L = spans[i], a = clamp(+l.a || 0, 0, L); pts.push(off[i] + a); if (l.typ !== 'einzel') { const c = +l.c > 0 ? +l.c : L - a; pts.push(off[i] + Math.min(L, a + c)); } });
+    const X = [...new Set(pts.concat([0]).map(v => +v.toFixed(6)))].sort((p, q) => p - q), ne = X.length - 1, nd = 2 * (ne + 1);
+    const supNode = off.map(o => X.findIndex(x => Math.abs(x - o) < 1e-6));
+    const GP = [-0.861136, -0.339981, 0.339981, 0.861136], GW = [0.347855, 0.652145, 0.652145, 0.347855];
+    const loadsFor = pred => { const F = new Float64Array(nd), Fe = Array.from({ length: ne }, () => [0, 0, 0, 0]);
+      const addDist = (x1, x2, p1, p2) => { for (let e = 0; e < ne; e++) { const a = Math.max(x1, X[e]), b = Math.min(x2, X[e + 1]); if (b - a < 1e-12) continue; const l = X[e + 1] - X[e];
+        for (let g = 0; g < 4; g++) { const x = (a + b) / 2 + GP[g] * (b - a) / 2, w = GW[g] * (b - a) / 2, p = p1 + (p2 - p1) * (x - x1) / (x2 - x1 || 1), t = (x - X[e]) / l;
+          const v = [w * p * (1 - 3 * t * t + 2 * t ** 3), w * p * l * (t - 2 * t * t + t ** 3), w * p * (3 * t * t - 2 * t ** 3), w * p * l * (t ** 3 - t * t)]; for (let k = 0; k < 4; k++) { Fe[e][k] += v[k]; F[2 * e + k] += v[k]; } } } };
+      (d.loads || []).forEach(l => { if (!pred(l)) return; const i = +l.span; if (!(i >= 0 && i < n)) return; const L = spans[i], a = clamp(+l.a || 0, 0, L), p1 = +l.p1 || 0;
+        if (l.typ === 'einzel') { const k = X.findIndex(x => Math.abs(x - (off[i] + a)) < 1e-6); if (k >= 0) F[2 * k] += p1; return; }
+        const c = +l.c > 0 ? +l.c : L - a, p2 = l.typ === 'trapez' ? (+l.p2 || 0) : p1; addDist(off[i] + a, off[i] + Math.min(L, a + c), p1, p2); });
+      return { F, Fe }; };
+    const kel = l => { const l2 = l * l, l3 = l2 * l; return [[12 / l3, 6 / l2, -12 / l3, 6 / l2], [6 / l2, 4 / l, -6 / l2, 2 / l], [-12 / l3, -6 / l2, 12 / l3, -6 / l2], [6 / l2, 2 / l, -6 / l2, 4 / l]]; };
+    const K = Array.from({ length: nd }, () => new Float64Array(nd));
+    for (let e = 0; e < ne; e++) { const ke = kel(X[e + 1] - X[e]); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * e + i][2 * e + j] += ke[i][j]; }
+    const fix = []; sup.slice(0, n + 1).forEach((t, j) => { const k = supNode[j]; if (k < 0) return; if (t === 'gelenkig' || t === 'eingespannt') fix.push(2 * k); if (t === 'eingespannt') fix.push(2 * k + 1); });
+    // Schnittgrößen je Knoten: M (Feldmoment positiv), V links und rechts
+    const solve = ({ F, Fe }) => { const Kr = K.map(r => Float64Array.from(r)), Fr = Float64Array.from(F); fix.forEach(i => { for (let j = 0; j < nd; j++) { Kr[i][j] = 0; Kr[j][i] = 0; } Kr[i][i] = 1; Fr[i] = 0; });
+      const u = solveDense(Kr, Fr), M = new Float64Array(ne + 1), VL = new Float64Array(ne + 1), VR = new Float64Array(ne + 1);
+      for (let e = 0; e < ne; e++) { const ke = kel(X[e + 1] - X[e]), ue = [u[2 * e], u[2 * e + 1], u[2 * e + 2], u[2 * e + 3]], q = [0, 1, 2, 3].map(i => ke[i].reduce((a, v, j) => a + v * ue[j], 0) - Fe[e][i]);
+        M[e] = q[1]; M[e + 1] = -q[3]; VR[e] = -q[0]; VL[e + 1] = q[2]; }
+      return { M, VL, VR }; };
+    const RG = solve(loadsFor(l => l.lf === 'g')), RQ = spans.map((_, i) => solve(loadsFor(l => l.lf === 'q' && +l.span === i))), einw = mapAct(d.cat);
+    const span = k => { for (let i = 0; i < n; i++) if (X[k] >= off[i] - 1e-9 && X[k] <= off[i + 1] + 1e-9) return i; return n - 1; };
+    const out = [];
+    for (let i = 0; i < n; i++) { // Feldmoment
+      let best = -1, bv = -Infinity; X.forEach((x, k) => { if (x < off[i] + 1e-6 || x > off[i + 1] - 1e-6) return; const v = RG.M[k] + RQ.reduce((a, r) => a + Math.max(0, r.M[k]), 0); if (v > bv) { bv = v; best = k; } });
+      if (best < 0) continue; const qM = RQ.reduce((a, r) => a + Math.max(0, r.M[best]), 0);
+      if (bv > 1e-6) out.push({ name: `Feld ${i + 1}: max M`, info: `x = ${f2(X[best] - off[i])} m im Feld`, lastfaelle: [{ name: 'g', einw: 'G', N: 0, M: RG.M[best], V: 0 }].concat(qM > 1e-9 ? [{ name: 'q', einw, N: 0, M: qM, V: 0 }] : []) });
+    }
+    sup.slice(0, n + 1).forEach((t, j) => { const k = supNode[j]; if (k < 0 || t === 'frei') return;
+      const qMn = RQ.reduce((a, r) => a + Math.min(0, r.M[k]), 0), gM = RG.M[k];
+      const side = s => ({ g: RG[s][k], q: RQ.reduce((a, r) => a + (Math.sign(r[s][k]) === Math.sign(RG[s][k] || 1) ? r[s][k] : 0), 0) });
+      const L = side('VL'), R = side('VR'), useL = Math.abs(L.g + L.q) >= Math.abs(R.g + R.q), V = useL ? L : R;
+      out.push({ name: `Lager ${String.fromCharCode(65 + j)}: ${gM + qMn < -1e-6 ? 'min M, ' : ''}max V`, info: `${t}, V ${useL ? 'links' : 'rechts'} vom Lager`, lastfaelle: [{ name: 'g', einw: 'G', N: 0, M: gM, V: V.g }].concat(Math.abs(qMn) + Math.abs(V.q) > 1e-9 ? [{ name: 'q', einw, N: 0, M: qMn, V: V.q }] : []) });
+    });
+    void span;
+    return out;
+  }
+  function lastenAusCSV(txt) {
+    const rows = txt.split(/\r?\n/).map(r => r.trim()).filter(Boolean).map(r => r.split(/[;\t]/).map(c => c.trim()));
+    if (rows.length < 2) throw new Error('Keine Datenzeilen.');
+    const H = rows[0].map(h => h.toLowerCase()), col = k => H.indexOf(k), nm = v => parseFloat(String(v || '0').replace(',', '.')) || 0;
+    if (col('m') < 0 && col('n') < 0) throw new Error('Spalten „N“, „M“, „V“ fehlen (erwartet z. B. Stelle;LF;Einw;N;M;V).');
+    const map = new Map();
+    rows.slice(1).forEach(r => { const kn = col('stelle') >= 0 ? r[col('stelle')] : col('knoten') >= 0 ? r[col('knoten')] : 'Schnitt'; if (!map.has(kn)) map.set(kn, []);
+      map.get(kn).push({ name: col('lf') >= 0 ? r[col('lf')] : 'LF', einw: mapAct(col('einw') >= 0 ? r[col('einw')] : 'G'), N: col('n') >= 0 ? nm(r[col('n')]) : 0, M: col('m') >= 0 ? nm(r[col('m')]) : 0, V: col('v') >= 0 ? nm(r[col('v')]) : 0 }); });
+    return [...map].map(([name, lastfaelle]) => ({ name, info: 'Tabelle', lastfaelle }));
+  }
+  // generische Lastpunkte (Stütze, LASTEN-1): N, H_y, H_z, M_y, M_z – Achszuordnung im Dialog
+  function lastenAus(src) {
+    if (typeof src === 'string') { const t = src.trim(); if (t.startsWith('{') || t.startsWith('[')) src = JSON.parse(t); else return { typ: 'Tabelle', kind: 'direct', punkte: lastenAusCSV(t) }; }
+    if (src && Array.isArray(src.spans) && Array.isArray(src.sup) && Array.isArray(src.loads)) return { typ: 'Durchlaufträger', kind: 'direct', punkte: dltSchnitt(src) };
+    if (src && src._lasten && Array.isArray(src._lasten.punkte)) return { typ: src._lasten.programm || 'Lastexport', kind: 'axes', punkte: src._lasten.punkte.map(p => Object.assign({}, p, { lastfaelle: (p.lastfaelle || []).map(l => Object.assign({}, l, { einw: mapAct(l.einw) })) })) };
+    if (src && src.format === 'LASTEN-1' && Array.isArray(src.punkte)) return { typ: src.programm || 'Lastexport', kind: 'axes', punkte: src.punkte };
+    if (src && src.sup && src.sup.y && Array.isArray(src.loadcases)) return { typ: 'Stütze', kind: 'axes', punkte: [{ name: 'Stützenkopf', info: 'Kopflasten (Theorie I. Ordnung)', lastfaelle: src.loadcases.map(c => ({ name: c.name, einw: c.action === 'G' ? 'G' : mapAct(c.action), N: +c.N || 0, Hy: +c.Hy || 0, Hz: +c.Hz || 0, My: +c.My || 0, Mz: +c.Mz || 0 })) }] };
+    if (src && src.format === 'qs') throw new Error('Querschnittsdateien enthalten keine weiterleitbaren Lasten.');
+    throw new Error('Aus dieser Datei lassen sich keine Schnittgrößen lesen (unterstützt: Durchlaufträger, Stütze, Lastexport LASTEN-1, Tabelle Stelle;LF;Einw;N;M;V).');
+  }
+
+  return { CATS, KLED, KORD, CONCRETE, DS, SP, TIMBER, KMOD, PROF, STEEL, FYD, ES, EUD, EC2, ECU, barA, combos, rcGeom, concP, mkSec, mirror, mrd, inside, etaRC, stateFor, designRC, elasticII, analyze, timberGeom, steelGeom, mnRd, steelClass, lastenAus, dltSchnitt, sigC, sigS, fmtN };
+})();
+if (typeof module !== 'undefined') module.exports = CORE;
+
+/* ======================= Hilfen ======================= */
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k of Object.keys(attrs)) {
+    const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k === 'style') e.setAttribute('style', v);
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else if (k === 'checked') e.checked = !!v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  const add = c => { if (c == null || c === false) return; if (Array.isArray(c)) c.forEach(add); else e.append(c instanceof Node ? c : String(c)); };
+  kids.forEach(add); return e;
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+function fmt(v, d = 2) { if (v == null || !isFinite(v)) return '–'; if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+const fs_ = s => fmt(s, s % 1 ? 1 : 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let toastT = 0;
+function toast(msg, ms = 3500) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = el('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms); }
+function setStatus(s) { $('#status').textContent = s; }
+const pnum = s => parseFloat(String(s).replace(',', '.'));
+const getPath = (o, p) => String(p).split('.').reduce((a, k) => a == null ? undefined : a[k], o);
+function setPath(o, p, v) { const ks = String(p).split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
+const STORE = 'querschnitt-v1';
+const MATNAME = { rc: 'Stahlbeton', timber: 'Holz', steel: 'Stahl' };
+
+/* ======================= Modell ======================= */
+const EXAMPLE = {
+  meta: { position: 'Unterzug Achse B', pos: '5', kunde: 'Mustermann', strasse: 'Hauptstraße 1', ort: '87600 Kaufbeuren', projektnr: '2026-041', bearbeiter: '', firma: 'HÖRMANN', zusatz: '', logo: '' },
+  mat: 'rc',
+  rc: { shape: 'rect', b: 30, h: 60, beff: 120, hf: 18, D: 40, d1: 5, d2: 5, con: 'C30/37', curve: 'h', xiLim: 0.617, reinf: 'opt', ringN: 8, member: 'beam', minOn: true,
+    cnom: 3, dsBu: 8, legs: 2, cotMode: 'auto', cot: 1.2, barMode: 'auto', bars: { u: { n: 3, ds: 20, s: 15 }, o: { n: 2, ds: 12, s: 20 }, ringN: 8, ringDs: 16, bu: { ds: 8, s: 15 } },
+    gzg: false, wk: 0.3, phi: 2.0, fctF: 1, crackMin: true },
+  timber: { shape: 'rect', b: 12, h: 24, D: 20, grade: 'GL24h', nkl: 1, gM: 1.3, stab: { on: false, L: 5, by: 1, bz: 1, Llt: 0, mshape: 'udl', psi: 1, zg: 'top' } },
+  steel: { shape: 'I', series: 'IPE', size: '300', grade: 'S235', h: 200, b: 100, t: 8, D: 168.3, gM0: 1.0, gM1: 1.1, stab: { on: false, L: 6, by: 1, bz: 1, Llt: 0, mshape: 'udl', psi: 1, zg: 'top' } },
+  loads: { mode: 'char', lf: [{ name: 'Eigengewicht und Ausbau', einw: 'G', N: 0, M: 120, V: 85, pm: false }, { name: 'Nutzlast', einw: 'A', N: 0, M: 60, V: 42, pm: false }],
+    ed: [{ name: 'Kombination 1', N: 0, M: 250, V: 180, kled: 'mittel', Nqp: '', Mqp: '', Mrare: '' }] },
+};
+function normalize(m) {
+  const d = clone(EXAMPLE); m = m && typeof m === 'object' ? m : {};
+  delete m.format; delete m.version; delete m._vorschau; delete m._ergebnis;
+  m.meta = Object.assign({}, d.meta, m.meta || {});
+  m.mat = ['rc', 'timber', 'steel'].includes(m.mat) ? m.mat : 'rc';
+  m.rc = Object.assign({}, d.rc, m.rc || {}); m.rc.bars = Object.assign({}, d.rc.bars, m.rc.bars || {}); ['u', 'o', 'bu'].forEach(k => { m.rc.bars[k] = Object.assign({}, d.rc.bars[k], m.rc.bars[k] || {}); });
+  m.timber = Object.assign({}, d.timber, m.timber || {}); m.steel = Object.assign({}, d.steel, m.steel || {});
+  m.timber.stab = Object.assign({}, d.timber.stab, m.timber.stab || {}); m.steel.stab = Object.assign({}, d.steel.stab, m.steel.stab || {});
+  m.loads = Object.assign({}, d.loads, m.loads || {}); m.loads.lf = Array.isArray(m.loads.lf) ? m.loads.lf : []; m.loads.ed = Array.isArray(m.loads.ed) ? m.loads.ed : [];
+  if (!CORE.PROF[m.steel.series]) m.steel.series = 'IPE';
+  if (!CORE.PROF[m.steel.series][m.steel.size]) m.steel.size = Object.keys(CORE.PROF[m.steel.series])[5];
+  return m;
+}
+let model, res = null, curTab = 'querschnitt', fileName = '', fileHandle = null, dirty = false;
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ model, fileName })); } catch (e) { /* ohne Speicher */ } }
+function changed() { res = null; dirty = true; save(); setStatus('Eingabe geändert – „Berechnen“ startet die Berechnung'); updFile(); }
+function updFile() { $('#fileInfo').innerHTML = pvHost ? '<b>Position der Projektverwaltung</b>' + (dirty ? ' · ungespeichert' : '') : fileName ? `Datei: <b>${esc(fileName)}</b>${dirty ? ' · geändert' : ''}` : 'neue Eingabe' + (dirty ? ' · ungespeichert' : ''); }
+
+/* ---------- Eingabehilfen ---------- */
+function numIn(obj, key, o = {}) {
+  const i = el('input', { type: 'number', step: o.step || 'any', value: obj[key] == null ? '' : obj[key], 'aria-label': o.label, placeholder: o.ph, style: o.w ? `width:${o.w}` : null });
+  i.addEventListener('change', () => {
+    if (o.empty && i.value.trim() === '') { i.classList.remove('err'); obj[key] = ''; (o.on || changed)(); return; }
+    const v = pnum(i.value);
+    if (!isFinite(v) || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (o.pos && !(v > 0))) { i.classList.add('err'); return; }
+    i.classList.remove('err'); obj[key] = v; (o.on || changed)();
+  });
+  return i;
+}
+function txtIn(obj, key, o = {}) { const i = el('input', { type: 'text', value: obj[key] == null ? '' : obj[key], 'aria-label': o.label, placeholder: o.ph, style: o.w ? `width:${o.w}` : null }); i.addEventListener('change', () => { obj[key] = i.value.trim(); (o.on || changed)(); }); return i; }
+function selIn(obj, key, opts, o = {}) { const s = el('select', { 'aria-label': o.label }, opts.map(([v, l]) => el('option', { value: v }, l))); s.value = obj[key] == null ? '' : String(obj[key]); s.addEventListener('change', () => { obj[key] = o.num ? pnum(s.value) : s.value; (o.on || changed)(); }); return s; }
+function chkIn(obj, key, label, o = {}) { const c = el('input', { type: 'checkbox', 'aria-label': label }); c.checked = !!obj[key]; c.addEventListener('change', () => { obj[key] = c.checked; (o.on || changed)(); }); return el('label', { class: 'chk' }, c, label); }
+function segIn(obj, key, opts, on, cls) { return el('div', { class: 'seg' + (cls ? ' ' + cls : ''), role: 'radiogroup' }, opts.map(([v, l]) => el('button', { type: 'button', role: 'radio', 'aria-checked': obj[key] === v ? 'true' : 'false', class: obj[key] === v ? 'on' : '', onclick: () => { obj[key] = v; on(); } }, l))); }
+const delBtn = (fn, label) => el('button', { class: 'small ghost', type: 'button', 'aria-label': label || 'Zeile löschen', title: label || 'Zeile löschen', onclick: fn }, '✕');
+const field = (label, input, span) => el('label', { style: span ? `grid-column:span ${span}` : null }, label, input);
+const EINWOPTS = () => [['G', 'ständig (G)']].concat(Object.entries(CORE.CATS).map(([k, c]) => [k, c.name]));
+
+/* ======================= Farben ======================= */
+function palUI() { const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  return { ink: v('--ink'), muted: v('--muted'), bg: v('--panel'), line: v('--line'), conc: v('--conc'), concS: v('--concS'), wood: v('--wood'), woodS: v('--woodS'), steel: v('--steel'), steelS: v('--steelS'), dim: v('--dim'), bar: v('--bar'), bar2: v('--bar2'), acc: v('--accent'), bad: v('--bad'), ok: v('--ok'), soft: v('--soft'), load: v('--load'), loadQ: v('--loadQ') }; }
+const PALR = { ink: '#111', muted: '#555', bg: '#fff', line: '#ccc', conc: '#d6dade', concS: '#5d6670', wood: '#f0dfb8', woodS: '#8c6a3a', steel: '#cbd2da', steelS: '#46505c', dim: '#333', bar: '#b3261e', bar2: '#1f4fa8', acc: '#1d6b45', bad: '#b3261e', ok: '#2f7d3a', soft: '#eee', load: '#2f7d4a', loadQ: '#b3261e' };
+
+/* ======================= Querschnittsskizze ======================= */
+function secSvg(m, r, o) {
+  const P = o.pal, ed = !!o.edit, fsz = o.fs || 12, W = o.w || 520;
+  const T = (x, y, s, a = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${a.size || fsz}" text-anchor="${a.anchor || 'middle'}" fill="${a.fill || P.ink}"${a.bold ? ' font-weight="600"' : ''}${a.rot ? ` transform="rotate(${a.rot} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${ed && a.key ? ` data-k="${a.key}" tabindex="0" role="button" aria-label="${esc(a.label || s)}"` : ''} font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${P.bg}" stroke-width="3" stroke-linejoin="round">${esc(s)}</text>`;
+  const tick = (x, y) => `<line x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}" stroke="${P.dim}" stroke-width="1.2"/>`;
+  const dimH = (a, b, y, lab, key, label) => Math.abs(b - a) < 2 ? '' : `<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${P.dim}" stroke-width=".8"/>${tick(a, y)}${tick(b, y)}` + T((a + b) / 2, y - 5, lab, { key, label });
+  const dimV = (a, b, x, lab, key, label, right) => Math.abs(b - a) < 2 ? '' : `<line x1="${x}" y1="${a}" x2="${x}" y2="${b}" stroke="${P.dim}" stroke-width=".8"/>${tick(x, a)}${tick(x, b)}` + T(x + (right ? 6 : -6), (a + b) / 2, lab, { key, label, rot: -90 });
+  const ext = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${P.dim}" stroke-width=".5" stroke-dasharray="2 2"/>`;
+  let s = '', Hs = 0, cap = '';
+  const pad = { l: 70, r: 92, t: 40, b: 56 };
+  if (m.mat === 'rc') {
+    const rc = m.rc, sh = rc.shape, g = CORE.rcGeom(m), slab = sh === 'slab', circ = sh === 'circ';
+    const bD = slab ? Math.min(1, Math.max(3 * g.h, 0.5)) : circ ? g.D : sh === 'tee' ? g.beff : g.b, hD = g.h;
+    const k = Math.min((W - pad.l - pad.r) / bD, (o.hmax || 340) / hD), x0 = pad.l + (W - pad.l - pad.r - bD * k) / 2, y0 = pad.t, X = x => x0 + (x + bD / 2) * k, Y = y => y0 + (hD - y) * k;
+    Hs = y0 + hD * k + pad.b;
+    const prov = r && r.mat === 'rc' ? r.prov : null;
+    if (circ) {
+      const cx = X(0), cy = Y(g.D / 2), R = g.D / 2 * k, rs = (g.D / 2 - g.d1) * k;
+      s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${P.conc}" stroke="${P.concS}" stroke-width="1.6"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${rs + 0.01 * k}" fill="none" stroke="${P.muted}" stroke-width="1.2"/>`;
+      const n = prov ? prov.ring.n : Math.max(6, Math.round(+rc.ringN || 8)), ds = prov ? prov.ring.ds : (rc.barMode === 'fest' ? +rc.bars.ringDs : 16);
+      for (let i = 0; i < n; i++) { const t = -Math.PI / 2 + 2 * Math.PI * i / n; s += `<circle cx="${(cx + rs * Math.cos(t)).toFixed(1)}" cy="${(cy - rs * Math.sin(t)).toFixed(1)}" r="${Math.max(2.4, ds / 2000 * k)}" fill="${P.bar}"/>`; }
+      s += dimH(cx - R, cx + R, Y(0) + 26, 'D = ' + fmt(+rc.D, 1) + ' cm', 'rc.D', 'Durchmesser D [cm]') + ext(cx - R, cy, cx - R, Y(0) + 30) + ext(cx + R, cy, cx + R, Y(0) + 30);
+      s += T(cx + R + 8, cy - R * 0.75, 'd₁ = ' + fmt(+rc.d1, 1), { anchor: 'start', key: 'rc.d1', label: 'Achsabstand der Längsstäbe vom Rand d₁ [cm]' });
+      s += T(cx + R + 8, cy + 4, prov ? `${n} Ø ${ds}` : `${n} Stäbe`, { anchor: 'start', fill: P.bar, bold: true });
+    } else {
+      let poly;
+      if (sh === 'tee') { const bw = g.bw, be = g.beff, hf = g.hf; poly = [[-bw / 2, 0], [bw / 2, 0], [bw / 2, hD - hf], [be / 2, hD - hf], [be / 2, hD], [-be / 2, hD], [-be / 2, hD - hf], [-bw / 2, hD - hf]]; }
+      else poly = [[-bD / 2, 0], [bD / 2, 0], [bD / 2, hD], [-bD / 2, hD]];
+      s += `<polygon points="${poly.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="${P.conc}" stroke="${P.concS}" stroke-width="1.6" stroke-linejoin="round"/>`;
+      if (slab) { [X(-bD / 2), X(bD / 2)].forEach(x => { s += `<path d="M${x - 6},${Y(0) + 6} l6,-${(hD * k) * 0.45} l-8,6 l8,${-(hD * k) * 0.55 - 6} " fill="none" stroke="${P.bg}" stroke-width="5"/><path d="M${x - 6},${Y(0) + 6} l6,-${(hD * k) * 0.45} l-8,6 l8,${-(hD * k) * 0.55 - 6}" fill="none" stroke="${P.concS}" stroke-width="1"/>`; }); }
+      const bw = slab ? bD : g.bw, cn = (+rc.cnom || 3) / 100;
+      if (!slab) s += `<rect x="${X(-bw / 2 + cn)}" y="${Y(hD - cn)}" width="${(bw - 2 * cn) * k}" height="${(hD - 2 * cn) * k}" rx="${Math.min(8, 0.02 * k)}" fill="none" stroke="${P.muted}" stroke-width="1.4"/>`;
+      const lay = (y, n, ds, wid, txt, key) => { const xs = []; if (slab) { const sp = (prov ? (key === 'u' ? prov.u.s : prov.o.s) : (+rc.bars[key].s || 15)) / 100; for (let x = -bD / 2 + sp / 2; x <= bD / 2; x += sp) xs.push(x); } else { const a = -wid / 2 + cn + 0.012, b2 = wid / 2 - cn - 0.012; for (let i = 0; i < n; i++) xs.push(n > 1 ? a + (b2 - a) * i / (n - 1) : 0); }
+        xs.forEach(x => { s += `<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="${Math.max(2.4, ds / 2000 * k)}" fill="${P.bar}"/>`; });
+        s += T(X(bD / 2) + 10, Y(y) + 4, txt, { anchor: 'start', fill: P.bar, bold: true, size: fsz - 1 }); };
+      const pu = prov ? prov.u : rc.bars.u, po = prov ? prov.o : rc.bars.o, tu = slab ? `Ø ${pu.ds}/${fs_(+pu.s)}` : `${pu.n} Ø ${pu.ds}`, to = slab ? `Ø ${po.ds}/${fs_(+po.s)}` : `${po.n} Ø ${po.ds}`;
+      lay(g.d1, +pu.n || 2, +pu.ds || 12, g.bw, (prov || rc.barMode === 'fest') ? tu : 'A_s,u', 'u');
+      lay(hD - g.d2, +po.n || 2, +po.ds || 10, sh === 'tee' ? g.beff : g.bw, (prov || rc.barMode === 'fest') ? to : 'A_s,o', 'o');
+      const yb = Y(0) + 26;
+      if (slab) s += dimH(X(-bD / 2), X(bD / 2), yb, 'b = 100 cm (je m)');
+      else s += dimH(X(-g.bw / 2), X(g.bw / 2), yb, (sh === 'tee' ? 'b_w = ' : 'b = ') + fmt(+rc.b, 1), 'rc.b', sh === 'tee' ? 'Stegbreite b_w [cm]' : 'Breite b [cm]') + ext(X(-g.bw / 2), Y(0), X(-g.bw / 2), yb + 4) + ext(X(g.bw / 2), Y(0), X(g.bw / 2), yb + 4);
+      if (sh === 'tee') s += dimH(X(-g.beff / 2), X(g.beff / 2), Y(hD) - 16, 'b_eff = ' + fmt(+rc.beff, 1), 'rc.beff', 'mitwirkende Plattenbreite b_eff [cm]') + dimV(Y(hD), Y(hD - g.hf), X(g.beff / 2) + 56, 'h_f = ' + fmt(+rc.hf, 1), 'rc.hf', 'Plattendicke h_f [cm]', true);
+      const xl = X(-bD / 2) - 26;
+      s += dimV(Y(hD), Y(0), xl, 'h = ' + fmt(+rc.h, 1), 'rc.h', 'Höhe h [cm]') + ext(xl - 4, Y(hD), X(-bD / 2), Y(hD)) + ext(xl - 4, Y(0), X(-bD / 2), Y(0));
+      const xr = X(-bD / 2) - 50;
+      s += dimV(Y(g.d1), Y(0), xr, fmt(+rc.d1, 1), 'rc.d1', 'Achsabstand unten d₁ [cm]') + dimV(Y(hD), Y(hD - g.d2), xr, fmt(+rc.d2, 1), 'rc.d2', 'Achsabstand oben d₂ [cm]');
+      s += ext(xr, Y(g.d1), X(-bD / 2), Y(g.d1)) + ext(xr, Y(hD - g.d2), X(-bD / 2), Y(hD - g.d2));
+    }
+    cap = `${rc.con} · B500`;
+  } else if (m.mat === 'timber') {
+    const t = m.timber, g = CORE.timberGeom(m), k = Math.min((W - pad.l - pad.r) / g.b, (o.hmax || 320) / g.h), x0 = pad.l + (W - pad.l - pad.r - g.b * k) / 2, y0 = pad.t;
+    Hs = y0 + g.h * k + pad.b;
+    const cid = 'cl' + Math.random().toString(36).slice(2, 8);
+    if (g.sh === 'round') { const cx = x0 + g.D * k / 2, cy = y0 + g.D * k / 2, R = g.D * k / 2;
+      s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${P.wood}" stroke="${P.woodS}" stroke-width="1.6"/>`;
+      for (let i = 1; i <= 4; i++) s += `<circle cx="${cx + i}" cy="${cy - i}" r="${R * i / 5}" fill="none" stroke="${P.woodS}" stroke-width=".6" opacity=".7"/>`;
+      s += dimH(cx - R, cx + R, cy + R + 26, 'D = ' + fmt(+t.D, 1) + ' cm', 'timber.D', 'Durchmesser D [cm]');
+    } else { const w = g.b * k, h = g.h * k;
+      s += `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${P.wood}" stroke="${P.woodS}" stroke-width="1.6"/>`;
+      for (let i = 1; i < 6; i++) { const cy = y0 + h * 1.1, rr = Math.min(w, h) * i / 5; s += `<path d="M${x0 + w / 2 - rr},${cy} A${rr},${rr * 0.9} 0 0 1 ${x0 + w / 2 + rr},${cy}" fill="none" stroke="${P.woodS}" stroke-width=".6" opacity=".6" clip-path="url(#${cid})"/>`; }
+      s = `<defs><clipPath id="${cid}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath></defs>` + s;
+      s += dimH(x0, x0 + w, y0 + h + 26, 'b = ' + fmt(+t.b, 1), 'timber.b', 'Breite b [cm]') + dimV(y0, y0 + h, x0 - 26, 'h = ' + fmt(+t.h, 1), 'timber.h', 'Höhe h [cm]');
+    }
+    cap = t.grade;
+  } else {
+    const st = m.steel, G = CORE.steelGeom(m), k = Math.min((W - pad.l - pad.r) / G.b, (o.hmax || 320) / G.h), x0 = pad.l + (W - pad.l - pad.r - G.b * k) / 2, y0 = pad.t, X = x => x0 + (x + G.b / 2) * k, Y = y => y0 + (G.h - y) * k;
+    Hs = y0 + G.h * k + pad.b;
+    const fill = `fill="${P.steel}" stroke="${P.steelS}" stroke-width="1.4" stroke-linejoin="round"`;
+    if (G.sh === 'I') { const { h, b, tw, tf, r } = G, R = r * k;
+      const d = `M${X(-b / 2)},${Y(0)} H${X(b / 2)} V${Y(tf)} H${X(tw / 2 + r)} A${R},${R} 0 0 1 ${X(tw / 2)},${Y(tf + r)} V${Y(h - tf - r)} A${R},${R} 0 0 1 ${X(tw / 2 + r)},${Y(h - tf)} H${X(b / 2)} V${Y(h)} H${X(-b / 2)} V${Y(h - tf)} H${X(-tw / 2 - r)} A${R},${R} 0 0 1 ${X(-tw / 2)},${Y(h - tf - r)} V${Y(tf + r)} A${R},${R} 0 0 1 ${X(-tw / 2 - r)},${Y(tf)} H${X(-b / 2)} Z`;
+      s += `<path d="${d}" ${fill}/>`;
+      s += dimH(X(-b / 2), X(b / 2), Y(0) + 26, 'b = ' + fmt(b * 1000, 0)) + dimV(Y(h), Y(0), X(-b / 2) - 26, 'h = ' + fmt(h * 1000, 0));
+      s += T(X(b / 2) + 8, Y(h / 2) - 8, 't_w = ' + fmt(tw * 1000, 1), { anchor: 'start', size: fsz - 1, fill: P.muted }) + T(X(b / 2) + 8, Y(h) + 10, 't_f = ' + fmt(tf * 1000, 1), { anchor: 'start', size: fsz - 1, fill: P.muted }) + T(X(b / 2) + 8, Y(h / 2) + 8, 'r = ' + fmt(r * 1000, 0), { anchor: 'start', size: fsz - 1, fill: P.muted });
+    } else if (G.sh === 'rhs') { const t2 = G.t;
+      s += `<path d="M${X(-G.b / 2)},${Y(0)} H${X(G.b / 2)} V${Y(G.h)} H${X(-G.b / 2)} Z M${X(-G.b / 2 + t2)},${Y(t2)} V${Y(G.h - t2)} H${X(G.b / 2 - t2)} V${Y(t2)} Z" fill-rule="evenodd" ${fill}/>`;
+      s += dimH(X(-G.b / 2), X(G.b / 2), Y(0) + 26, 'b = ' + fmt(+st.b, 0), 'steel.b', 'Breite b [mm]') + dimV(Y(G.h), Y(0), X(-G.b / 2) - 26, 'h = ' + fmt(+st.h, 0), 'steel.h', 'Höhe h [mm]') + T(X(G.b / 2) + 8, Y(G.h / 2), 't = ' + fmt(+st.t, 1), { anchor: 'start', key: 'steel.t', label: 'Wanddicke t [mm]' });
+    } else if (G.sh === 'chs' || G.sh === 'round') { const cx = X(0), cy = Y(G.h / 2), R = G.D / 2 * k;
+      s += G.sh === 'chs' ? `<path d="M${cx - R},${cy} a${R},${R} 0 1 0 ${2 * R},0 a${R},${R} 0 1 0 ${-2 * R},0 Z M${cx - R + G.t * k},${cy} a${R - G.t * k},${R - G.t * k} 0 1 1 ${2 * (R - G.t * k)},0 a${R - G.t * k},${R - G.t * k} 0 1 1 ${-2 * (R - G.t * k)},0 Z" fill-rule="evenodd" ${fill}/>` : `<circle cx="${cx}" cy="${cy}" r="${R}" ${fill}/>`;
+      s += dimH(cx - R, cx + R, cy + R + 26, 'D = ' + fmt(+st.D, 1), 'steel.D', 'Außendurchmesser D [mm]');
+      if (G.sh === 'chs') s += T(cx + R + 8, cy, 't = ' + fmt(+st.t, 1), { anchor: 'start', key: 'steel.t', label: 'Wanddicke t [mm]' });
+    } else { s += `<rect x="${X(-G.b / 2)}" y="${Y(G.h)}" width="${G.b * k}" height="${G.h * k}" ${fill}/>`; s += dimH(X(-G.b / 2), X(G.b / 2), Y(0) + 26, 'b = ' + fmt(+st.b, 0), 'steel.b', 'Breite b [mm]') + dimV(Y(G.h), Y(0), X(-G.b / 2) - 26, 'h = ' + fmt(+st.h, 0), 'steel.h', 'Höhe h [mm]'); }
+    cap = G.name + ' · ' + st.grade;
+  }
+  // Achsen / Vorzeichen
+  const ax = W - 34, ay = pad.t + 10;
+  s += `<line x1="${ax}" y1="${ay}" x2="${ax}" y2="${ay + 46}" stroke="${P.muted}" stroke-width="1"/><path d="M${ax},${ay + 52} l-4,-8 l8,0z" fill="${P.muted}"/>` + T(ax + 8, ay + 50, 'z', { anchor: 'start', size: fsz - 2, fill: P.muted });
+  s += T(W - 6, Hs - 8, '+M: Zug unten · +N: Zug', { anchor: 'end', size: fsz - 2, fill: P.muted }) + T(8, Hs - 8, cap, { anchor: 'start', size: fsz - 2, fill: P.muted });
+  return `<svg viewBox="0 0 ${W} ${Math.round(Hs)}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="Querschnitt">${s}</svg>`;
+}
+
+/* ======================= Interaktionsdiagramm N–M ======================= */
+function interCurve(r) {
+  const up = [], dn = [];
+  if (r.mat === 'rc') { const S = r.Sp, a = CORE.mrd(S, 0), mi = CORE.mirror(S); if (!a) return null; const N0 = a.Nmin, N1 = a.Nmax;
+    for (let i = 0; i <= 48; i++) { const N = N0 + (N1 - N0) * i / 48, u = CORE.mrd(S, N), d = CORE.mrd(mi, N); if (u) up.push([N, u.M]); if (d) dn.push([N, -d.M]); } }
+  else if (r.mat === 'steel') { const fyd = r.fy / (+r.model.steel.gM0 || 1) * 1000, Np = r.Npl; for (let i = 0; i <= 48; i++) { const N = -Np + 2 * Np * i / 48, q = CORE.mnRd(r.G, fyd, N, 0).M; up.push([N, q]); dn.push([N, -q]); } }
+  else { const e = r.ev[r.table.gov] || r.ev[0]; if (!e) return null; const g = r.g, Nc = g.A * e.fcd * 1000, Nt = g.A * e.ftd * 1000, Mm = g.W * e.fmd * 1000;
+    for (let i = 0; i <= 48; i++) { const N = -Nc + (Nc + Nt) * i / 48, q = N >= 0 ? Mm * (1 - N / Nt) : Mm * (1 - (N / Nc) ** 2); up.push([N, Math.max(0, q)]); dn.push([N, -Math.max(0, q)]); } }
+  return { up, dn };
+}
+function interSvg(r, o) {
+  const P = o.pal, W = o.w || 420, H = o.h || 360, fsz = o.fs || 11, pl = 54, pr = 16, pt = 22, pb = 34, cv = interCurve(r);
+  if (!cv) return '';
+  const pts = r.C.uls.map(c => [c.N, c.M]), all = cv.up.concat(cv.dn, pts);
+  let Mx = 1e-9, N0 = 0, N1 = 0; all.forEach(([N, M]) => { Mx = Math.max(Mx, Math.abs(M)); N0 = Math.min(N0, N); N1 = Math.max(N1, N); });
+  Mx *= 1.08; const dN = (N1 - N0) || 1; N0 -= 0.04 * dN; N1 += 0.04 * dN;
+  const X = M => pl + (M + Mx) / (2 * Mx) * (W - pl - pr), Y = N => pt + (N1 - N) / (N1 - N0) * (H - pt - pb);
+  const poly = cv.up.map(p => `${X(p[1]).toFixed(1)},${Y(p[0]).toFixed(1)}`).concat(cv.dn.slice().reverse().map(p => `${X(p[1]).toFixed(1)},${Y(p[0]).toFixed(1)}`)).join(' ');
+  let s = `<rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H - pt - pb}" fill="none" stroke="${P.line}"/>`;
+  s += `<line x1="${X(0)}" y1="${pt}" x2="${X(0)}" y2="${H - pb}" stroke="${P.muted}" stroke-width=".8"/><line x1="${pl}" y1="${Y(0)}" x2="${W - pr}" y2="${Y(0)}" stroke="${P.muted}" stroke-width=".8"/>`;
+  s += `<polygon points="${poly}" fill="${P.acc}" fill-opacity=".12" stroke="${P.acc}" stroke-width="1.6"/>`;
+  const gov = r.table.gov;
+  pts.forEach(([N, M], i) => { const g = i === gov; s += `<circle cx="${X(M).toFixed(1)}" cy="${Y(N).toFixed(1)}" r="${g ? 4.5 : 3}" fill="${g ? P.bad : P.ink}"/>`; if (g || pts.length <= 8) s += `<text x="${(X(M) + 6).toFixed(1)}" y="${(Y(N) - 5).toFixed(1)}" font-size="${fsz - 1}" fill="${g ? P.bad : P.muted}" font-family="IBM Plex Mono, monospace">${r.C.uls[i].id}</text>`; });
+  const lab = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="${fsz - 1}" text-anchor="${a || 'middle'}" fill="${P.muted}" font-family="IBM Plex Mono, monospace">${t}</text>`;
+  s += lab(pl, H - pb + 14, fmt(-Mx / 1.08, 0), 'start') + lab(W - pr, H - pb + 14, fmt(Mx / 1.08, 0), 'end') + lab(X(0), H - pb + 14, '0') + lab((pl + W - pr) / 2, H - 4, 'M [kNm]');
+  s += lab(pl - 4, pt + 8, fmt(N1, 0), 'end') + lab(pl - 4, H - pb, fmt(N0, 0), 'end') + `<text x="12" y="${(pt + H - pb) / 2}" font-size="${fsz - 1}" fill="${P.muted}" transform="rotate(-90 12 ${(pt + H - pb) / 2})" text-anchor="middle">N [kN] (Zug +)</text>`;
+  s += `<text x="${pl}" y="${pt - 8}" font-size="${fsz}" fill="${P.ink}" font-weight="600">Interaktion N–M${r.mat === 'timber' ? ' (k_mod der maßg. Kombination)' : ''}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="Interaktionsdiagramm">${s}</svg>`;
+}
+// Dehnungsverteilung Stahlbeton
+function strainSvg(r, o) {
+  const st = r.govState; if (!st) return '';
+  const P = o.pal, W = o.w || 360, H = o.h || 300, fsz = o.fs || 11, g = r.g, pt = 26, pb = 30, hpx = H - pt - pb;
+  const eTop = st.mir ? st.e0 : st.et, eBot = st.mir ? st.et : st.e0, eps = y => eBot + (eTop - eBot) * y / g.h;
+  const emax = Math.max(Math.abs(eTop), Math.abs(eBot), 0.0005), x0 = W * 0.55, k = (W * 0.4) / emax, Y = y => pt + (g.h - y) / g.h * hpx, X = e => x0 + e * k;
+  let s = `<rect x="16" y="${pt}" width="${W * 0.18}" height="${hpx}" fill="${P.conc}" stroke="${P.concS}"/>`;
+  r.Sp.bars.forEach(b => { s += `<circle cx="${16 + W * 0.09}" cy="${Y(b.y)}" r="3" fill="${P.bar}"/>`; });
+  s += `<line x1="${x0}" y1="${pt}" x2="${x0}" y2="${pt + hpx}" stroke="${P.ink}" stroke-width="1.2"/>`;
+  s += `<polygon points="${x0},${Y(g.h)} ${X(-eTop)},${Y(g.h)} ${X(-eBot)},${Y(0)} ${x0},${Y(0)}" fill="${P.acc}" fill-opacity=".15" stroke="${P.acc}" stroke-width="1.4"/>`;
+  const t = (x, y, txt, a, c) => `<text x="${x}" y="${y}" font-size="${fsz}" text-anchor="${a}" fill="${c || P.ink}" font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${P.bg}" stroke-width="3">${txt}</text>`;
+  s += t(X(-eTop) + (eTop < 0 ? 4 : -4), Y(g.h) - 6, fmt(eTop * 1000, 2) + ' ‰', eTop < 0 ? 'start' : 'end') + t(X(-eBot) + (eBot < 0 ? 4 : -4), Y(0) + 14, fmt(eBot * 1000, 2) + ' ‰', eBot < 0 ? 'start' : 'end');
+  if (st.x > 0 && st.x < g.h) { const yx = st.mir ? st.x : g.h - st.x; s += `<line x1="16" y1="${Y(yx)}" x2="${W - 6}" y2="${Y(yx)}" stroke="${P.muted}" stroke-dasharray="4 3"/>` + t(W - 6, Y(yx) - 4, 'x = ' + fmt(st.x * 100, 1) + ' cm', 'end', P.muted); }
+  s += `<text x="16" y="14" font-size="${fsz}" font-weight="600" fill="${P.ink}">Dehnungen (Grenzzustand, ${r.C.uls[r.iGov].id})</text><text x="${W - 6}" y="${H - 8}" font-size="${fsz - 1}" text-anchor="end" fill="${P.muted}">Stauchung rechts · Dehnung links</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="Dehnungsverteilung">${s}</svg>`;
+}
+
+/* ======================= Register ======================= */
+const TABS = [['projekt', 'Projekt'], ['querschnitt', 'Querschnitt'], ['lasten', 'Lasten'], ['ergebnisse', 'Ergebnisse'], ['bericht', 'Bericht']];
+function renderTabs() {
+  const nav = $('#tabs'); nav.innerHTML = '';
+  TABS.forEach(([k, l]) => { const dot = (k === 'ergebnisse' && res) ? el('span', { class: 'dot', style: `background:${res.etaMax <= 1 && !res.err.length ? 'var(--ok)' : 'var(--bad)'}` }) : null;
+    nav.append(el('button', { type: 'button', class: curTab === k ? 'on' : '', 'aria-current': curTab === k ? 'page' : null, onclick: () => { closeEdit(); curTab = k; render(); } }, l, dot)); });
+  TABS.forEach(([k]) => { $('#tab-' + k).hidden = curTab !== k; });
+}
+function render() { renderTabs(); ({ projekt: renderProjekt, querschnitt: renderQuerschnitt, lasten: renderLasten, ergebnisse: renderErgebnisse, bericht: renderBericht })[curTab](); updFile(); }
+const rerenderTab = () => { changed(); render(); };
+
+/* ---------- Eingabe direkt in der Skizze ---------- */
+function closeEdit() { document.querySelectorAll('.cedit').forEach(e => e.remove()); }
+function attachEdit(wrap) {
+  const open = t => {
+    closeEdit(); const key = t.getAttribute('data-k'), cur = getPath(model, key), msg = el('div', { class: 'hint' });
+    const inp = el('input', { type: 'text', inputmode: 'decimal', class: 'num', value: cur == null ? '' : String(cur).replace('.', ','), 'aria-label': t.getAttribute('aria-label') });
+    const ok = () => { const v = pnum(inp.value); if (!isFinite(v) || v <= 0) { inp.classList.add('err'); msg.textContent = 'positive Zahl eingeben'; return; } setPath(model, key, v); closeEdit(); rerenderTab(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } else if (e.key === 'Escape') closeEdit(); });
+    const box = el('div', { class: 'cedit', role: 'dialog', 'aria-label': t.getAttribute('aria-label') }, el('label', null, t.getAttribute('aria-label')), inp,
+      el('div', { class: 'row', style: 'flex-wrap:nowrap;gap:6px' }, el('button', { class: 'small primary', type: 'button', onclick: ok }, 'OK'), el('button', { class: 'small ghost', type: 'button', onclick: closeEdit }, 'Abbrechen')), msg);
+    const wr = wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    box.style.left = Math.max(4, Math.min(tr.left - wr.left + tr.width / 2 - 110, wr.width - 226)) + 'px'; box.style.top = Math.max(4, Math.min(tr.bottom - wr.top + 6, wr.height - 120)) + 'px';
+    wrap.append(box); inp.focus(); inp.select();
+  };
+  wrap.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t && wrap.contains(t)) open(t); });
+  wrap.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-k]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(t); } });
+}
+function sketchBox(cap) {
+  const wrap = el('div', { class: 'canvasWrap' }); wrap.innerHTML = secSvg(model, res, { pal: palUI(), edit: true });
+  if (cap) wrap.append(el('p', { class: 'hint cap' }, cap)); attachEdit(wrap); return wrap;
+}
+
+/* ======================= Projekt ======================= */
+function renderProjekt() {
+  const host = $('#tab-projekt'); host.innerHTML = '';
+  const M = model.meta, on = () => { dirty = true; save(); updFile(); };
+  const logoIn = el('input', { type: 'file', accept: 'image/*', id: 'logoFile' });
+  logoIn.addEventListener('change', () => { const f = logoIn.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { M.logo = rd.result; on(); renderProjekt(); toast('Logo übernommen'); }; rd.readAsDataURL(f); });
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Position'),
+      el('div', { class: 'form' }, field('Bezeichnung', txtIn(M, 'position', { on }), 2), field('POS', txtIn(M, 'pos', { on })), field('Bearbeiter', txtIn(M, 'bearbeiter', { on })))),
+    el('section', { class: 'card' }, el('h2', null, 'Projekt (Kopfzeile im Ausdruck)'),
+      el('div', { class: 'form' }, field('Kunde', txtIn(M, 'kunde', { on })), field('Straße', txtIn(M, 'strasse', { on })), field('Ort', txtIn(M, 'ort', { on })), field('Projektnummer', txtIn(M, 'projektnr', { on })),
+        field('Firma (Logofeld)', txtIn(M, 'firma', { on })), field('Zusatz unter Firma', txtIn(M, 'zusatz', { on })), el('label', { for: 'logoFile' }, 'Logo als Bild (ersetzt das Logofeld)', logoIn)),
+      M.logo ? el('div', { class: 'row', style: 'margin-top:10px' }, el('img', { src: M.logo, alt: 'Logo', style: 'max-height:48px;max-width:200px' }), el('button', { class: 'small', type: 'button', onclick: () => { M.logo = ''; on(); renderProjekt(); } }, 'Logo entfernen')) : null)),
+    el('section', { class: 'card' }, el('h2', null, 'Über das Programm'),
+      el('div', { class: 'hint', html: `<p>Allgemeine Querschnittsbemessung für Biegung mit Längskraft und Querkraft (einachsig, Biegung um die starke Achse).</p>
+        <p><b>Stahlbeton</b> (DIN EN 1992-1-1/NA): Rechteck/Balken, Platte (je m), Plattenbalken und Kreis. Dehnungsbasierte Bemessung mit Parabel-Rechteck-Diagramm, Zug- und Druckbewehrung (ξ_lim), symmetrisch oder umlaufend, Mindest- und Höchstbewehrung, Querkraft mit und ohne Querkraftbewehrung (cot θ nach NA), Stabwahl. Optional Gebrauchstauglichkeit: Spannungen im Zustand II, Rissbreite, Mindestbewehrung nach 7.3.2.</p>
+        <p><b>Holz</b> (DIN EN 1995-1-1/NA): Rechteck und Rund aus Vollholz und Brettschichtholz, k_mod nach Nutzungsklasse und Lasteinwirkungsdauer je Kombination, k_h, Biegung mit Zug oder Druck (6.17/6.19), Schub mit k_cr; wahlweise Knicken (k_c) und Kippen (k_crit) nach 6.3.</p>
+        <p><b>Stahl</b> (DIN EN 1993-1-1/NA): IPE, HEA, HEB, HEM, Rechteck- und Rundhohlprofile, Flach- und Rundstahl. Querschnittsklasse, plastische bzw. elastische Interaktion von N, M und V (6.2); wahlweise Biegeknicken, Biegedrillknicken und Interaktion nach 6.3 mit Anhang B.</p>
+        <p>Lasten als charakteristische Lastfälle mit automatischer Kombination oder direkt als Bemessungsschnittgrößen. „Schnittgrößen aus Position übernehmen“ liest Durchlaufträger (Feld- und Stützmomente, Querkräfte), Stützen und den Lastexport anderer Programme. Dateien: <b>.qs.json</b>. In der Statik-Projektverwaltung speichert „Speichern“ direkt in die Position.</p>` })));
+}
+
+/* ======================= Querschnitt ======================= */
+const SHAPES = { rc: [['rect', 'Rechteck / Balken'], ['slab', 'Platte (je m)'], ['tee', 'Plattenbalken'], ['circ', 'Kreis']], timber: [['rect', 'Rechteck'], ['round', 'Rund']], steel: [['I', 'Walzprofil'], ['rhs', 'Rechteckrohr'], ['chs', 'Rundrohr'], ['rect', 'Flachstahl'], ['round', 'Rundstahl']] };
+function renderQuerschnitt() {
+  const host = $('#tab-querschnitt'); host.innerHTML = '';
+  const rr = () => rerenderTab();
+  host.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, segIn(model, 'mat', [['rc', 'Stahlbeton'], ['timber', 'Holz'], ['steel', 'Stahl']], rr, 'big'),
+    segIn(model[model.mat], 'shape', SHAPES[model.mat], rr)));
+  host.append(sketchBox('Unterstrichene Maße antippen und direkt eingeben' + (model.mat === 'steel' ? ' (Stahl in mm).' : ' (in cm).')));
+  if (model.mat === 'rc') host.append(rcCards(rr)); else if (model.mat === 'timber') host.append(timberCards(rr)); else host.append(steelCards(rr));
+}
+function rcCards(rr) {
+  const r = model.rc, sh = r.shape, slab = sh === 'slab', circ = sh === 'circ', fixed = r.barMode === 'fest', B = r.bars;
+  const geo = el('div', { class: 'form' },
+    circ ? field('Durchmesser D [cm]', numIn(r, 'D', { pos: true, on: rr })) : null,
+    !circ && !slab ? field(sh === 'tee' ? 'Stegbreite b_w [cm]' : 'Breite b [cm]', numIn(r, 'b', { pos: true, on: rr })) : null,
+    !circ ? field('Höhe h [cm]', numIn(r, 'h', { pos: true, on: rr })) : null,
+    sh === 'tee' ? field('mitwirkende Breite b_eff [cm]', numIn(r, 'beff', { pos: true, on: rr })) : null, sh === 'tee' ? field('Plattendicke h_f [cm]', numIn(r, 'hf', { pos: true, on: rr })) : null,
+    field(circ ? 'Achsabstand Längsstäbe d₁ [cm]' : 'Achsabstand unten d₁ [cm]', numIn(r, 'd1', { pos: true, on: rr })), !circ ? field('Achsabstand oben d₂ [cm]', numIn(r, 'd2', { pos: true, on: rr })) : null,
+    field('Betondeckung c_nom [cm]', numIn(r, 'cnom', { pos: true, on: rr })), !slab ? field('Bügel Ø [mm]', selIn(r, 'dsBu', [6, 8, 10, 12].map(v => [String(v), 'Ø ' + v]), { num: true, on: rr })) : null);
+  const mat = el('div', { class: 'form' },
+    field('Beton', selIn(r, 'con', Object.keys(CORE.CONCRETE).map(k => [k, k]), { on: rr })), field('Betonstahl', el('input', { type: 'text', value: 'B500, f_yd = 435 N/mm²', disabled: true })),
+    field('Stahlkennlinie', selIn(r, 'curve', [['h', 'horizontal (f_yd)'], ['r', 'ansteigend bis 25 ‰']], { on: rr })),
+    !circ ? field('Bewehrungsanordnung', selIn(r, 'reinf', [['opt', 'unsymmetrisch (Zug-/Druckbew.)'], ['sym', 'symmetrisch oben = unten']], { on: rr })) : field('Stabanzahl für die Bemessung', numIn(r, 'ringN', { min: 6, step: '1', on: rr })),
+    !circ ? field('Grenze Druckzone ξ_lim = x/d', selIn(r, 'xiLim', [['0.617', '0,617 (ε_s = ε_yd)'], ['0.45', '0,45 (Durchlaufträger ohne Umlagerung, NA 5.4)'], ['0.35', '0,35 (≥ C55/67, Umlagerung)']], { num: true, on: rr })) : null,
+    field('Bauteil', selIn(r, 'member', [['beam', 'Biegebauteil (Balken, Platte)'], ['column', 'Druckglied (Stütze)']], { on: rr })),
+    !slab ? field('Bügel schnittig', numIn(r, 'legs', { min: 2, step: '1', on: rr })) : null,
+    field('Druckstrebenneigung', selIn(r, 'cotMode', [['auto', 'cot θ nach NA (6.7aDE)'], ['fix', 'cot θ vorgeben']], { on: rr })), r.cotMode === 'fix' ? field('cot θ (1,0 … 3,0)', numIn(r, 'cot', { min: 1, max: 3, on: rr })) : null,
+    el('div', { style: 'grid-column:1/-1' }, chkIn(r, 'minOn', 'Mindestbewehrung (Robustheit) einhalten', { on: rr })));
+  const barRows = [];
+  if (fixed) {
+    if (circ) barRows.push(field('Anzahl Stäbe', numIn(B, 'ringN', { min: 6, step: '1', on: rr })), field('Ø [mm]', selIn(B, 'ringDs', CORE.DS.map(v => [String(v), 'Ø ' + v]), { num: true, on: rr })));
+    else ['u', 'o'].forEach(k => { const o = B[k], nm = k === 'u' ? 'unten' : 'oben';
+      if (slab) barRows.push(field(`Ø ${nm} [mm]`, selIn(o, 'ds', CORE.DS.map(v => [String(v), 'Ø ' + v]), { num: true, on: rr })), field(`Abstand ${nm} [cm]`, selIn(o, 's', CORE.SP.map(v => [String(v), fs_(v) + ' cm']), { num: true, on: rr })));
+      else barRows.push(field(`Anzahl ${nm}`, numIn(o, 'n', { min: 2, step: '1', on: rr })), field(`Ø ${nm} [mm]`, selIn(o, 'ds', CORE.DS.map(v => [String(v), 'Ø ' + v]), { num: true, on: rr }))); });
+    if (!slab || true) barRows.push(field('Bügel Ø [mm]', selIn(B.bu, 'ds', [6, 8, 10, 12, 14].map(v => [String(v), 'Ø ' + v]), { num: true, on: rr })), field('Bügelabstand [cm]', selIn(B.bu, 's', CORE.SP.concat([30]).map(v => [String(v), fs_(v) + ' cm']), { num: true, on: rr })));
+  }
+  const gz = el('div', { class: 'form' },
+    el('div', { style: 'grid-column:1/-1' }, chkIn(r, 'gzg', 'Gebrauchstauglichkeit nachweisen (Spannungen, Rissbreite)', { on: rr })),
+    r.gzg ? field('w_max [mm]', selIn(r, 'wk', [['0.4', '0,4'], ['0.3', '0,3'], ['0.2', '0,2'], ['0.1', '0,1']], { num: true, on: rr })) : null,
+    r.gzg ? field('Kriechzahl φ (quasi-ständig)', numIn(r, 'phi', { min: 0, max: 5, on: rr })) : null, r.gzg ? field('f_ct,eff / f_ctm', numIn(r, 'fctF', { min: 0.5, max: 1, step: '0.05', on: rr })) : null,
+    r.gzg ? el('div', { style: 'grid-column:1/-1' }, chkIn(r, 'crackMin', 'Mindestbewehrung zur Begrenzung der Rissbreite (7.3.2)', { on: rr })) : null);
+  return el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Abmessungen'), geo, el('p', { class: 'hint', style: 'margin:8px 0 0' }, circ ? 'd₁ = Abstand der Stabachsen vom Rand (umlaufend). Für die Querkraft: b_w = D, d = r + 2·r_s/π.' : slab ? 'Platte als 1-m-Streifen. d₁/d₂ = Achsabstand der Bewehrung vom Rand; Ergebnisse in cm²/m.' : 'd₁ / d₂ = Achsabstand der unteren / oberen Bewehrung vom Rand (c_nom + Ø_Bügel + Ø/2).')),
+    el('section', { class: 'card' }, el('h2', null, 'Baustoffe und Bemessung'), mat),
+    el('section', { class: 'card' }, el('h2', null, 'Gewählte Bewehrung', el('span', { class: 'sp' }, segIn(r, 'barMode', [['auto', 'automatisch'], ['fest', 'vorgeben']], rr))),
+      fixed ? el('div', { class: 'form' }, barRows) : el('p', { class: 'hint', style: 'margin:0' }, slab ? 'Ø/Abstand werden aus der erforderlichen Bewehrung gewählt (s_max nach 9.3.1.1).' : circ ? 'Stabanzahl (≥ 6) und Ø so gewählt, dass der Nachweis mit der tatsächlichen Stablage aufgeht.' : 'Stabanzahl und Ø in einer Lage, lichter Abstand ≥ max(Ø, 20 mm); Bügel nach a_sw und s_max.'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Mit „vorgeben“ wird die eingegebene Bewehrung nachgewiesen (Ausnutzung η).')),
+    el('section', { class: 'card' }, el('h2', null, 'Gebrauchstauglichkeit'), gz, el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Lastfälle charakteristisch: quasi-ständige und seltene Kombination werden gebildet. Bei Bemessungsschnittgrößen die Spalten N/M quasi-ständig und M selten ausfüllen.')),
+    cardAuto());
+}
+function timberCards(rr) {
+  const t = model.timber;
+  return el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Abmessungen'), el('div', { class: 'form' },
+      t.shape === 'round' ? field('Durchmesser D [cm]', numIn(t, 'D', { pos: true, on: rr })) : [field('Breite b [cm]', numIn(t, 'b', { pos: true, on: rr })), field('Höhe h [cm]', numIn(t, 'h', { pos: true, on: rr }))])),
+    el('section', { class: 'card' }, el('h2', null, 'Baustoff'), el('div', { class: 'form' },
+      field('Festigkeitsklasse', selIn(t, 'grade', Object.keys(CORE.TIMBER).map(k => [k, k + (CORE.TIMBER[k].t === 'VH' ? ' (Vollholz)' : ' (BSH)')]), { on: rr })),
+      field('Nutzungsklasse', selIn(t, 'nkl', [['1', 'NKL 1 (beheizt innen)'], ['2', 'NKL 2 (überdacht außen)'], ['3', 'NKL 3 (bewittert)']], { num: true, on: rr })),
+      field('γ_M', numIn(t, 'gM', { pos: true, on: rr }))),
+      (() => { const M = CORE.TIMBER[t.grade]; return el('p', { class: 'hint', style: 'margin:8px 0 0' }, `f_m,k = ${fmt(M.fm, 1)} · f_t,0,k = ${fmt(M.ft, 1)} · f_c,0,k = ${fmt(M.fc, 1)} · f_v,k = ${fmt(M.fv, 1)} N/mm² · E_0,mean = ${fmt(M.E, 0)} N/mm². k_mod je Kombination aus der kürzesten Einwirkung.`); })()),
+    cardStab(t, 'timber', rr), cardAuto());
+}
+function steelCards(rr) {
+  const s = model.steel, I = s.shape === 'I';
+  const sizes = Object.keys(CORE.PROF[s.series] || CORE.PROF.IPE);
+  return el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, I ? 'Profil' : 'Abmessungen'), el('div', { class: 'form' },
+      I ? [field('Reihe', selIn(s, 'series', Object.keys(CORE.PROF).map(k => [k, k]), { on: () => { if (!CORE.PROF[s.series][s.size]) s.size = Object.keys(CORE.PROF[s.series])[5]; rr(); } })), field('Größe', selIn(s, 'size', sizes.map(k => [k, s.series + ' ' + k]), { on: rr }))] :
+        s.shape === 'chs' || s.shape === 'round' ? [field('Außendurchmesser D [mm]', numIn(s, 'D', { pos: true, on: rr })), s.shape === 'chs' ? field('Wanddicke t [mm]', numIn(s, 't', { pos: true, on: rr })) : null] :
+          [field('Höhe h [mm]', numIn(s, 'h', { pos: true, on: rr })), field('Breite b [mm]', numIn(s, 'b', { pos: true, on: rr })), s.shape === 'rhs' ? field('Wanddicke t [mm]', numIn(s, 't', { pos: true, on: rr })) : null]),
+      (() => { const G = CORE.steelGeom(model); return el('dl', { class: 'kv', style: 'margin-top:10px' }, el('dt', null, 'A / I_y'), el('dd', null, `${fmt(G.A * 1e4, 2)} cm² / ${fmt(G.I * 1e8, 0)} cm⁴`), el('dt', null, 'W_el,y / W_pl,y'), el('dd', null, `${fmt(G.Wel * 1e6, 1)} / ${fmt(G.Wpl * 1e6, 1)} cm³`), el('dt', null, 'A_v,z / Gewicht'), el('dd', null, `${fmt(G.Av * 1e4, 2)} cm² / ${fmt(G.kg, 1)} kg/m`)); })(),
+      I ? el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Querschnittswerte aus den Nennmaßen (h, b, t_w, t_f, r) berechnet; Abweichung zu Profiltabellen < 1 %.') : el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Hohlprofile ohne Eckradien gerechnet.')),
+    el('section', { class: 'card' }, el('h2', null, 'Baustoff'), el('div', { class: 'form' },
+      field('Stahlsorte', selIn(s, 'grade', Object.keys(CORE.STEEL).map(k => [k, k]), { on: rr })), field('γ_M0', numIn(s, 'gM0', { pos: true, on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'f_y nach DIN EN 1993-1-1 Tab. 3.1 (t > 40 mm abgemindert). Biegung um die starke Achse y, Querkraft V_z.')),
+    cardStab(s, 'steel', rr), cardAuto());
+}
+
+/* ---------- Stabilität (Holz und Stahl) ---------- */
+function stabSvg(o, mat, P) {
+  const W = 520, H = 150, x0 = 60, x1 = W - 60, y = 78, st = o.stab, ed = true;
+  const T = (x, yy, t, a = {}) => `<text x="${x}" y="${yy}" font-size="12" text-anchor="${a.anchor || 'middle'}" fill="${a.fill || P.ink}"${a.key ? ` data-k="${a.key}" tabindex="0" role="button" aria-label="${esc(a.label || t)}"` : ''} font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${P.bg}" stroke-width="3">${esc(t)}</text>`;
+  const sup = x => `<path d="M${x},${y + 4} l-9,15 h18 z" fill="none" stroke="${P.ink}" stroke-width="1.4"/><line x1="${x - 13}" y1="${y + 22}" x2="${x + 13}" y2="${y + 22}" stroke="${P.ink}"/>`;
+  let s = `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${mat === 'timber' ? P.woodS : P.steelS}" stroke-width="5"/>` + sup(x0) + sup(x1);
+  const kr = st.mshape === 'kragG';
+  if (kr) s = `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${mat === 'timber' ? P.woodS : P.steelS}" stroke-width="5"/><rect x="${x0 - 12}" y="${y - 22}" width="12" height="44" fill="${P.soft}" stroke="${P.ink}"/>`;
+  const ya = st.zg === 'top' ? y - 6 : st.zg === 'bot' ? y + 6 : y;
+  if (st.mshape === 'pt') s += `<line x1="${(x0 + x1) / 2}" y1="${y - 48}" x2="${(x0 + x1) / 2}" y2="${ya - 4}" stroke="${P.loadQ}" stroke-width="2"/><path d="M${(x0 + x1) / 2},${ya} l-5,-9 h10 z" fill="${P.loadQ}"/>`;
+  else if (st.mshape === 'lin') s += `<path d="M${x0 + 10},${y - 30} a16,16 0 1 1 0,24" fill="none" stroke="${P.loadQ}" stroke-width="1.6"/><path d="M${x1 - 10},${y - 30} a16,16 0 1 0 0,24" fill="none" stroke="${P.loadQ}" stroke-width="1.6"/>` + T((x0 + x1) / 2, y - 30, 'M und ψ·M (Randmomente)', { fill: P.loadQ });
+  else { for (let i = 0; i <= 10; i++) { const x = x0 + (x1 - x0) * i / 10; s += `<line x1="${x}" y1="${y - 40}" x2="${x}" y2="${ya - 4}" stroke="${P.loadQ}" stroke-width="1"/><path d="M${x},${ya} l-3,-7 h6 z" fill="${P.loadQ}"/>`; } s += `<line x1="${x0}" y1="${y - 40}" x2="${x1}" y2="${y - 40}" stroke="${P.loadQ}"/>`; }
+  s += T(W - 8, y - 46, st.zg === 'top' ? 'Last am Obergurt / Druckrand' : st.zg === 'bot' ? 'Last am Untergurt / Zugrand' : 'Last im Schwerpunkt', { anchor: 'end', fill: P.muted });
+  s += `<line x1="${x0}" y1="${y + 40}" x2="${x1}" y2="${y + 40}" stroke="${P.dim}" stroke-width=".8"/><line x1="${x0}" y1="${y + 34}" x2="${x0}" y2="${y + 46}" stroke="${P.dim}"/><line x1="${x1}" y1="${y + 34}" x2="${x1}" y2="${y + 46}" stroke="${P.dim}"/>`;
+  const pre = mat === 'timber' ? 'timber' : 'steel';
+  s += T((x0 + x1) / 2, y + 36, 'L = ' + fmt(+st.L, 2) + ' m', { key: pre + '.stab.L', label: 'Systemlänge L [m]' });
+  s += T(x0, y + 62, 'β_y = ' + fmt(+st.by, 2), { anchor: 'start', key: pre + '.stab.by', label: 'Knicklängenbeiwert β_y (Ausweichen in der Biegeebene)' }) + T((x0 + x1) / 2, y + 62, 'β_z = ' + fmt(+st.bz, 2), { key: pre + '.stab.bz', label: 'Knicklängenbeiwert β_z (seitliches Ausweichen)' });
+  s += T(x1, y + 62, 'L_Kipp = ' + (+st.Llt > 0 ? fmt(+st.Llt, 2) + ' m' : 'β_z·L'), { anchor: 'end', key: pre + '.stab.Llt', label: 'Länge zwischen seitlichen Halterungen [m] (0 = β_z·L)' });
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System für die Stabilität">${s}</svg>`;
+}
+function cardStab(o, mat, rr) {
+  const st = o.stab, tim = mat === 'timber';
+  const head = el('h2', null, tim ? 'Stabilität: Knicken und Kippen' : 'Stabilität: Biegeknicken und Biegedrillknicken', el('span', { class: 'sp' }, segIn(st, 'on', [[false, 'aus'], [true, 'nachweisen']], rr)));
+  if (!st.on) return el('section', { class: 'card' }, head, el('p', { class: 'hint', style: 'margin:0' }, tim ? 'Ersatzstabverfahren nach DIN EN 1995-1-1, 6.3.2 (k_c) und 6.3.3 (k_crit).' : 'Nach DIN EN 1993-1-1/NA, 6.3.1 (χ), 6.3.2 (χ_LT mit M_cr) und 6.3.3 mit Anhang B (k_yy, k_zy).'));
+  const wrap = el('div', { class: 'canvasWrap', style: 'margin-bottom:10px' }); wrap.innerHTML = stabSvg(o, mat, palUI()); attachEdit(wrap);
+  return el('section', { class: 'card' }, head, wrap,
+    el('div', { class: 'form' }, field('Systemlänge L [m]', numIn(st, 'L', { pos: true, on: rr })), field('β_y (Knicken um y, in Biegeebene)', numIn(st, 'by', { pos: true, on: rr })), field('β_z (Knicken um z, seitlich)', numIn(st, 'bz', { pos: true, on: rr })),
+      field(tim ? 'Kipplänge [m] (0 = β_z·L)' : 'Abstand seitl. Halterungen [m] (0 = β_z·L)', numIn(st, 'Llt', { min: 0, on: rr })),
+      field('Momentenverlauf', selIn(st, 'mshape', [['udl', 'Gleichlast, Einfeldträger'], ['pt', 'Einzellast Feldmitte'], ['lin', 'linear (Randmomente M, ψ·M)'], ['kragG', 'Kragträger, Gleichlast']], { on: rr })),
+      st.mshape === 'lin' ? field('ψ = M_Ende / M_max (−1 … 1)', numIn(st, 'psi', { min: -1, max: 1, on: rr })) : null,
+      field('Lastangriff', selIn(st, 'zg', [['top', tim ? 'Druckrand (oben)' : 'Obergurt'], ['sc', tim ? 'Schwerachse' : 'Schubmittelpunkt'], ['bot', tim ? 'Zugrand (unten)' : 'Untergurt']], { on: rr })),
+      !tim ? field('γ_M1', numIn(o, 'gM1', { pos: true, on: rr })) : null),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, tim ? 'M_Ed = größtes Moment im Bauteil, N_Ed = Druckkraft. l_ef nach Tab. 6.1 (Gleichlast 0,9·l, Einzellast 0,8·l, Kragträger 0,5·l) +2h bei Last am Druckrand. Kippen nur für Rechteck mit h > b; Rundholz kippt nicht.'
+      : 'M_Ed = größtes Moment im Bauteil. Gabellagerung an den Enden (k = k_w = 1). Walzprofile mit χ_LT nach 6.3.2.3 und f-Modifikation, C₁/C₂ und k_c nach Momentenverlauf. Hohl- und Rundprofile sind nicht verdrehweich.'));
+}
+let autoLog = null;
+function cardAuto() {
+  const mt = model.mat, I = model.steel.shape === 'I', txt = mt === 'rc' ? 'Querschnittshöhe h in 2-cm-Schritten (Platte 1 cm) so wählen, dass alle Nachweise ohne Druckbewehrung erfüllt sind.' : mt === 'timber' ? 'Höhe h (bzw. D) in 2-cm-Schritten so wählen, dass alle Nachweise erfüllt sind; b bleibt.' : I ? 'Kleinstes Profil der gewählten Reihe, mit dem alle Nachweise erfüllt sind.' : 'Wanddicke bzw. Abmessungen schrittweise vergrößern.';
+  return el('section', { class: 'card' }, el('h2', null, 'Autobemessung', el('span', { class: 'sp' }, el('button', { class: 'primary', type: 'button', onclick: autoDesign }, mt === 'steel' && I ? 'Profil wählen' : 'Abmessungen optimieren'))),
+    el('p', { class: 'hint', style: 'margin:0 0 6px' }, txt), autoLog ? el('div', { class: 'result ' + (autoLog.ok ? 'ok' : 'bad') }, autoLog.msg) : null);
+}
+function autoDesign() {
+  setStatus('Autobemessung läuft …');
+  setTimeout(() => {
+    const m = clone(model), run = mm => { try { return CORE.analyze(clone(mm)); } catch (e) { return null; } };
+    const good = r => r && !r.err.length && r.etaMax <= 1 + 1e-9 && !(r.mat === 'rc' && r.des.some(d => d.cas === 'B' || d.fail));
+    let r = null, ok = false, label = '';
+    if (m.mat === 'steel' && m.steel.shape === 'I') { const sizes = Object.keys(CORE.PROF[m.steel.series]).sort((a, b) => a - b); for (const z of sizes) { m.steel.size = z; r = run(m); if (good(r)) { ok = true; break; } } label = m.steel.series + ' ' + m.steel.size; }
+    else {
+      const o = m.mat === 'rc' ? m.rc : m.mat === 'timber' ? m.timber : m.steel;
+      const key = m.mat === 'steel' ? (o.shape === 'rhs' || o.shape === 'chs' ? 't' : o.shape === 'round' ? 'D' : 'h') : (o.shape === 'circ' || o.shape === 'round') ? 'D' : 'h';
+      const step = m.mat === 'steel' ? (key === 't' ? 1 : 10) : m.mat === 'rc' && o.shape === 'slab' ? 1 : 2, unit = m.mat === 'steel' ? 'mm' : 'cm';
+      r = run(m);
+      if (good(r)) { for (let i = 0; i < 80; i++) { const v = +o[key] - step; if (v < step * 3) break; const mm = clone(m), oo = mm.mat === 'rc' ? mm.rc : mm.mat === 'timber' ? mm.timber : mm.steel; oo[key] = v; const r2 = run(mm); if (!good(r2)) break; o[key] = v; r = r2; } ok = true; }
+      else for (let i = 0; i < 120; i++) { o[key] = +(+o[key] + step).toFixed(2); r = run(m); if (good(r)) { ok = true; break; } }
+      label = `${key} = ${fmt(+o[key], key === 't' ? 1 : 0)} ${unit}`;
+    }
+    const msg = ok ? `Gewählt: ${label} (max η = ${fmt(r.etaMax, 2)}).` : 'Keine Lösung in den Grenzen gefunden – Lasten, Baustoff oder Querschnittsform prüfen.';
+    autoLog = { ok, msg };
+    if (ok) { const meta = model.meta; model = normalize(m); model.meta = meta; res = r; dirty = true; save(); }
+    setStatus('Autobemessung: ' + msg); toast(msg, 5000); render();
+  }, 30);
+}
+
+/* ======================= Lasten ======================= */
+function renderLasten() {
+  const host = $('#tab-lasten'); host.innerHTML = '';
+  const L = model.loads, rr = () => rerenderTab(), timber = model.mat === 'timber', gzRc = model.mat === 'rc' && model.rc.gzg;
+  host.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, segIn(L, 'mode', [['char', 'Charakteristische Lastfälle'], ['design', 'Bemessungsschnittgrößen']], rr),
+    el('button', { class: 'primary', type: 'button', onclick: lastDialog }, 'Schnittgrößen aus Position übernehmen')));
+  if (L.mode === 'char') {
+    const t = el('table', { class: 'ed' }, el('thead', null, el('tr', null, ['Nr', 'Bezeichnung', 'Einwirkung', 'N [kN]', 'M [kNm]', 'V [kN]', '±', ''].map(h => el('th', null, h)))),
+      el('tbody', null, L.lf.map((l, i) => el('tr', null, el('td', null, 'LF' + (i + 1)), el('td', null, txtIn(l, 'name', { w: '170px' }), l.src ? el('div', { class: 'hint', style: 'font-size:10.5px;white-space:nowrap' }, '↳ ' + l.src) : null),
+        el('td', null, selIn(l, 'einw', EINWOPTS(), { on: rr })), el('td', null, numIn(l, 'N')), el('td', null, numIn(l, 'M')), el('td', null, numIn(l, 'V')),
+        el('td', null, l.einw === 'G' ? '' : (() => { const c = el('input', { type: 'checkbox', 'aria-label': 'wechselndes Vorzeichen' }); c.checked = !!l.pm; c.addEventListener('change', () => { l.pm = c.checked; changed(); }); return c; })()),
+        el('td', null, delBtn(() => { L.lf.splice(i, 1); rr(); }))))));
+    host.append(el('section', { class: 'card' }, el('h2', null, 'Lastfälle (charakteristisch)', el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', onclick: () => { L.lf.push({ name: 'Lastfall ' + (L.lf.length + 1), einw: L.lf.length ? 'A' : 'G', N: 0, M: 0, V: 0, pm: false }); rr(); } }, '+ Lastfall'))),
+      L.lf.length ? el('div', { class: 'tw' }, t) : el('p', { class: 'hint', style: 'margin:0' }, 'Noch keine Lastfälle.'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'N Zug positiv, M positiv mit Zug unten, V Betrag maßgebend. Kombinationen nach DIN EN 1990/NA: alle ständigen Lastfälle gemeinsam mit γ_G = 1,35 bzw. 1,00, jede veränderliche Einwirkung einmal als Leiteinwirkung (γ_Q = 1,50), die übrigen mit ψ₀ nur, wenn ungünstig. ± = Lastfall wirkt mit beiden Vorzeichen (z. B. Wind).' + (timber ? ' k_mod je Kombination aus der kürzesten Einwirkungsdauer.' : ''))));
+  } else {
+    const cols = ['Bezeichnung', 'N_Ed [kN]', 'M_Ed [kNm]', 'V_Ed [kN]'].concat(timber ? ['KLED'] : []).concat(gzRc ? ['N quasi-st.', 'M quasi-st.', 'M selten'] : []).concat(['']);
+    const t = el('table', { class: 'ed' }, el('thead', null, el('tr', null, cols.map(h => el('th', null, h)))),
+      el('tbody', null, L.ed.map((r, i) => el('tr', null, el('td', null, txtIn(r, 'name', { w: '170px' }), r.src ? el('div', { class: 'hint', style: 'font-size:10.5px' }, '↳ ' + r.src) : null), el('td', null, numIn(r, 'N')), el('td', null, numIn(r, 'M')), el('td', null, numIn(r, 'V')),
+        timber ? el('td', null, selIn(r, 'kled', CORE.KORD.map(k => [k, CORE.KLED[k]]))) : null,
+        gzRc ? [el('td', null, numIn(r, 'Nqp', { empty: true })), el('td', null, numIn(r, 'Mqp', { empty: true })), el('td', null, numIn(r, 'Mrare', { empty: true }))] : null,
+        el('td', null, delBtn(() => { L.ed.splice(i, 1); rr(); }))))));
+    host.append(el('section', { class: 'card' }, el('h2', null, 'Bemessungsschnittgrößen', el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', onclick: () => { L.ed.push({ name: 'Kombination ' + (L.ed.length + 1), N: 0, M: 0, V: 0, kled: 'mittel', Nqp: '', Mqp: '', Mrare: '' }); rr(); } }, '+ Kombination'))),
+      L.ed.length ? el('div', { class: 'tw' }, t) : el('p', { class: 'hint', style: 'margin:0' }, 'Noch keine Schnittgrößen.'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Bemessungswerte (bereits mit Teilsicherheitsbeiwerten). N Zug positiv, M positiv mit Zug unten.' + (timber ? ' KLED = kürzeste Lasteinwirkungsdauer der Kombination (bestimmt k_mod).' : ''))));
+  }
+  try { const C = CORE.combos(model); if (C.uls.length) {
+    const t = el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Komb.', 'Zusammensetzung', 'N_Ed', 'M_Ed', 'V_Ed'].concat(timber ? ['KLED'] : []).map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+      el('tbody', null, C.uls.map(c => el('tr', null, el('td', { class: 'l' }, c.id), el('td', { class: 'l' }, c.name), el('td', null, fmt(c.N, 2)), el('td', null, fmt(c.M, 2)), el('td', null, fmt(c.V, 2)), timber ? el('td', null, CORE.KLED[c.kled] || '') : null))));
+    host.append(el('section', { class: 'card' }, el('h2', null, `Kombinationen GZT (${C.uls.length})`), el('div', { class: 'tw' }, t))); } } catch (e) { console.warn(e); }
+}
+
+/* ---------- Lastübernahme ---------- */
+let pvListCb = null;
+function lastDialog() {
+  closeEdit(); document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), pick = el('div'), opts = { f: 1, axis: 'y', flipN: true, mode: 'add', prefix: '' };
+  let src = null, pi = 0;
+  const close = () => { pvListCb = null; dlg.remove(); };
+  const setSrc = (label, obj, prefix) => { try { const r = CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Bemessungsstellen gefunden.'); src = { label, typ: r.typ, kind: r.kind, punkte: r.punkte }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); } catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; } };
+  const mapLF = l => { if (src.kind === 'direct') return { N: l.N || 0, M: l.M || 0, V: l.V || 0 };
+    const y = opts.axis === 'y'; return { N: (opts.flipN ? -1 : 1) * (l.N || 0), M: y ? (l.My || 0) : (l.Mz || 0), V: y ? (l.Hz || 0) : (l.Hy || 0) }; };
+  const showPick = () => {
+    pick.innerHTML = ''; if (!src) return;
+    const P = src.punkte[pi], sel = el('select', { 'aria-label': 'Bemessungsstelle' }, src.punkte.map((p, i) => el('option', { value: i }, p.name + (p.info ? ' – ' + p.info : '')))); sel.value = pi;
+    sel.addEventListener('change', () => { pi = +sel.value; showPick(); });
+    const tab = () => el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Lastfall', 'Einw.', 'N', 'M', 'V'].map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+      el('tbody', null, P.lastfaelle.map(l => { const q = mapLF(l); return el('tr', null, el('td', { class: 'l' }, l.name), el('td', { class: 'l' }, l.einw), el('td', null, fmt(opts.f * q.N, 2)), el('td', null, fmt(opts.f * q.M, 2)), el('td', null, fmt(opts.f * q.V, 2))); })));
+    const tw = el('div', { class: 'tw', style: 'margin-top:6px' }, tab()), upd = () => { tw.innerHTML = ''; tw.append(tab()); };
+    pick.append(el('div', { class: 'restitle', style: 'margin-top:6px' }, `${src.typ}: ${src.label}`), field('Bemessungsstelle', sel), tw,
+      el('p', { class: 'hint', style: 'margin:2px 0 6px' }, src.kind === 'direct' ? 'Charakteristische Schnittgrößen (Durchlaufträger: g und feldweise ungünstiges q, je m bzw. je Träger).' : 'Charakteristische Lasten am Lastpunkt. Achse wählen; N der Quelle ist meist als Druck positiv angegeben.'),
+      el('div', { class: 'form' }, field('Faktor (z. B. Einflussbreite)', numIn(opts, 'f', { step: '0.05', on: upd })),
+        src.kind === 'axes' ? field('Biegung aus', selIn(opts, 'axis', [['y', 'M_y / H_z'], ['z', 'M_z / H_y']], { on: upd })) : null,
+        src.kind === 'axes' ? el('label', null, ' ', chkIn(opts, 'flipN', 'N als Druck übernehmen (Vorzeichen umkehren)', { on: upd })) : null,
+        field('Bezeichnung', txtIn(opts, 'prefix', { on: () => 0, ph: 'z. B. Pos 2 Feld 1' })),
+        field('Übernahme', selIn(opts, 'mode', [['add', 'als neue Lastfälle anhängen'], ['replace', 'gleiche Quelle ersetzen'], ['all', 'alle Lastfälle ersetzen']], { on: () => 0 }))),
+      el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'primary', type: 'button', onclick: apply }, `${P.lastfaelle.length} Lastfälle übernehmen`)));
+  };
+  const apply = () => {
+    const P = src.punkte[pi], f = +opts.f || 1, tag = (src.label + ' / ' + P.name).trim(), pre = (opts.prefix || '').trim(), L = model.loads;
+    if (opts.mode === 'all') L.lf = []; else if (opts.mode === 'replace') L.lf = L.lf.filter(c => c.src !== tag);
+    P.lastfaelle.forEach(l => { const q = mapLF(l); L.lf.push({ name: (pre ? pre + ' ' : '') + l.name, einw: l.einw === 'G' ? 'G' : (CORE.CATS[l.einw] ? l.einw : 'A'), N: +(f * q.N).toFixed(3), M: +(f * q.M).toFixed(3), V: +(f * q.V).toFixed(3), pm: false, src: tag }); });
+    const sw = L.mode !== 'char'; L.mode = 'char';
+    close(); rerenderTab(); toast(`${P.lastfaelle.length} Lastfälle aus ${tag} übernommen` + (sw ? ' – Eingabe auf charakteristische Lastfälle umgestellt' : ''), 5000);
+  };
+  const posBox = el('div');
+  if (pvHost) {
+    posBox.append(el('p', { class: 'hint', style: 'margin:0' }, 'Positionen dieses Projekts werden geladen …'));
+    let got = false;
+    pvListCb = items => { got = true; posBox.innerHTML = ''; const usable = items.filter(it => it && it.data && typeof it.data === 'object');
+      if (!usable.length) { posBox.append(el('p', { class: 'hint', style: 'margin:0' }, 'Keine anderen Positionen mit Daten in diesem Projekt.')); return; }
+      posBox.append(el('label', { class: 'hint' }, 'Position im Projekt'), el('div', { class: 'row', style: 'gap:6px' }, usable.map(it => { const lab = `Pos ${it.nr || '–'} ${it.name || ''}`.trim();
+        return el('button', { class: 'small', type: 'button', title: it.toolName || it.tool || '', onclick: () => setSrc(lab, it.data, 'Pos ' + (it.nr || it.name || '')) }, lab + (it.toolName ? ` (${it.toolName})` : '')); }))); };
+    pvPost({ type: 'pv-list' });
+    setTimeout(() => { if (!got) { posBox.innerHTML = ''; posBox.append(el('p', { class: 'warnbox' }, 'Die Projektverwaltung liefert keine Positionsliste – bitte die Positionsdatei unten wählen.')); } }, 2500);
+  }
+  const fi = el('input', { type: 'file', accept: '.json,.csv,.txt,application/json,text/plain', id: 'lastFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => setSrc(f.name, rd.result, f.name.replace(/\.(\w+\.json|json|csv|txt)$/i, '').replace(/_/g, ' ').slice(0, 30)); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 4, placeholder: 'oder Inhalt einfügen: Positionsdatei (.json) oder Tabelle Stelle;LF;Einw;N;M;V', 'aria-label': 'Inhalt einfügen' });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Schnittgrößen aus Position übernehmen' },
+    el('div', { class: 'savebox', style: 'width:min(720px,100%)' }, el('h2', null, 'Schnittgrößen aus Position übernehmen'),
+      el('p', { class: 'hint' }, 'Quellen: Durchlaufträger (max. Feldmoment, Stützmoment und Querkraft je Lager), Stütze (Kopflasten), Lastexport LASTEN-1 anderer Programme (z. B. Winkelstützwand) oder eine Tabelle. Übernahme als charakteristische Lastfälle.'),
+      posBox, el('label', { for: 'lastFile', class: 'hint' }, 'Positionsdatei wählen'), fi,
+      el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? setSrc('eingefügter Inhalt', ta.value, '') : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt lesen')),
+      msgP, pick, el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg);
+}
+
+/* ======================= Berechnung ======================= */
+function calculate(silent) {
+  closeEdit();
+  try { res = CORE.analyze(clone(model)); }
+  catch (e) { console.error(e); res = null; if (!silent) { toast('Berechnung fehlgeschlagen: ' + e.message, 6000); setStatus('Fehler: ' + e.message); } return null; }
+  if (!silent) { setStatus(`Berechnet – max η = ${res.etaMax > 9.99 ? '> 9,99' : fmt(res.etaMax, 2)} · ${res.etaMax <= 1 && !res.err.length ? 'alle Nachweise erfüllt' : 'nicht alle Nachweise erfüllt'}`); if (!['ergebnisse', 'bericht'].includes(curTab)) curTab = 'ergebnisse'; render(); }
+  return res;
+}
+const stCls = c => c.info ? 'info' : c.eta <= 1 + 1e-9 ? 'ok' : 'bad';
+const stTxt = c => c.info ? 'Hinweis' : c.eta <= 1 + 1e-9 ? 'erfüllt' : 'nicht erfüllt';
+function etaEl(c) { const e = Math.min(c.eta, 9.99), bad = !c.info && c.eta > 1 + 1e-9;
+  return el('span', { class: 'etab' + (bad ? ' bad' : '') }, el('i', null, el('b', { style: `width:${Math.min(100, e / 1.25 * 100).toFixed(1)}%` }), el('u')), el('span', null, fmt(e, 2))); }
+function hero(r) {
+  const ok = r.etaMax <= 1 + 1e-9 && !r.err.length;
+  const items = r.hero.slice(); if (r.mat === 'rc') items.push({ l: 'Ausnutzung', b: 'max η = ' + fmt(Math.min(r.etaMax, 9.99), 2), s: ok ? 'alle Nachweise erfüllt' : 'nicht alle Nachweise erfüllt' });
+  return el('div', { class: 'ashero' + (ok ? '' : ' bad') }, items.map(h => el('div', null, el('small', null, h.l), el('b', null, h.b), el('span', null, h.s))));
+}
+let openChk = null;
+function renderErgebnisse() {
+  const host = $('#tab-ergebnisse'); host.innerHTML = '';
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Noch nicht berechnet.'), el('button', { class: 'primary', type: 'button', onclick: () => calculate() }, 'Berechnen'))); return; }
+  const r = res, P = palUI();
+  host.append(hero(r));
+  if (r.err.length) host.append(el('div', { class: 'warnlist errlist' }, r.err.map(t => el('p', null, '✕ ' + t))));
+  if (r.warn.length) host.append(el('div', { class: 'warnlist' }, r.warn.map(t => el('p', null, '⚠ ' + t))));
+  const tb = el('tbody');
+  ['STR', 'GZG'].forEach(gp => { const cs = r.checks.filter(c => c.grp === gp); if (!cs.length) return;
+    tb.append(el('tr', null, el('td', { class: 'l', colspan: '4', style: 'font-weight:600;padding-top:10px' }, gp === 'STR' ? 'Tragfähigkeit (GZT)' : 'Gebrauchstauglichkeit (GZG)')));
+    cs.forEach(c => { const tr = el('tr', { class: 'click' + (stCls(c) === 'bad' ? ' bad' : ''), tabindex: '0', onclick: () => { openChk = openChk === c.key ? null : c.key; renderErgebnisse(); } },
+      el('td', { class: 'l' }, (openChk === c.key ? '▾ ' : '▸ ') + c.name), el('td', { class: 'l hint' }, c.ref), el('td', null, c.info && !c.eta ? '' : etaEl(c)), el('td', null, el('span', { class: 'chip ' + stCls(c) }, stTxt(c))));
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter') tr.click(); }); tb.append(tr);
+      if (openChk === c.key) tb.append(el('tr', { class: 'det' }, el('td', { colspan: '4' }, el('dl', { class: 'kv' }, c.rows.map(([a, b]) => [el('dt', null, a), el('dd', null, b)]))))); }); });
+  host.append(el('section', { class: 'card' }, el('h2', null, 'Nachweisübersicht', el('span', { class: 'sp hint' }, 'Zeile antippen für Einzelwerte')), el('div', { class: 'tw' }, el('table', { class: 'res' }, el('thead', null, el('tr', null, el('th', null, 'Nachweis'), el('th', { class: 'l' }, 'Regel'), el('th', null, 'η'), el('th', null, ''))), tb))));
+  const w1 = el('div', { class: 'canvasWrap' }); w1.innerHTML = secSvg(model, r, { pal: P });
+  const w2 = el('div', { class: 'canvasWrap' }); w2.innerHTML = interSvg(r, { pal: P }); w2.append(el('p', { class: 'hint cap' }, 'Grüne Fläche = aufnehmbare Schnittgrößen' + (r.mat === 'rc' ? ' mit der gewählten Bewehrung' : '') + '; Punkte = Kombinationen, rot = maßgebend.'));
+  host.append(el('div', { class: 'grid2' }, w1, w2));
+  let w3 = null; if (r.mat === 'rc' && r.govState) { w3 = el('div', { class: 'canvasWrap' }); w3.innerHTML = strainSvg(r, { pal: P, w: 420, h: 260 }); }
+  const T = r.table, t = el('table', { class: 'res' }, el('thead', null, el('tr', null, T.cols.map((h, i) => h ? el('th', { class: i === 0 ? 'l' : '' }, h) : el('th')))),
+    el('tbody', null, T.rows.map((row, i) => el('tr', { class: i === T.gov ? 'gov' : '', title: T.names[i] }, row.map((v, j) => el('td', { class: j === 0 ? 'l' : '' }, v))))));
+  const sec = el('section', { class: 'card' }, el('h2', null, 'Ergebnisse je Kombination', el('span', { class: 'sp hint' }, r.mat === 'rc' ? 'A_s in cm²' + (model.rc.shape === 'slab' ? '/m' : '') + ', erforderlich je Kombination; η mit gewählter Bewehrung' : 'fett = maßgebend')), el('div', { class: 'tw' }, t));
+  host.append(w3 ? el('div', { class: 'sketchrow', style: 'grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)' }, w3, sec) : sec);
+}
+
+/* ======================= Bericht ======================= */
+function renderBericht() {
+  const host = $('#tab-bericht'); host.innerHTML = '';
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Der Bericht entsteht aus den Ergebnissen.'), el('button', { class: 'primary', type: 'button', onclick: () => calculate() }, 'Berechnen'))); return; }
+  host.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, el('button', { class: 'primary', type: 'button', onclick: exportPDF }, 'PDF erzeugen'), el('span', { class: 'hint' }, 'A4 hoch, Seitenkopf aus dem Register Projekt. Nachweisübersicht und erforderliche Bewehrung auf Seite 1.')), el('div', { id: 'reportPages' }));
+  setTimeout(() => buildReport($('#reportPages')).then(fitReport), 30);
+}
+const RWPX = Math.round(168 * 96 / 25.4);
+async function svgImg(svg, maxH) {
+  if (!svg) return null;
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), img = new Image(); img.src = url;
+  try { await img.decode(); } catch (e) { return el('div', { class: 'rcap' }, '(Grafik nicht darstellbar)'); }
+  const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg), w0 = vb ? +vb[1] : 800, h0 = vb ? +vb[2] : 500, k = 2.4 * RWPX / w0;
+  const cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  const im = el('img', { class: 'rimg', src: cv.toDataURL('image/png'), alt: '' });
+  if (maxH) { const hmm = 168 * h0 / w0; if (hmm > maxH) im.style.width = (100 * maxH / hmm).toFixed(1) + '%', im.style.margin = '0 auto'; }
+  return im;
+}
+const H1 = (no, t, sub) => `<div class="rh1"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const H2 = (no, t, sub) => `<div class="rh2"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+function blk(...parts) { const b = el('div', { class: 'rb' }); parts.forEach(p => { if (typeof p === 'string') b.insertAdjacentHTML('beforeend', p); else if (p) b.append(p); }); return b; }
+const rkv = rows => `<div class="rkv">${rows.map(([a, b]) => a === '#' ? `<span class="s">${esc(b)}</span>` : `<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`;
+const rres = c => `<div class="rres ${c.info ? 'ok' : c.eta <= 1 + 1e-9 ? 'ok' : 'bad'}">${c.info ? 'Hinweis' : 'η = ' + fmt(Math.min(c.eta, 9.99), 2) + ' – ' + stTxt(c)}</div>`;
+function matText(r) {
+  const m = r.model;
+  if (r.mat === 'rc') { const g = r.g, sh = { rect: 'Rechteckquerschnitt', slab: 'Platte (1-m-Streifen)', tee: 'Plattenbalken', circ: 'Kreisquerschnitt' }[g.sh];
+    const dim = g.sh === 'circ' ? `D = ${fmt(+m.rc.D, 1)} cm` : g.sh === 'slab' ? `h = ${fmt(+m.rc.h, 1)} cm` : g.sh === 'tee' ? `b_w/h = ${fmt(+m.rc.b, 1)}/${fmt(+m.rc.h, 1)} cm, b_eff/h_f = ${fmt(+m.rc.beff, 1)}/${fmt(+m.rc.hf, 1)} cm` : `b/h = ${fmt(+m.rc.b, 1)}/${fmt(+m.rc.h, 1)} cm`;
+    return `${sh} aus Stahlbeton ${m.rc.con}, ${dim}`; }
+  if (r.mat === 'timber') return `${r.g.sh === 'round' ? 'Rundholz' : 'Rechteckquerschnitt'} ${m.timber.grade}, ${r.g.sh === 'round' ? 'D = ' + fmt(+m.timber.D, 1) + ' cm' : 'b/h = ' + fmt(+m.timber.b, 1) + '/' + fmt(+m.timber.h, 1) + ' cm'}, NKL ${m.timber.nkl}`;
+  return `${r.G.name}, ${m.steel.grade}`;
+}
+function heroText(r) {
+  if (r.mat !== 'rc') return r.hero.map(h => `${h.l}: <b>${esc(h.b)}</b> (${esc(h.s)})`).join(' · ');
+  return '<b>Erforderliche Bewehrung:</b> ' + r.hero.map(h => `${esc(h.l)} <b>${esc(h.b)}</b> (${esc(h.s)})`).join(' · ');
+}
+async function buildReport(host) {
+  const r = res, m = r.model, blocks = [];
+  blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Querschnitt')}</div><div style="font-size:8.4pt;color:#333">${esc(matText(r))} · Biegung mit Längskraft und Querkraft · ${r.mat === 'rc' ? 'DIN EN 1992-1-1/NA' : r.mat === 'timber' ? 'DIN EN 1995-1-1/NA' : 'DIN EN 1993-1-1/NA'}</div>`));
+  const rows = r.checks.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="l">${esc(c.ref)}</td><td>${c.info && !c.eta ? '' : fmt(Math.min(c.eta, 9.99), 2)}</td><td class="${c.info ? 'og' : c.eta <= 1 + 1e-9 ? 'gn' : 'rd'}">${stTxt(c)}</td></tr>`).join('');
+  const ok = r.etaMax <= 1 + 1e-9 && !r.err.length;
+  blocks.push(blk(H1('1', 'Nachweisübersicht', `max η = ${fmt(Math.min(r.etaMax, 9.99), 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${ok ? 'ok' : 'bad'}">${ok ? 'Alle Nachweise erfüllt.' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`, `<div class="rhero">${heroText(r)}</div>`,
+    r.err.map(t => `<div class="rnote">✕ ${esc(t)}</div>`).join('') + r.warn.map(t => `<div class="rnote">⚠ ${esc(t)}</div>`).join('')));
+  // 2 Querschnitt
+  const sI = await svgImg(secSvg(m, r, { pal: PALR, fs: 13 }), 85);
+  const kv = [];
+  if (r.mat === 'rc') { const P = r.P, g = r.g;
+    kv.push(['Beton', `${P.name}: f_ck = ${P.fck} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(P.fcd, 2)} N/mm², f_ctm = ${fmt(P.fctm, 1)} N/mm²`], ['Betonstahl', `B500: f_yd = 435 N/mm², ${m.rc.curve === 'r' ? 'ansteigender Ast bis ε_ud = 25 ‰' : 'horizontaler Ast, ε_ud = 25 ‰'}`],
+      ['Spannungs-Dehnungs-Linie Beton', 'Parabel-Rechteck, ε_c2 = −2,0 ‰, ε_cu2 = −3,5 ‰'], ['A_c / Schwerpunkt z_s von unten', `${fmt(g.Ac * 1e4, 1)} cm² / ${fmt(g.ys * 100, 2)} cm`],
+      ...(g.sh === 'circ' ? [['Achsabstand d₁', fmt(+m.rc.d1, 1) + ' cm']] : [['Achsabstände d₁ / d₂', `${fmt(+m.rc.d1, 1)} / ${fmt(+m.rc.d2, 1)} cm`]]), ['c_nom', fmt(+m.rc.cnom, 1) + ' cm'], ['Bauteil', m.rc.member === 'column' ? 'Druckglied' : 'Biegebauteil']); }
+  else if (r.mat === 'timber') { const M = r.M; kv.push(['Festigkeitsklasse', `${m.timber.grade} (${M.t === 'VH' ? 'Vollholz' : 'Brettschichtholz'})`], ['f_m,k / f_t,0,k / f_c,0,k / f_v,k', `${fmt(M.fm, 1)} / ${fmt(M.ft, 1)} / ${fmt(M.fc, 1)} / ${fmt(M.fv, 1)} N/mm²`], ['Nutzungsklasse / γ_M', `${m.timber.nkl} / ${fmt(+m.timber.gM, 2)}`], ['A / W', `${fmt(r.g.A * 1e4, 1)} cm² / ${fmt(r.g.W * 1e6, 1)} cm³`], ['k_h Biegung / Zug, k_cr', `${fmt(r.kh, 3)} / ${fmt(r.khT, 3)}, ${fmt(r.kcr, 3)}`]); }
+  else { const G = r.G; kv.push(['Profil / Stahlsorte', `${G.name} / ${m.steel.grade}, f_y = ${fmt(r.fy, 0)} N/mm², γ_M0 = ${fmt(+m.steel.gM0, 2)}`], ['A / I_y', `${fmt(G.A * 1e4, 2)} cm² / ${fmt(G.I * 1e8, 0)} cm⁴`], ['W_el,y / W_pl,y / A_v,z', `${fmt(G.Wel * 1e6, 1)} / ${fmt(G.Wpl * 1e6, 1)} cm³ / ${fmt(G.Av * 1e4, 2)} cm²`], ['N_pl,Rd / M_pl,Rd / V_pl,Rd', `${fmt(r.Npl, 1)} kN / ${fmt(r.Mpl, 2)} kNm / ${fmt(r.Vpl, 1)} kN`]); }
+  blocks.push(blk(H1('2', 'Querschnitt und Baustoffe'), sI, rkv(kv)));
+  const so = r.mat === 'steel' ? m.steel : r.mat === 'timber' ? m.timber : null;
+  if (so && so.stab.on) { const stI = await svgImg(stabSvg(so, r.mat, PALR).replace(/ data-k="[^"]*" tabindex="0" role="button" aria-label="[^"]*"/g, ''), 40);
+    blocks.push(blk(H2('2.1', 'System für die Stabilität', 'Gabellagerung an den Enden'), stI)); }
+  // 3 Schnittgrößen
+  const L = m.loads; let lt = '';
+  if (L.mode === 'char') lt = `<table class="rt"><tr><th class="l">LF</th><th class="l">Bezeichnung</th><th class="l">Einwirkung</th><th>N [kN]</th><th>M [kNm]</th><th>V [kN]</th></tr>${L.lf.map((l, i) => `<tr><td class="l">LF${i + 1}</td><td class="l">${esc(l.name)}${l.src ? ' <span style="color:#666">(aus ' + esc(l.src) + ')</span>' : ''}</td><td class="l">${l.einw === 'G' ? 'ständig' : esc((CORE.CATS[l.einw] || {}).name || '')}${l.pm ? ' ±' : ''}</td><td>${fmt(+l.N, 2)}</td><td>${fmt(+l.M, 2)}</td><td>${fmt(+l.V, 2)}</td></tr>`).join('')}</table><div class="rcap">charakteristische Werte; N Zug positiv, M positiv mit Zug unten</div>`;
+  const ct = `<table class="rt"><tr><th class="l">Komb.</th><th class="l">Zusammensetzung</th><th>N_Ed</th><th>M_Ed</th><th>V_Ed</th>${r.mat === 'timber' ? '<th>KLED</th>' : ''}</tr>${r.C.uls.map((c, i) => `<tr class="${i === r.table.gov ? 'gv' : ''}"><td class="l">${c.id}</td><td class="l">${esc(c.name)}</td><td>${fmt(c.N, 2)}</td><td>${fmt(c.M, 2)}</td><td>${fmt(c.V, 2)}</td>${r.mat === 'timber' ? `<td>${CORE.KLED[c.kled] || ''}</td>` : ''}</tr>`).join('')}</table>`;
+  blocks.push(blk(H1('3', 'Schnittgrößen', L.mode === 'char' ? 'Kombination nach DIN EN 1990/NA' : 'Bemessungswerte'), lt));
+  blocks.push(blk(H2('3.1', 'Bemessungskombinationen GZT', 'kN, kNm'), ct));
+  // 4 Nachweise
+  let no = 1; const str = r.checks.filter(c => c.grp === 'STR'), gz = r.checks.filter(c => c.grp === 'GZG');
+  str.forEach((c, i) => blocks.push(blk((i === 0 ? H1('4', 'Nachweise der Tragfähigkeit') : '') + H2('4.' + no++, esc(c.name), esc(c.ref)), rkv(c.rows), rres(c))));
+  const iI = await svgImg(interSvg(r, { pal: PALR, w: 420, h: 330 }), null), eI = r.mat === 'rc' && r.govState ? await svgImg(strainSvg(r, { pal: PALR, w: 360, h: 330 }), null) : null;
+  const pair = el('div', { class: 'rimgs' }); if (iI) pair.append(iI); if (eI) pair.append(eI);
+  blocks.push(blk(H2('4.' + no++, 'Interaktion N–M' + (eI ? ' und Dehnungszustand' : ''), r.mat === 'rc' ? 'mit gewählter Bewehrung' : ''), pair));
+  if (r.mat === 'rc') { const T = r.table; blocks.push(blk(H2('4.' + no++, 'Bewehrung je Kombination', 'erforderlich, cm²' + (m.rc.shape === 'slab' ? '/m' : '')), `<table class="rt"><tr>${T.cols.map((h, i) => `<th class="${i === 0 ? 'l' : ''}">${h}</th>`).join('')}</tr>${T.rows.map((row, i) => `<tr class="${i === T.gov ? 'gv' : ''}">${row.map((v, j) => `<td class="${j === 0 ? 'l' : ''}">${v}</td>`).join('')}</tr>`).join('')}</table>`)); }
+  if (gz.length) { no = 1; gz.forEach((c, i) => blocks.push(blk((i === 0 ? H1('5', 'Nachweise der Gebrauchstauglichkeit') : '') + H2('5.' + no++, esc(c.name), esc(c.ref)), rkv(c.rows), rres(c)))); }
+  const notes = r.mat === 'rc' ? ['Bemessung für Biegung mit Längskraft über den Dehnungszustand (Bernoulli, ebener Querschnitt) mit Parabel-Rechteck-Diagramm, ohne Betonzugfestigkeit; Druckbewehrung mit Abzug der verdrängten Betonfläche. Grenzdehnungen ε_cu2 = −3,5 ‰ und ε_ud = 25 ‰.',
+    'Unsymmetrische Bemessung: zunächst nur Zugbewehrung; überschreitet x/d den Wert ξ_lim, wird bei x = ξ_lim·d Druckbewehrung angeordnet. Bei überwiegendem Längsdruck symmetrische Bewehrung. Erforderliche Bewehrung je Lage als Umhüllende aller Kombinationen; der Nachweis η erfolgt mit der gewählten Bewehrung durch proportionale Steigerung von N und M.',
+    'Querkraft nach 6.2.2 und 6.2.3 mit NA-Gleichungen (6.2a/b, 6.7aDE); z = 0,9·d ≤ max(d − 2·c_nom; d − c_nom − 30 mm). Kreisquerschnitt näherungsweise mit b_w = D und d = r + 2·r_s/π. Torsion und Theorie II. Ordnung sind nicht enthalten.',
+    'Gebrauchstauglichkeit (falls gewählt): Spannungen im Zustand II linear-elastisch, Rissbreite nach 7.3.4 mit NA-Gleichungen (k_t = 0,4), Mindestbewehrung nach 7.3.2 mit k_c = 0,4 (reine Biegung, Längskraft nicht abgemindert).']
+    : r.mat === 'timber' ? ['Querschnittsnachweise nach DIN EN 1995-1-1/NA, 6.1 und 6.2: Biegung mit Zug (6.17) bzw. Druck (6.19), Schub mit k_cr. k_mod aus Nutzungsklasse und der kürzesten Lasteinwirkungsdauer der jeweiligen Kombination; Nutzlast Kat. A–D mittel, Schnee und Wind kurz.',
+      m.timber.stab.on ? 'Stabilität nach 6.3: Ersatzstabverfahren mit k_c (β_c = 0,2 Vollholz / 0,1 BSH, E_0,05 = 0,67 bzw. 0,833·E_0,mean), Kippen mit σ_m,crit nach (6.32), G_0,05 = E_0,05/16, l_ef nach Tab. 6.1; Kippen mit Druck linear überlagert (auf der sicheren Seite).' : 'Stabilität (Knicken, Kippen) ist nicht nachgewiesen.',
+      'Querdruck, Querzug und Verformungen sind nicht Teil dieses Nachweises.']
+      : ['Querschnittsklassifizierung nach Tab. 5.2; Klasse 1 und 2 plastisch mit exakter Interaktion von N und M über die Querschnittsfläche (6.2.1(7), 6.2.9.1), Querkraft über abgeminderte Streckgrenze in der Schubfläche (6.2.10). Klasse 3 elastisch (6.2.9.2).',
+        m.steel.stab.on ? 'Stabilität nach 6.3: Biegeknicken mit Knicklinien nach Tab. 6.2, Biegedrillknicken mit M_cr für Gabellagerung (k = k_w = 1, C₁/C₂ nach Momentenverlauf, Lastangriff z_g), χ_LT für Walzprofile nach 6.3.2.3 mit f-Modifikation, Interaktion nach 6.3.3 mit Anhang B (Methode 2). I_T und I_w aus den Profilmaßen mit Ausrundungen.' : 'Biegeknicken und Biegedrillknicken sind nicht nachgewiesen.',
+        'Beulen und Lasteinleitung sind nicht Teil dieses Nachweises.'];
+  blocks.push(blk(H1(gz.length ? '6' : '5', 'Rechenverfahren und Hinweise'), `<div class="rtext" style="margin-top:1.5mm">${notes.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`));
+  return paginate(blocks, host);
+}
+function pageShell(n) {
+  const m = model.meta, d = new Date();
+  const logo = m.logo ? `<div class="logo" style="background:none;padding:0"><img src="${m.logo}" alt="Logo"></div>` : `<div class="logo"><b>${esc(m.firma || '')}</b><small>${esc(m.zusatz || '')}</small></div>`;
+  const pg = el('div', { class: 'page' });
+  pg.innerHTML = `<div class="ph">${logo}<div class="meta">Kunde:    ${esc(m.kunde)}\nStraße:   ${esc(m.strasse)}\nOrt:      ${esc(m.ort)}\nProjektnr:${esc(m.projektnr)}\nPOS:      ${esc(m.pos)}</div></div><div class="pb"></div>
+    <div class="pf"><span>© ${esc(m.firma || '')} · Querschnittsbemessung · ${d.toLocaleDateString('de-DE')}${m.bearbeiter ? ' · ' + esc(m.bearbeiter) : ''}</span><span>-${n}-</span></div>`;
+  return pg;
+}
+function paginate(blocks, host) {
+  host.innerHTML = '';
+  let meas = $('#measure'); if (!meas) { meas = el('div', { id: 'measure' }); document.body.append(meas); }
+  meas.innerHTML = ''; blocks.forEach(b => meas.append(b));
+  const imgs = [...meas.querySelectorAll('img')];
+  return Promise.all(imgs.map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; }))).then(() => {
+    const px = 96 / 25.4, avail = (297 - 39 - 15) * px, hs = blocks.map(b => b.getBoundingClientRect().height + 3.2 * px);
+    let n = 1, pg = pageShell(n), body = pg.querySelector('.pb'), used = 0;
+    blocks.forEach((b, i) => { if (used > 0 && used + hs[i] > avail) { host.append(pg); n++; pg = pageShell(n); body = pg.querySelector('.pb'); used = 0; } body.append(b); used += hs[i]; });
+    host.append(pg); meas.innerHTML = ''; return n;
+  });
+}
+function fitReport() { const host = $('#reportPages'); if (!host) return; const pw = 210 * 96 / 25.4 + 8, avail = host.parentElement.clientWidth; host.style.setProperty('--fit', String(Math.min(1, avail / pw))); }
+async function pagesToPdf(pages, onStat) {
+  if (!window.jspdf || !window.html2canvas) throw new Error('Die PDF-Bibliothek wurde nicht geladen – Internetverbindung prüfen und die Seite neu laden.');
+  const host = el('div', { id: 'exportHost' }); document.body.append(host);
+  try {
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      host.innerHTML = ''; const pg = pages[i].cloneNode(true); host.append(pg);
+      const c = await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pg.offsetWidth, height: pg.offsetHeight, windowWidth: 1400, windowHeight: 2000, scrollX: 0, scrollY: 0 });
+      if (i) pdf.addPage('a4', 'portrait'); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      if (onStat) onStat(`PDF Seite ${i + 1} / ${pages.length}`);
+    }
+    return pdf.output('blob');
+  } finally { host.remove(); }
+}
+const baseName = () => (model.meta.pos ? 'Pos' + model.meta.pos + '_' : '') + (model.meta.position || 'Querschnitt').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 60);
+async function exportPDF() {
+  const pages = [...document.querySelectorAll('#reportPages .page')];
+  if (!pages.length) { toast('Bitte warten, der Bericht wird noch erstellt.'); return; }
+  setStatus('PDF wird erzeugt …');
+  try { const blob = await pagesToPdf(pages, setStatus), name = 'QS_' + baseName() + '.pdf'; setStatus('PDF erstellt: ' + name); offerFile(name, blob, 'pdf'); }
+  catch (e) { console.error(e); toast('PDF-Erzeugung fehlgeschlagen: ' + e.message, 6000); setStatus('Fehler'); }
+}
+
+/* ======================= Datei ======================= */
+let _dl = null;
+async function downloadsCap() { if (_dl !== null) return _dl || null; try { _dl = (window.claude && window.claude.use) ? (await window.claude.use('downloads')) || false : false; } catch (e) { _dl = false; } return _dl || null; }
+let pvHost = false;
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const canPick = () => !framed && 'showSaveFilePicker' in window;
+function pvMerge(t, p) { for (const k in p) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; pvMerge(t[k], p[k]); } else t[k] = p[k]; } return t; }
+function pvPost(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { /* kein Rahmen */ } }
+function serialize() {
+  let pv = '', er = null;
+  try { pv = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(secSvg(model, res, { pal: PALR, w: 480, fs: 13 })); } catch (e) { pv = ''; }
+  try { const r = res || CORE.analyze(clone(model)); er = { programm: 'Querschnittsbemessung', baustoff: MATNAME[r.mat], etaMax: +r.etaMax.toFixed(3), text: r.hero.map(h => `${h.l}: ${h.b}`).join(' · ') }; } catch (e) { er = null; }
+  return Object.assign({ format: 'qs', version: 1 }, clone(model), pv ? { _vorschau: pv } : {}, er ? { _ergebnis: er } : {});
+}
+function loadData(j, name, handle) {
+  if (!j || typeof j !== 'object' || !(j.rc || j.timber || j.steel) || !j.loads) throw new Error('keine Querschnittseingabe (.qs.json)');
+  model = normalize(clone(j)); res = null; curTab = 'querschnitt'; fileName = name || ''; fileHandle = handle || null; dirty = false; save(); render(); setStatus('Eingabe geladen' + (name ? ': ' + name : ''));
+}
+async function doSave() {
+  if (pvHost) { pvPost({ type: 'pv-save', data: serialize() }); dirty = false; updFile(); toast('In der Position gespeichert'); return; }
+  if (fileHandle) { try { const w = await fileHandle.createWritable(); await w.write(JSON.stringify(serialize(), null, 1)); await w.close(); dirty = false; save(); updFile(); toast('Gespeichert: ' + fileName); return; } catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); } }
+  return doSaveAs();
+}
+async function doSaveAs() {
+  const txt = JSON.stringify(serialize(), null, 1), name = (fileName || baseName() + '.qs.json');
+  if (pvHost) { pvPost({ type: 'pv-download', name, data: new Blob([txt], { type: 'application/json' }) }); return; }
+  if (canPick()) { try { const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Querschnitt', accept: { 'application/json': ['.json'] } }] }); const w = await h.createWritable(); await w.write(txt); await w.close(); fileHandle = h; fileName = h.name; dirty = false; save(); updFile(); toast('Gespeichert: ' + fileName); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  fileName = name; dirty = false; save(); updFile(); offerFile(name, new Blob([txt], { type: 'application/json' }), 'json', txt);
+}
+async function doOpen() {
+  if (canPick() && 'showOpenFilePicker' in window) { try { const [h] = await window.showOpenFilePicker({ types: [{ description: 'Querschnitt', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); loadData(JSON.parse(await f.text()), f.name, h); return; } catch (e) { if (e && e.name === 'AbortError') return; if (e instanceof SyntaxError || /Querschnitt/.test(e.message)) { toast('Datei nicht lesbar: ' + e.message, 6000); return; } } }
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const load = (txt, nm) => { try { loadData(JSON.parse(txt), nm); dlg.remove(); } catch (e) { msgP.textContent = 'Inhalt konnte nicht gelesen werden: ' + e.message; } };
+  const fi = el('input', { type: 'file', accept: '.json,application/json,text/plain', id: 'openFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => load(rd.result, f.name); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 5, placeholder: 'oder den Inhalt einer .qs.json hier einfügen', 'aria-label': 'Inhalt einfügen' });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Eingabe öffnen' },
+    el('div', { class: 'savebox' }, el('h2', null, 'Eingabe öffnen'), el('label', { for: 'openFile', class: 'hint' }, 'Datei wählen (.qs.json)'), fi,
+      el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? load(ta.value, '') : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt laden')), msgP,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: () => dlg.remove() }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.remove(); });
+  document.body.append(dlg);
+}
+async function offerFile(filename, blob, kind, text) {
+  if (pvHost && kind === 'pdf') { pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const url = URL.createObjectURL(blob), kb = Math.max(1, Math.round(blob.size / 1024));
+  const file = (() => { try { return new File([blob], filename, { type: blob.type }); } catch (e) { return null; } })();
+  const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+  const dl = await downloadsCap();
+  const close = () => { dlg.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), btnSave = el('button', { class: 'primary', type: 'button' }, 'Herunterladen');
+  btnSave.addEventListener('click', async () => {
+    if (dl) { try { await dl.save({ filename, data: blob }); msgP.textContent = 'Gespeichert.'; return; } catch (e) { if (e && e.code === 'declined') { msgP.textContent = 'Speichern abgebrochen.'; return; } } }
+    const a = el('a', { href: url, download: filename }); document.body.append(a); a.click(); a.remove(); msgP.textContent = 'Download gestartet. Falls nichts ankommt: „Teilen“ oder „Im Browser öffnen“ verwenden.';
+  });
+  const btnShare = canShare ? el('button', { type: 'button' }, 'Teilen / In Dateien sichern') : null;
+  if (btnShare) btnShare.addEventListener('click', async () => { try { await navigator.share({ files: [file], title: filename }); msgP.textContent = 'An das Teilen-Menü übergeben.'; } catch (e) { msgP.textContent = e && e.name === 'AbortError' ? 'Teilen abgebrochen.' : 'Teilen ist hier nicht möglich.'; } });
+  const open = el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, kind === 'pdf' ? 'PDF im Browser öffnen' : 'Im Browser öffnen');
+  let copyBox = null;
+  if (text) { const ta = el('textarea', { readonly: true, rows: 5, 'aria-label': 'Dateiinhalt' }); ta.value = text; const cp = el('button', { type: 'button' }, 'Inhalt kopieren');
+    cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); msgP.textContent = 'Inhalt kopiert – in eine Textdatei einfügen und als .qs.json speichern.'; } catch (e) { ta.focus(); ta.select(); msgP.textContent = 'Text ist markiert – mit Kopieren übernehmen.'; } });
+    copyBox = el('div', { class: 'savecopy' }, ta, cp); }
+  const nameIn = kind === 'json' ? el('input', { type: 'text', value: filename, 'aria-label': 'Dateiname' }) : null;
+  if (nameIn) nameIn.addEventListener('change', () => { let v = nameIn.value.trim() || filename; if (!/\.json$/i.test(v)) v += '.qs.json'; filename = v; fileName = v; save(); updFile(); });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Datei speichern' },
+    el('div', { class: 'savebox' }, el('h2', null, kind === 'pdf' ? 'PDF ist fertig' : 'Eingabe speichern unter'), nameIn ? field('Dateiname', nameIn) : el('p', null, el('b', null, filename), ` · ${kb} KB`),
+      framed && !window.claude ? el('p', { class: 'warnbox' }, 'Diese Vorschau lässt eventuell keine Downloads zu. Öffne die Seite in claude.ai oder speichere das Programm als HTML-Datei und öffne es im Browser – dann fragt „Speichern unter“ direkt nach dem Ordner.') : null,
+      el('div', { class: 'row' }, btnSave, btnShare, open), copyBox, msgP, el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg); btnSave.focus();
+}
+function newModel() {
+  const keep = model ? model.meta : EXAMPLE.meta, mat = model ? model.mat : 'rc';
+  model = normalize({ meta: Object.assign(clone(EXAMPLE.meta), { position: 'Querschnitt', pos: '', kunde: '', strasse: '', ort: '', projektnr: '', firma: keep.firma, zusatz: keep.zusatz, logo: keep.logo, bearbeiter: keep.bearbeiter }), mat,
+    loads: { mode: 'char', lf: [{ name: 'ständige Lasten', einw: 'G', N: 0, M: 0, V: 0 }, { name: 'Nutzlast', einw: 'A', N: 0, M: 0, V: 0 }], ed: [] } });
+  res = null; autoLog = null; curTab = 'querschnitt'; fileName = ''; fileHandle = null; dirty = false; save(); render(); setStatus('Neue Eingabe');
+}
+
+/* ======================= Projektverwaltung ======================= */
+async function pvReport() {
+  pvPost({ type: 'pv-report-start' });
+  try {
+    const r = calculate(true); if (!r) throw new Error('Berechnung nicht möglich');
+    pvPost({ type: 'pv-report-status', text: 'Bericht wird aufgebaut …' });
+    const tmp = el('div', { style: 'position:fixed;left:-13000px;top:0' }); document.body.append(tmp);
+    await buildReport(tmp); const pages = [...tmp.querySelectorAll('.page')];
+    const pdf = await pagesToPdf(pages, t => pvPost({ type: 'pv-report-status', text: t })); tmp.remove();
+    pvPost({ type: 'pv-report', pdf });
+  } catch (e) { console.error(e); pvPost({ type: 'pv-report', error: String(e && e.message || e) }); }
+}
+window.addEventListener('message', e => {
+  const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
+  if (msg.type === 'pv-list') { if (pvListCb) pvListCb(Array.isArray(msg.items) ? msg.items : []); return; }
+  if (msg.type === 'pv-report') { pvReport(); return; }
+  if (msg.type === 'pv-load') { pvHost = true; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { model = normalize(d); res = null; curTab = 'querschnitt'; fileName = ''; fileHandle = null; dirty = false; save(); } render(); } catch (err) { console.error(err); } }
+});
+if (window.parent !== window) { const ready = () => setTimeout(() => pvPost({ type: 'pv-ready', module: 'qs' }), 0); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready(); }
+
+/* ======================= Start ======================= */
+function init() {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+  model = normalize(saved && saved.model ? saved.model : clone(EXAMPLE)); fileName = saved && saved.fileName || '';
+  $('#btnCalc').addEventListener('click', () => calculate());
+  $('#btnSave').addEventListener('click', doSave); $('#btnSaveAs').addEventListener('click', doSaveAs); $('#btnOpen').addEventListener('click', doOpen); $('#btnNew').addEventListener('click', newModel);
+  $('#btnEx').addEventListener('click', () => { const keep = model.meta; model = normalize(clone(EXAMPLE)); ['firma', 'zusatz', 'logo', 'bearbeiter'].forEach(k => { if (keep[k]) model.meta[k] = keep[k]; }); res = null; autoLog = null; curTab = 'querschnitt'; fileName = ''; fileHandle = null; dirty = false; save(); render(); toast('Beispiel geladen'); });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey) doSaveAs(); else doSave(); } });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (curTab === 'bericht') fitReport(); }, 150); });
+  if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (curTab !== 'bericht') render(); }); }
+  render(); setStatus(saved ? 'Entwurf aus diesem Browser geladen – „Berechnen“ startet die Berechnung' : 'Beispiel geladen – „Berechnen“ startet die Berechnung');
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body></html>

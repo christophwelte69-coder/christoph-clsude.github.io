@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wandscheibe FEM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f3f5f3; --panel: #ffffff; --ink: #1b2420; --muted: #5d6b64; --line: #d6ddd8; --soft: #e9eeea;
+  --accent: #1f6b4f; --accent-ink: #ffffff; --accent-soft: #dcebe3;
+  --ok: #2f7d3a; --warn: #b7700d; --bad: #b3261e; --okbg: #e3f1e2; --warnbg: #fbefd9; --badbg: #f8e0de;
+  --plate: #eef1f4; --wall: #9aa3ad; --sup: #59616b; --load: #3e8f5a; --point: #c0262d; --dim: #6b7280; --open: #ffffff;
+  --f-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --panel: #1a211e; --ink: #e5ece8; --muted: #9aa9a1; --line: #2d3833; --soft: #222b27;
+  --accent: #5fbf93; --accent-ink: #0d1411; --accent-soft: #23362d;
+  --ok: #7fcf86; --warn: #e6a94a; --bad: #f07b72; --okbg: #1e3022; --warnbg: #352a17; --badbg: #3a1f1c;
+  --plate: #232c28; --wall: #6f7a84; --sup: #b4bcc4; --load: #6cc48c; --point: #ff6b6b; --dim: #9aa3ad; --open: #1a211e;
+  color-scheme: dark; } }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-sans); margin: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.app { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 40px; max-width: 1500px; margin: 0 auto; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 14px 10px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.brand h1 { font: 600 20px/1.1 var(--f-cond); letter-spacing: .01em; margin: 0; }
+.brand span { color: var(--muted); font-size: 12px; }
+.bar .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-items: center; }
+button, .btn { font: 500 13px var(--f-sans); border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.ghost { background: transparent; }
+.status { font: 12px var(--f-mono); color: var(--muted); width: 100%; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+nav.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 10px 14px; color: var(--muted); white-space: nowrap; font-family: var(--f-cond); font-size: 15px; }
+nav.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.sticky { position: sticky; top: 8px; }
+@media (max-width: 980px) { .sticky { position: static; } }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
+section.card h2 { font: 600 15px var(--f-cond); margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+section.card h2 .sp { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.hint { color: var(--muted); font-size: 12px; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 14px; }
+.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+input, select, textarea { font: 13px var(--f-sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; min-width: 0; width: 100%; }
+input[type=number], input.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+input[type=checkbox] { width: auto; }
+.chk { flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--ink) !important; }
+.tw { overflow-x: auto; }
+table.ed { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.ed th { text-align: left; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 4px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.ed td { padding: 2px 3px; border-bottom: 1px solid var(--soft); }
+table.ed td.n { font-family: var(--f-mono); color: var(--muted); padding-right: 8px; }
+table.ed input, table.ed select { padding: 3px 5px; }
+table.ed input[type=number] { min-width: 62px; }
+table.ed tr.sel td { background: var(--accent-soft); }
+table.ed tr { cursor: default; }
+table.res { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.res th { text-align: right; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.res th:first-child, table.res td:first-child, table.res .l { text-align: left; }
+table.res td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--soft); font-family: var(--f-mono); white-space: nowrap; }
+table.res td.l { font-family: var(--f-sans); }
+.chip { display: inline-block; font: 600 11px var(--f-sans); padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.chip.ok { background: var(--okbg); color: var(--ok); } .chip.warn { background: var(--warnbg); color: var(--warn); } .chip.bad { background: var(--badbg); color: var(--bad); }
+.canvasWrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.canvasWrap canvas { width: 100%; display: block; touch-action: pan-y; }
+.layers { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 4px 2px; font-size: 12px; color: var(--muted); align-items: center; }
+.layers label { display: flex; align-items: center; gap: 5px; }
+.layers select { width: auto; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.kpi b { display: block; font: 600 19px var(--f-mono); }
+.kpi span { font-size: 11.5px; color: var(--muted); }
+.kpi.bad b { color: var(--bad); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px; font: 10.5px var(--f-mono); color: var(--muted); margin: 6px 0; }
+.legend i { display: inline-block; width: 52px; height: 9px; border: 1px solid var(--line); }
+.legend div { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.empty { padding: 40px 10px; text-align: center; color: var(--muted); }
+dl.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; margin: 0; font-size: 12.5px; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-family: var(--f-mono); }
+.result { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+.result.ok { background: var(--okbg); color: var(--ok); } .result.warn { background: var(--warnbg); color: var(--warn); } .result.bad { background: var(--badbg); color: var(--bad); }
+.err { border-color: var(--bad) !important; }
+.warnlist { background: var(--warnbg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 12px; }
+.warnlist p { margin: 2px 0; }
+.errlist { background: var(--badbg); color: var(--bad); }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 6px; font-size: 13px; z-index: 50; max-width: 420px; }
+.restabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.restabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 12px; border-radius: 8px; background: var(--panel); }
+.restabs button span { font: 600 14px var(--f-cond); }
+.restabs button small { font: 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.restabs button small.bad { color: var(--bad); }
+.restabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.restabs button.on small { color: var(--accent-ink); opacity: .85; }
+.hover { font: 12px var(--f-mono); color: var(--muted); padding: 4px 4px 0; min-height: 1.5em; }
+.resplot { max-width: 1100px; margin: 0 auto; }
+.cutgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 14px; align-items: start; }
+@media (max-width: 760px) { .cutgrid { grid-template-columns: minmax(0, 1fr); } }
+.inl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.inl input { width: 80px; }
+.subtabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.subtabs button { padding: 5px 11px; font-size: 12.5px; border-radius: 16px; }
+.subtabs button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.restitle { font: 600 13px var(--f-sans); margin: 2px 2px 6px; }
+.sitrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+.sitrow select { width: auto; max-width: 100%; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 6px 11px; font-size: 12.5px; background: transparent; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+/* Speicher-Dialog */
+.savedlg { position: fixed; inset: 0; background: rgba(10,16,13,.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.savebox { background: var(--panel); color: var(--ink); border-radius: 10px; padding: 18px; width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.savebox h2 { margin: 0; font: 600 17px var(--f-cond); }
+.savebox p { margin: 0; }
+.savebox .btn { text-decoration: none; display: inline-block; }
+.savecopy { display: flex; flex-direction: column; gap: 6px; }
+.savecopy textarea { width: 100%; font: 11px var(--f-mono); background: var(--soft); resize: vertical; }
+.warnbox { background: var(--warnbg); color: var(--warn); padding: 8px 10px; border-radius: 6px; font-size: 12.5px; }
+/* Bericht */
+#reportPages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-bottom: 20px; zoom: var(--fit, 1); }
+#exportHost { position: fixed; left: -12000px; top: 0; width: 210mm; background: #fff; }
+.page { width: 210mm; height: 296.5mm; background: #fff; color: #111; position: relative; box-shadow: 0 1px 6px rgba(0,0,0,.18); flex: none; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; overflow: hidden; }
+.page .ph { position: absolute; left: 14mm; right: 14mm; top: 12mm; height: 24mm; display: flex; justify-content: space-between; }
+.logo { background: #1d6b45; color: #fff; padding: 2.5mm 4mm; display: flex; flex-direction: column; justify-content: center; min-width: 54mm; height: 19mm; }
+.logo b { font: 700 19pt/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; letter-spacing: .01em; }
+.logo small { font: 600 6.3pt/1.2 "IBM Plex Sans", Arial, sans-serif; letter-spacing: .06em; margin-top: 1.2mm; font-variant: small-caps; }
+.logo img { max-height: 19mm; max-width: 60mm; }
+.page .meta { font: 8.6pt/1.35 "IBM Plex Mono", monospace; white-space: pre; width: 62mm; }
+.page .pb { position: absolute; left: 24mm; right: 18mm; top: 39mm; bottom: 15mm; }
+.page .pf { position: absolute; left: 14mm; right: 14mm; bottom: 8mm; display: flex; font: 6.8pt "IBM Plex Mono", monospace; color: #333; }
+.page .pf span:nth-child(2) { position: absolute; left: 0; right: 0; text-align: center; font: 8.5pt "IBM Plex Sans", sans-serif; }
+.rb { margin-bottom: 3.2mm; }
+.rh1 { background: #cde3bf; font-weight: 700; font-size: 10.2pt; padding: 1.2mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.rh1 small, .rh2 small { font-weight: 400; font-size: 7.8pt; color: #3c4a3c; }
+.rh2 { background: #e5f0dc; font-weight: 700; font-size: 9.6pt; padding: 1mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.rh2 .no, .rh1 .no { color: #1d6b45; margin-right: 1.5mm; }
+.rcap { font-size: 7.2pt; font-weight: 700; margin: 1mm 0 .6mm; color: #333; }
+.rkv { display: grid; grid-template-columns: 42mm 1fr; gap: 0 3mm; font-size: 8.4pt; margin: 1.5mm 0; }
+.rt { width: 100%; border-collapse: collapse; font-size: 8pt; font-variant-numeric: tabular-nums; margin-top: 1mm; }
+.rt th { background: #dcdcdc; text-align: right; padding: .7mm 1.5mm; font-weight: 700; }
+.rt td { text-align: right; padding: .5mm 1.5mm; border-bottom: .2mm solid #d5d5d5; }
+.rt th.l, .rt td.l { text-align: left; }
+.rt td.rd { color: #b3261e; font-weight: 700; } .rt td.og { color: #b7700d; font-weight: 700; } .rt td.gn { color: #2f7d3a; font-weight: 700; }
+.rimg { width: 100%; height: auto; display: block; }
+.rleg { display: flex; flex-wrap: wrap; margin: .4mm 0 1mm; }
+.rleg div { display: flex; flex-direction: column; align-items: center; font-size: 5.4pt; color: #444; }
+.rleg i { width: 12.5mm; height: 2.6mm; border: .2mm solid #777; display: block; }
+.rres { padding: 1.2mm 2mm; font-weight: 700; font-size: 8.6pt; margin-top: 1mm; }
+.rres.ok { background: #e6f2e6; color: #2f7d3a; } .rres.warn { background: #fbf0dc; color: #b7700d; } .rres.bad { background: #f8e0de; color: #b3261e; }
+.rnote { color: #b7700d; font-size: 8pt; margin: .6mm 0; }
+.rtext { font-size: 8.2pt; } .rtext p { margin: 0 0 1mm; }
+#measure { position: absolute; left: -10000px; top: 0; width: 168mm; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; color: #111; background: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><h1>Wandscheibe FEM</h1><span>Scheiben · wandartige Träger · DIN EN 1992-1-1/NA</span></div>
+    <div class="actions">
+      <button id="btnNew" type="button">Neu</button>
+      <button id="btnEx" type="button">Beispiel</button>
+      <button id="btnOpen" type="button">Öffnen</button>
+      <button id="btnSave" type="button">Speichern</button>
+      <button id="btnCalc" type="button" class="primary">Berechnen</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
+  <main id="tab-projekt"></main>
+  <main id="tab-system" hidden></main>
+  <main id="tab-lasten" hidden></main>
+  <main id="tab-ergebnisse" hidden></main>
+  <main id="tab-bericht" hidden></main>
+</div>
+<script>
+'use strict';
+/* ==========================================================================
+   Rechenkern Wandscheibe: Netz, Q6-Scheibenelement, Bandlöser, Lager,
+   Kombinationen DIN EN 1990/NA, Bemessung nach Baumann, Schnitte
+   ========================================================================== */
+const CORE = (function () {
+  const CONCRETE = {
+    'C20/25': { fck: 20, fctm: 2.2, Ecm: 30000 }, 'C25/30': { fck: 25, fctm: 2.6, Ecm: 31000 },
+    'C30/37': { fck: 30, fctm: 2.9, Ecm: 33000 }, 'C35/45': { fck: 35, fctm: 3.2, Ecm: 34000 },
+    'C40/50': { fck: 40, fctm: 3.5, Ecm: 35000 }, 'C45/55': { fck: 45, fctm: 3.8, Ecm: 36000 },
+    'C50/60': { fck: 50, fctm: 4.1, Ecm: 37000 },
+  };
+  const ACTIONS = {
+    G: { name: 'Ständig (G)', perm: true },
+    A: { name: 'Nutzlast Kat. A – Wohnen', p0: 0.7, p1: 0.5, p2: 0.3 },
+    B: { name: 'Nutzlast Kat. B – Büro', p0: 0.7, p1: 0.5, p2: 0.3 },
+    C: { name: 'Nutzlast Kat. C – Versammlung', p0: 0.7, p1: 0.7, p2: 0.6 },
+    D: { name: 'Nutzlast Kat. D – Verkauf', p0: 0.7, p1: 0.7, p2: 0.6 },
+    E: { name: 'Nutzlast Kat. E – Lager', p0: 1.0, p1: 0.9, p2: 0.8 },
+    H: { name: 'Nutzlast Kat. H – Dächer', p0: 0, p1: 0, p2: 0 },
+    S: { name: 'Schnee (≤ 1000 m ü. NN)', p0: 0.5, p1: 0.2, p2: 0 },
+    W: { name: 'Wind', p0: 0.6, p1: 0.2, p2: 0 },
+    T: { name: 'Temperatur (nicht Brand)', p0: 0.6, p1: 0.5, p2: 0 },
+  };
+  const FYK = 500, GS = 1.15, GC = 1.5, ACC = 0.85;
+  const FYD_KNCM2 = FYK / GS / 10; // 43,48 kN/cm²
+
+  function inPoly(x, y, poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
+  function polyArea(p) { let A = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
+  function uniq(arr, tol) { arr.sort((a, b) => a - b); const o = []; for (const v of arr) if (!o.length || v - o[o.length - 1] > tol) o.push(v); return o; }
+  function refine(c, h) {
+    const out = [c[0]];
+    for (let k = 1; k < c.length; k++) { const L = c[k] - c[k - 1], n = Math.max(1, Math.ceil(L / h - 1e-6)); for (let s = 1; s <= n; s++) out.push(c[k - 1] + L * s / n); }
+    return out;
+  }
+  function parseSpring(s) {
+    const t = String(s == null ? '' : s).trim().toLowerCase().replace(',', '.');
+    if (t === '' || t === 'starr' || t === 's' || t === 'fest') return { kind: 'starr' };
+    if (t === 'frei' || t === 'f' || t === '0' || t === '-') return { kind: 'frei' };
+    const v = parseFloat(t);
+    if (isFinite(v) && v > 0) return { kind: 'feder', c: v };
+    return { kind: 'err' };
+  }
+  const springText = s => { const p = parseSpring(s); return p.kind === 'starr' ? 'starr' : p.kind === 'frei' ? 'frei' : p.kind === 'feder' ? 'Feder ' + String(p.c).replace('.', ',') : '?'; };
+  function bbox(poly) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    poly.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    return [x0, y0, x1, y1];
+  }
+  const inOpening = (x, y, O) => x > O.x && x < O.x + O.b && y > O.y && y < O.y + O.h;
+
+  /* ---------- Prüfung ---------- */
+  function validate(m) {
+    const E = [], W = [];
+    const P = m.outline;
+    if (!P || P.length < 3) E.push('Umriss: mindestens drei Punkte erforderlich.');
+    else {
+      if (Math.abs(polyArea(P)) < 1e-4) E.push('Umriss hat keine Fläche.');
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (Math.abs(a[0] - b[0]) > 1e-6 && Math.abs(a[1] - b[1]) > 1e-6) { W.push('Schräge Umrisskanten werden im Rechteckraster treppenförmig angenähert – Netz fein wählen.'); break; } }
+    }
+    if (!(m.wall.t > 0)) E.push('Wanddicke fehlt.');
+    if (!(m.wall.mesh >= 0.02)) E.push('Netzweite mindestens 0,02 m.');
+    if (!m.supports.length) E.push('Keine Lager definiert.');
+    m.supports.forEach(s => { ['ch', 'cv'].forEach(k => { if (parseSpring(s[k]).kind === 'err') E.push(`Lager ${s.name}: Eingabe „${s[k]}“ nicht lesbar (starr, frei oder Federwert).`); }); });
+    if (m.supports.length && m.supports.every(s => parseSpring(s.ch).kind === 'frei')) E.push('Keine horizontale Halterung: mindestens ein Lager horizontal starr oder als Feder.');
+    if (!m.loadcases.length) E.push('Keine Lastfälle.');
+    m.openings.forEach(o => { if (!(o.b > 0 && o.h > 0)) E.push(`Öffnung ${o.name}: Breite und Höhe > 0.`); });
+    return { E, W };
+  }
+
+  /* ---------- Netz ---------- */
+  function buildMesh(m) {
+    const poly = m.outline, h = m.wall.mesh;
+    const [bx0, by0, bx1, by1] = bbox(poly);
+    const xs0 = [], ys0 = [];
+    const add = (x, y) => { if (x != null && isFinite(x)) xs0.push(+x); if (y != null && isFinite(y)) ys0.push(+y); };
+    poly.forEach(p => add(p[0], p[1]));
+    m.openings.forEach(o => { add(o.x, o.y); add(o.x + o.b, o.y + o.h); });
+    m.supports.forEach(s => { add(s.x1, s.y1); add(s.x2, s.y2); });
+    m.loadcases.forEach(lc => lc.loads.forEach(L => { add(L.x1, L.y1); if (L.type === 'line') add(L.x2, L.y2); }));
+    const clipX = v => v >= bx0 - 1e-9 && v <= bx1 + 1e-9, clipY = v => v >= by0 - 1e-9 && v <= by1 + 1e-9;
+    const xs = refine(uniq(xs0.filter(clipX), 0.005), h), ys = refine(uniq(ys0.filter(clipY), 0.005), h);
+    const nx = xs.length, ny = ys.length;
+    const cell = new Int32Array((nx - 1) * (ny - 1)).fill(-1);
+    const used = new Uint8Array(nx * ny);
+    const raw = [];
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) {
+      const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+      if (!inPoly(cx, cy, poly)) continue;
+      if (m.openings.some(o => inOpening(cx, cy, o))) continue;
+      raw.push([i, j]);
+      used[i * ny + j] = used[(i + 1) * ny + j] = used[(i + 1) * ny + j + 1] = used[i * ny + j + 1] = 1;
+    }
+    if (!raw.length) throw new Error('Netz leer – Umriss und Öffnungen prüfen.');
+    // Knoten in Richtung der kleineren Rasterzahl nummerieren (kleine Bandbreite)
+    const gid = new Int32Array(nx * ny).fill(-1), nodes = [];
+    if (nx >= ny) { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (used[i * ny + j]) { gid[i * ny + j] = nodes.length; nodes.push({ x: xs[i], y: ys[j] }); } }
+    else { for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (used[i * ny + j]) { gid[i * ny + j] = nodes.length; nodes.push({ x: xs[i], y: ys[j] }); } }
+    const elems = raw.map(([i, j], k) => {
+      cell[i * (ny - 1) + j] = k;
+      const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
+      return { i, j, n: [gid[i * ny + j], gid[(i + 1) * ny + j], gid[(i + 1) * ny + j + 1], gid[i * ny + j + 1]], x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, a: (x1 - x0) / 2, b: (y1 - y0) / 2 };
+    });
+    return { xs, ys, nx, ny, nodes, elems, cell };
+  }
+  function findElem(mesh, x, y) {
+    const { xs, ys } = mesh;
+    if (x < xs[0] || x > xs[xs.length - 1] || y < ys[0] || y > ys[ys.length - 1]) return -1;
+    let i = 0, j = 0;
+    while (i < xs.length - 2 && xs[i + 1] < x) i++;
+    while (j < ys.length - 2 && ys[j + 1] < y) j++;
+    return mesh.cell[i * (ys.length - 1) + j];
+  }
+
+  /* ---------- Q6-Element (Wilson, inkompatible Moden), Rechteck 2a × 2b ---------- */
+  const XI = [-1, 1, 1, -1], ETA = [-1, -1, 1, 1];
+  function Dmat(E, nu) { const c = E / (1 - nu * nu); return [[c, c * nu, 0], [c * nu, c, 0], [0, 0, c * (1 - nu) / 2]]; }
+  function q6K(a, b, D, t) {
+    const K = Array.from({ length: 12 }, () => new Float64Array(12)), g = 1 / Math.sqrt(3);
+    for (const [xi, eta] of [[-g, -g], [g, -g], [g, g], [-g, g]]) {
+      const B = [new Float64Array(12), new Float64Array(12), new Float64Array(12)];
+      for (let i = 0; i < 4; i++) {
+        const dx = XI[i] * (1 + eta * ETA[i]) / 4 / a, dy = ETA[i] * (1 + xi * XI[i]) / 4 / b;
+        B[0][2 * i] = dx; B[1][2 * i + 1] = dy; B[2][2 * i] = dy; B[2][2 * i + 1] = dx;
+      }
+      B[0][8] = -2 * xi / a; B[2][9] = -2 * eta / b; B[2][10] = -2 * xi / a; B[1][11] = -2 * eta / b;
+      const DB = [0, 1, 2].map(r => { const o = new Float64Array(12); for (let c = 0; c < 12; c++) o[c] = D[r][0] * B[0][c] + D[r][1] * B[1][c] + D[r][2] * B[2][c]; return o; });
+      const w = t * a * b;
+      for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) K[r][c] += w * (B[0][r] * DB[0][c] + B[1][r] * DB[1][c] + B[2][r] * DB[2][c]);
+    }
+    // Kondensation der inneren Freiwerte 8..11
+    const Kii = [0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => K[8 + r][8 + c]));
+    const inv = inv4(Kii);
+    const Kc = Array.from({ length: 8 }, () => new Float64Array(8));
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      let s = K[r][c];
+      for (let p = 0; p < 4; p++) for (let q = 0; q < 4; q++) s -= K[r][8 + p] * inv[p][q] * K[8 + q][c];
+      Kc[r][c] = s;
+    }
+    return Kc;
+  }
+  function inv4(A) {
+    const n = 4, M = A.map((r, i) => [...r, ...[0, 1, 2, 3].map(j => (i === j ? 1 : 0))]);
+    for (let i = 0; i < n; i++) {
+      let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+      [M[i], M[p]] = [M[p], M[i]];
+      const d = M[i][i]; for (let j = 0; j < 2 * n; j++) M[i][j] /= d;
+      for (let k = 0; k < n; k++) if (k !== i) { const f = M[k][i]; for (let j = 0; j < 2 * n; j++) M[k][j] -= f * M[i][j]; }
+    }
+    return M.map(r => r.slice(n));
+  }
+  // Spannungen in Elementmitte: dort verschwinden die Ableitungen der inkompatiblen Moden
+  function centerStress(el, D, u, out, o) {
+    let ex = 0, ey = 0, gxy = 0;
+    for (let i = 0; i < 4; i++) {
+      const dx = XI[i] / 4 / el.a, dy = ETA[i] / 4 / el.b, ux = u[2 * el.n[i]], uy = u[2 * el.n[i] + 1];
+      ex += dx * ux; ey += dy * uy; gxy += dy * ux + dx * uy;
+    }
+    out[o] = D[0][0] * ex + D[0][1] * ey; out[o + 1] = D[1][0] * ex + D[1][1] * ey; out[o + 2] = D[2][2] * gxy;
+  }
+
+  /* ---------- symmetrischer Bandlöser (Cholesky) ---------- */
+  function Band(n, bw) { this.n = n; this.bw = bw; this.w = bw + 1; this.A = new Float64Array(n * (bw + 1)); }
+  Band.prototype.add = function (i, j, v) { if (j < i) { const t = i; i = j; j = t; } this.A[i * this.w + (j - i)] += v; };
+  Band.prototype.factor = function () {
+    const { n, bw, w, A } = this;
+    const diag0 = new Float64Array(n); for (let i = 0; i < n; i++) diag0[i] = A[i * w];
+    for (let i = 0; i < n; i++) {
+      let s = A[i * w];
+      for (let k = Math.max(0, i - bw); k < i; k++) { const u = A[k * w + (i - k)]; s -= u * u; }
+      if (!(s > 1e-10 * Math.max(diag0[i], 1e-30))) { const e = new Error('kinematisch'); e.dof = i; throw e; }
+      const d = Math.sqrt(s); A[i * w] = d;
+      const jm = Math.min(n - 1, i + bw);
+      for (let j = i + 1; j <= jm; j++) {
+        let t = A[i * w + (j - i)];
+        for (let k = Math.max(0, j - bw); k < i; k++) t -= A[k * w + (i - k)] * A[k * w + (j - k)];
+        A[i * w + (j - i)] = t / d;
+      }
+    }
+  };
+  Band.prototype.solve = function (b) {
+    const { n, bw, w, A } = this, y = new Float64Array(b);
+    for (let i = 0; i < n; i++) { let s = y[i]; for (let k = Math.max(0, i - bw); k < i; k++) s -= A[k * w + (i - k)] * y[k]; y[i] = s / A[i * w]; }
+    for (let i = n - 1; i >= 0; i--) { let s = y[i]; const jm = Math.min(n - 1, i + bw); for (let j = i + 1; j <= jm; j++) s -= A[i * w + (j - i)] * y[j]; y[i] = s / A[i * w]; }
+    return y;
+  };
+
+  /* ---------- Lager: Knoten auf dem Lagerabschnitt ---------- */
+  function supportNodes(mesh, s) {
+    const ax = +s.x1, ay = +s.y1, bx = +s.x2, by = +s.y2, L = Math.hypot(bx - ax, by - ay), tol = 1e-4;
+    const list = [];
+    if (L < 1e-6) {
+      let best = -1, bd = Infinity;
+      mesh.nodes.forEach((p, k) => { const d = Math.hypot(p.x - ax, p.y - ay); if (d < bd) { bd = d; best = k; } });
+      if (best >= 0) list.push({ k: best, t: 0, trib: 0 });
+      return { L: 0, list };
+    }
+    mesh.nodes.forEach((p, k) => {
+      const t = ((p.x - ax) * (bx - ax) + (p.y - ay) * (by - ay)) / (L * L);
+      if (t < -tol / L || t > 1 + tol / L) return;
+      const d = Math.abs((p.x - ax) * (by - ay) - (p.y - ay) * (bx - ax)) / L;
+      if (d < tol) list.push({ k, t: Math.max(0, Math.min(1, t)) * L, trib: 0 });
+    });
+    list.sort((a, b) => a.t - b.t);
+    list.forEach((o, i) => { const tp = i ? (list[i - 1].t + o.t) / 2 : 0, tn = i < list.length - 1 ? (list[i + 1].t + o.t) / 2 : L; o.trib = tn - tp; });
+    return { L, list };
+  }
+
+  /* ---------- Kombinationen DIN EN 1990/NA ---------- */
+  function variantsOf(m, act) {
+    const lcs = m.loadcases.map((lc, i) => ({ lc, i })).filter(o => o.lc.action === act);
+    const base = lcs.filter(o => !o.lc.alt).map(o => o.i), groups = {};
+    lcs.filter(o => o.lc.alt).forEach(o => (groups[o.lc.alt] = groups[o.lc.alt] || []).push(o.i));
+    let vars = [{ ids: base, label: [] }];
+    Object.entries(groups).forEach(([g, ids]) => { const nv = []; vars.forEach(v => ids.forEach(i => nv.push({ ids: v.ids.concat([i]), label: v.label.concat([m.loadcases[i].name]) }))); vars = nv; });
+    return vars.filter(v => v.ids.length);
+  }
+  function combos(m, kind) {
+    const nLC = m.loadcases.length, gIds = m.loadcases.map((lc, i) => (ACTIONS[lc.action] || {}).perm ? i : -1).filter(i => i >= 0);
+    const acts = [...new Set(m.loadcases.map(lc => lc.action).filter(a => !(ACTIONS[a] || {}).perm))].filter(a => ACTIONS[a]);
+    const V = acts.map(a => variantsOf(m, a));
+    const gF = kind === 'gzt' ? (gIds.length ? [1.35, 1.0] : [1.0]) : [1.0], gQ = kind === 'gzt' ? 1.5 : 1.0;
+    const out = [], seen = new Set();
+    const states = []; // je Einwirkung: -1 = aus, sonst Variantenindex
+    const rec = d => {
+      if (d === acts.length) {
+        const active = states.map((s, i) => s >= 0 ? i : -1).filter(i => i >= 0);
+        const leads = active.length ? active : [-1];
+        gF.forEach(gf => leads.forEach(lead => {
+          const f = new Float64Array(nLC); gIds.forEach(i => f[i] = gf);
+          const parts = [];
+          active.forEach(ai => {
+            const a = acts[ai], A_ = ACTIONS[a], fac = kind === 'qs' ? A_.p2 : kind === 'hf' ? (ai === lead ? A_.p1 : A_.p2) : (ai === lead ? gQ : gQ * A_.p0);
+            const v = V[ai][states[ai]];
+            if (fac > 0) { v.ids.forEach(i => f[i] += fac); parts.push({ a, fac, names: v.ids.map(i => m.loadcases[i].name), lead: ai === lead }); }
+          });
+          const key = Array.from(f, x => x.toFixed(4)).join(',');
+          if (seen.has(key)) return; seen.add(key);
+          out.push({ f, gf, parts, name: comboName(gf, parts, kind, gIds.length) });
+        }));
+        return;
+      }
+      states[d] = -1; rec(d + 1);
+      for (let k = 0; k < V[d].length; k++) { states[d] = k; rec(d + 1); }
+    };
+    rec(0);
+    return out;
+  }
+  function comboName(gf, parts, kind, hasG) {
+    const f = v => String(Math.round(v * 1000) / 1000).replace('.', ',');
+    const s = [];
+    if (hasG) s.push(f(gf) + '·G');
+    parts.sort((a, b) => (b.lead - a.lead)).forEach(p => s.push(f(p.fac) + '·' + (p.names.length === 1 ? p.names[0] : p.a)));
+    return s.join(' + ') || '–';
+  }
+
+  /* ---------- Bemessung nach Baumann (DIN EN 1992-1-1, Anhang F), Zug positiv ---------- */
+  function baumann(nx, ny, nxy) {
+    const a = Math.abs(nxy);
+    if (nx >= -a && ny >= -a) return { fx: nx + a, fy: ny + a, nc: 2 * a, bi: false };
+    if (nx < ny) { const fy = ny + a * a / (-nx); if (fy > 0) return { fx: 0, fy, nc: -nx + a * a / (-nx), bi: false }; }
+    else { const fx = nx + a * a / (-ny); if (fx > 0) return { fx, fy: 0, nc: -ny + a * a / (-ny), bi: false }; }
+    const mm = (nx + ny) / 2, r = Math.hypot((nx - ny) / 2, nxy);
+    return { fx: 0, fy: 0, nc: Math.max(0, -(mm - r)), bi: true };
+  }
+  function minReinf(m) {
+    const t = m.wall.t / 100, Ac = t * 1e4; // cm² je m
+    if (m.wall.bauteil === 'wand') { const v = 0.0015 * Ac / 2; return { x: 0.2 * v, y: v, rule: 'Wand 9.6.2/9.6.3: a_s,v,min = 0,15 % A_c (je Seite die Hälfte), a_s,h,min = 20 % von a_s,v,min' }; }
+    const v = Math.max(0.00075 * Ac, 1.5); return { x: v, y: v, rule: 'Wandartiger Träger 9.7 (NA): je Seite und Richtung 0,075 % A_c, mind. 1,5 cm²/m' };
+  }
+
+  /* ---------- Berechnung ---------- */
+  function analyze(m) {
+    const val = validate(m); if (val.E.length) { const e = new Error(val.E.join(' ')); e.list = val.E; throw e; }
+    const t0 = Date.now();
+    const mat = CONCRETE[m.wall.beton] || CONCRETE['C30/37'];
+    const E = mat.Ecm * 1000, nu = +m.wall.nu || 0, t = m.wall.t / 100, gamma = +m.wall.gamma || 25;
+    const fcd = ACC * mat.fck / GC * 1000; // kN/m²
+    const nu2 = mat.fck <= 50 ? 1.0 : Math.max(0, 1.1 - mat.fck / 500);
+    const kStr = (+m.wall.nuStrut || 0.75) * nu2;
+    const D = Dmat(E, nu);
+    const mesh = buildMesh(m), N = mesh.nodes.length, nE = mesh.elems.length, ndof = 2 * N;
+    let bw = 0; mesh.elems.forEach(e => { const mx = Math.max(...e.n), mn = Math.min(...e.n); bw = Math.max(bw, 2 * (mx - mn) + 1); });
+    const K = new Band(ndof, bw), cache = new Map();
+    mesh.elems.forEach(e => {
+      const key = e.a.toFixed(6) + '|' + e.b.toFixed(6);
+      let Ke = cache.get(key); if (!Ke) { Ke = q6K(e.a, e.b, D, t); cache.set(key, Ke); }
+      const dof = []; e.n.forEach(k => dof.push(2 * k, 2 * k + 1));
+      for (let r = 0; r < 8; r++) for (let c = r; c < 8; c++) { const i = dof[r], j = dof[c]; K.add(i, j, Ke[r][c]); }
+    });
+    // Lager
+    const kStarr = 1e4 * E * t;
+    const sup = m.supports.map(s => {
+      const sn = supportNodes(mesh, s), ph = parseSpring(s.ch), pv = parseSpring(s.cv);
+      const kOf = (p, trib) => p.kind === 'starr' ? kStarr : p.kind === 'feder' ? p.c * 1000 * (sn.L > 0 ? trib : 1) : 0;
+      sn.list.forEach(o => { o.kx = kOf(ph, o.trib); o.ky = kOf(pv, o.trib); if (o.kx) K.add(2 * o.k, 2 * o.k, o.kx); if (o.ky) K.add(2 * o.k + 1, 2 * o.k + 1, o.ky); });
+      return { s, L: sn.L, list: sn.list, ph, pv };
+    });
+    sup.forEach(S => { if (!S.list.length) throw new Error(`Lager ${S.s.name}: kein Netzknoten auf dem Lagerabschnitt – liegt das Lager auf dem Wandrand?`); });
+    try { K.factor(); }
+    catch (err) {
+      if (err.message !== 'kinematisch') throw err;
+      const nd = mesh.nodes[Math.floor(err.dof / 2)];
+      throw new Error(`System kinematisch (Freiwert ${err.dof % 2 ? 'vertikal' : 'horizontal'} bei x = ${nd.x.toFixed(2)} / y = ${nd.y.toFixed(2)} m): Lagerung prüfen – jeder Wandteil braucht eine vertikale und insgesamt eine horizontale Halterung.`);
+    }
+    // nächster Knoten (nur genutzte)
+    const nearest = (x, y) => { let best = 0, bd = Infinity; for (let k = 0; k < N; k++) { const p = mesh.nodes[k], d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = k; } } return best; };
+    const warn = val.W.slice();
+    const lcRes = m.loadcases.map(lc => {
+      const F = new Float64Array(ndof); let Fv = 0, Fh = 0;
+      if (lc.selfweight) mesh.elems.forEach(e => { const W = gamma * t * 4 * e.a * e.b; e.n.forEach(k => F[2 * k + 1] -= W / 4); Fv += W; });
+      lc.loads.forEach(L => {
+        if (L.type === 'point') { const k = nearest(+L.x1, +L.y1); F[2 * k] += +L.h || 0; F[2 * k + 1] -= +L.v || 0; Fv += +L.v || 0; Fh += +L.h || 0; return; }
+        const ax = +L.x1, ay = +L.y1, bx = +L.x2, by = +L.y2, len = Math.hypot(bx - ax, by - ay);
+        if (len < 1e-6) return;
+        const n = Math.max(1, Math.ceil(len / (m.wall.mesh / 4))), ds = len / n;
+        for (let s = 0; s < n; s++) { const r = (s + 0.5) / n, k = nearest(ax + r * (bx - ax), ay + r * (by - ay)); F[2 * k] += (+L.h || 0) * ds; F[2 * k + 1] -= (+L.v || 0) * ds; }
+        Fv += (+L.v || 0) * len; Fh += (+L.h || 0) * len;
+      });
+      const u = K.solve(F);
+      const s = new Float64Array(3 * nE);
+      mesh.elems.forEach((e, k) => centerStress(e, D, u, s, 3 * k));
+      const R = sup.map(S => {
+        let Rh = 0, Rv = 0; const nodeR = S.list.map(o => { const rx = -o.kx * u[2 * o.k], ry = -o.ky * u[2 * o.k + 1]; Rh += rx; Rv += ry; return ry; });
+        return { Rh, Rv, nodeR };
+      });
+      let umax = 0; for (let k = 0; k < N; k++) umax = Math.max(umax, Math.hypot(u[2 * k], u[2 * k + 1]));
+      return { u, s, R, Fv, Fh, umax, F };
+    });
+    const gzt = combos(m, 'gzt'), chr = combos(m, 'chr'), hf = combos(m, 'hf'), qs = combos(m, 'qs');
+    if (gzt.length > 2000) throw new Error(`Zu viele Kombinationen (${gzt.length}) – Alternativgruppen zusammenfassen.`);
+    const combS = (f, k, o) => { let sx = 0, sy = 0, txy = 0; for (let i = 0; i < f.length; i++) { if (!f[i]) continue; const S = lcRes[i].s; sx += f[i] * S[3 * k]; sy += f[i] * S[3 * k + 1]; txy += f[i] * S[3 * k + 2]; } o[0] = sx; o[1] = sy; o[2] = txy; return o; };
+    // Bemessung je Element (Umhüllende über alle GZT-Kombinationen)
+    const asx = new Float64Array(nE), asy = new Float64Array(nE), eta = new Float64Array(nE), sc = new Float64Array(nE);
+    const gx = new Int32Array(nE).fill(-1), gy = new Int32Array(nE).fill(-1), ge = new Int32Array(nE).fill(-1);
+    const s1 = new Float64Array(nE).fill(-Infinity), s2 = new Float64Array(nE).fill(Infinity);
+    const tmp = [0, 0, 0];
+    for (let k = 0; k < nE; k++) {
+      for (let c = 0; c < gzt.length; c++) {
+        combS(gzt[c].f, k, tmp);
+        const r = baumann(tmp[0] * t, tmp[1] * t, tmp[2] * t);
+        const ax_ = r.fx / FYD_KNCM2 / 2, ay_ = r.fy / FYD_KNCM2 / 2;
+        if (ax_ > asx[k]) { asx[k] = ax_; gx[k] = c; }
+        if (ay_ > asy[k]) { asy[k] = ay_; gy[k] = c; }
+        const sig = r.nc / t, lim = r.bi ? fcd : kStr * fcd, e_ = sig / lim;
+        if (e_ > eta[k]) { eta[k] = e_; sc[k] = sig; ge[k] = c; }
+        const mm = (tmp[0] + tmp[1]) / 2, rr = Math.hypot((tmp[0] - tmp[1]) / 2, tmp[2]);
+        if (mm + rr > s1[k]) s1[k] = mm + rr; if (mm - rr < s2[k]) s2[k] = mm - rr;
+      }
+    }
+    const mr = minReinf(m), base = { x: +m.wall.baseX || 0, y: +m.wall.baseY || 0 };
+    const zx = Float64Array.from(asx, v => Math.max(0, v - base.x)), zy = Float64Array.from(asy, v => Math.max(0, v - base.y));
+    const asMax = 0.04 * t * 1e4 / 2; // je Seite
+    // Lager: GZT-Umhüllende
+    const supRes = sup.map((S, i) => {
+      const comb = f => { let Rv = 0, Rh = 0; f.forEach((fi, l) => { Rv += fi * lcRes[l].R[i].Rv; Rh += fi * lcRes[l].R[i].Rh; }); return { Rv, Rh }; };
+      let vMax = -Infinity, vMin = Infinity, hMax = -Infinity, hMin = Infinity, cvMax = -1;
+      gzt.forEach((c, j) => { const r = comb(c.f); if (r.Rv > vMax) { vMax = r.Rv; cvMax = j; } vMin = Math.min(vMin, r.Rv); hMax = Math.max(hMax, r.Rh); hMin = Math.min(hMin, r.Rh); });
+      // größte Linienpressung je Knoten (GZT)
+      let rMax = 0;
+      if (S.L > 0) S.list.forEach((o, q) => { if (o.trib <= 0) return; gzt.forEach(c => { let r = 0; c.f.forEach((fi, l) => r += fi * lcRes[l].R[i].nodeR[q]); rMax = Math.max(rMax, r / o.trib); }); });
+      const sigma = S.L > 0.01 ? Math.max(0, vMax) / (S.L * t) : null; // mittlere Pressung über die Lagerlänge
+      return { name: S.s.name, L: S.L, vMax, vMin, hMax, hMin, cvMax, rMax, sigma, etaP: sigma != null ? sigma / fcd : null, ph: S.ph, pv: S.pv };
+    });
+    // Schnitte
+    const cuts = (m.cuts || []).map(cu => cutResult(m, mesh, cu, lcRes, gzt, t, combS));
+    // Kennwerte
+    const mx = a => a.reduce((p, v) => Math.max(p, v), 0);
+    const [X0, Y0, X1, Y1] = bbox(m.outline);
+    const sumV = lcRes.map(l => l.Fv), sumR = lcRes.map(l => l.R.reduce((s, r) => s + r.Rv, 0));
+    lcRes.forEach((l, i) => { if (Math.abs(sumV[i] - sumR[i]) > 1e-3 * Math.max(1, Math.abs(sumV[i]))) warn.push(`LF ${m.loadcases[i].name}: Gleichgewicht ΣV = ${sumV[i].toFixed(2)} kN, ΣR = ${sumR[i].toFixed(2)} kN (Federlager?).`); });
+    supRes.forEach(s => { if (s.vMin < -1e-3 && s.pv.kind !== 'frei') warn.push(`Lager ${s.name}: abhebende Auflagerkraft min R_v,d = ${s.vMin.toFixed(1)} kN – Zugverankerung nötig oder Lagerung ändern.`); });
+    return {
+      model: JSON.parse(JSON.stringify(m)), mesh, lcRes, gzt, chr, hf, qs, mat, fcd, kStr, nu2, t, E,
+      asx, asy, zx, zy, eta, sc, gx, gy, ge, s1, s2, mr, base, asMax, supRes, cuts, warn,
+      bbox: [X0, Y0, X1, Y1], combS, sup, D,
+      kpi: { asx: mx(asx), asy: mx(asy), zx: mx(zx), zy: mx(zy), eta: mx(eta), umax: Math.max(...lcRes.map(l => l.umax)) },
+      ms: Date.now() - t0, bw, ndof,
+    };
+  }
+
+
+  /* ---------- Zustand II: orthotrope, gerissene Scheibensteifigkeit (ζ-Verfahren) ----------
+     Rissbildung, wo die Hauptzugspannung der charakteristischen Kombinationen (Zustand I) f_ctm überschreitet.
+     Gerissenes Element: ν = 0, in Zugrichtung E_II = ρ·E_s, Schub aus 45°-Fachwerk
+     G_II = 1 / (1/(ρ_x E_s) + 1/(ρ_y E_s) + 4/E_c); Mitwirkung des Betons zwischen den Rissen
+     über ζ = 1 − β·(f_ctm/σ_I,char)², E = 1 / (ζ/E_II + (1 − ζ)/E_c). In Druckrichtung E_c.
+     Die Zug-/Druckrichtung je Element wird für die betrachtete Kombination iteriert. */
+  const ES = 200e6; // kN/m²
+  function crackState(r, beta) {
+    if (r._crack && r._crack.beta === beta) return r._crack;
+    const nE = r.mesh.elems.length, s1 = new Float64Array(nE), tmp = [0, 0, 0], fct = r.mat.fctm * 1000;
+    r.chr.forEach(c => { for (let k = 0; k < nE; k++) { r.combS(c.f, k, tmp); const v = (tmp[0] + tmp[1]) / 2 + Math.hypot((tmp[0] - tmp[1]) / 2, tmp[2]); if (v > s1[k]) s1[k] = v; } });
+    const zeta = Float64Array.from(s1, v => v > fct ? Math.max(0, 1 - beta * (fct / v) ** 2) : 0);
+    const cracked = Uint8Array.from(s1, v => v > fct ? 1 : 0);
+    const rhoOf = (as, base) => Math.max(2 * Math.max(as, base) / (r.t * 1e4), 5e-4);
+    const rx = Float64Array.from(r.asx, a => rhoOf(a, r.base.x)), ry = Float64Array.from(r.asy, a => rhoOf(a, r.base.y));
+    let n = 0; cracked.forEach(c => n += c);
+    r._crack = { beta, s1, zeta, cracked, rx, ry, n };
+    return r._crack;
+  }
+  function solveII(r, f, Ec, beta) {
+    const m = r.model, mesh = r.mesh, t = r.t, nE = mesh.elems.length, N = mesh.nodes.length, ndof = 2 * N, nu = +m.wall.nu || 0;
+    const C = crackState(r, beta);
+    const F = new Float64Array(ndof); f.forEach((fi, l) => { if (fi) { const Fl = r.lcRes[l].F; for (let k = 0; k < ndof; k++) F[k] += fi * Fl[k]; } });
+    // Startwert: Vorzeichen der Spannungen im Zustand I unter dieser Kombination
+    const tmp = [0, 0, 0], tx = new Uint8Array(nE), ty = new Uint8Array(nE);
+    for (let k = 0; k < nE; k++) { r.combS(f, k, tmp); tx[k] = tmp[0] > 0 ? 1 : 0; ty[k] = tmp[1] > 0 ? 1 : 0; }
+    const DI = Dmat(Ec, nu);
+    const mix = (z, EII, EI) => 1 / (z / EII + (1 - z) / EI);
+    let u = null, it = 0;
+    const Ds = new Array(nE);
+    for (it = 1; it <= 6; it++) {
+      const K = new Band(ndof, r.bw);
+      for (let k = 0; k < nE; k++) {
+        const e = mesh.elems[k];
+        let D = DI;
+        if (C.cracked[k]) {
+          const z = C.zeta[k], Exii = C.rx[k] * ES, Eyii = C.ry[k] * ES;
+          const Ex = tx[k] ? mix(z, Exii, Ec) : Ec, Ey = ty[k] ? mix(z, Eyii, Ec) : Ec;
+          const GI = Ec / (2 * (1 + nu)), GII = 1 / (1 / Exii + 1 / Eyii + 4 / Ec);
+          D = [[Ex, 0, 0], [0, Ey, 0], [0, 0, mix(z, GII, GI)]];
+        }
+        Ds[k] = D;
+        const Ke = q6K(e.a, e.b, D, t), dof = [];
+        e.n.forEach(q => dof.push(2 * q, 2 * q + 1));
+        for (let a = 0; a < 8; a++) for (let b = a; b < 8; b++) K.add(dof[a], dof[b], Ke[a][b]);
+      }
+      r.sup.forEach(S => S.list.forEach(o => { if (o.kx) K.add(2 * o.k, 2 * o.k, o.kx); if (o.ky) K.add(2 * o.k + 1, 2 * o.k + 1, o.ky); }));
+      K.factor();
+      u = K.solve(F);
+      // Zug-/Druckzustand je Richtung aktualisieren
+      let changed = 0; const st = new Float64Array(3);
+      for (let k = 0; k < nE; k++) {
+        if (!C.cracked[k]) continue;
+        centerStress(mesh.elems[k], Ds[k], u, st, 0);
+        const nx = st[0] > 0 ? 1 : 0, ny = st[1] > 0 ? 1 : 0;
+        if (nx !== tx[k] || ny !== ty[k]) { changed++; tx[k] = nx; ty[k] = ny; }
+      }
+      if (!changed) break;
+    }
+    return { u, it: Math.min(it, 6), nCr: C.n };
+  }
+
+  /* ---------- Schnittgrößen in Schnitten ---------- */
+  function cutResult(m, mesh, cu, lcRes, gzt, t, combS) {
+    const c = +cu.c, vert = cu.dir !== 'h';
+    // Elementreihe, die den Schnitt enthält (bei Lage auf einer Netzlinie: rechts bzw. oberhalb, am Rand die Seite davor)
+    const lines = vert ? mesh.xs : mesh.ys;
+    let i = lines.findIndex((v, k) => k < lines.length - 1 && c >= v - 1e-9 && c < lines[k + 1] - 1e-9);
+    if (i < 0 && Math.abs(c - lines[lines.length - 1]) < 1e-6) i = lines.length - 2;
+    if (i < 0) return { cu, err: 'Schnitt liegt außerhalb der Wand' };
+    const els = mesh.elems.map((e, k) => ({ e, k })).filter(o => (vert ? o.e.i : o.e.j) === i).sort((a, b) => vert ? a.e.cy - b.e.cy : a.e.cx - b.e.cx);
+    if (!els.length) return { cu, err: 'Schnitt trifft keine Elemente' };
+    const pos = els.map(o => vert ? o.e.cy : o.e.cx), ds = els.map(o => vert ? 2 * o.e.b : 2 * o.e.a);
+    let A = 0, S = 0; ds.forEach((d, q) => { A += d; S += d * pos[q]; }); const zc = S / A;
+    const tmp = [0, 0, 0];
+    const eval_ = f => {
+      let Nn = 0, M = 0, V = 0, Z = 0, Zs = 0, Dd = 0, Ds = 0; const sig = [], tau = [];
+      els.forEach((o, q) => {
+        combS(f, o.k, tmp); const sn = vert ? tmp[0] : tmp[1], F = sn * t * ds[q];
+        sig.push(sn); tau.push(tmp[2]);
+        Nn += F; M += F * (zc - pos[q]); V += tmp[2] * t * ds[q];
+        if (F > 0) { Z += F; Zs += F * pos[q]; } else { Dd += F; Ds += F * pos[q]; }
+      });
+      return { N: Nn, M, V, Z, zZ: Z > 0 ? Zs / Z : null, D: Dd, zD: Dd < 0 ? Ds / Dd : null, sig, tau };
+    };
+    let best = null, bi = -1;
+    gzt.forEach((cb, j) => { const r = eval_(cb.f); if (!best || r.Z > best.Z) { best = r; bi = j; } });
+    const lc = lcRes.map((_, l) => { const f = new Float64Array(lcRes.length); f[l] = 1; const r = eval_(f); return { N: r.N, M: r.M, V: r.V }; });
+    return { cu, pos, ds, zc, gov: best, gi: bi, As: best.Z / FYD_KNCM2, lc, from: vert ? els[0].e.y0 : els[0].e.x0, to: vert ? els[els.length - 1].e.y1 : els[els.length - 1].e.x1 };
+  }
+
+  return { solveII, crackState, cutResult, CONCRETE, ACTIONS, FYD_KNCM2, inPoly, bbox, polyArea, parseSpring, springText, validate, buildMesh, findElem, analyze, baumann, combos, minReinf, q6K, Dmat };
+})();
+
+
+/* ======================= Hilfen ======================= */
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fmt(v, d = 2) { if (v == null || !isFinite(v)) return '–'; const s = (Math.round(v * 10 ** d) / 10 ** d).toFixed(d); return (s === '-0' || /^-0[.,]0*$/.test(s) ? s.slice(1) : s).replace('.', ','); }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat(Infinity).forEach(c => { if (c == null || c === false || c === '') return; e.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+  return e;
+}
+let toastT;
+function toast(msg, ms = 3500) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = el('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms); }
+function setStatus(s) { $('#status').textContent = s; }
+const STORE = 'wandscheibe-fem-v1';
+const MESHES = [['', 'frei (Wert)'], ['1.88', 'Q188A – 1,88'], ['2.57', 'Q257A – 2,57'], ['3.35', 'Q335A – 3,35'], ['4.24', 'Q424A – 4,24'], ['5.24', 'Q524A – 5,24'], ['6.36', 'Q636A – 6,36']];
+
+/* ======================= Modell ======================= */
+const EXAMPLE = {
+  meta: { position: 'Wandartiger Träger Achse B über Durchfahrt', pos: '12', kunde: 'Mustermann', strasse: 'Hauptstraße 1', ort: '87600 Kaufbeuren', projektnr: '2026-041', bearbeiter: '', firma: 'HÖRMANN', zusatz: '', logo: '' },
+  wall: { t: 24, beton: 'C30/37', nu: 0.2, phi: 2.0, gamma: 25, mesh: 0.15, bauteil: 'wt', baseX: 1.88, baseY: 1.88, nuStrut: 0.75 },
+  outline: [[0, 0], [7.5, 0], [7.5, 3], [0, 3]],
+  openings: [{ name: 'F1', x: 1.2, y: 0.9, b: 1.26, h: 1.385 }],
+  supports: [
+    { name: 'A', x1: 0, y1: 0, x2: 0.3, y2: 0, ch: 'starr', cv: 'starr' },
+    { name: 'B', x1: 7.2, y1: 0, x2: 7.5, y2: 0, ch: 'frei', cv: 'starr' },
+  ],
+  loadcases: [
+    { name: 'g', action: 'G', alt: '', selfweight: true, loads: [
+      { type: 'line', x1: 0, y1: 3, x2: 7.5, y2: 3, v: 32, h: 0 },
+      { type: 'line', x1: 0.3, y1: 0, x2: 7.2, y2: 0, v: 18, h: 0 }] },
+    { name: 'q', action: 'A', alt: '', selfweight: false, loads: [
+      { type: 'line', x1: 0, y1: 3, x2: 7.5, y2: 3, v: 9, h: 0 },
+      { type: 'line', x1: 0.3, y1: 0, x2: 7.2, y2: 0, v: 6, h: 0 }] },
+    { name: 's', action: 'S', alt: '', selfweight: false, loads: [{ type: 'line', x1: 0, y1: 3, x2: 7.5, y2: 3, v: 4.5, h: 0 }] },
+  ],
+  cuts: [{ name: 'Feldmitte', dir: 'v', c: 3.75 }, { name: 'neben Öffnung', dir: 'v', c: 2.8 }],
+};
+function normalize(m) {
+  const d = clone(EXAMPLE);
+  m = m && typeof m === 'object' ? m : {};
+  m.meta = Object.assign({}, d.meta, m.meta || {});
+  m.wall = Object.assign({}, d.wall, m.wall || {});
+  m.outline = Array.isArray(m.outline) ? m.outline.map(p => [+p[0], +p[1]]) : [];
+  m.openings = Array.isArray(m.openings) ? m.openings : [];
+  m.supports = Array.isArray(m.supports) ? m.supports : [];
+  m.loadcases = Array.isArray(m.loadcases) ? m.loadcases : [];
+  m.loadcases.forEach(lc => { lc.loads = lc.loads || []; lc.alt = lc.alt || ''; lc.action = lc.action || 'G'; });
+  m.cuts = Array.isArray(m.cuts) ? m.cuts : [];
+  return m;
+}
+let model, res = null, curTab = 'system', selLC = 0;
+const layers = { dims: true, mesh: false, loads: true, cuts: true };
+function save() { try { localStorage.setItem(STORE, JSON.stringify(model)); } catch (e) { /* ohne Speicher */ } }
+function changed() {
+  res = null; save(); setStatus('Eingabe geändert – „Berechnen“ startet die Berechnung');
+  drawPreview();
+}
+
+/* ======================= Zeichnen ======================= */
+function cssPal() {
+  const cs = getComputedStyle(document.documentElement), g = k => cs.getPropertyValue(k).trim();
+  return { bg: g('--panel'), ink: g('--ink'), muted: g('--muted'), line: g('--line'), plate: g('--plate'), sup: g('--sup'), load: g('--load'), point: g('--point'), dim: g('--dim'), open: g('--open'), accent: g('--accent') };
+}
+const PAPER = { bg: '#ffffff', ink: '#111111', muted: '#555555', line: '#cccccc', plate: '#eef1f4', sup: '#4a525b', load: '#2f7d4a', point: '#c0262d', dim: '#444444', open: '#ffffff', accent: '#1d6b45' };
+function sizeCanvas(cv, W, H) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+function makeView(bb, W, H, pad) {
+  const [x0, y0, x1, y1] = bb, s = Math.min((W - pad.l - pad.r) / Math.max(x1 - x0, 1e-3), (H - pad.t - pad.b) / Math.max(y1 - y0, 1e-3));
+  const ox = pad.l + (W - pad.l - pad.r - s * (x1 - x0)) / 2, oy = pad.t + (H - pad.t - pad.b - s * (y1 - y0)) / 2;
+  return { s, W, H, X: x => ox + (x - x0) * s, Y: y => oy + (y1 - y) * s, ix: px => x0 + (px - ox) / s, iy: py => y1 - (py - oy) / s };
+}
+function modelBB(m) { return m.outline.length ? CORE.bbox(m.outline) : [0, 0, 1, 1]; }
+const PADS = { l: 30, r: 62, t: 58, b: 62 };
+function viewHeight(m, W, pad = PADS) { const [x0, y0, x1, y1] = modelBB(m); const s = (W - pad.l - pad.r) / Math.max(x1 - x0, 0.1); return Math.max(240, Math.min(640, (y1 - y0) * s + pad.t + pad.b)); }
+
+function outwardNormal(m, ax, ay, bx, by) {
+  const L = Math.hypot(bx - ax, by - ay);
+  if (L < 1e-9) {
+    // Punktlager: nach unten, falls darunter keine Wand ist
+    const tests = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    for (const [nx, ny] of tests) if (!CORE.inPoly(ax + nx * 0.02, ay + ny * 0.02, m.outline)) return [nx, ny];
+    return [0, -1];
+  }
+  let nx = (by - ay) / L, ny = -(bx - ax) / L;
+  const mx = (ax + bx) / 2, my = (ay + by) / 2;
+  if (CORE.inPoly(mx + nx * 0.02, my + ny * 0.02, m.outline)) { nx = -nx; ny = -ny; }
+  return [nx, ny];
+}
+function drawSupports(ctx, v, m, pal, fs, labels = true) {
+  m.supports.forEach(s => {
+    const ax = +s.x1, ay = +s.y1, bx = +s.x2, by = +s.y2;
+    const [nx, ny] = outwardNormal(m, ax, ay, bx, by);
+    const pv = CORE.parseSpring(s.cv), ph = CORE.parseSpring(s.ch);
+    const PX = (x, y, d) => [v.X(x) + nx * d, v.Y(y) - ny * d];
+    ctx.save(); ctx.strokeStyle = pal.sup; ctx.fillStyle = pal.sup; ctx.lineWidth = 1.2;
+    const L = Math.hypot(bx - ax, by - ay);
+    if (L * v.s >= 6) {
+      // Linienlager: Balken mit Schraffur
+      const a0 = PX(ax, ay, 0), b0 = PX(bx, by, 0), a1 = PX(ax, ay, 7), b1 = PX(bx, by, 7);
+      ctx.globalAlpha = pv.kind === 'frei' ? 0.25 : 0.85;
+      ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(a1[0], a1[1]); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      const len = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), n = Math.max(2, Math.floor(len / 7));
+      ctx.lineWidth = 0.8;
+      for (let k = 0; k <= n; k++) { const r = k / n, x = a1[0] + (b1[0] - a1[0]) * r, y = a1[1] + (b1[1] - a1[1]) * r; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + nx * 6 - ny * 4, y - ny * 6 - nx * 4); ctx.stroke(); }
+      if (pv.kind === 'feder') { ctx.setLineDash([3, 2]); ctx.strokeStyle = pal.accent; ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); ctx.stroke(); ctx.setLineDash([]); }
+    } else {
+      // Punktlager: Dreieck
+      const p = PX(ax, ay, 0), tx = -ny, ty = -nx, h = 12;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + nx * h + tx * 7, p[1] - ny * h + ty * 7); ctx.lineTo(p[0] + nx * h - tx * 7, p[1] - ny * h - ty * 7); ctx.closePath();
+      ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p[0] + nx * (h + 3) + tx * 10, p[1] - ny * (h + 3) + ty * 10); ctx.lineTo(p[0] + nx * (h + 3) - tx * 10, p[1] - ny * (h + 3) - ty * 10); ctx.stroke();
+    }
+    if (ph.kind === 'frei' && pv.kind !== 'frei') {
+      // verschieblich: Rollen-Symbol (zwei Kreise)
+      const m0 = PX((ax + bx) / 2, (ay + by) / 2, L * v.s >= 6 ? 11 : 19);
+      ctx.beginPath(); ctx.arc(m0[0] - ny * 4, m0[1] - nx * 4, 2.2, 0, 7); ctx.arc(m0[0] + ny * 4, m0[1] + nx * 4, 2.2, 0, 7); ctx.stroke();
+    }
+    if (labels) {
+      const c = PX((ax + bx) / 2, (ay + by) / 2, L * v.s >= 6 ? 20 : 28);
+      ctx.fillStyle = pal.ink; ctx.font = `600 ${fs}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(s.name, c[0], c[1]);
+    }
+    ctx.restore();
+  });
+}
+function wallPath(ctx, v, m) { ctx.beginPath(); m.outline.forEach((p, i) => i ? ctx.lineTo(v.X(p[0]), v.Y(p[1])) : ctx.moveTo(v.X(p[0]), v.Y(p[1]))); ctx.closePath(); }
+function drawOutline(ctx, v, m, pal, o = {}) {
+  if (m.outline.length < 3) return;
+  if (o.fill !== false) { wallPath(ctx, v, m); ctx.fillStyle = pal.plate; ctx.fill(); }
+  ctx.save();
+  m.openings.forEach(O => {
+    const x = v.X(O.x), y = v.Y(O.y + O.h), w = O.b * v.s, h = O.h * v.s;
+    if (o.fill !== false) { ctx.fillStyle = pal.open; ctx.fillRect(x, y, w, h); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+    if (o.cross !== false) { ctx.save(); ctx.strokeStyle = pal.muted; ctx.lineWidth = 0.6; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke(); ctx.restore(); }
+    if (o.labels !== false && w > 30 && h > 22) { ctx.fillStyle = pal.ink; ctx.font = `600 ${o.fs || 11}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(O.name, x + w / 2, y + h / 2 - (o.fs || 11) * 0.6); ctx.font = `${(o.fs || 11) - 1}px "IBM Plex Sans", sans-serif`; ctx.fillText(fmt(O.b, 3) + ' / ' + fmt(O.h, 3), x + w / 2, y + h / 2 + (o.fs || 11) * 0.6); }
+  });
+  wallPath(ctx, v, m); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+}
+function drawDims(ctx, v, m, pal, fs) {
+  if (m.outline.length < 3) return;
+  const [x0, y0, x1, y1] = modelBB(m);
+  const xs = [...new Set(m.outline.map(p => +p[0].toFixed(3)).concat(m.openings.flatMap(o => [+(+o.x).toFixed(3), +(+o.x + +o.b).toFixed(3)])))].filter(x => x >= x0 - 1e-6 && x <= x1 + 1e-6).sort((a, b) => a - b);
+  const ys = [...new Set(m.outline.map(p => +p[1].toFixed(3)).concat(m.openings.flatMap(o => [+(+o.y).toFixed(3), +(+o.y + +o.h).toFixed(3)])))].filter(y => y >= y0 - 1e-6 && y <= y1 + 1e-6).sort((a, b) => a - b);
+  ctx.save(); ctx.strokeStyle = pal.dim; ctx.fillStyle = pal.dim; ctx.lineWidth = 0.7; ctx.font = `${fs - 1}px "IBM Plex Sans", sans-serif`;
+  const chainX = (arr, py) => {
+    ctx.beginPath(); ctx.moveTo(v.X(arr[0]), py); ctx.lineTo(v.X(arr[arr.length - 1]), py); ctx.stroke();
+    arr.forEach(x => { ctx.beginPath(); ctx.moveTo(v.X(x) - 3, py + 3); ctx.lineTo(v.X(x) + 3, py - 3); ctx.moveTo(v.X(x), py - 5); ctx.lineTo(v.X(x), py + 5); ctx.stroke(); });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    for (let i = 1; i < arr.length; i++) { const L = arr[i] - arr[i - 1]; if (L * v.s > 20) ctx.fillText(fmt(L, L < 10 ? 3 : 2), v.X((arr[i] + arr[i - 1]) / 2), py - 2); }
+  };
+  const chainY = (arr, px) => {
+    ctx.beginPath(); ctx.moveTo(px, v.Y(arr[0])); ctx.lineTo(px, v.Y(arr[arr.length - 1])); ctx.stroke();
+    arr.forEach(y => { ctx.beginPath(); ctx.moveTo(px - 3, v.Y(y) + 3); ctx.lineTo(px + 3, v.Y(y) - 3); ctx.moveTo(px - 5, v.Y(y)); ctx.lineTo(px + 5, v.Y(y)); ctx.stroke(); });
+    for (let i = 1; i < arr.length; i++) {
+      const L = arr[i] - arr[i - 1]; if (L * v.s < 20) continue;
+      ctx.save(); ctx.translate(px - 3, v.Y((arr[i] + arr[i - 1]) / 2)); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(fmt(L, 3), 0, 0); ctx.restore();
+    }
+  };
+  chainX(xs, v.Y(y0) + 32); if (xs.length > 2) chainX([x0, x1], v.Y(y0) + 50);
+  chainY(ys, v.X(x1) + 26); if (ys.length > 2) chainY([y0, y1], v.X(x1) + 46);
+  ctx.restore();
+}
+function drawLoads(ctx, v, m, pal, lc, fs) {
+  if (!lc) return;
+  ctx.save();
+  const stack = new Map(), font = `${fs}px "IBM Plex Sans", sans-serif`;
+  const arrow = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); const a = Math.atan2(y1 - y0, x1 - x0); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 6 * Math.cos(a - 0.4), y1 - 6 * Math.sin(a - 0.4)); ctx.lineTo(x1 - 6 * Math.cos(a + 0.4), y1 - 6 * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill(); };
+  const text = (t, x, y, al = 'center', bl = 'bottom') => { ctx.font = font; const w = ctx.measureText(t).width + 4; ctx.fillStyle = 'rgba(255,255,255,.8)'; const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x; ctx.fillRect(x0, bl === 'bottom' ? y - fs - 2 : y - fs / 2 - 1, w, fs + 3); ctx.fillStyle = pal.load; ctx.textAlign = al; ctx.textBaseline = bl; ctx.fillText(t, x, y); };
+  ctx.strokeStyle = pal.load; ctx.fillStyle = pal.load; ctx.lineWidth = 1;
+  lc.loads.forEach(L => {
+    if (L.type === 'point') {
+      const X = v.X(+L.x1), Y = v.Y(+L.y1);
+      ctx.strokeStyle = pal.point; ctx.fillStyle = pal.point; ctx.lineWidth = 1.6;
+      if (+L.v) { const d = Math.sign(+L.v); arrow(X, Y - d * 44, X, Y); text('F_v = ' + fmt(Math.abs(+L.v), 1) + ' kN', X + 4, Y - d * 46, 'left', 'middle'); }
+      if (+L.h) { const d = Math.sign(+L.h); arrow(X - d * 44, Y, X, Y); text('F_h = ' + fmt(Math.abs(+L.h), 1) + ' kN', X - d * 46, Y - 4, d > 0 ? 'right' : 'left'); }
+      ctx.strokeStyle = pal.load; ctx.fillStyle = pal.load; ctx.lineWidth = 1;
+      return;
+    }
+    const ax = v.X(+L.x1), ay = v.Y(+L.y1), bx = v.X(+L.x2), by = v.Y(+L.y2), len = Math.hypot(bx - ax, by - ay);
+    if (len < 1) return;
+    const key = [L.x1, L.y1, L.x2, L.y2].map(n => (+n).toFixed(2)).join(','), lev = stack.get(key) || 0; stack.set(key, lev + 1);
+    if (+L.v) {
+      const off = 4 + lev * 34, hb = 22, d = Math.sign(+L.v);
+      ctx.globalAlpha = 0.12; ctx.beginPath(); ctx.moveTo(ax, ay - off - hb); ctx.lineTo(bx, by - off - hb); ctx.lineTo(bx, by - off); ctx.lineTo(ax, ay - off); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(ax, ay - off - hb); ctx.lineTo(bx, by - off - hb); ctx.stroke();
+      const n = Math.max(2, Math.floor(len / 18));
+      for (let k = 0; k <= n; k++) { const r = k / n, x = ax + (bx - ax) * r, y = ay + (by - ay) * r; if (d > 0) arrow(x, y - off - hb, x, y - off); else arrow(x, y - off, x, y - off - hb); }
+      text((d < 0 ? '↑ ' : '') + 'q = ' + fmt(Math.abs(+L.v), 2) + ' kN/m', (ax + bx) / 2, Math.min(ay, by) - off - hb - 2);
+    }
+    if (+L.h) {
+      const d = Math.sign(+L.h), n = Math.max(2, Math.floor(len / 22));
+      for (let k = 0; k <= n; k++) { const r = k / n, x = ax + (bx - ax) * r, y = ay + (by - ay) * r; arrow(x - d * 22, y, x - d * 3, y); }
+      text('q_h = ' + fmt(Math.abs(+L.h), 2) + ' kN/m', Math.min(ax, bx) - (d > 0 ? 24 : -24), (ay + by) / 2, d > 0 ? 'right' : 'left', 'middle');
+    }
+  });
+  if (lc.selfweight) { const [x0, , , y1] = modelBB(m); ctx.fillStyle = pal.load; ctx.font = `italic ${fs}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('+ Eigengewicht γ·t = ' + fmt((+m.wall.gamma) * m.wall.t / 100, 2) + ' kN/m²', v.X(x0), v.Y(y1) + 6); }
+  ctx.restore();
+}
+function drawMesh(ctx, v, mesh, col) {
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 0.5;
+  mesh.elems.forEach(e => ctx.strokeRect(v.X(e.x0), v.Y(e.y1), (e.x1 - e.x0) * v.s, (e.y1 - e.y0) * v.s));
+  ctx.restore();
+}
+function drawCuts(ctx, v, m, pal, fs) {
+  const [x0, y0, x1, y1] = modelBB(m);
+  ctx.save(); ctx.strokeStyle = '#7b4bc4'; ctx.fillStyle = '#7b4bc4'; ctx.lineWidth = 1.2; ctx.setLineDash([7, 3, 2, 3]); ctx.font = `600 ${fs}px "IBM Plex Sans", sans-serif`;
+  (m.cuts || []).forEach(c => {
+    ctx.beginPath();
+    if (c.dir === 'h') { ctx.moveTo(v.X(x0) - 10, v.Y(c.c)); ctx.lineTo(v.X(x1) + 10, v.Y(c.c)); ctx.stroke(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(c.name, v.X(x0) - 12, v.Y(c.c)); }
+    else { ctx.moveTo(v.X(c.c), v.Y(y1)); ctx.lineTo(v.X(c.c), v.Y(y0) + 10); ctx.stroke(); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(c.name, v.X(c.c) + 3, v.Y(y1) + 4); }
+  });
+  ctx.restore();
+}
+function drawSystem(ctx, v, m, pal, o = {}) {
+  const fs = o.fs || 11;
+  drawOutline(ctx, v, m, pal, { fs });
+  if (o.mesh) { try { drawMesh(ctx, v, CORE.buildMesh(m), 'rgba(70,110,170,.5)'); } catch (e) { /* Netz nicht möglich */ } }
+  drawSupports(ctx, v, m, pal, fs);
+  if (o.dims) drawDims(ctx, v, m, pal, fs);
+  if (o.cuts) drawCuts(ctx, v, m, pal, fs - 1);
+  if (o.lc) drawLoads(ctx, v, m, pal, o.lc, fs);
+  if (o.axes) {
+    const x0 = 10, y0 = v.H - 10;
+    ctx.save(); ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.ink; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 30, y0); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 - 30); ctx.stroke();
+    ctx.font = `${fs - 2}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('x', x0 + 33, y0); ctx.fillText('y', x0 + 3, y0 - 36);
+    ctx.restore();
+  }
+}
+// Vorschau in System und Lasten
+function drawPreview() {
+  const cv = document.querySelector('#' + (curTab === 'lasten' ? 'lastCanvas' : 'sysCanvas')); if (!cv) return;
+  const W = cv.parentElement.clientWidth - 16, H = viewHeight(model, W), ctx = sizeCanvas(cv, W, H), pal = cssPal();
+  ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+  if (model.outline.length < 3) { ctx.fillStyle = pal.muted; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Umriss eingeben', W / 2, H / 2); return; }
+  const v = makeView(modelBB(model), W, H, PADS);
+  const lc = curTab === 'lasten' || layers.loads ? model.loadcases[selLC] : null;
+  drawSystem(ctx, v, model, pal, { dims: layers.dims, mesh: layers.mesh, lc, cuts: curTab === 'system' && layers.cuts, axes: true });
+}
+
+/* ---------- Farbskalen ---------- */
+const SEQ = ['#e3eef6', '#c3dcee', '#97c3e2', '#64a6d2', '#3f8bbf', '#3d9a6c', '#8db842', '#e0c13a', '#e48a2e', '#c8372d'];
+const DIV = ['#1f4e96', '#3b6fb5', '#6b97cf', '#a9c4e6', '#dde8f4', '#f6e2d9', '#efb79f', '#e08262', '#c9513a', '#9e2317'];
+function niceCeil(v) { if (!(v > 0)) return 1; const st = v / 10, e = Math.pow(10, Math.floor(Math.log10(st))), f = st / e; return [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => f <= x + 1e-9) * e * 10; }
+function scaleSeq(max) { const M = niceCeil(max); return { M, col: v => v <= 1e-6 ? null : SEQ[Math.min(9, Math.floor(v / M * 10 - 1e-9))], edges: [...Array(11)].map((_, i) => i * M / 10), pal: SEQ }; }
+function scaleDiv(maxAbs) { const M = niceCeil(maxAbs); return { M, col: v => DIV[Math.max(0, Math.min(9, Math.floor((v / M + 1) * 5)))], edges: [...Array(11)].map((_, i) => -M + i * M / 5), pal: DIV }; }
+// einseitige Felder (nur Druck oder nur Senkung) mit voller Farbskala über den Betrag, sonst zweiseitig
+function scaleAuto(vals) {
+  let mn = 0, mx = 0; vals.forEach(x => { if (x < mn) mn = x; if (x > mx) mx = x; });
+  const A = Math.max(-mn, mx, 1e-6);
+  if (mn < -0.02 * A && mx > 0.02 * A) return scaleDiv(A);
+  const s = scaleSeq(A), neg = mn < 0;
+  if (!neg) return s;
+  return { M: s.M, col: v => s.col(-v), edges: s.edges.map(e => -e), pal: s.pal };
+}
+function scaleEta() { const P = SEQ.slice(0, 9).concat(['#e48a2e']); return { M: 1, col: v => v <= 1e-6 ? null : v > 1 ? '#7a0f0f' : P[Math.min(9, Math.floor(v * 10 - 1e-9))], edges: [...Array(11)].map((_, i) => i / 10), pal: P, over: '#7a0f0f' }; }
+function legendEl(sc, dec, cls = 'legend') {
+  const box = el('div', { class: cls });
+  sc.pal.forEach((c, i) => box.append(el('div', null, el('i', { style: `background:${c}` }), fmt(sc.edges[i], dec) + '…' + fmt(sc.edges[i + 1], dec))));
+  if (sc.over) box.append(el('div', null, el('i', { style: `background:${sc.over}` }), '> 1'));
+  return box;
+}
+// Feldwerte je Element zeichnen, Werte zu Blöcken zusammengefasst beschriften
+function drawField(ctx, v, r, vals, sc, o = {}) {
+  const m = r.model, mesh = r.mesh, pal = o.pal;
+  drawOutline(ctx, v, m, pal, { labels: false, cross: false, fs: o.fs });
+  mesh.elems.forEach((e, k) => { const c = sc.col(vals[k]); if (!c) return; ctx.fillStyle = c; ctx.fillRect(v.X(e.x0) - 0.25, v.Y(e.y1) - 0.25, (e.x1 - e.x0) * v.s + 0.5, (e.y1 - e.y0) * v.s + 0.5); });
+  drawOutline(ctx, v, m, pal, { fill: false, labels: false, cross: false });
+  drawSupports(ctx, v, m, pal, o.fs || 11, o.supLabels !== false);
+  if (o.cuts) drawCuts(ctx, v, m, pal, (o.fs || 11) - 1);
+  if (o.values) {
+    const ew = mesh.elems.map(e => (e.x1 - e.x0) * v.s).sort((a, b) => a - b)[Math.floor(mesh.elems.length / 2)] || 10;
+    const eh = mesh.elems.map(e => (e.y1 - e.y0) * v.s).sort((a, b) => a - b)[Math.floor(mesh.elems.length / 2)] || 10;
+    const fsv = o.fsv || 9.5, nch = (o.dec == null ? 1 : o.dec) + 3 + (vals.some(x => x < 0) ? 1 : 0), kx = Math.max(1, Math.ceil((fsv * 0.62 * nch + 9) / ew)), ky = Math.max(1, Math.ceil((fsv * 1.6) / eh));
+    const g = new Map();
+    mesh.elems.forEach((e, k) => { const key = Math.floor(e.i / kx) + ',' + Math.floor(e.j / ky); let b = g.get(key); if (!b) { b = { v: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }; g.set(key, b); } if (Math.abs(vals[k]) > Math.abs(b.v)) b.v = vals[k]; b.x0 = Math.min(b.x0, e.x0); b.x1 = Math.max(b.x1, e.x1); b.y0 = Math.min(b.y0, e.y0); b.y1 = Math.max(b.y1, e.y1); });
+    ctx.font = `${fsv}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    g.forEach(b => {
+      if (Math.abs(b.v) < (o.minShow || 0.05)) return;
+      const X = v.X((b.x0 + b.x1) / 2), Y = v.Y((b.y0 + b.y1) / 2), c = sc.col(b.v);
+      const dark = c && ['#3f8bbf', '#3d9a6c', '#c8372d', '#7a0f0f', '#1f4e96', '#3b6fb5', '#c9513a', '#9e2317'].includes(c);
+      ctx.fillStyle = dark ? '#fff' : '#1b2420'; ctx.fillText(fmt(b.v, o.dec == null ? 1 : o.dec), X, Y);
+    });
+  }
+}
+
+/* ======================= Register ======================= */
+const TABS = [['projekt', 'Projekt'], ['system', 'System'], ['lasten', 'Lasten'], ['ergebnisse', 'Ergebnisse'], ['bericht', 'Bericht']];
+function renderTabs() {
+  const nav = $('#tabs'); nav.innerHTML = '';
+  TABS.forEach(([k, l]) => nav.append(el('button', { type: 'button', class: curTab === k ? 'on' : '', 'aria-current': curTab === k ? 'page' : null, onclick: () => { curTab = k; render(); } }, l)));
+  TABS.forEach(([k]) => { $('#tab-' + k).hidden = curTab !== k; });
+}
+function render() {
+  renderTabs();
+  ({ projekt: renderProjekt, system: renderSystem, lasten: renderLasten, ergebnisse: renderErgebnisse, bericht: renderBericht })[curTab]();
+}
+
+/* ---------- Eingabehilfen ---------- */
+const pnum = s => parseFloat(String(s).replace(',', '.'));
+function numIn(obj, key, o = {}) {
+  const i = el('input', { type: 'number', step: o.step || 'any', value: obj[key] == null ? '' : obj[key], id: o.id, 'aria-label': o.label, style: o.w ? `width:${o.w}` : null, disabled: o.disabled });
+  i.addEventListener('change', () => {
+    const v = pnum(i.value);
+    if (!isFinite(v) || (o.min != null && v < o.min) || (o.pos && !(v > 0))) { i.classList.add('err'); return; }
+    i.classList.remove('err'); obj[key] = v; (o.on || changed)();
+  });
+  return i;
+}
+function txtIn(obj, key, o = {}) {
+  const i = el('input', { type: 'text', value: obj[key] == null ? '' : obj[key], id: o.id, 'aria-label': o.label, placeholder: o.ph, style: o.w ? `width:${o.w}` : null });
+  i.addEventListener('change', () => { if (o.check && !o.check(i.value)) { i.classList.add('err'); return; } i.classList.remove('err'); obj[key] = i.value.trim(); (o.on || changed)(); });
+  return i;
+}
+function selIn(obj, key, opts, o = {}) {
+  const s = el('select', { id: o.id, 'aria-label': o.label }, opts.map(([v, l]) => el('option', { value: v }, l)));
+  s.value = obj[key] == null ? '' : String(obj[key]);
+  s.addEventListener('change', () => { obj[key] = o.num ? pnum(s.value) : s.value; (o.on || changed)(); });
+  return s;
+}
+const delBtn = (fn, label) => el('button', { class: 'small ghost', type: 'button', 'aria-label': label || 'Zeile löschen', title: label || 'Zeile löschen', onclick: fn }, '✕');
+const field = (label, input, span) => el('label', { style: span ? `grid-column:span ${span}` : null }, label, input);
+
+/* ======================= Projekt ======================= */
+function renderProjekt() {
+  const host = $('#tab-projekt'); host.innerHTML = '';
+  const M = model.meta, on = () => save();
+  const logoIn = el('input', { type: 'file', accept: 'image/*', id: 'logoFile' });
+  logoIn.addEventListener('change', () => { const f = logoIn.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { M.logo = rd.result; save(); renderProjekt(); toast('Logo übernommen'); }; rd.readAsDataURL(f); });
+  host.append(
+    el('section', { class: 'card' }, el('h2', null, 'Position'),
+      el('div', { class: 'form' },
+        field('Bezeichnung', txtIn(M, 'position', { on }), 2), field('POS', txtIn(M, 'pos', { on })), field('Bearbeiter', txtIn(M, 'bearbeiter', { on })))),
+    el('section', { class: 'card' }, el('h2', null, 'Projekt (Kopfzeile im Ausdruck)'),
+      el('div', { class: 'form' },
+        field('Kunde', txtIn(M, 'kunde', { on })), field('Straße', txtIn(M, 'strasse', { on })), field('Ort', txtIn(M, 'ort', { on })), field('Projektnummer', txtIn(M, 'projektnr', { on })),
+        field('Firma (Logofeld)', txtIn(M, 'firma', { on })), field('Zusatz unter Firma', txtIn(M, 'zusatz', { on })),
+        el('label', { for: 'logoFile' }, 'Logo als Bild (ersetzt das Logofeld)', logoIn)),
+      M.logo ? el('div', { class: 'row', style: 'margin-top:10px' }, el('img', { src: M.logo, alt: 'Logo', style: 'max-height:48px;max-width:200px' }), el('button', { class: 'small', type: 'button', onclick: () => { M.logo = ''; save(); renderProjekt(); } }, 'Logo entfernen')) : null),
+    el('section', { class: 'card' }, el('h2', null, 'Über das Programm'),
+      el('div', { class: 'rtext hint', html: `<p>Lineare FE-Berechnung ebener Stahlbetonscheiben (Wände, wandartige Träger) im ebenen Spannungszustand mit Rechteckelementen (4 Knoten, inkompatible Moden nach Wilson – biegeweich ohne Schubversteifung). Bemessung der Netzbewehrung je Element nach Baumann (DIN EN 1992-1-1, Anhang F) für alle Grundkombinationen nach DIN EN 1990/NA, Nachweis der Betondruckspannung, Mindestbewehrung nach 9.6/9.7 (NA), Zuggurtkräfte aus Schnitten, Auflagerkräfte und Auflagerpressung.</p><p>Eingabe und Ergebnisse speichern als <b>.scheibe.json</b> (Speichern/Öffnen). Der Entwurf bleibt zusätzlich in diesem Browser erhalten.</p>` })));
+}
+
+/* ======================= System ======================= */
+function renderSystem() {
+  const host = $('#tab-system'); host.innerHTML = '';
+  const W = model.wall, rerender = () => { changed(); renderSystem(); };
+  const left = el('div');
+  // Wand
+  const concrete = Object.keys(CORE.CONCRETE).map(k => [k, k]);
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Wand und Material'),
+    el('div', { class: 'form' },
+      field('Dicke t [cm]', numIn(W, 't', { pos: true })),
+      field('Beton', selIn(W, 'beton', concrete)),
+      field('Querdehnzahl ν', numIn(W, 'nu', { min: 0, step: '0.05' })),
+      field('Kriechzahl φ (GZG, t = ∞)', numIn(W, 'phi', { min: 0, step: '0.1' })),
+      field('Wichte γ [kN/m³]', numIn(W, 'gamma', { min: 0 })),
+      field('Netzweite [m]', numIn(W, 'mesh', { min: 0.02, step: '0.05' })),
+      field('Betonstahl', el('input', { type: 'text', value: 'B500 (A/B), f_yd = 435 N/mm²', disabled: true }))),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Koordinaten in m: x nach rechts, y nach oben (Ansicht der Wand). Netzlinien laufen automatisch über alle Ecken, Öffnungs-, Lager- und Lastpunkte.')));
+  // Umriss
+  const rect = { L: 0, H: 0 }; { const [x0, y0, x1, y1] = modelBB(model); rect.L = +(x1 - x0).toFixed(3) || 6; rect.H = +(y1 - y0).toFixed(3) || 3; }
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Umriss', el('span', { class: 'sp' },
+      el('span', { class: 'inl' }, 'L', numIn(rect, 'L', { pos: true, on: () => 0, w: '72px', label: 'Länge' }), 'H', numIn(rect, 'H', { pos: true, on: () => 0, w: '72px', label: 'Höhe' })),
+      el('button', { class: 'small', type: 'button', onclick: () => { model.outline = [[0, 0], [rect.L, 0], [rect.L, rect.H], [0, rect.H]]; rerender(); } }, 'Rechteck übernehmen'))),
+    el('div', { class: 'tw' }, el('table', { class: 'ed' },
+      el('thead', null, el('tr', null, el('th', null, 'Pkt'), el('th', null, 'x [m]'), el('th', null, 'y [m]'), el('th', null, ''))),
+      el('tbody', null, model.outline.map((p, i) => { const o = { x: p[0], y: p[1] }; const up = () => { p[0] = o.x; p[1] = o.y; changed(); };
+        return el('tr', null, el('td', { class: 'n' }, String(i + 1)), el('td', null, numIn(o, 'x', { on: up, label: `Punkt ${i + 1} x` })), el('td', null, numIn(o, 'y', { on: up, label: `Punkt ${i + 1} y` })), el('td', null, delBtn(() => { model.outline.splice(i, 1); rerender(); }))); })))),
+    el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'small', type: 'button', onclick: () => { const p = model.outline[model.outline.length - 1] || [0, 0]; model.outline.push([p[0], p[1] + 1]); rerender(); } }, '+ Punkt'),
+      el('span', { class: 'hint' }, 'Eckpunkte im oder gegen den Uhrzeigersinn; achsparallele Kanten empfohlen.'))));
+  // Öffnungen
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Öffnungen', el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', onclick: () => { const [x0, y0, x1] = modelBB(model); model.openings.push({ name: 'Ö' + (model.openings.length + 1), x: +((x0 + x1) / 2 - 0.5).toFixed(2), y: y0, b: 1.01, h: 2.135 }); rerender(); } }, '+ Öffnung'))),
+    model.openings.length ? el('div', { class: 'tw' }, el('table', { class: 'ed' },
+      el('thead', null, el('tr', null, ['Name', 'x links [m]', 'y unten [m]', 'Breite b [m]', 'Höhe h [m]', ''].map(h => el('th', null, h)))),
+      el('tbody', null, model.openings.map((o, i) => el('tr', null,
+        el('td', null, txtIn(o, 'name', { w: '64px', label: 'Name' })), el('td', null, numIn(o, 'x')), el('td', null, numIn(o, 'y')), el('td', null, numIn(o, 'b', { pos: true })), el('td', null, numIn(o, 'h', { pos: true })),
+        el('td', null, delBtn(() => { model.openings.splice(i, 1); rerender(); }))))))) : el('p', { class: 'hint' }, 'Keine Öffnungen. Fenster und Türen als Rechteck mit linker unterer Ecke, Breite und Höhe.')));
+  // Lager
+  const bottomLine = () => { const [x0, y0, x1] = modelBB(model); return { x0, y0, x1 }; };
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Lager', el('span', { class: 'sp' },
+      el('button', { class: 'small', type: 'button', onclick: () => { const b = bottomLine(); model.supports.push({ name: 'L' + (model.supports.length + 1), x1: b.x0, y1: b.y0, x2: b.x1, y2: b.y0, ch: model.supports.some(s => CORE.parseSpring(s.ch).kind !== 'frei') ? 'frei' : 'starr', cv: 'starr' }); rerender(); } }, '+ Linienlager unten'),
+      el('button', { class: 'small', type: 'button', onclick: () => { const b = bottomLine(); const x = model.supports.length ? b.x1 - 0.3 : b.x0; model.supports.push({ name: 'S' + (model.supports.length + 1), x1: +x.toFixed(3), y1: b.y0, x2: +(x + 0.3).toFixed(3), y2: b.y0, ch: model.supports.some(s => CORE.parseSpring(s.ch).kind !== 'frei') ? 'frei' : 'starr', cv: 'starr' }); rerender(); } }, '+ Stütze unten'))),
+    model.supports.length ? el('div', { class: 'tw' }, el('table', { class: 'ed' },
+      el('thead', null, el('tr', null, ['Name', 'x₁', 'y₁', 'x₂', 'y₂', 'horizontal', 'vertikal', ''].map(h => el('th', null, h)))),
+      el('tbody', null, model.supports.map((s, i) => el('tr', null,
+        el('td', null, txtIn(s, 'name', { w: '54px', label: 'Name' })), el('td', null, numIn(s, 'x1')), el('td', null, numIn(s, 'y1')), el('td', null, numIn(s, 'x2')), el('td', null, numIn(s, 'y2')),
+        el('td', null, txtIn(s, 'ch', { w: '74px', ph: 'starr', label: 'horizontal', check: t => CORE.parseSpring(t).kind !== 'err' })),
+        el('td', null, txtIn(s, 'cv', { w: '74px', ph: 'starr', label: 'vertikal', check: t => CORE.parseSpring(t).kind !== 'err' })),
+        el('td', null, delBtn(() => { model.supports.splice(i, 1); rerender(); }))))))) : el('p', { class: 'hint' }, 'Noch keine Lager.'),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Lager als Abschnitt von Punkt 1 nach Punkt 2 auf dem Wandrand (gleiche Punkte = Punktlager). Je Richtung „starr“, „frei“ oder eine Federsteifigkeit c in MN/m² je m Lagerlänge (Punktlager: MN/m) – z. B. darunterliegende Wand c ≈ E·t/h. Nur ein Lager horizontal halten, sonst entsteht Zwang.')));
+  // Bemessung
+  const mr = CORE.minReinf(model);
+  const baseSel = key => { const s = el('select', { 'aria-label': 'Matte' }, MESHES.map(([v, l]) => el('option', { value: v }, l))); s.value = MESHES.some(o => o[0] && Math.abs(+o[0] - W[key]) < 1e-6) ? String(W[key]) : ''; s.addEventListener('change', () => { if (s.value) { W[key] = +s.value; rerender(); } }); return s; };
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Bemessung'),
+    el('div', { class: 'form' },
+      field('Bauteil (Mindestbewehrung)', selIn(W, 'bauteil', [['wt', 'Wandartiger Träger (9.7)'], ['wand', 'Wand (9.6)']], { on: rerender }), 2),
+      field('Grundbewehrung je Seite, horizontal a_s,x [cm²/m]', el('div', { class: 'row', style: 'flex-wrap:nowrap' }, numIn(W, 'baseX', { min: 0, on: rerender }), baseSel('baseX')), 2),
+      field('Grundbewehrung je Seite, vertikal a_s,y [cm²/m]', el('div', { class: 'row', style: 'flex-wrap:nowrap' }, numIn(W, 'baseY', { min: 0, on: rerender }), baseSel('baseY')), 2),
+      field('Abminderung Druckstrebe 0,75·ν₂ …', numIn(W, 'nuStrut', { min: 0.3, step: '0.05' }))),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, `Mindestbewehrung: ${mr.rule} → je Seite horizontal ${fmt(mr.x)} cm²/m, vertikal ${fmt(mr.y)} cm²/m.`,
+      (W.baseX < mr.x - 1e-6 || W.baseY < mr.y - 1e-6) ? el('b', { style: 'color:var(--warn)' }, ' Grundbewehrung liegt unter der Mindestbewehrung.') : null)));
+  // Grafik
+  const cv = el('canvas', { id: 'sysCanvas', role: 'img', 'aria-label': 'Systemskizze der Wandscheibe' });
+  const chk = (key, label) => { const c = el('input', { type: 'checkbox' }); c.checked = !!layers[key]; c.addEventListener('change', () => { layers[key] = c.checked; drawPreview(); }); return el('label', null, c, label); };
+  const lcSel = el('select', { 'aria-label': 'Lastfall' }, model.loadcases.map((lc, i) => el('option', { value: i }, 'LF ' + (i + 1) + ' ' + lc.name))); lcSel.value = selLC;
+  lcSel.addEventListener('change', () => { selLC = +lcSel.value; drawPreview(); });
+  let meshInfo = ''; try { const ms = CORE.buildMesh(model); meshInfo = `FE-Netz: ${ms.elems.length} Elemente · ${ms.nodes.length} Knoten`; } catch (e) { meshInfo = 'Netz: ' + e.message; }
+  const right = el('div', { class: 'sticky' }, el('div', { class: 'canvasWrap' }, cv,
+    el('div', { class: 'layers' }, chk('dims', 'Bemaßung'), chk('mesh', 'FE-Netz'), chk('cuts', 'Schnitte'), chk('loads', 'Lasten'), model.loadcases.length ? lcSel : null, el('span', { style: 'margin-left:auto' }, meshInfo))));
+  host.append(el('div', { class: 'grid2' }, left, right));
+  requestAnimationFrame(drawPreview);
+}
+
+/* ======================= Lasten ======================= */
+function renderLasten() {
+  const host = $('#tab-lasten'); host.innerHTML = '';
+  const rerender = () => { changed(); renderLasten(); };
+  if (selLC >= model.loadcases.length) selLC = Math.max(0, model.loadcases.length - 1);
+  const acts = Object.entries(CORE.ACTIONS).map(([k, a]) => [k, a.name]);
+  const lcTab = el('table', { class: 'ed' },
+    el('thead', null, el('tr', null, ['LF', 'Name', 'Einwirkung', 'Alt.-Gruppe', 'Eigengew.', ''].map(h => el('th', null, h)))),
+    el('tbody', null, model.loadcases.map((lc, i) => {
+      const sw = el('input', { type: 'checkbox', 'aria-label': 'Eigengewicht' }); sw.checked = !!lc.selfweight; sw.addEventListener('change', () => { lc.selfweight = sw.checked; changed(); });
+      const tr = el('tr', { class: i === selLC ? 'sel' : '' },
+        el('td', { class: 'n' }, el('button', { class: 'small' + (i === selLC ? ' primary' : ''), type: 'button', onclick: () => { selLC = i; renderLasten(); } }, String(i + 1))),
+        el('td', null, txtIn(lc, 'name', { w: '110px', label: 'Name' })),
+        el('td', null, selIn(lc, 'action', acts, { on: rerender, label: 'Einwirkung' })),
+        el('td', null, txtIn(lc, 'alt', { w: '64px', ph: '–', label: 'Alternativgruppe' })),
+        el('td', null, sw),
+        el('td', null, el('div', { class: 'row', style: 'flex-wrap:nowrap;gap:2px' },
+          el('button', { class: 'small ghost', type: 'button', title: 'Lastfall kopieren', 'aria-label': 'Lastfall kopieren', onclick: () => { model.loadcases.splice(i + 1, 0, Object.assign(clone(lc), { name: lc.name + ' (Kopie)' })); selLC = i + 1; rerender(); } }, '⧉'),
+          delBtn(() => { model.loadcases.splice(i, 1); rerender(); }, 'Lastfall löschen'))));
+      return tr;
+    })));
+  const left = el('div');
+  left.append(el('section', { class: 'card' }, el('h2', null, 'Lastfälle', el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', onclick: () => { model.loadcases.push({ name: 'LF ' + (model.loadcases.length + 1), action: 'A', alt: '', selfweight: false, loads: [] }); selLC = model.loadcases.length - 1; rerender(); } }, '+ Lastfall'))),
+    el('div', { class: 'tw' }, lcTab),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Lastfälle derselben Einwirkung wirken gemeinsam. Gleiche Alternativgruppe (z. B. „W“ für Wind von links/rechts) = nie gleichzeitig. Die Kombinationen nach DIN EN 1990/NA (γ_G = 1,35/1,0, γ_Q = 1,5, ψ₀ je Einwirkung) werden vollständig erzeugt.')));
+  const lc = model.loadcases[selLC];
+  if (lc) {
+    const [x0, y0, x1, y1] = modelBB(model);
+    left.append(el('section', { class: 'card' }, el('h2', null, `Lasten in LF ${selLC + 1} – ${lc.name}`, el('span', { class: 'sp' },
+        el('button', { class: 'small', type: 'button', onclick: () => { lc.loads.push({ type: 'line', x1: x0, y1, x2: x1, y2: y1, v: 10, h: 0 }); rerender(); } }, '+ Last Oberkante'),
+        el('button', { class: 'small', type: 'button', onclick: () => { lc.loads.push({ type: 'line', x1: x0, y1: y0, x2: x1, y2: y0, v: 10, h: 0 }); rerender(); } }, '+ Linienlast'),
+        el('button', { class: 'small', type: 'button', onclick: () => { lc.loads.push({ type: 'point', x1: (x0 + x1) / 2, y1, v: 50, h: 0 }); rerender(); } }, '+ Einzellast'))),
+      lc.loads.length ? el('div', { class: 'tw' }, el('table', { class: 'ed' },
+        el('thead', null, el('tr', null, ['Art', 'x₁', 'y₁', 'x₂', 'y₂', 'vertikal ↓', 'horizontal →', ''].map(h => el('th', null, h)))),
+        el('tbody', null, lc.loads.map((L, i) => el('tr', null,
+          el('td', null, selIn(L, 'type', [['line', 'Linie [kN/m]'], ['point', 'Einzel [kN]']], { on: rerender, label: 'Lastart' })),
+          el('td', null, numIn(L, 'x1')), el('td', null, numIn(L, 'y1')),
+          el('td', null, L.type === 'line' ? numIn(L, 'x2') : '–'), el('td', null, L.type === 'line' ? numIn(L, 'y2') : '–'),
+          el('td', null, numIn(L, 'v')), el('td', null, numIn(L, 'h')),
+          el('td', null, delBtn(() => { lc.loads.splice(i, 1); rerender(); }))))))) : el('p', { class: 'hint' }, lc.selfweight ? 'Nur Eigengewicht.' : 'Noch keine Lasten.'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Linienlasten wirken als Streckenlast auf der Linie von Punkt 1 nach Punkt 2 (z. B. Deckenauflager), Einzellasten im Punkt 1. Vertikal positiv nach unten, horizontal positiv nach rechts. Einzellasten erzeugen Spannungsspitzen – möglichst über die Lasteinleitungsbreite als Linienlast eingeben.')));
+  }
+  const cv = el('canvas', { id: 'lastCanvas', role: 'img', 'aria-label': 'Lastbild' });
+  host.append(el('div', { class: 'grid2' }, left, el('div', { class: 'sticky' }, el('div', { class: 'canvasWrap' }, cv))));
+  requestAnimationFrame(drawPreview);
+}
+
+/* ======================= Berechnung ======================= */
+function calculate() {
+  setStatus('Berechnung läuft …');
+  setTimeout(() => {
+    try {
+      res = CORE.analyze(clone(model));
+      setStatus(`Berechnet: ${res.mesh.elems.length} Elemente · ${res.ndof} Freiwerte · ${res.gzt.length} GZT-Kombinationen · ${res.ms} ms`);
+      if (curTab !== 'bericht') curTab = 'ergebnisse';
+      render();
+    } catch (e) {
+      console.error(e); res = null; setStatus('Fehler: ' + e.message);
+      toast(e.message, 7000);
+    }
+  }, 20);
+}
+
+/* ======================= Ergebnisse ======================= */
+/* ---------- Bemessungssituationen ---------- */
+const SITS = [['qsinf', 'GZG quasi-ständig, t = ∞'], ['qs', 'GZG quasi-ständig'], ['hf', 'GZG häufig'], ['chr', 'GZG charakteristisch'], ['gzt', 'GZT'], ['lc', 'Lastfälle']];
+const sitName = k => (SITS.find(s => s[0] === k) || [k, k])[1];
+const combList = (r, sit) => sit === 'gzt' ? r.gzt : sit === 'chr' ? r.chr : sit === 'hf' ? r.hf : (sit === 'qs' || sit === 'qsinf') ? r.qs : null;
+function pickOptions(r, sit) {
+  if (sit === 'lc') return r.model.loadcases.map((lc, i) => [String(i), `LF ${i + 1} ${lc.name}`]);
+  return [['env', 'Umhüllende aller Kombinationen']].concat(combList(r, sit).map((c, j) => [String(j), 'K' + (j + 1) + ': ' + c.name]));
+}
+function sitFactors(r, sit, pick) {
+  const f = new Float64Array(r.lcRes.length);
+  if (sit === 'lc') f[+pick] = 1; else f.set(combList(r, sit)[+pick].f);
+  return f;
+}
+function sitLabel(r, sit, pick) {
+  if (sit === 'lc') { const i = +pick; return `LF ${i + 1} ${r.model.loadcases[i].name} (charakteristisch)`; }
+  return sitName(sit) + ' – ' + (pick === 'env' ? 'Umhüllende' : combList(r, sit)[+pick].name);
+}
+const phiOf = r => Math.max(0, +r.model.wall.phi || 0);
+// Knotenverschiebungen [m] für Lastfall, Kombination oder Umhüllende (größter Betrag je Knoten, mit Vorzeichen)
+// zst = 'II': gerissene Steifigkeit (nicht für GZT), 'I': linear-elastisch ungerissen
+const BETA = 0.5;
+function dispField(r, sit, pick, zst = 'II') {
+  const N = r.mesh.nodes.length, cr = sit === 'qsinf' ? 1 + phiOf(r) : 1, useII = zst === 'II' && sit !== 'gzt';
+  const Ec = r.mat.Ecm * 1000 / cr;
+  r._II = r._II || new Map();
+  const uOf = f => {
+    if (!useII) { const u = new Float64Array(2 * N); f.forEach((fi, l) => { if (!fi) return; const ul = r.lcRes[l].u; for (let k = 0; k < 2 * N; k++) u[k] += fi * ul[k] * cr; }); return u; }
+    const key = Ec.toFixed(0) + '|' + Array.from(f, x => x.toFixed(4)).join(',');
+    if (!r._II.has(key)) r._II.set(key, CORE.solveII(r, f, Ec, BETA).u);
+    return r._II.get(key);
+  };
+  const one = f => { const u = uOf(f), ux = new Float64Array(N), uy = new Float64Array(N), ut = new Float64Array(N); for (let k = 0; k < N; k++) { ux[k] = u[2 * k]; uy[k] = u[2 * k + 1]; ut[k] = Math.hypot(ux[k], uy[k]); } return { ux, uy, ut }; };
+  if (sit === 'lc' || pick !== 'env') return one(sitFactors(r, sit, pick));
+  const L = combList(r, sit), E = { ux: new Float64Array(N), uy: new Float64Array(N), ut: new Float64Array(N) };
+  L.forEach(c => { const d = one(c.f); for (let k = 0; k < N; k++) { if (Math.abs(d.ux[k]) > Math.abs(E.ux[k])) E.ux[k] = d.ux[k]; if (Math.abs(d.uy[k]) > Math.abs(E.uy[k])) E.uy[k] = d.uy[k]; if (d.ut[k] > E.ut[k]) E.ut[k] = d.ut[k]; } });
+  return E;
+}
+// Elementwert = Mittel der vier Knoten, in mm
+function elemDisp(r, d, q) { const a = d[q]; return Float64Array.from(r.mesh.elems, e => (a[e.n[0]] + a[e.n[1]] + a[e.n[2]] + a[e.n[3]]) / 4 * 1000); }
+// Spannungen [N/mm²] für Lastfall, Kombination oder Umhüllende
+function stressField(r, sit, pick, qty) {
+  const nE = r.mesh.elems.length, out = new Float64Array(nE), t = [0, 0, 0];
+  const val = (f, k) => { r.combS(f, k, t); const mm = (t[0] + t[1]) / 2, rr = Math.hypot((t[0] - t[1]) / 2, t[2]); return ({ sx: t[0], sy: t[1], txy: t[2], s1: mm + rr, s2: mm - rr })[qty] / 1000; };
+  if (sit === 'lc' || pick !== 'env') { const f = sitFactors(r, sit, pick); for (let k = 0; k < nE; k++) out[k] = val(f, k); return out; }
+  if (sit === 'gzt' && (qty === 's1' || qty === 's2')) { for (let k = 0; k < nE; k++) out[k] = (qty === 's2' ? r.s2[k] : r.s1[k]) / 1000; return out; }
+  const L = combList(r, sit);
+  for (let k = 0; k < nE; k++) {
+    let best = null;
+    L.forEach(c => { const v = val(c.f, k); if (best === null || (qty === 's1' ? v > best : qty === 's2' ? v < best : Math.abs(v) > Math.abs(best))) best = v; });
+    out[k] = best || 0;
+  }
+  return out;
+}
+const decFor = mx => mx >= 100 ? 0 : mx >= 10 ? 1 : 2;
+
+/* ---------- Register und Unterregister wie in der Plattenbemessung ---------- */
+const RES_TABS = [
+  ['verf', 'Verformung', [['uy', 'u_y vertikal'], ['ux', 'u_x horizontal'], ['ut', '|u| gesamt'], ['fig', 'Verformungsfigur'], ['riss', 'Rissbereiche ζ']]],
+  ['bew', 'Bewehrung', [['asx', 'a_s,x horizontal'], ['zx', 'a_s,x Zulage'], ['asy', 'a_s,y vertikal'], ['zy', 'a_s,y Zulage']]],
+  ['bet', 'Beton', [['eta', 'Ausnutzung η'], ['sc', 'Druckspannung σ_c']]],
+  ['sig', 'Spannungen', [['s1', 'σ_I Hauptzug'], ['s2', 'σ_II Hauptdruck'], ['sx', 'σ_x'], ['sy', 'σ_y'], ['txy', 'τ_xy']]],
+  ['sup', 'Auflager', []],
+  ['cut', 'Schnitte', []],
+];
+const RS = { tab: 'bew', sub: {}, sit: { verf: 'qsinf', sig: 'gzt' }, pick: { verf: 'env', sig: 'env' }, vals: true, zst: 'II' };
+function renderErgebnisse() {
+  const host = $('#tab-ergebnisse'); host.innerHTML = '';
+  if (!res) {
+    const v = CORE.validate(model);
+    host.append(el('div', { class: 'empty' }, el('p', null, 'Noch keine Ergebnisse.'), v.E.length ? el('div', { class: 'warnlist errlist', style: 'text-align:left;max-width:640px;margin:0 auto 12px' }, v.E.map(t => el('p', null, t))) : null, el('button', { class: 'primary', type: 'button', onclick: calculate }, 'Berechnen')));
+    return;
+  }
+  const r = res;
+  if (!r._uqs) { const d = dispField(r, 'qsinf', 'env', 'II'); r._uqs = d.uy.reduce((p, x) => Math.max(p, Math.abs(x)), 0) * 1000; }
+  const okA = r.kpi.zx <= 1e-6 && r.kpi.zy <= 1e-6;
+  host.append(el('div', { class: 'kpis' },
+    el('div', { class: 'kpi' }, el('b', null, fmt(r.kpi.asx)), el('span', null, 'max a_s,x je Seite [cm²/m]')),
+    el('div', { class: 'kpi' }, el('b', null, fmt(r.kpi.asy)), el('span', null, 'max a_s,y je Seite [cm²/m]')),
+    el('div', { class: 'kpi' }, el('b', null, okA ? 'keine' : fmt(Math.max(r.kpi.zx, r.kpi.zy))), el('span', null, 'Zulage zur Grundbewehrung [cm²/m]')),
+    el('div', { class: 'kpi' + (r.kpi.eta > 1 ? ' bad' : '') }, el('b', null, fmt(r.kpi.eta)), el('span', null, 'Ausnutzung Betondruck η')),
+    el('div', { class: 'kpi' }, el('b', null, fmt(r._uqs, 2)), el('span', null, `max u_y Zustand II, quasi-ständig, t = ∞ [mm]`)),
+    el('div', { class: 'kpi' }, el('b', null, String(r.gzt.length)), el('span', null, 'GZT-Kombinationen'))));
+  if (r.warn.length) host.append(el('div', { class: 'warnlist' }, r.warn.map(w => el('p', null, '⚠ ' + w))));
+  const mxS1 = r.s1.reduce((p, x) => Math.max(p, x), -Infinity), mnS2 = r.s2.reduce((p, x) => Math.min(p, x), Infinity);
+  const tabMax = {
+    verf: 'u_y ' + fmt(r._uqs, 2) + ' mm', bew: fmt(Math.max(r.kpi.asx, r.kpi.asy)) + ' cm²/m', bet: 'η = ' + fmt(r.kpi.eta),
+    sig: fmt(mxS1 / 1000, 2) + ' / ' + fmt(mnS2 / 1000, 2), sup: r.supRes.length + ' Lager', cut: r.cuts.length ? fmt(Math.max(...r.cuts.map(c => c.As || 0))) + ' cm²' : '–',
+  };
+  host.append(el('div', { class: 'restabs', role: 'tablist', 'aria-label': 'Ergebnisbereiche' }, RES_TABS.map(([k, l]) => el('button', { type: 'button', role: 'tab', 'aria-selected': RS.tab === k ? 'true' : 'false', class: RS.tab === k ? 'on' : '', onclick: () => { RS.tab = k; renderErgebnisse(); } },
+    el('span', null, l), el('small', { class: k === 'bet' && r.kpi.eta > 1 ? 'bad' : '' }, tabMax[k])))));
+  const box = el('div', { class: 'resplot' }); host.append(box);
+  if (RS.tab === 'sup') return renderSupports(box, r);
+  if (RS.tab === 'cut') return renderCuts(box, r);
+  const tab = RES_TABS.find(t => t[0] === RS.tab), subs = tab[2];
+  if (!subs.some(s => s[0] === RS.sub[RS.tab])) RS.sub[RS.tab] = subs[0][0];
+  const sub = RS.sub[RS.tab];
+  const cv = el('canvas', { id: 'resCanvas', role: 'img', 'aria-label': 'Ergebnisgrafik' }), hov = el('div', { class: 'hover', 'aria-live': 'off' }, 'Zeiger auf ein Element: Wert und maßgebende Kombination');
+  const legBox = el('div'), title = el('div', { class: 'restitle' });
+  const subBar = el('div', { class: 'subtabs' }, subs.map(([k, l]) => el('button', { type: 'button', class: sub === k ? 'on' : '', onclick: () => { RS.sub[RS.tab] = k; renderErgebnisse(); } }, l)));
+  // Auswahl der Bemessungssituation (Verformung und Spannungen)
+  let sitRow = null;
+  if (RS.tab === 'verf' || RS.tab === 'sig') {
+    const sits = SITS.filter(s => RS.tab === 'verf' || s[0] !== 'qsinf');
+    if (!sits.some(s => s[0] === RS.sit[RS.tab])) RS.sit[RS.tab] = sits[0][0];
+    const sit = RS.sit[RS.tab], opts = pickOptions(r, sit);
+    if (!opts.some(o => o[0] === RS.pick[RS.tab])) RS.pick[RS.tab] = opts[0][0];
+    const pick = el('select', { 'aria-label': 'Kombination oder Lastfall', style: 'max-width:440px' }, opts.map(o => el('option', { value: o[0] }, o[1]))); pick.value = RS.pick[RS.tab];
+    pick.addEventListener('change', () => { RS.pick[RS.tab] = pick.value; draw(); });
+    const zstSeg = RS.tab === 'verf' ? el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Steifigkeit' }, [['II', 'Zustand II (gerissen)'], ['I', 'Zustand I']].map(([k, l]) => el('button', { type: 'button', role: 'radio', disabled: sit === 'gzt' && k === 'II' ? true : null, 'aria-checked': RS.zst === k ? 'true' : 'false', class: RS.zst === k && !(sit === 'gzt' && k === 'II') || (sit === 'gzt' && k === 'I') ? 'on' : '', onclick: () => { RS.zst = k; renderErgebnisse(); } }, l))) : null;
+    sitRow = el('div', { class: 'sitrow' }, zstSeg,
+      el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Bemessungssituation' }, sits.map(([k, l]) => el('button', { type: 'button', role: 'radio', 'aria-checked': sit === k ? 'true' : 'false', class: sit === k ? 'on' : '', onclick: () => { RS.sit[RS.tab] = k; RS.pick[RS.tab] = k === 'lc' ? '0' : 'env'; renderErgebnisse(); } }, l))),
+      pick);
+  }
+  const valsChk = el('input', { type: 'checkbox', id: 'valsChk' }); valsChk.checked = RS.vals; valsChk.addEventListener('change', () => { RS.vals = valsChk.checked; draw(); });
+  const ctrl = el('div', { class: 'layers' }, sub !== 'fig' ? el('label', { for: 'valsChk' }, valsChk, 'Werte in der Grafik') : null);
+  box.append(el('div', { class: 'row', style: 'margin-bottom:10px' }, subBar), sitRow, el('div', { class: 'canvasWrap' }, title, cv, ctrl, hov, legBox));
+  let field = null;
+  const draw = () => {
+    const P = { l: 30, r: 30, t: 30, b: 40 }, W = cv.parentElement.clientWidth - 16, H = viewHeight(r.model, W, P), ctx = sizeCanvas(cv, W, H), pal = cssPal();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const v = makeView(r.bbox, W, H, P); cv._v = v;
+    legBox.innerHTML = ''; field = null;
+    if (RS.tab === 'verf') {
+      const sit = RS.sit.verf, pick = RS.pick.verf;
+      if (sub === 'riss') {
+        const C = CORE.crackState(r, BETA), vals = Float64Array.from(C.zeta);
+        field = { vals, sc: scaleSeq(1), unit: '', dec: 2 };
+        title.textContent = `Gerissene Bereiche: σ_I der charakteristischen Kombinationen > f_ctm = ${fmt(r.mat.fctm, 1)} N/mm² – Verteilungsbeiwert ζ = 1 − β·(f_ctm/σ_I)², β = ${fmt(BETA, 1)} (${C.n} von ${r.mesh.elems.length} Elementen gerissen)`;
+        drawField(ctx, v, r, vals, field.sc, { pal, values: RS.vals, dec: 2, fs: 11, minShow: 0.005 });
+        legBox.append(legendEl(field.sc, 1));
+        return;
+      }
+      const zst = sit === 'gzt' ? 'I' : RS.zst, d = dispField(r, sit, pick, zst); cv._d = d;
+      const lab = (zst === 'II' ? 'Zustand II, ' : 'Zustand I, ') + sitLabel(r, sit, pick) + (sit === 'qsinf' ? ` (E_c,eff = E_cm/(1 + φ), φ = ${fmt(phiOf(r), 2)})` : '');
+      if (sub === 'fig') {
+        let um = 0; d.ut.forEach(x => { um = Math.max(um, x); });
+        const [x0, y0, x1, y1] = r.bbox, sc = um > 0 ? 0.06 * Math.max(x1 - x0, y1 - y0) / um : 0;
+        drawOutline(ctx, v, r.model, pal, { labels: false, cross: false });
+        ctx.save(); ctx.strokeStyle = pal.accent; ctx.lineWidth = 0.7;
+        r.mesh.elems.forEach(e => { ctx.beginPath(); e.n.forEach((k, q) => { const p = r.mesh.nodes[k], X = v.X(p.x + sc * d.ux[k]), Y = v.Y(p.y + sc * d.uy[k]); q ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.stroke(); });
+        ctx.restore(); drawSupports(ctx, v, r.model, pal, 11);
+        title.textContent = `Verformungsfigur ${lab} – max |u| = ${fmt(um * 1000, 3)} mm, ${fmt(sc, 0)}-fach überhöht`;
+        return;
+      }
+      const vals = elemDisp(r, d, sub), mx = vals.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+      const sc = sub === 'ut' ? scaleSeq(Math.max(mx, 1e-6)) : scaleAuto(vals);
+      field = { vals, sc, unit: 'mm', dec: decFor(mx) };
+      title.textContent = `${({ uy: 'Verschiebung u_y (nach oben +)', ux: 'Verschiebung u_x (nach rechts +)', ut: 'Gesamtverschiebung |u|' })[sub]} [mm] – ${lab}`;
+    } else if (RS.tab === 'sig') {
+      const vals = stressField(r, RS.sit.sig, RS.pick.sig, sub), mx = vals.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+      field = { vals, sc: scaleAuto(vals), unit: 'N/mm²', dec: 2 };
+      title.textContent = `${({ s1: 'Hauptzugspannung σ_I', s2: 'Hauptdruckspannung σ_II', sx: 'σ_x', sy: 'σ_y', txy: 'τ_xy' })[sub]} [N/mm²] – ${sitLabel(r, RS.sit.sig, RS.pick.sig)} (Zug positiv)`;
+    } else if (RS.tab === 'bew') {
+      const T = { asx: [r.asx, 'Erforderliche Bewehrung horizontal a_s,x je Seite', r.gx], asy: [r.asy, 'Erforderliche Bewehrung vertikal a_s,y je Seite', r.gy], zx: [r.zx, `Zulage horizontal je Seite über Grundbewehrung ${fmt(r.base.x)} cm²/m`, r.gx], zy: [r.zy, `Zulage vertikal je Seite über Grundbewehrung ${fmt(r.base.y)} cm²/m`, r.gy] }[sub];
+      const mx = T[0].reduce((p, x) => Math.max(p, x), 0);
+      field = { vals: T[0], sc: scaleSeq(Math.max(mx, 0.01)), unit: 'cm²/m', dec: 1, gov: T[2] };
+      title.textContent = T[1] + ' [cm²/m] – GZT-Umhüllende';
+    } else {
+      if (sub === 'eta') { field = { vals: r.eta, sc: scaleEta(), unit: '', dec: 2, gov: r.ge }; title.textContent = `Ausnutzung Betondruck η = σ_c / σ_Rd,max – GZT-Umhüllende (σ_Rd,max = ${fmt(r.kStr * r.fcd / 1000, 2)} N/mm² gerissen, ${fmt(r.fcd / 1000, 2)} N/mm² zweiachsig)`; }
+      else { const vals = Float64Array.from(r.sc, x => x / 1000), mx = vals.reduce((p, x) => Math.max(p, x), 0); field = { vals, sc: scaleSeq(Math.max(mx, 0.01)), unit: 'N/mm²', dec: 2, gov: r.ge }; title.textContent = 'Betondruckspannung σ_c in der Druckstrebe [N/mm²] – maßgebende GZT-Kombination'; }
+    }
+    drawField(ctx, v, r, field.vals, field.sc, { pal, values: RS.vals, dec: field.dec, fs: 11, minShow: field.dec >= 2 ? 0.005 : 0.05 });
+    legBox.append(legendEl(field.sc, field.sc.M < 1 ? 2 : field.sc.M < 10 ? 1 : 0));
+  };
+  cv.addEventListener('mousemove', e => {
+    const v = cv._v; if (!v) return; const b = cv.getBoundingClientRect(), x = v.ix(e.clientX - b.left), y = v.iy(e.clientY - b.top), k = CORE.findElem(r.mesh, x, y);
+    if (k < 0) { hov.textContent = `x = ${fmt(x)} m, y = ${fmt(y)} m`; return; }
+    const E = r.mesh.elems[k];
+    if (RS.tab === 'verf' && cv._d) { const d = cv._d, n = E.n.reduce((a, q) => Math.abs(d.uy[q]) > Math.abs(d.uy[a]) ? q : a, E.n[0]); hov.textContent = `Element ${k + 1} (x = ${fmt(E.cx)}, y = ${fmt(E.cy)} m): u_x = ${fmt(d.ux[n] * 1000, 3)} mm, u_y = ${fmt(d.uy[n] * 1000, 3)} mm`; return; }
+    if (!field) return;
+    let txt = `Element ${k + 1} (x = ${fmt(E.cx)}, y = ${fmt(E.cy)} m): ${fmt(field.vals[k], 3)} ${field.unit}`;
+    if (field.gov && field.gov[k] >= 0) txt += ' · maßgebend ' + r.gzt[field.gov[k]].name;
+    if (sub === 'eta' && r.sc[k]) txt += ` · σ_c = ${fmt(r.sc[k] / 1000, 2)} N/mm²`;
+    hov.textContent = txt;
+  });
+  requestAnimationFrame(draw);
+}
+function renderSupports(box, r) {
+  const m = r.model, lcs = m.loadcases;
+  box.append(el('section', { class: 'card' }, el('h2', null, 'Auflagerkräfte'),
+    el('div', { class: 'tw' }, el('table', { class: 'res' },
+      el('thead', null, el('tr', null, el('th', null, 'Lager'), el('th', { class: 'l' }, 'Lagerung h / v'), lcs.map((lc, i) => el('th', null, `LF ${i + 1} ${lc.name}`)), el('th', null, 'max R_v,d'), el('th', null, 'min R_v,d'), el('th', null, 'R_h,d'))),
+      el('tbody', null, r.supRes.map((s, i) => el('tr', null,
+        el('td', null, s.name), el('td', { class: 'l' }, CORE.springText(m.supports[i].ch) + ' / ' + CORE.springText(m.supports[i].cv)),
+        lcs.map((_, l) => el('td', null, fmt(r.lcRes[l].R[i].Rv, 1) + (Math.abs(r.lcRes[l].R[i].Rh) > 0.05 ? ` | ${fmt(r.lcRes[l].R[i].Rh, 1)}` : ''))),
+        el('td', null, fmt(s.vMax, 1)), el('td', { class: s.vMin < -0.01 ? 'l' : '' }, fmt(s.vMin, 1)), el('td', null, fmt(s.hMin, 1) + ' … ' + fmt(s.hMax, 1))))),
+      el('tfoot', null, el('tr', null, el('td', null, 'Σ'), el('td'), lcs.map((_, l) => el('td', null, fmt(r.lcRes[l].R.reduce((a, b) => a + b.Rv, 0), 1))), el('td'), el('td'), el('td'))))),
+    el('p', { class: 'hint' }, 'Charakteristische Lastfallwerte R_v (nach oben positiv) in kN, bei horizontaler Kraft zusätzlich | R_h (nach rechts positiv). Bemessungswerte aus allen GZT-Kombinationen.')));
+  box.append(el('section', { class: 'card' }, el('h2', null, 'Auflagerpressung (Teilflächenbelastung, ohne Erhöhung)'),
+    el('div', { class: 'tw' }, el('table', { class: 'res' },
+      el('thead', null, el('tr', null, ['Lager', 'Länge [m]', 'max R_v,d [kN]', 'σ_Ed [N/mm²]', 'f_cd [N/mm²]', 'η', 'Spitze r_d [kN/m]', ''].map((h, i) => el('th', { class: i ? '' : 'l' }, h)))),
+      el('tbody', null, r.supRes.map(s => el('tr', null, el('td', null, s.name), el('td', null, s.L > 0 ? fmt(s.L, 3) : 'Punkt'), el('td', null, fmt(s.vMax, 1)),
+        el('td', null, s.sigma != null ? fmt(s.sigma / 1000, 2) : '–'), el('td', null, fmt(r.fcd / 1000, 2)), el('td', null, s.etaP != null ? fmt(s.etaP, 2) : '–'), el('td', null, s.L > 0.01 ? fmt(s.rMax, 1) : '–'),
+        el('td', null, s.etaP == null ? el('span', { class: 'chip warn' }, 'Punktlager') : el('span', { class: 'chip ' + (s.etaP <= 1 ? 'ok' : 'bad') }, s.etaP <= 1 ? 'erfüllt' : 'überschritten'))))))),
+    el('p', { class: 'hint' }, 'σ_Ed = max R_v,d / (Lagerlänge · t), Nachweis σ_Ed ≤ f_cd (6.7 ohne Erhöhung durch A_c1, auf der sicheren Seite). Die Spitze r_d am Lagerrand ist netzabhängig und nur zur Information. Bei Punktlagern die Lagerbreite als kurzen Linienabschnitt eingeben.')));
+}
+function renderCuts(box, r) {
+  const m = model;
+  const refresh = () => { save(); const rr = res; rr.model.cuts = clone(m.cuts); rr.cuts = m.cuts.map(cu => CORE.cutResult(rr.model, rr.mesh, cu, rr.lcRes, rr.gzt, rr.t, rr.combS)); renderErgebnisse(); };
+  const [x0, y0, x1, y1] = r.bbox;
+  box.append(el('section', { class: 'card' }, el('h2', null, 'Schnitte', el('span', { class: 'sp' },
+      el('button', { class: 'small', type: 'button', onclick: () => { m.cuts.push({ name: 'S' + (m.cuts.length + 1), dir: 'v', c: +((x0 + x1) / 2).toFixed(3) }); refresh(); } }, '+ senkrechter Schnitt'),
+      el('button', { class: 'small', type: 'button', onclick: () => { m.cuts.push({ name: 'S' + (m.cuts.length + 1), dir: 'h', c: +((y0 + y1) / 2).toFixed(3) }); refresh(); } }, '+ waagrechter Schnitt'))),
+    m.cuts.length ? el('div', { class: 'tw' }, el('table', { class: 'ed' },
+      el('thead', null, el('tr', null, ['Name', 'Richtung', 'Lage [m]', ''].map(h => el('th', null, h)))),
+      el('tbody', null, m.cuts.map((c, i) => el('tr', null, el('td', null, txtIn(c, 'name', { w: '120px', on: refresh })), el('td', null, selIn(c, 'dir', [['v', 'senkrecht (x = …), σ_x'], ['h', 'waagrecht (y = …), σ_y']], { on: refresh })), el('td', null, numIn(c, 'c', { on: refresh })), el('td', null, delBtn(() => { m.cuts.splice(i, 1); refresh(); }))))))) : el('p', { class: 'hint' }, 'Senkrechte Schnitte liefern die Gurtkräfte (z. B. Zuggurt in Feldmitte eines wandartigen Trägers), waagrechte die vertikalen Kräfte (z. B. Aufhängebewehrung).'),
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Integration der Normalspannungen über die geschnittene Elementreihe. Maßgebend ist die GZT-Kombination mit der größten Zugresultierenden Z; A_s = Z / f_yd. Schnitte ändern keine FE-Lösung und werden sofort ausgewertet.')));
+  r.cuts.forEach(c => {
+    if (c.err) { box.append(el('section', { class: 'card' }, el('h2', null, c.cu.name), el('p', { class: 'hint' }, c.err))); return; }
+    const cv = el('canvas', { role: 'img', 'aria-label': 'Spannungsverlauf im Schnitt ' + c.cu.name });
+    const g = c.gov, vert = c.cu.dir !== 'h';
+    box.append(el('section', { class: 'card' }, el('h2', null, `${c.cu.name} – ${vert ? 'x' : 'y'} = ${fmt(+c.cu.c, 3)} m`, el('span', { class: 'sp' }, el('span', { class: 'chip ' + (c.As > 0 ? 'warn' : 'ok') }, c.As > 0 ? `A_s = ${fmt(c.As)} cm²` : 'kein Zug'))),
+      el('div', { class: 'cutgrid' }, el('div', { class: 'canvasWrap' }, cv),
+        el('dl', { class: 'kv' },
+          el('dt', null, 'maßgebende Kombination'), el('dd', null, r.gzt[c.gi].name),
+          el('dt', null, 'N_Ed (Zug +)'), el('dd', null, fmt(g.N, 1) + ' kN'),
+          el('dt', null, vert ? 'M_Ed (Zug unten +)' : 'M_Ed (Zug links +)'), el('dd', null, fmt(g.M, 1) + ' kNm'),
+          el('dt', null, 'V_Ed'), el('dd', null, fmt(g.V, 1) + ' kN'),
+          el('dt', null, 'Zugresultierende Z_Ed'), el('dd', null, fmt(g.Z, 1) + ' kN'),
+          el('dt', null, 'Lage von Z'), el('dd', null, g.zZ != null ? `${vert ? 'y' : 'x'} = ${fmt(g.zZ, 3)} m` : '–'),
+          el('dt', null, 'Druckresultierende D_Ed'), el('dd', null, fmt(-g.D, 1) + ' kN'),
+          el('dt', null, 'Hebelarm z'), el('dd', null, g.zZ != null && g.zD != null ? fmt(Math.abs(g.zZ - g.zD), 3) + ' m' : '–'),
+          el('dt', null, 'A_s,erf = Z_Ed / f_yd'), el('dd', null, fmt(c.As) + ' cm²')))));
+    requestAnimationFrame(() => drawCut(cv, c, cssPal(), 11));
+  });
+}
+function drawCut(cv, c, pal, fs) {
+  const W = cv.parentElement.clientWidth - 16, H = 260, ctx = sizeCanvas(cv, W, H);
+  drawCutCtx(ctx, W, H, c, pal, fs);
+}
+function drawCutCtx(ctx, W, H, c, pal, fs) {
+  ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+  const g = c.gov, vert = c.cu.dir !== 'h', mx = Math.max(1e-9, ...g.sig.map(Math.abs));
+  // senkrechter Schnitt: Ordinate = y nach oben, Abszisse = σ; waagrechter Schnitt: Abszisse = x, Ordinate = σ
+  const pad = 34, a0 = c.from, a1 = c.to;
+  ctx.font = `${fs - 1}px "IBM Plex Sans", sans-serif`; ctx.lineWidth = 1;
+  if (vert) {
+    const X0 = W / 2, sx = (W / 2 - pad - 20) / mx, Y = a => H - pad + (a0 - a) * (H - 2 * pad) / (a1 - a0);
+    ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.moveTo(X0, Y(a0)); ctx.lineTo(X0, Y(a1)); ctx.stroke();
+    g.sig.forEach((s, q) => { const y0 = Y(c.pos[q] - c.ds[q] / 2), y1 = Y(c.pos[q] + c.ds[q] / 2); ctx.fillStyle = s >= 0 ? '#c9513a' : '#3b6fb5'; ctx.globalAlpha = 0.75; ctx.fillRect(Math.min(X0, X0 + s * sx), y1, Math.abs(s * sx), y0 - y1); });
+    ctx.globalAlpha = 1; ctx.fillStyle = pal.ink; ctx.textBaseline = 'middle';
+    const iMax = g.sig.indexOf(Math.max(...g.sig)), iMin = g.sig.indexOf(Math.min(...g.sig));
+    [iMax, iMin].forEach(i => { const s = g.sig[i]; ctx.textAlign = s >= 0 ? 'left' : 'right'; ctx.fillText(fmt(s / 1000, 2), X0 + s * sx + (s >= 0 ? 4 : -4), Y(c.pos[i])); });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('σ_x [N/mm²]  –  Druck | Zug  +', W / 2, H - pad + 8);
+    ctx.textAlign = 'left'; ctx.fillText('y = ' + fmt(a1, 2), 4, Y(a1) - 6); ctx.textBaseline = 'bottom'; ctx.fillText('y = ' + fmt(a0, 2), 4, Y(a0) + 6);
+  } else {
+    const Y0 = H / 2, sy = (H / 2 - pad) / mx, X = a => pad + (a - a0) * (W - 2 * pad) / (a1 - a0);
+    ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.moveTo(X(a0), Y0); ctx.lineTo(X(a1), Y0); ctx.stroke();
+    g.sig.forEach((s, q) => { const x0 = X(c.pos[q] - c.ds[q] / 2), x1 = X(c.pos[q] + c.ds[q] / 2); ctx.fillStyle = s >= 0 ? '#c9513a' : '#3b6fb5'; ctx.globalAlpha = 0.75; ctx.fillRect(x0, Math.min(Y0, Y0 - s * sy), x1 - x0, Math.abs(s * sy)); });
+    ctx.globalAlpha = 1; ctx.fillStyle = pal.ink;
+    const iMax = g.sig.indexOf(Math.max(...g.sig)), iMin = g.sig.indexOf(Math.min(...g.sig));
+    ctx.textAlign = 'center';
+    [iMax, iMin].forEach(i => { const s = g.sig[i]; ctx.textBaseline = s >= 0 ? 'bottom' : 'top'; ctx.fillText(fmt(s / 1000, 2), X(c.pos[i]), Y0 - s * sy + (s >= 0 ? -2 : 2)); });
+    ctx.textBaseline = 'bottom'; ctx.textAlign = 'left'; ctx.fillText('σ_y [N/mm²], Zug oben', 4, 14);
+    ctx.textBaseline = 'top'; ctx.fillText('x = ' + fmt(a0, 2), X(a0), H - 16); ctx.textAlign = 'right'; ctx.fillText('x = ' + fmt(a1, 2), X(a1), H - 16);
+  }
+}
+
+/* ======================= Bericht ======================= */
+function renderBericht() {
+  const host = $('#tab-bericht'); host.innerHTML = '';
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Der Bericht entsteht aus den Ergebnissen.'), el('button', { class: 'primary', type: 'button', onclick: calculate }, 'Berechnen'))); return; }
+  host.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, el('button', { class: 'primary', type: 'button', onclick: exportPDF }, 'PDF erzeugen'), el('span', { class: 'hint' }, 'A4 hoch, Seitenkopf aus dem Register Projekt.')),
+    el('div', { id: 'reportPages' }));
+  setTimeout(buildReport, 30);
+}
+const RW = Math.round(168 * 96 / 25.4); // Breite Berichtsspalte in px
+function canvasImg(W, H, draw) {
+  const k = 2.2, cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+  const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  draw(ctx, W, H);
+  return el('img', { class: 'rimg', src: cv.toDataURL('image/png'), alt: '' });
+}
+function wallImg(r, drawFn, pad, maxH = 520) {
+  const P = pad || { l: 26, r: 58, t: 56, b: 58 }, H = Math.min(maxH, viewHeight(r.model, RW, P));
+  return canvasImg(RW, H, (ctx, W, Hh) => { const v = makeView(r.bbox, W, Hh, P); drawFn(ctx, v); });
+}
+const H1 = (no, t, sub) => `<div class="rh1"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const H2 = (no, t, sub) => `<div class="rh2"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+function blk(...parts) { const b = el('div', { class: 'rb' }); parts.forEach(p => { if (typeof p === 'string') b.insertAdjacentHTML('beforeend', p); else if (p) b.append(p); }); return b; }
+function rlegHTML(sc, dec) { return `<div class="rleg">${sc.pal.map((c, i) => `<div><i style="background:${c}"></i>${fmt(sc.edges[i], dec)}…${fmt(sc.edges[i + 1], dec)}</div>`).join('')}${sc.over ? `<div><i style="background:${sc.over}"></i>&gt; 1</div>` : ''}</div>`; }
+function buildReport() {
+  const r = res, m = r.model, Wl = m.wall, mat = r.mat, blocks = [];
+  const fieldBlock = (head, vals, sc, dec, cap) => blk(head, wallImg(r, (ctx, v) => drawField(ctx, v, r, vals, sc, { pal: PAPER, values: true, dec, fs: 8.5, fsv: 7.4, minShow: dec >= 2 ? 0.005 : 0.05 }), { l: 22, r: 22, t: 26, b: 32 }), rlegHTML(sc, sc.M < 1 ? 2 : sc.M < 10 ? 1 : 0) + (cap ? `<div class="rcap" style="font-weight:400">${cap}</div>` : ''));
+  // Titel
+  blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Wandscheibe')}</div><div style="font-size:8.4pt;color:#333">Stahlbetonscheibe, FE-Berechnung im ebenen Spannungszustand · Bemessung nach DIN EN 1992-1-1 mit NA · Kombinationen nach DIN EN 1990/NA</div>`));
+  // 1 Nachweisübersicht
+  const etaC = r.kpi.eta, zMax = Math.max(r.kpi.zx, r.kpi.zy), supEta = r.supRes.filter(s => s.etaP != null), supMax = supEta.length ? Math.max(...supEta.map(s => s.etaP)) : null;
+  const baseOK = r.base.x >= r.mr.x - 1e-6 && r.base.y >= r.mr.y - 1e-6, maxOK = Math.max(r.kpi.asx, r.kpi.asy, r.base.x, r.base.y) <= r.asMax;
+  const row = (n, wert, st) => `<tr><td class="l">${n}</td><td class="l">${wert}</td><td class="${st[0]}">${st[1]}</td></tr>`;
+  const ok = ['gn', 'erfüllt'], bad = ['rd', 'nicht erfüllt'], info = t => ['og', t];
+  let rows = row('Biegezug/Scheibenbewehrung horizontal', `max a_s,x = ${fmt(r.kpi.asx)} cm²/m je Seite (Grundbewehrung ${fmt(r.base.x)})`, r.kpi.zx > 1e-6 ? info(`Zulage ${fmt(r.kpi.zx)} cm²/m`) : ok)
+    + row('Scheibenbewehrung vertikal', `max a_s,y = ${fmt(r.kpi.asy)} cm²/m je Seite (Grundbewehrung ${fmt(r.base.y)})`, r.kpi.zy > 1e-6 ? info(`Zulage ${fmt(r.kpi.zy)} cm²/m`) : ok)
+    + row('Betondruckspannung (Druckstreben)', `max η = ${fmt(etaC)}`, etaC <= 1 ? ok : bad)
+    + row('Mindestbewehrung ' + (Wl.bauteil === 'wand' ? '(9.6)' : '(9.7)'), `erf. ${fmt(r.mr.x)} / ${fmt(r.mr.y)} cm²/m, Grundbewehrung ${fmt(r.base.x)} / ${fmt(r.base.y)} cm²/m`, baseOK ? ok : bad)
+    + row('Höchstbewehrung (9.6.2)', `A_s ≤ 4 % A_c → je Seite ${fmt(r.asMax, 1)} cm²/m`, maxOK ? ok : bad);
+  r.cuts.filter(c => !c.err).forEach(c => { rows += row(`Schnitt ${esc(c.cu.name)} – ${c.cu.dir === 'h' ? 'vertikale Zugkraft' : 'Zuggurt'}`, `Z_Ed = ${fmt(c.gov.Z, 1)} kN → A_s = ${fmt(c.As)} cm²`, c.As > 0 ? info(`A_s = ${fmt(c.As)} cm²`) : ok); });
+  if (supMax != null) rows += row('Auflagerpressung', `max η = ${fmt(supMax)} (${supEta.find(s => s.etaP === supMax).name})`, supMax <= 1 ? ok : bad);
+  const allOK = etaC <= 1 && baseOK && maxOK && (supMax == null || supMax <= 1);
+  blocks.push(blk(H1('1', 'Nachweisübersicht'), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Ergebnis</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${allOK ? 'ok' : 'bad'}">${allOK ? 'Alle Nachweise erfüllt' + (zMax > 1e-6 ? ' – Zulagen und Zuggurtbewehrung nach Abschnitt 6 und 7 anordnen.' : '.') : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`
+    + (r.warn.length ? r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('') : '')));
+  // 2 System
+  const [X0, Y0, X1, Y1] = r.bbox, Lw = X1 - X0, Hw = Y1 - Y0;
+  blocks.push(blk(H1('2', 'System und Material', `L = ${fmt(Lw, 2)} m · H = ${fmt(Hw, 2)} m · t = ${fmt(Wl.t, 1)} cm`),
+    wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { dims: true, cuts: true, fs: 8.5 }), { l: 30, r: 62, t: 30, b: 62 }),
+    `<div class="rkv">
+      <span>Beton</span><span>${esc(Wl.beton)}: f_ck = ${fmt(mat.fck, 0)} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(r.fcd / 1000, 2)} N/mm², E_cm = ${fmt(mat.Ecm, 0)} N/mm², ν = ${fmt(Wl.nu, 2)}</span>
+      <span>Betonstahl</span><span>B500, f_yd = 435 N/mm²</span>
+      <span>Druckstrebe</span><span>σ_Rd,max = ${fmt(+Wl.nuStrut, 2)}·ν₂·f_cd = ${fmt(r.kStr * r.fcd / 1000, 2)} N/mm² (gerissen), f_cd bei zweiachsigem Druck</span>
+      <span>Bauteil</span><span>${Wl.bauteil === 'wand' ? 'Wand (9.6)' : 'Wandartiger Träger (9.7)'}${Wl.bauteil !== 'wand' ? ` · L/H = ${fmt(Lw / Hw, 2)}` : ''}</span>
+      <span>Grundbewehrung</span><span>je Seite horizontal ${fmt(r.base.x)} cm²/m, vertikal ${fmt(r.base.y)} cm²/m</span>
+      <span>FE-Netz</span><span>${r.mesh.elems.length} Rechteckelemente, ${r.mesh.nodes.length} Knoten, Netzweite ≤ ${fmt(Wl.mesh, 2)} m</span></div>`));
+  const supRows = m.supports.map(s => `<tr><td class="l">${esc(s.name)}</td><td>${fmt(+s.x1, 3)} / ${fmt(+s.y1, 3)}</td><td>${fmt(+s.x2, 3)} / ${fmt(+s.y2, 3)}</td><td class="l">${CORE.springText(s.ch)}</td><td class="l">${CORE.springText(s.cv)}</td></tr>`).join('');
+  const opRows = m.openings.map(o => `<tr><td class="l">${esc(o.name)}</td><td>${fmt(+o.x, 3)}</td><td>${fmt(+o.y, 3)}</td><td>${fmt(+o.b, 3)}</td><td>${fmt(+o.h, 3)}</td></tr>`).join('');
+  blocks.push(blk(`<div class="rcap">Lager (Federn in MN/m² je m bzw. MN/m)</div><table class="rt"><tr><th class="l">Lager</th><th>Punkt 1 x / y [m]</th><th>Punkt 2 x / y [m]</th><th class="l">horizontal</th><th class="l">vertikal</th></tr>${supRows}</table>`
+    + (opRows ? `<div class="rcap" style="margin-top:2mm">Öffnungen</div><table class="rt"><tr><th class="l">Öffnung</th><th>x [m]</th><th>y [m]</th><th>b [m]</th><th>h [m]</th></tr>${opRows}</table>` : '')));
+  // 3 Lasten
+  m.loadcases.forEach((lc, i) => {
+    const act = CORE.ACTIONS[lc.action] || {};
+    const lrows = lc.loads.map(L => L.type === 'point' ? `<tr><td class="l">Einzellast</td><td>${fmt(+L.x1, 3)} / ${fmt(+L.y1, 3)}</td><td>–</td><td>${fmt(+L.v, 2)} kN</td><td>${fmt(+L.h, 2)} kN</td></tr>` : `<tr><td class="l">Linienlast</td><td>${fmt(+L.x1, 3)} / ${fmt(+L.y1, 3)}</td><td>${fmt(+L.x2, 3)} / ${fmt(+L.y2, 3)}</td><td>${fmt(+L.v, 2)} kN/m</td><td>${fmt(+L.h, 2)} kN/m</td></tr>`).join('');
+    blocks.push(blk((i === 0 ? H1('3', 'Belastung', 'charakteristische Werte') : '') + H2('3.' + (i + 1), `LF ${i + 1} – ${esc(lc.name)}`, `${esc(act.name || lc.action)}${act.perm ? '' : ` · ψ₀ = ${fmt(act.p0, 1)}`}${lc.alt ? ' · Alternativgruppe ' + esc(lc.alt) : ''} · ΣV = ${fmt(r.lcRes[i].Fv, 1)} kN`),
+      wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { lc, fs: 8.5 }), { l: 30, r: 30, t: 60, b: 40 }, 300),
+      lrows ? `<table class="rt"><tr><th class="l">Art</th><th>Punkt 1 x / y</th><th>Punkt 2 x / y</th><th>vertikal ↓</th><th>horizontal →</th></tr>${lrows}</table>` : ''));
+  });
+  // 4 Kombinationen
+  const nShow = Math.min(r.gzt.length, 40);
+  blocks.push(blk(H1('4', 'Kombinationen', 'DIN EN 1990/NA, Grundkombination (6.10)'),
+    `<div class="rtext" style="margin-top:1mm"><p>γ_G = 1,35 bzw. 1,00 (alle ständigen Lasten gemeinsam), γ_Q = 1,50, Begleiteinwirkungen mit ψ₀. Jede veränderliche Einwirkung wird als Leiteinwirkung, Begleiteinwirkung oder nicht wirkend angesetzt; ${r.gzt.length} verschiedene GZT-Kombinationen; für die Gebrauchstauglichkeit ${r.chr.length} charakteristische, ${r.hf.length} häufige und ${r.qs.length} quasi-ständige Kombinationen. Bemessung je Element mit der jeweils ungünstigsten Kombination.</p></div>`,
+    `<table class="rt"><tr><th class="l">Nr.</th><th class="l">GZT-Kombination</th></tr>${r.gzt.slice(0, nShow).map((c, j) => `<tr><td class="l">${j + 1}</td><td class="l">${esc(c.name)}</td></tr>`).join('')}</table>${r.gzt.length > nShow ? `<div class="rcap">… weitere ${r.gzt.length - nShow} Kombinationen</div>` : ''}`));
+  // 5 Auflager
+  const lcs = m.loadcases;
+  blocks.push(blk(H1('5', 'Auflagerkräfte', 'R_v nach oben positiv, R_h nach rechts positiv [kN]'),
+    `<table class="rt"><tr><th class="l">Lager</th>${lcs.map((lc, i) => `<th>LF ${i + 1} ${esc(lc.name)}</th>`).join('')}<th>max R_v,d</th><th>min R_v,d</th><th>R_h,d</th></tr>`
+    + r.supRes.map((s, i) => `<tr><td class="l">${esc(s.name)}</td>${lcs.map((_, l) => `<td>${fmt(r.lcRes[l].R[i].Rv, 1)}${Math.abs(r.lcRes[l].R[i].Rh) > 0.05 ? ' | ' + fmt(r.lcRes[l].R[i].Rh, 1) : ''}</td>`).join('')}<td>${fmt(s.vMax, 1)}</td><td class="${s.vMin < -0.01 ? 'rd' : ''}">${fmt(s.vMin, 1)}</td><td>${fmt(s.hMin, 1)} … ${fmt(s.hMax, 1)}</td></tr>`).join('')
+    + `<tr><td class="l"><b>Σ</b></td>${lcs.map((_, l) => `<td><b>${fmt(r.lcRes[l].R.reduce((a, b) => a + b.Rv, 0), 1)}</b></td>`).join('')}<td></td><td></td><td></td></tr></table>`
+    + (supEta.length ? `<div class="rcap" style="margin-top:2mm">Auflagerpressung (6.7, ohne Erhöhung): σ_Ed = max R_v,d / (L·t) ≤ f_cd = ${fmt(r.fcd / 1000, 2)} N/mm²</div><table class="rt"><tr><th class="l">Lager</th><th>Länge L [m]</th><th>max R_v,d [kN]</th><th>σ_Ed [N/mm²]</th><th>η</th></tr>${supEta.map(s => `<tr><td class="l">${esc(s.name)}</td><td>${fmt(s.L, 3)}</td><td>${fmt(s.vMax, 1)}</td><td>${fmt(s.sigma / 1000, 2)}</td><td class="${s.etaP <= 1 ? 'gn' : 'rd'}">${fmt(s.etaP, 2)}</td></tr>`).join('')}</table>` : '')));
+  // 6 Bemessung
+  blocks.push(fieldBlock(H1('6', 'Bemessung der Scheibenbewehrung', 'Baumann (Anhang F), GZT-Umhüllende, Werte je Seite') + H2('6.1', 'Bewehrung horizontal a_s,x je Seite – erforderlich', `max ${fmt(r.kpi.asx)} cm²/m`), r.asx, scaleSeq(r.kpi.asx), 1, 'Werte in cm²/m je Wandseite; in Feldern mit mehreren Elementen ist der größte Wert angegeben.'));
+  blocks.push(fieldBlock(H2('6.2', 'Bewehrung vertikal a_s,y je Seite – erforderlich', `max ${fmt(r.kpi.asy)} cm²/m`), r.asy, scaleSeq(r.kpi.asy), 1));
+  if (r.kpi.zx > 1e-6) blocks.push(fieldBlock(H2('6.3', `Zulage horizontal je Seite zur Grundbewehrung ${fmt(r.base.x)} cm²/m`, `max ${fmt(r.kpi.zx)} cm²/m`), r.zx, scaleSeq(r.kpi.zx), 1));
+  else blocks.push(blk(H2('6.3', 'Zulage horizontal', 'nicht erforderlich'), `<div class="rres ok">Grundbewehrung ${fmt(r.base.x)} cm²/m je Seite deckt a_s,x überall ab.</div>`));
+  if (r.kpi.zy > 1e-6) blocks.push(fieldBlock(H2('6.4', `Zulage vertikal je Seite zur Grundbewehrung ${fmt(r.base.y)} cm²/m`, `max ${fmt(r.kpi.zy)} cm²/m`), r.zy, scaleSeq(r.kpi.zy), 1));
+  else blocks.push(blk(H2('6.4', 'Zulage vertikal', 'nicht erforderlich'), `<div class="rres ok">Grundbewehrung ${fmt(r.base.y)} cm²/m je Seite deckt a_s,y überall ab.</div>`));
+  blocks.push(fieldBlock(H2('6.5', 'Betondruckspannung η = σ_c / σ_Rd,max', `max η = ${fmt(etaC)}`), r.eta, scaleEta(), 1, `σ_Rd,max = ${fmt(r.kStr * r.fcd / 1000, 2)} N/mm² (gerissen) bzw. ${fmt(r.fcd / 1000, 2)} N/mm² (zweiachsiger Druck).`));
+  // 7 Schnitte
+  const cuts = r.cuts.filter(c => !c.err);
+  if (cuts.length) cuts.forEach((c, i) => {
+    const g = c.gov, vert = c.cu.dir !== 'h';
+    const img = canvasImg(RW, 190, (ctx, W, H) => drawCutCtx(ctx, W, H, c, PAPER, 8.5));
+    blocks.push(blk((i === 0 ? H1('7', 'Schnitte – Gurt- und Zugkräfte', 'Integration der Normalspannungen, maßgebende GZT-Kombination (max Z)') : '') + H2('7.' + (i + 1), `${esc(c.cu.name)} – ${vert ? 'x' : 'y'} = ${fmt(+c.cu.c, 3)} m`, esc(r.gzt[c.gi].name)), img,
+      `<div class="rkv"><span>N_Ed / M_Ed / V_Ed</span><span>${fmt(g.N, 1)} kN / ${fmt(g.M, 1)} kNm / ${fmt(g.V, 1)} kN</span><span>Z_Ed / D_Ed</span><span>${fmt(g.Z, 1)} kN${g.zZ != null ? ` (${vert ? 'y' : 'x'} = ${fmt(g.zZ, 3)} m)` : ''} / ${fmt(-g.D, 1)} kN${g.zD != null ? ` (${vert ? 'y' : 'x'} = ${fmt(g.zD, 3)} m)` : ''}</span><span>A_s,erf = Z_Ed / f_yd</span><span><b>${fmt(c.As)} cm²</b>${vert && c.As > 0 ? ' – Zuggurt auf ca. 0,1·h bis 0,15·h verteilen und hinter den Auflagerknoten voll verankern (9.7(3))' : ''}</span></div>`));
+  });
+  // 8 Spannungen / Verformung
+  const s1 = Float64Array.from(r.s1, x => x / 1000), s2 = Float64Array.from(r.s2, x => x / 1000);
+  blocks.push(fieldBlock(H1('8', 'Spannungen und Verformung', 'zur Kontrolle') + H2('8.1', 'Hauptdruckspannung σ_II, GZT-Umhüllende min [N/mm²]', `min ${fmt(Math.min(...s2), 2)} N/mm²`), s2, scaleAuto(s2), 2));
+  blocks.push(fieldBlock(H2('8.2', 'Hauptzugspannung σ_I, GZT-Umhüllende max [N/mm²]', `max ${fmt(Math.max(...s1), 2)} N/mm² · f_ctm = ${fmt(mat.fctm, 1)} N/mm²`), s1, scaleAuto(s1), 2));
+  {
+    const dq = dispField(r, 'qsinf', 'env', 'II'), vq = elemDisp(r, dq, 'uy'), mq = vq.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    const dI = dispField(r, 'qsinf', 'env', 'I'), mI = elemDisp(r, dI, 'uy').reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    blocks.push(fieldBlock(H2('8.3', `Verschiebung u_y Zustand II – GZG quasi-ständig, t = ∞`, `max |u_y| = ${fmt(mq, 2)} mm (Zustand I: ${fmt(mI, 2)} mm)`), vq, scaleAuto(vq), decFor(mq), `Umhüllende aller quasi-ständigen Kombinationen, Werte in mm (nach oben positiv). Gerissene Steifigkeit mit ζ-Verfahren (β = ${fmt(BETA, 1)}), E_c,eff = E_cm/(1 + φ), φ = ${fmt(phiOf(r), 2)}.`));
+    const dc = dispField(r, 'chr', 'env', 'II'), vc = elemDisp(r, dc, 'uy'), mc = vc.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    blocks.push(fieldBlock(H2('8.4', 'Verschiebung u_y Zustand II – GZG charakteristisch, t = 0', `max |u_y| = ${fmt(mc, 2)} mm`), vc, scaleAuto(vc), decFor(mc), 'Umhüllende aller charakteristischen Kombinationen, Werte in mm, ohne Kriechen.'));
+    const C = CORE.crackState(r, BETA);
+    blocks.push(fieldBlock(H2('8.5', 'Gerissene Bereiche – Verteilungsbeiwert ζ', `${C.n} von ${r.mesh.elems.length} Elementen gerissen`), Float64Array.from(C.zeta), scaleSeq(1), 2, `Riss, wo σ_I der charakteristischen Kombinationen f_ctm = ${fmt(r.mat.fctm, 1)} N/mm² überschreitet; ζ = 1 − β·(f_ctm/σ_I)².`));
+  }
+  // 9 Hinweise
+  blocks.push(blk(H1('9', 'Rechenverfahren und Hinweise'), `<div class="rtext" style="margin-top:1.5mm">
+    <p>• Ebener Spannungszustand, linear-elastisch (Zustand I). Rechteckelemente mit 4 Knoten und inkompatiblen Verschiebungsmoden (Wilson/Taylor, Q6), statisch kondensiert; Spannungen in Elementmitte. Kontrolle Einfeld- und Kragscheibe gegen Balkentheorie: Randspannung und Durchbiegung auf 1 % genau. Rasternetz durch alle Ecken, Öffnungs-, Lager- und Lastpunkte, Netzweite ≤ ${fmt(Wl.mesh, 2)} m.</p>
+    <p>• Lager als Knotenfedern (starr = Straffeder 10⁴·E·t, sonst c·Einzugslänge), Zugfedern wirken mit. Linienlasten konsistent auf die Knoten verteilt, Eigengewicht γ·t = ${fmt(Wl.gamma * Wl.t / 100, 2)} kN/m² als Knotenlasten.</p>
+    <p>• Bemessung der Netzbewehrung je Element nach Baumann (DIN EN 1992-1-1, Anhang F) mit θ = 45°: f_x = n_x + |n_xy|, f_y = n_y + |n_xy|, bei starkem Druck in einer Richtung f = n + n_xy²/|n| der Gegenrichtung; a_s = f / f_yd, je Seite die Hälfte. Betondruck σ_c ≤ ${fmt(+Wl.nuStrut, 2)}·ν₂·f_cd (Druckstreben parallel zu Rissen, NA zu 6.5.2), bei zweiachsigem Druck ≤ f_cd.</p>
+    <p>• GZG nach DIN EN 1990/NA: charakteristisch (G + Q_k,1 + ψ₀·Q_k,i), häufig (G + ψ₁·Q_k,1 + ψ₂·Q_k,i), quasi-ständig (G + ψ₂·Q_k,i). Verformungen im Zustand II: Rissbildung, wo σ_I der charakteristischen Kombinationen f_ctm überschreitet; gerissene Elemente orthotrop mit ν = 0, in Zugrichtung E = 1/(ζ/(ρ·E_s) + (1 − ζ)/E_c), Schub aus 45°-Fachwerk G_II = 1/(1/(ρ_x·E_s) + 1/(ρ_y·E_s) + 4/E_c), ζ = 1 − β·(f_ctm/σ_I)² mit β = ${fmt(BETA, 1)}; ρ aus max(Grundbewehrung, erforderlich) beider Seiten. Zug-/Druckrichtung je Kombination iteriert. Für t = ∞ E_c,eff = E_cm/(1 + φ), φ = ${fmt(phiOf(r), 2)}; ohne Schwinden. Kontrolle Zugstab gegen Handrechnung ε = ζ·ε_II + (1 − ζ)·ε_I exakt.</p>
+    <p>• Mindestbewehrung: ${esc(r.mr.rule)}. Höchstbewehrung A_s ≤ 0,04·A_c.</p>
+    <p>• Spannungsspitzen an einspringenden Öffnungsecken, Punktlagern und Einzellasten sind netzabhängig. An Öffnungsecken konstruktive Schrägzulagen anordnen; Lasteinleitungen besser als Linienlast über die Lagerbreite eingeben. Zuggurte wandartiger Träger aus den Schnitten bemessen, über die Auflager führen und verankern (9.7(3)); Rissbreitenbegrenzung und Zwang sind nicht Teil dieser Berechnung.</p></div>`));
+  paginate(blocks);
+}
+function pageShell(n) {
+  const m = res.model.meta, d = new Date();
+  const logo = m.logo ? `<div class="logo" style="background:none;padding:0"><img src="${m.logo}" alt="Logo"></div>` : `<div class="logo"><b>${esc(m.firma || '')}</b><small>${esc(m.zusatz || '')}</small></div>`;
+  const pg = el('div', { class: 'page' });
+  pg.innerHTML = `<div class="ph">${logo}<div class="meta">Kunde:    ${esc(m.kunde)}\nStraße:   ${esc(m.strasse)}\nOrt:      ${esc(m.ort)}\nProjektnr:${esc(m.projektnr)}\nPOS:      ${esc(m.pos)}</div></div><div class="pb"></div>
+    <div class="pf"><span>© ${esc(m.firma || '')} · Wandscheibe FEM · ${d.toLocaleDateString('de-DE')}${m.bearbeiter ? ' · ' + esc(m.bearbeiter) : ''}</span><span>-${n}-</span></div>`;
+  return pg;
+}
+function paginate(blocks) {
+  const host = $('#reportPages'); if (!host) return;
+  host.innerHTML = '';
+  let meas = $('#measure'); if (!meas) { meas = el('div', { id: 'measure' }); document.body.append(meas); }
+  meas.innerHTML = ''; blocks.forEach(b => meas.append(b));
+  const imgs = [...meas.querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; }))).then(() => {
+    const pxPerMM = 96 / 25.4, avail = (297 - 39 - 15) * pxPerMM;
+    const hs = blocks.map(b => b.getBoundingClientRect().height + 3.2 * pxPerMM);
+    let n = 1, pg = pageShell(n), body = pg.querySelector('.pb'), used = 0;
+    blocks.forEach((b, i) => {
+      if (used > 0 && used + hs[i] > avail) { host.append(pg); n++; pg = pageShell(n); body = pg.querySelector('.pb'); used = 0; }
+      body.append(b); used += hs[i];
+    });
+    host.append(pg); meas.innerHTML = ''; fitReport();
+  });
+}
+function fitReport() { const host = $('#reportPages'); if (!host) return; const pw = 210 * 96 / 25.4 + 8, avail = host.parentElement.clientWidth; host.style.setProperty('--fit', String(Math.min(1, avail / pw))); }
+/* ---------- Bericht für das Statikdokument der Projektverwaltung ---------- */
+const pvWait = (fn, ms, why) => new Promise((ok, no) => { const t0 = Date.now(); (function lp() { let v = 0; try { v = fn(); } catch (e) { v = 0; } if (v) { ok(v); return; } if (Date.now() - t0 > ms) { no(new Error(why || 'Zeitüberschreitung')); return; } setTimeout(lp, 120); })(); });
+async function pvReportPdf() {
+  if (!window.jspdf || !window.html2canvas) throw new Error('PDF-Bibliothek des Programms nicht geladen – Internetverbindung prüfen');
+  if (!res) {
+    if (typeof validate === 'function') { const er = validate(); if (er && er.length) throw new Error(er.join(' ')); }
+    calculate(); await pvWait(() => res, 240000, 'Berechnung nicht abgeschlossen');
+  }
+  curTab = 'bericht'; render();
+  let n = -1, t = Date.now();
+  await pvWait(() => { const k = document.querySelectorAll('#reportPages .page').length; if (k !== n) { n = k; t = Date.now(); return false; } return k > 0 && Date.now() - t > 800; }, 120000, 'Bericht wurde nicht erstellt');
+  const pages = [...document.querySelectorAll('#reportPages .page')];
+  const host = el('div', { id: 'exportHost' }); document.body.append(host);
+  try {
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      host.innerHTML = ''; const pg = pages[i].cloneNode(true); host.append(pg);
+      const c = await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pg.offsetWidth, height: pg.offsetHeight, windowWidth: 1400, windowHeight: 2000, scrollX: 0, scrollY: 0 });
+      if (i) pdf.addPage('a4', 'portrait');
+      pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      pvPost({ type: 'pv-report-status', text: `Seite ${i + 1} / ${pages.length}` });
+    }
+    return pdf.output('blob');
+  } finally { host.remove(); }
+}
+window.addEventListener('message', e => {
+  const m = e.data; if (!m || e.source !== window.parent || m.type !== 'pv-report') return;
+  pvPost({ type: 'pv-report-start' });
+  pvReportPdf().then(pdf => pvPost({ type: 'pv-report', pdf }), err => { console.error(err); pvPost({ type: 'pv-report', error: String(err && err.message || err) }); });
+});
+async function exportPDF() {
+  const pages = [...document.querySelectorAll('#reportPages .page')];
+  if (!pages.length) { toast('Bitte warten, der Bericht wird noch erstellt.'); return; }
+  if (!window.jspdf || !window.html2canvas) { toast('Die PDF-Bibliothek wurde nicht geladen – Internetverbindung prüfen und die Seite neu laden.', 6000); return; }
+  setStatus('PDF wird erzeugt …');
+  const host = el('div', { id: 'exportHost' }); document.body.append(host);
+  try {
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      host.innerHTML = ''; const pg = pages[i].cloneNode(true); host.append(pg);
+      const c = await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pg.offsetWidth, height: pg.offsetHeight, windowWidth: 1400, windowHeight: 2000, scrollX: 0, scrollY: 0 });
+      if (i) pdf.addPage('a4', 'portrait');
+      pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      setStatus(`PDF Seite ${i + 1} / ${pages.length}`);
+    }
+    const name = 'Scheibe_' + (res.model.meta.pos ? 'Pos' + res.model.meta.pos + '_' : '') + (res.model.meta.position || 'Wand').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 60) + '.pdf';
+    setStatus('PDF erstellt: ' + name);
+    offerFile(name, pdf.output('blob'), 'pdf');
+  } catch (e) { console.error(e); toast('PDF-Erzeugung fehlgeschlagen: ' + e.message, 6000); setStatus('Fehler'); }
+  finally { host.remove(); }
+}
+
+/* ======================= Datei ======================= */
+let _dl = null;
+async function downloadsCap() {
+  if (_dl !== null) return _dl || null;
+  try { _dl = (window.claude && window.claude.use) ? (await window.claude.use('downloads')) || false : false; } catch (e) { _dl = false; }
+  return _dl || null;
+}
+let pvHost = false;
+function pvMerge(t, p) { for (const k in p) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; pvMerge(t[k], p[k]); } else t[k] = p[k]; } return t; }
+function pvPost(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { /* kein Rahmen */ } }
+window.addEventListener('message', e => {
+  const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
+  if (msg.type === 'pv-load') { pvHost = true; $('#btnSave').textContent = 'In Position speichern'; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { delete d._vorschau; delete d.format; delete d.version; model = normalize(d); res = null; selLC = 0; curTab = 'system'; save(); render(); } } catch (err) { console.error(err); } }
+});
+if (window.parent !== window) { const ready = () => setTimeout(() => pvPost({ type: 'pv-ready', module: 'scheibe-fem' }), 0); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready(); }
+function inPreviewFrame() { try { return window.top !== window.self && !window.claude; } catch (e) { return true; } }
+async function offerFile(filename, blob, kind, text) {
+  if (pvHost) { if (kind === 'json') { pvPost({ type: 'pv-save', data: JSON.parse(text) }); toast('In der Position gespeichert'); } else pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const url = URL.createObjectURL(blob), kb = Math.max(1, Math.round(blob.size / 1024));
+  const file = (() => { try { return new File([blob], filename, { type: blob.type }); } catch (e) { return null; } })();
+  const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+  const dl = await downloadsCap();
+  const close = () => { dlg.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const btnSave = el('button', { class: 'primary', type: 'button' }, 'Herunterladen');
+  btnSave.addEventListener('click', async () => {
+    if (dl) { try { await dl.save({ filename, data: blob }); msgP.textContent = 'Gespeichert.'; return; } catch (e) { if (e && e.code === 'declined') { msgP.textContent = 'Speichern abgebrochen.'; return; } } }
+    const a = el('a', { href: url, download: filename }); document.body.append(a); a.click(); a.remove();
+    msgP.textContent = 'Download gestartet. Falls nichts ankommt: „Teilen“ oder „Im Browser öffnen“ verwenden.';
+  });
+  const btnShare = canShare ? el('button', { type: 'button' }, 'Teilen / In Dateien sichern') : null;
+  if (btnShare) btnShare.addEventListener('click', async () => { try { await navigator.share({ files: [file], title: filename }); msgP.textContent = 'An das Teilen-Menü übergeben.'; } catch (e) { msgP.textContent = e && e.name === 'AbortError' ? 'Teilen abgebrochen.' : 'Teilen ist hier nicht möglich.'; } });
+  const open = el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, kind === 'pdf' ? 'PDF im Browser öffnen' : 'Im Browser öffnen');
+  let copyBox = null;
+  if (text) {
+    const ta = el('textarea', { readonly: true, rows: 5, 'aria-label': 'Dateiinhalt' }); ta.value = text;
+    const cp = el('button', { type: 'button' }, 'Inhalt kopieren');
+    cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); msgP.textContent = 'Inhalt kopiert – in eine Textdatei einfügen und als .scheibe.json speichern.'; } catch (e) { ta.focus(); ta.select(); msgP.textContent = 'Text ist markiert – mit Kopieren übernehmen.'; } });
+    copyBox = el('div', { class: 'savecopy' }, ta, cp);
+  }
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Datei speichern' },
+    el('div', { class: 'savebox' }, el('h2', null, kind === 'pdf' ? 'PDF ist fertig' : 'Eingabedatei ist fertig'), el('p', null, el('b', null, filename), ` · ${kb} KB`),
+      inPreviewFrame() ? el('p', { class: 'warnbox' }, 'Diese Vorschau lässt keine Downloads zu. Öffne die Seite in claude.ai oder im Browser.') : null,
+      el('div', { class: 'row' }, btnSave, btnShare, open), copyBox, msgP,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg); btnSave.focus();
+}
+// Systembild für die Statik-Projektverwaltung: Wand mit Öffnungen, Lagern, Bemaßung und erstem Lastfall
+function scheibeVorschau() {
+  try {
+    if (model.outline.length < 3) return null;
+    const W = 760, H = Math.round(viewHeight(model, W)), k = 1.5, cv = document.createElement('canvas');
+    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+    const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    drawSystem(ctx, makeView(modelBB(model), W, H, PADS), model, PAPER, { dims: true, lc: model.loadcases[0], fs: 11 });
+    return cv.toDataURL('image/png');
+  } catch (e) { console.warn(e); return null; }
+}
+function saveJSON() {
+  const txt = JSON.stringify(Object.assign({ format: 'scheibe-fem', version: 1 }, model, { _vorschau: scheibeVorschau() }), null, 1);
+  offerFile((model.meta.position || 'scheibe').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 60) + '.scheibe.json', new Blob([txt], { type: 'application/json' }), 'json', txt);
+}
+function openJSON() {
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const load = txt => { try { const j = JSON.parse(txt); if (!j.outline || !j.wall) throw new Error('keine Wandscheiben-Eingabe (.scheibe.json)'); delete j.format; delete j.version; delete j._vorschau; model = normalize(j); res = null; selLC = 0; curTab = 'system'; save(); render(); toast('Eingabe geladen'); dlg.remove(); } catch (e) { msgP.textContent = 'Inhalt konnte nicht gelesen werden: ' + e.message; } };
+  const fi = el('input', { type: 'file', accept: '.json,application/json,text/plain', id: 'openFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => load(rd.result); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 5, placeholder: 'oder den Inhalt einer .scheibe.json hier einfügen', 'aria-label': 'Inhalt einfügen' });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Eingabe öffnen' },
+    el('div', { class: 'savebox' }, el('h2', null, 'Eingabe öffnen'), el('label', { for: 'openFile', class: 'hint' }, 'Datei wählen (.scheibe.json)'), fi,
+      el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? load(ta.value) : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt laden')), msgP,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: () => dlg.remove() }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.remove(); });
+  document.body.append(dlg);
+}
+function newModel() {
+  model = normalize({ meta: Object.assign(clone(EXAMPLE.meta), { position: 'Wandscheibe', pos: '', kunde: '', strasse: '', ort: '', projektnr: '', firma: model ? model.meta.firma : EXAMPLE.meta.firma, zusatz: model ? model.meta.zusatz : '', logo: model ? model.meta.logo : '' }),
+    wall: clone(EXAMPLE.wall), outline: [[0, 0], [6, 0], [6, 3], [0, 3]], openings: [],
+    supports: [{ name: 'A', x1: 0, y1: 0, x2: 6, y2: 0, ch: 'starr', cv: 'starr' }],
+    loadcases: [{ name: 'g', action: 'G', alt: '', selfweight: true, loads: [{ type: 'line', x1: 0, y1: 3, x2: 6, y2: 3, v: 20, h: 0 }] }, { name: 'q', action: 'A', alt: '', selfweight: false, loads: [{ type: 'line', x1: 0, y1: 3, x2: 6, y2: 3, v: 8, h: 0 }] }], cuts: [] });
+  res = null; selLC = 0; curTab = 'system'; save(); render(); setStatus('Neue Eingabe');
+}
+
+/* ======================= Start ======================= */
+function init() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+  model = normalize(saved || clone(EXAMPLE));
+  $('#btnCalc').addEventListener('click', calculate);
+  $('#btnSave').addEventListener('click', saveJSON);
+  $('#btnOpen').addEventListener('click', openJSON);
+  $('#btnNew').addEventListener('click', newModel);
+  $('#btnEx').addEventListener('click', () => { const keep = model.meta; model = normalize(clone(EXAMPLE)); ['firma', 'zusatz', 'logo'].forEach(k => { if (keep[k]) model.meta[k] = keep[k]; }); res = null; selLC = 0; curTab = 'system'; save(); render(); toast('Beispiel geladen'); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (curTab === 'bericht') fitReport(); else if (curTab === 'ergebnisse') renderErgebnisse(); else drawPreview(); }, 150); });
+  if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => render()); }
+  render();
+  setStatus(saved ? 'Entwurf aus diesem Browser geladen – „Berechnen“ startet die Berechnung' : 'Beispiel geladen – „Berechnen“ startet die Berechnung');
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body></html>

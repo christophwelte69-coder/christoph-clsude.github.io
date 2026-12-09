@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gebäudemodell Lastabtrag</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--ink:#1b2330;--mut:#5e6a79;--line:#d6dce4;--acc:#1f6feb;--g:#1f8a4c;--p:#d9480f;--r:#7c3aed;--slab:#e6edf6;--warn:#a16207;--bad:#b91c1c;--ok:#15803d;--wall:#475569}
+@media (prefers-color-scheme:dark){:root{--bg:#11151b;--panel:#1a2029;--ink:#e5e9ef;--mut:#98a4b3;--line:#2d3642;--acc:#5b9dff;--g:#4ade80;--p:#fb923c;--r:#b794ff;--slab:#243040;--warn:#fbbf24;--bad:#f87171;--ok:#4ade80;--wall:#94a3b8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:18px;margin:0}
+.sub{color:var(--mut);font-size:12.5px}
+.wrap{display:grid;grid-template-columns:330px 1fr;gap:14px;padding:14px 16px;max-width:1500px;margin:auto}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 8px}
+h2 small{color:var(--mut);font-weight:400}
+h3{font-size:13.5px;margin:12px 0 6px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:6px 10px;cursor:pointer;display:inline-block;text-align:center}
+button:hover,.btn:hover{border-color:var(--acc)}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.row>*{flex:1}
+label{display:block;font-size:12px;color:var(--mut);margin-top:6px}
+input[type=number],input[type=text],select,.nm{width:100%;font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:6px;align-items:center;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
+.hint{color:var(--mut);font-size:12px;margin:6px 0 0}
+.pc{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;border-left:4px solid var(--acc)}
+.pch{display:flex;gap:6px}
+.pch .nm{font-weight:600}
+.x{flex:0 0 auto;padding:4px 9px}
+.meta{font-size:11.5px;color:var(--mut);margin-top:6px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border-radius:999px}
+.tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tab{display:none}.tab.on{display:block}
+canvas{display:block;width:100%;border-radius:8px;background:var(--panel)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--acc);color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:8px}
+.tools label{margin:0}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--mut);font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.gc{color:var(--g)}.pcol{color:var(--p)}
+.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12.5px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:4px;border-radius:2px}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--bg)}
+.bar span{display:block;height:100%}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
+.kpi div{border:1px solid var(--line);border-radius:8px;padding:8px}
+.kpi b{display:block;font-size:16px}
+.kpi span{font-size:11.5px;color:var(--mut)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px}
+details summary{cursor:pointer;color:var(--acc);font-size:12.5px;margin-top:6px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gebäudemodell · Lastabtrag</h1>
+  <div class="sub">FEM-Platten über Höhenkoten stapeln · Auflagerkräfte als LF g und LF p nach unten weiterleiten · Bodenplatte auf Bettung erzeugen · JSON-Übergabe ans FEM-Plattentool</div>
+</header>
+<div class="wrap">
+<aside>
+  <section class="card">
+    <h2>Platten laden</h2>
+    <label class="btn primary" style="display:block;margin:0;color:#fff">JSON-Dateien wählen (eine je Platte)<input type="file" id="fIn" accept=".json,application/json" multiple hidden></label>
+    <div class="row"><button id="bDemo">Beispiel laden</button><button id="bTpl">Vorlage .json</button></div>
+    <div class="row"><button id="bSave">Modell speichern</button><button id="bClear">Alles leeren</button></div>
+    <p class="hint">Gespeicherte Modelle (gebaeudemodell.json) lädt man ebenfalls über „JSON-Dateien wählen“.</p>
+  </section>
+  <section class="card">
+    <h2>Ebenen <small>– oben nach unten, OK-Kote</small></h2>
+    <div id="plates"></div>
+  </section>
+  <section class="card">
+    <h2>Weiterleitung – Einstellungen</h2>
+    <label class="chk"><input type="checkbox" id="wallSW" checked> Wandeigengewicht (LF g) aus Kotendifferenz</label>
+    <div class="grid2"><label>Wanddicke t [m]<input type="number" step="0.01" id="wallT" value="0.24"></label><label>γ Wand [kN/m³]<input type="number" step="0.5" id="wallG" value="20"></label></div>
+    <label class="chk"><input type="checkbox" id="colSW" checked> Stützeneigengewicht (LF g)</label>
+    <div class="grid3"><label>b [m]<input type="number" step="0.01" id="colB" value="0.30"></label><label>h [m]<input type="number" step="0.01" id="colH" value="0.30"></label><label>γ [kN/m³]<input type="number" step="0.5" id="colG" value="25"></label></div>
+    <label>Rasterweite Lasteinzug [m] (0 = automatisch)<input type="number" step="0.05" min="0" id="grid" value="0"></label>
+    <p class="hint">Wandhöhe = UK Platte − OK der darunterliegenden Ebene. Werte im JSON am Lager (thickness, b, h) haben Vorrang.</p>
+  </section>
+</aside>
+
+<main>
+  <nav class="tabs" id="tabs">
+    <button data-t="plan" class="on">Grundriss je Ebene</button>
+    <button data-t="d3">3D-Modell</button>
+    <button data-t="flow">Lastweiterleitung</button>
+    <button data-t="found">Bodenplatte</button>
+    <button data-t="fmt">Datenformat</button>
+  </nav>
+  <div id="warn"></div>
+
+  <section id="t-plan" class="tab on card">
+    <div class="tools">
+      <label>Ebene<select id="selPlate"></select></label>
+      <div><label>Lastfall</label><div class="seg" id="lcSeg"><button data-lc="g">LF g</button><button data-lc="p">LF p</button><button data-lc="gp" class="on">g + p</button></div></div>
+      <label class="chk"><input type="checkbox" id="shAbove" checked> Lasten von oben</label>
+      <label class="chk"><input type="checkbox" id="shOwn" checked> eigene Lasten</label>
+      <label class="chk"><input type="checkbox" id="shReac"> Auflagerkräfte</label>
+    </div>
+    <canvas id="cvPlan"></canvas>
+    <div class="legend"><span><i style="background:var(--g)"></i>LF g von oben</span><span><i style="background:var(--p)"></i>LF p von oben</span><span><i style="background:var(--acc)"></i>g + p von oben</span><span><i style="background:var(--r)"></i>Auflagerkraft</span><span><i style="background:var(--wall)"></i>Lager (Wand/Stütze)</span><span><i style="background:var(--ink);height:2px"></i>eigene Linien-/Einzellast</span></div>
+    <div id="planInfo" class="scroll"></div>
+  </section>
+
+  <section id="t-d3" class="tab card">
+    <div class="tools">
+      <label>Drehung<input type="range" id="ang" min="0" max="360" value="35"></label>
+      <label>Überhöhung z<input type="range" id="exz" min="0.5" max="4" step="0.1" value="1.4"></label>
+    </div>
+    <canvas id="cv3"></canvas>
+    <p class="hint">Platten in Höhe der OK-Kote, Wände und Stützen bis zur jeweils darunterliegenden Ebene bzw. Bodenplatte.</p>
+  </section>
+
+  <section id="t-flow" class="tab card">
+    <h2>Lastweiterleitung je Ebene (charakteristisch)</h2>
+    <div id="flow" class="scroll"></div>
+  </section>
+
+  <section id="t-found" class="tab card">
+    <h2>Bodenplatte erzeugen</h2>
+    <div class="grid3">
+      <label>Bezeichnung<input type="text" id="fName" value="Bodenplatte"></label>
+      <label>OK-Kote [m]<input type="number" step="0.01" id="fKote" value="0"></label>
+      <label>Umriss<select id="fMode"><option value="lowest">unterste Ebene + Überstand</option><option value="hull">konvexe Hülle aller Ebenen + Überstand</option><option value="bbox">Rechteck um alle Ebenen + Überstand</option></select></label>
+      <label>Überstand ü [m]<input type="number" step="0.05" id="fU" value="0.50"></label>
+      <label>Dicke d [m]<input type="number" step="0.01" id="fD" value="0.25"></label>
+      <label>γ Beton [kN/m³]<input type="number" step="0.5" id="fGc" value="25"></label>
+      <label>Bettungsmodul ks [MN/m³]<input type="number" step="1" id="fKs" value="20"></label>
+      <label>zul. Bodenpressung σ [kN/m²]<input type="number" step="5" id="fSig" value="250"></label>
+      <label>Material<input type="text" id="fMat" value="C25/30"></label>
+      <label>Zusatz g auf BoPla [kN/m²]<input type="number" step="0.1" id="fGz" value="1.0"></label>
+      <label>Zusatz p auf BoPla [kN/m²]<input type="number" step="0.1" id="fPz" value="2.0"></label>
+    </div>
+    <div class="row" style="max-width:620px"><button class="primary" id="bExpN">Bodenplatte als .platte.json (FEM-Plattentool)</button><button id="bExpF">als fem-platte JSON</button></div>
+    <div id="fRes"></div>
+    <div class="tools" style="margin-top:8px"><div><label>Darstellung</label><div class="seg" id="fSeg"><button data-v="sig" class="on">σ starr (G+Q)</button><button data-v="loads">Lasten</button></div></div></div>
+    <canvas id="cvF"></canvas>
+    <p class="hint">Bodenpressung hier als Näherung „starre Platte“ (lineare Verteilung, Resultierende mit Exzentrizität). Maßgebend ist die FEM-Berechnung: die .platte.json bringt k<sub>s</sub>, σ<sub>zul</sub> und Zugausfall mit – im FEM-Plattentool öffnen, berechnen, Ergebnis unter „Ergebnisse → Bettung“.</p>
+  </section>
+
+  <section id="t-fmt" class="tab card">
+    <h2>JSON-Format der FEM-Platten</h2>
+    <p class="hint" style="font-size:13px">Einheiten m, kN. Lastfälle werden auf <b>g</b> (ständig) und <b>p</b> (veränderlich) abgebildet: über <code>loadCases[].type</code> (G/Q) oder die Lastfall-Kennung (beginnt mit „g“ → g, sonst p). Alternative Feldnamen wie <code>polygon</code>, <code>lager</code>, <code>lasten</code> werden ebenfalls erkannt.</p>
+    <pre id="fmtPre"></pre>
+    <p class="hint" style="font-size:13px"><b>Plattenbemessung FEM:</b> Die normale Eingabedatei <code>*.platte.json</code> (points / edge / walls / columns / loadcases) wird direkt gelesen. Kote aus <code>meta.kote</code>, Dicke aus <code>plate.h</code>, Lastfälle mit Einwirkung G → LF g, alle anderen → LF p (bei Alternativgruppen wie im FEM-Tool die Vollfläche bzw. der größte). „Export für FEM“ schreibt wieder eine <code>.platte.json</code> mit zwei zusätzlichen Lastfällen „g/p – Lasten von oben“; beim erneuten Laden werden diese ignoriert, damit nichts doppelt zählt.</p>
+    <h3>Ergebnis-Rückimport (optional)</h3>
+    <p class="hint" style="font-size:13px">Nach der FEM-Berechnung kann die Plattendatei mit einem Block <code>results.reactions</code> wieder geladen werden („Ergebnis laden“ an der Ebene). Dann werden statt der Näherung die FEM-Auflagerkräfte weitergeleitet. Linienlager: Gesamtkraft <code>F</code> (gleichmäßig verteilt), konstantes <code>q</code> oder Verlauf <code>q: [[s, q], …]</code> mit s = Lauflänge entlang des Lagers.</p>
+    <p class="hint" style="font-size:13px">Export je Ebene: dieselbe Struktur, mit den eigenen Lasten plus allen Lasten von oben (Feld <code>origin</code>), Lastfälle g und p. Bodenplatte zusätzlich mit <code>bedding.ks</code> und <code>soil.sigma_allow</code>.</p>
+  </section>
+</main>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const fmt=(v,d=1)=>(isFinite(v)?v:0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arr=v=>Array.isArray(v)?v:[];
+const r3=v=>Math.round(v*1000)/1000;
+const LCS=[{id:'g',name:'LF g – ständige Lasten',type:'G'},{id:'p',name:'LF p – Verkehrslasten',type:'Q'}];
+let UID=1;
+const S={plates:[],
+  set:{wallSW:true,wallT:0.24,wallG:20,colSW:true,colB:0.30,colH:0.30,colG:25,grid:0},
+  found:{name:'Bodenplatte',kote:0,mode:'lowest',u:0.5,d:0.25,gc:25,ks:20,sigma:250,mat:'C25/30',gz:1.0,pz:2.0},
+  view:{tab:'plan',lc:'gp',plate:null,fview:'sig'}};
+let R=null,F=null;
+
+/* ---------- Geometrie ---------- */
+const P=q=>Array.isArray(q)?[+q[0],+q[1]]:[+(q.x??q.X),+(q.y??q.Y)];
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const mid=(a,b)=>lerp(a,b,.5);
+function pArea(o){let a=0;for(let i=0;i<o.length;i++){const[x1,y1]=o[i],[x2,y2]=o[(i+1)%o.length];a+=x1*y2-x2*y1}return a/2}
+function inPoly(x,y,o){let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const[xi,yi]=o[i],[xj,yj]=o[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+function dSeg(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((x-a[0])*dx+(y-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));return[Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y),t]}
+function dEdge(x,y,o){let m=1e18;for(let i=0;i<o.length;i++)m=Math.min(m,dSeg(x,y,o[i],o[(i+1)%o.length])[0]);return m}
+function inPlate(p,pt,tol=0.05){const[x,y]=pt;if(!(inPoly(x,y,p.outline)||dEdge(x,y,p.outline)<=tol))return false;for(const o of p.openings)if(inPoly(x,y,o)&&dEdge(x,y,o)>tol)return false;return true}
+const netA=p=>Math.abs(pArea(p.outline))-p.openings.reduce((s,o)=>s+Math.abs(pArea(o)),0);
+function bbox(pts){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const[x,y]of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{x0,y0,x1,y1}}
+function ccw(o){return pArea(o)<0?o.slice().reverse():o.slice()}
+function cleanPoly(o){const r=[];for(const p of o){if(!r.length||dist(r[r.length-1],p)>1e-9)r.push(p)}if(r.length>2&&dist(r[0],r[r.length-1])<1e-9)r.pop();
+  return r.filter((p,i)=>{const a=r[(i-1+r.length)%r.length],b=r[(i+1)%r.length];return Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))>1e-9})}
+function offsetPoly(o,u){o=ccw(cleanPoly(o));if(!u)return o;const n=o.length,r=[];
+  for(let i=0;i<n;i++){const p0=o[(i-1+n)%n],p1=o[i],p2=o[(i+1)%n];
+    const d1=[p1[0]-p0[0],p1[1]-p0[1]],d2=[p2[0]-p1[0],p2[1]-p1[1]],L1=Math.hypot(...d1),L2=Math.hypot(...d2);
+    const n1=[d1[1]/L1,-d1[0]/L1],n2=[d2[1]/L2,-d2[0]/L2];
+    const a1=[p0[0]+n1[0]*u,p0[1]+n1[1]*u],a2=[p1[0]+n2[0]*u,p1[1]+n2[1]*u];
+    const den=d1[0]*d2[1]-d1[1]*d2[0];
+    if(Math.abs(den)<1e-12){r.push([p1[0]+n1[0]*u,p1[1]+n1[1]*u]);continue}
+    const t=((a2[0]-a1[0])*d2[1]-(a2[1]-a1[1])*d2[0])/den;r.push([a1[0]+d1[0]*t,a1[1]+d1[1]*t])}
+  return r}
+function hull(pts){const p=pts.map(x=>[...x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(const q of p.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  return lo.slice(0,-1).concat(up.slice(0,-1))}
+function polyProps(o){let A=0,cx=0,cy=0,Ixx=0,Iyy=0,Ixy=0;for(let i=0;i<o.length;i++){const[x0,y0]=o[i],[x1,y1]=o[(i+1)%o.length],c=x0*y1-x1*y0;
+  A+=c;cx+=(x0+x1)*c;cy+=(y0+y1)*c;Ixx+=(y0*y0+y0*y1+y1*y1)*c;Iyy+=(x0*x0+x0*x1+x1*x1)*c;Ixy+=(x0*y1+2*x0*y0+2*x1*y1+x1*y0)*c}
+  A/=2;cx/=6*A;cy/=6*A;Ixx/=12;Iyy/=12;Ixy/=24;
+  return{A,cx,cy,Iuu:Iyy-A*cx*cx,Ivv:Ixx-A*cy*cy,Iuv:Ixy-A*cx*cy}}
+function segsOf(sup){const r=[];let s0=0;for(let i=0;i<sup.pts.length-1;i++){const a=sup.pts[i],b=sup.pts[i+1],L=dist(a,b);if(L<1e-9)continue;r.push({a,b,L,s0,i});s0+=L}return r}
+function pieces(sg,maxL=0.5){const n=Math.max(1,Math.ceil(sg.L/maxL-1e-9)),o=[];for(let k=0;k<n;k++)o.push({a:lerp(sg.a,sg.b,k/n),b:lerp(sg.a,sg.b,(k+1)/n),L:sg.L/n,sm:sg.s0+sg.L*(k+.5)/n});return o}
+function interp(tab,s){if(!tab.length)return 0;if(s<=tab[0][0])return tab[0][1];for(let i=1;i<tab.length;i++)if(s<=tab[i][0]){const[a,va]=tab[i-1],[b,vb]=tab[i];return b>a?va+(vb-va)*(s-a)/(b-a):vb}return tab[tab.length-1][1]}
+
+/* ---------- Import ---------- */
+function lcOf(id,defs){if(id==null||id==='')return'g';const s=String(id).toLowerCase();const d=arr(defs).find(l=>String(l.id).toLowerCase()===s);
+  const t=d&&String(d.type||d.typ||'').toUpperCase();if(t==='G')return'g';if(t==='Q'||t==='P')return'p';
+  if(/^(g|st[äa]ndig|eigen|perm|dead)/.test(s))return'g';return'p'}
+/* natives Format „Plattenbemessung FEM“ (.platte.json): points/edge/walls/columns/loadcases */
+const isNative=j=>Array.isArray(j.points)&&Array.isArray(j.edge)&&!j.outline;
+const ACT_PERM={G:true};
+function nativeToFem(j){
+  const pt=k=>{const q=j.points[k-1];return q?(Array.isArray(q)?[+q[0],+q[1]]:[+q.x,+q.y]):null};
+  const outline=arr(j.edge).map(pt).filter(Boolean);
+  const supports=[],groups=new Map();
+  const wid=W=>W.gm||(/^[A-Za-z]/.test(String(W.name))?String(W.name):'W'+W.name);
+  arr(j.walls).forEach((W,wi)=>{const a=pt(W.from),b=pt(W.to);if(!a||!b)return;const id=wid(W),g=groups.get(id),last=g&&g.pts[g.pts.length-1];
+    if(g&&Math.hypot(last[0]-a[0],last[1]-a[1])<1e-3){g.pts.push(b);return}
+    const sid=g?id+'_'+wi:id,sup={id:sid,type:W.gmKind==='beam'?'beam':'wall',pts:[a,b],thickness:+W.t||undefined};supports.push(sup);groups.set(sid,sup)});
+  arr(j.columns).forEach((C,i)=>supports.push({id:C.gm||'S'+(i+1),type:'column',x:+C.x,y:+C.y,b:+(C.a??0.3),h:+(C.b??C.a??0.3)}));
+  const lcs=arr(j.loadcases).filter(lc=>!lc.gmAbove);
+  const kind=lc=>ACT_PERM[lc.action]?'g':'p';
+  const tot=lc=>arr(lc.loads).reduce((s,L)=>s+(L.type==='area'?(+L.q)*Math.abs(pArea(arr(L.poly).map(P))):L.type==='line'?(+L.q)*Math.hypot(L.x2-L.x1,L.y2-L.y1):+L.P||0),0);
+  // wie im FEM-Tool: alle Lastfälle ohne Alternativgruppe, je Gruppe „Vollfläche“ bzw. der größte
+  const pick=new Set(),grp={};
+  lcs.forEach((lc,i)=>{if(kind(lc)==='g'||!lc.alt){pick.add(i);return}const k=lc.action+'|'+lc.alt;(grp[k]=grp[k]||[]).push(i)});
+  Object.values(grp).forEach(ix=>{const f=ix.find(i=>/vollfl/i.test(lcs[i].name));pick.add(f!==undefined?f:ix.reduce((b,i)=>tot(lcs[i])>tot(lcs[b])?i:b,ix[0]))});
+  const loads=[];
+  lcs.forEach((lc,i)=>{if(!pick.has(i))return;const k=kind(lc);arr(lc.loads).forEach(L=>{if(L.origin==='von oben')return;
+    if(L.type==='area')loads.push({lc:k,type:'area',value:+L.q,pts:arr(L.poly).map(P),name:lc.name});
+    else if(L.type==='line')loads.push({lc:k,type:'line',value:+L.q,pts:[[+L.x1,+L.y1],[+L.x2,+L.y2]],name:lc.name});
+    else if(L.type==='point')loads.push({lc:k,type:'point',value:+L.P,x:+L.x,y:+L.y,name:lc.name})})});
+  const m=j.meta||{},pl=j.plate||{};
+  return{format:'fem-platte',name:m.position||m.pos||'Platte',kote:m.kote,thickness:+pl.h||0.2,material:pl.beton||'',gamma:25,
+    selfWeight:lcs.some(lc=>lc.selfweight),outline,openings:[],supports,loadCases:LCS,loads,results:j.results}}
+function parsePlate(j,fname){
+  let native=null;if(isNative(j)){native=JSON.parse(JSON.stringify(j));delete native._vorschau;j=nativeToFem(j)}
+  let outline=arr(j.outline||j.polygon||j.contour||j.boundary||j.umriss||(j.geometry&&j.geometry.outline)).map(P);
+  outline=cleanPoly(outline);
+  if(outline.length<3)throw new Error(`${fname||'Datei'}: kein Plattenrand gefunden – weder „outline“ noch Punkte/Rand („points“/„edge“) aus dem FEM-Plattentool`);
+  const openings=arr(j.openings||j.oeffnungen||j.holes).map(o=>cleanPoly(arr(Array.isArray(o)?o:(o.pts||o.points||o.outline)).map(P))).filter(o=>o.length>=3);
+  const lcDefs=arr(j.loadCases||j.lastfaelle);
+  const supports=arr(j.supports||j.lager).map((s,i)=>{
+    const t=String(s.type||s.typ||s.kind||'').toLowerCase();
+    const pts=s.pts||s.points||(s.a&&s.b?[s.a,s.b]:null);
+    if(pts||/line|lin|wall|wand|beam|unterz/.test(t)){const pp=arr(pts).map(P);if(pp.length<2)return null;
+      return{id:String(s.id??('L'+(i+1))),type:'line',pts:pp,kind:/beam|unterz/.test(t)?'beam':'wall',t:s.thickness??s.t}}
+    const p=s.x!=null?[+s.x,+s.y]:P(s.pos||s.pt||[0,0]);
+    return{id:String(s.id??('S'+(i+1))),type:'point',x:p[0],y:p[1],kind:'column',b:s.b,h:s.h}}).filter(Boolean);
+  const loads=arr(j.loads||j.lasten).map(l=>{
+    const t=String(l.type||l.typ||'').toLowerCase();const v=+(l.value??l.q??l.F??l.wert??0);const lc=lcOf(l.lc??l.loadCase??l.lastfall,lcDefs);
+    if(/point|punkt|einzel|conc/.test(t)){const p=l.x!=null?[+l.x,+l.y]:P(l.pos||l.pt||[0,0]);return{lc,type:'point',value:v,x:p[0],y:p[1],name:l.name,origin:l.origin}}
+    if(/area|fl|surf/.test(t)){const pp=l.pts||l.poly||l.polygon;return{lc,type:'area',value:v,poly:pp?arr(pp).map(P):null,name:l.name,origin:l.origin}}
+    if(/lin/.test(t)){const pp=arr(l.pts||l.points||[l.a,l.b]).map(P);return pp.length>1?{lc,type:'line',value:v,pts:pp,name:l.name,origin:l.origin}:null}
+    return null}).filter(l=>l&&l.origin!=='von oben');
+  const res=j.results||j.ergebnisse;const hasRes=!!(res&&arr(res.reactions||res.auflager).length);
+  return{uid:UID++,native,name:j.name||String(fname||'Platte').replace(/(\.platte)?\.json$/i,''),kote:+(j.kote??j.elevation??j.z??0),
+    thickness:+(j.thickness??j.d??j.dicke??0.2),gamma:+(j.gamma??25),selfWeight:j.selfWeight!==false,material:j.material||'',
+    outline,openings,supports,loads,lcDefs,results:hasRes?res:null,useFEM:hasRes,raw:j}}
+
+/* ---------- Auflagerkräfte ---------- */
+function approx(p,loads,warn){
+  const tg=[];
+  for(const s of p.supports){if(s.type==='point')tg.push({sup:s,pt:[s.x,s.y],g:0,p:0});
+    else for(const sg of segsOf(s)){const pc=pieces(sg);tg.push({sup:s,seg:sg,pcs:pc,g:new Float64Array(pc.length),p:new Float64Array(pc.length)})}}
+  if(!tg.length){warn.push(`${p.name}: keine Auflager definiert – Lasten werden nicht weitergeleitet.`);return[]}
+  const near=(x,y)=>{let bd=1e18,bt=null,bk=-1;for(const T of tg){if(T.pt){const d=Math.hypot(x-T.pt[0],y-T.pt[1]);if(d<bd-1e-12){bd=d;bt=T;bk=-1}}
+    else{const[d,t]=dSeg(x,y,T.seg.a,T.seg.b);if(d<bd-1e-12){bd=d;bt=T;bk=Math.min(T.pcs.length-1,Math.floor(t*T.pcs.length))}}}return[bt,bk]};
+  const add=(n,lc,F)=>{const[T,k]=n;if(k<0)T[lc]+=F;else T[lc][k]+=F};
+  const b=bbox(p.outline),W=b.x1-b.x0,H=b.y1-b.y0;
+  const h=S.set.grid>0?S.set.grid:Math.min(0.5,Math.max(0.05,Math.max(W,H)/90));
+  const cells=[];
+  for(let x=b.x0+h/2;x<b.x1;x+=h)for(let y=b.y0+h/2;y<b.y1;y+=h)if(inPlate(p,[x,y],0))cells.push({x,y,n:near(x,y)});
+  const dA=cells.length?netA(p)/cells.length:0;
+  const addArea=(lc,q,poly)=>{if(!q)return;for(const c of cells){if(poly&&!inPoly(c.x,c.y,poly))continue;add(c.n,lc,q*dA)}};
+  if(p.selfWeight)addArea('g',p.thickness*p.gamma,null);
+  for(const l of loads){
+    if(l.type==='area')addArea(l.lc,l.value,l.poly);
+    else if(l.type==='point')add(near(l.x,l.y),l.lc,l.value);
+    else if(l.type==='line')for(let i=0;i<l.pts.length-1;i++){const a=l.pts[i],e=l.pts[i+1],L=dist(a,e),m=Math.max(1,Math.ceil(L/h));
+      for(let k=0;k<m;k++){const q=lerp(a,e,(k+.5)/m);add(near(q[0],q[1]),l.lc,l.value*L/m)}}}
+  const out=[];
+  for(const T of tg){if(T.pt){if(T.g||T.p)out.push({sup:T.sup,type:'point',x:T.pt[0],y:T.pt[1],g:T.g,p:T.p})}
+    else T.pcs.forEach((pc,k)=>{if(T.g[k]||T.p[k])out.push({sup:T.sup,type:'line',seg:T.seg.i,a:pc.a,b:pc.b,L:pc.L,g:T.g[k]/pc.L,p:T.p[k]/pc.L})})}
+  return out}
+function fromResults(p,warn){
+  const out=[];
+  for(const r of arr(p.results.reactions||p.results.auflager)){
+    const id=String(r.support??r.id??r.lager);const sup=p.supports.find(s=>s.id===id);
+    if(!sup){warn.push(`${p.name}: FEM-Ergebnis für unbekanntes Lager „${id}“ ignoriert.`);continue}
+    const lc=lcOf(r.lc??r.loadCase??r.lastfall,p.lcDefs);const Ft=+(r.F??r.value??r.R??0);
+    if(sup.type==='point'){out.push({sup,type:'point',x:sup.x,y:sup.y,g:lc==='g'?Ft:0,p:lc==='p'?Ft:0});continue}
+    const sg=segsOf(sup),Lt=sg.reduce((s,x)=>s+x.L,0);
+    const tab=Array.isArray(r.q)?r.q.map(P).sort((a,b)=>a[0]-b[0]):[];const qc=typeof r.q==='number'?r.q:null;
+    for(const s of sg)for(const pc of pieces(s)){const q=tab.length?interp(tab,pc.sm):qc!=null?qc:Ft/Lt;
+      out.push({sup,type:'line',seg:s.i,a:pc.a,b:pc.b,L:pc.L,g:lc==='g'?q:0,p:lc==='p'?q:0})}}
+  return out}
+
+/* ---------- Lastweiterleitung ---------- */
+const itemF=it=>it.type==='line'?it.value*(it.L??dist(it.pts[0],it.pts[1])):it.type==='point'?it.value:0;
+function compact(items){const G=new Map();for(const it of items){const k=[it.lc,it.type,it.fromUid,it.sid,it.seg,it.origin].join('|');if(!G.has(k))G.set(k,[]);G.get(k).push(it)}
+  const out=[];for(const g of G.values()){let prev=null;for(const it of g){
+    if(prev&&it.type==='line'&&dist(prev.pts[1],it.pts[0])<1e-6&&Math.abs(prev.value-it.value)<=1e-6*Math.max(1,Math.abs(it.value))){prev.pts=[prev.pts[0],it.pts[1]];prev.L+=it.L;continue}
+    prev={...it,pts:it.pts?[...it.pts]:undefined};out.push(prev)}}return out}
+function ownSum(p){const A=netA(p),s={g:p.selfWeight?p.thickness*p.gamma*A:0,p:0};
+  for(const l of p.loads){let F=0;if(l.type==='area')F=l.value*(l.poly?Math.abs(pArea(l.poly)):A);else if(l.type==='line')for(let i=0;i<l.pts.length-1;i++)F+=l.value*dist(l.pts[i],l.pts[i+1]);else F=l.value;s[l.lc]+=F}return s}
+function compute(){
+  const warn=[];const pl=[...S.plates].sort((a,b)=>b.kote-a.kote);
+  const inc=new Map(pl.map(p=>[p.uid,[]]));const ground=[];const levels=[];
+  const below=(p,pt)=>pl.find(q=>q.kote<p.kote-1e-6&&inPlate(q,pt));
+  for(const p of pl){
+    const above=compact(inc.get(p.uid));inc.set(p.uid,above);
+    const fem=p.useFEM&&p.results;
+    const reac=fem?fromResults(p,warn):approx(p,[...p.loads,...above],warn);
+    const L={p,src:fem?'FEM-Ergebnis':'Näherung',above,reac,own:ownSum(p),ab:{g:0,p:0},rs:{g:0,p:0},sw:0,to:new Map()};
+    for(const it of above)L.ab[it.lc]+=itemF(it);
+    for(const r of reac){const f=r.type==='line'?r.L:1;L.rs.g+=r.g*f;L.rs.p+=r.p*f}
+    const push=(tgt,it)=>{(tgt?inc.get(tgt.uid):ground).push(it);const key=tgt?tgt.uid:0;
+      if(!L.to.has(key))L.to.set(key,{name:tgt?tgt.name:S.found.name,kote:tgt?tgt.kote:S.found.kote,g:0,p:0,sw:0});const t=L.to.get(key);t[it.lc]+=itemF(it);if(it.origin!=='Auflager')t.sw+=itemF(it)};
+    for(const r of reac){const m=r.type==='point'?[r.x,r.y]:mid(r.a,r.b);const tgt=below(p,m);
+      for(const lc of['g','p']){const v=r[lc];if(!v)continue;
+        const it=r.type==='point'?{lc,type:'point',x:r.x,y:r.y,value:v}:{lc,type:'line',pts:[r.a,r.b],L:r.L,value:v};
+        Object.assign(it,{from:p.name,fromUid:p.uid,sid:r.sup.id,seg:r.seg??-1,origin:'Auflager'});push(tgt,it)}}
+    const hOf=tgt=>Math.max(0,p.kote-p.thickness-(tgt?tgt.kote:S.found.kote));
+    for(const s of p.supports){
+      if(s.type==='point'){if(!S.set.colSW)continue;const tgt=below(p,[s.x,s.y]);const v=(+(s.b??S.set.colB))*(+(s.h??S.set.colH))*S.set.colG*hOf(tgt);
+        if(v>0){push(tgt,{lc:'g',type:'point',x:s.x,y:s.y,value:v,from:p.name,fromUid:p.uid,sid:s.id,seg:-1,origin:'Eigengewicht Stütze'});L.sw+=v}}
+      else{if(!S.set.wallSW||s.kind==='beam')continue;
+        for(const sg of segsOf(s))for(const pc of pieces(sg)){const tgt=below(p,mid(pc.a,pc.b));const v=(+(s.t??S.set.wallT))*S.set.wallG*hOf(tgt);
+          if(v>0){push(tgt,{lc:'g',type:'line',pts:[pc.a,pc.b],L:pc.L,value:v,from:p.name,fromUid:p.uid,sid:s.id,seg:sg.i,origin:'Eigengewicht Wand'});L.sw+=v*pc.L}}}}
+    if(!fem){const tot={g:L.own.g+L.ab.g,p:L.own.p+L.ab.p};for(const lc of['g','p'])if(Math.abs(tot[lc]-L.rs[lc])>Math.max(0.5,0.01*tot[lc]))warn.push(`${p.name}: Summe Auflager LF ${lc} weicht von der Lastsumme ab (${fmt(L.rs[lc])} statt ${fmt(tot[lc])} kN).`)}
+    levels.push(L)}
+  for(const L of levels)L.above=inc.get(L.p.uid);
+  return{levels,ground:compact(ground),warn}}
+
+/* ---------- Bodenplatte ---------- */
+function buildFound(){
+  const f=S.found;if(!S.plates.length)return null;
+  let base;const all=S.plates.flatMap(p=>p.outline);
+  if(f.mode==='bbox'){const b=bbox(all);base=[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]]}
+  else if(f.mode==='hull')base=hull(all);
+  else base=[...S.plates].sort((a,b)=>a.kote-b.kote)[0].outline;
+  const outline=offsetPoly(base,f.u);const G=polyProps(outline);
+  const items=R.ground;const loads=[];
+  loads.push({lc:'g',type:'area',value:r3(f.d*f.gc),name:'Eigengewicht Bodenplatte d·γ'});
+  if(f.gz)loads.push({lc:'g',type:'area',value:f.gz,name:'Zusatzlast g (Fußbodenaufbau)'});
+  if(f.pz)loads.push({lc:'p',type:'area',value:f.pz,name:'Nutzlast p auf Bodenplatte'});
+  const sum={g:{N:0,Sx:0,Sy:0},p:{N:0,Sx:0,Sy:0}};let outside=0;
+  const addF=(lc,F,x,y)=>{sum[lc].N+=F;sum[lc].Sx+=F*x;sum[lc].Sy+=F*y};
+  for(const l of loads)addF(l.lc,l.value*G.A,G.cx,G.cy);
+  const fake={outline,openings:[]};
+  for(const it of items){const m=it.type==='line'?mid(it.pts[0],it.pts[1]):[it.x,it.y];addF(it.lc,itemF(it),m[0],m[1]);if(!inPlate(fake,m,0.01))outside++}
+  const sig=(N,Sx,Sy)=>{if(N<=0)return{avg:0,max:0,min:0,ex:0,ey:0,a:0,b:0};const ex=Sx/N-G.cx,ey=Sy/N-G.cy,det=G.Iuu*G.Ivv-G.Iuv*G.Iuv;
+    const a=(N*ex*G.Ivv-N*ey*G.Iuv)/det,b=(N*ey*G.Iuu-N*ex*G.Iuv)/det;let mx=-1e18,mn=1e18;
+    for(const[x,y]of outline){const s=N/G.A+a*(x-G.cx)+b*(y-G.cy);mx=Math.max(mx,s);mn=Math.min(mn,s)}return{avg:N/G.A,max:mx,min:mn,ex,ey,a,b,N}};
+  const k=sig(sum.g.N+sum.p.N,sum.g.Sx+sum.p.Sx,sum.g.Sy+sum.p.Sy);
+  const d=sig(1.35*sum.g.N+1.5*sum.p.N,1.35*sum.g.Sx+1.5*sum.p.Sx,1.35*sum.g.Sy+1.5*sum.p.Sy);
+  return{outline,G,items,loads,sum,k,d,outside}}
+function foundJSON(){const f=S.found;
+  return{format:'fem-platte',version:1,name:f.name,type:'bodenplatte',kote:f.kote,thickness:f.d,material:f.mat,gamma:f.gc,selfWeight:false,
+    outline:F.outline.map(p=>[r3(p[0]),r3(p[1])]),openings:[],supports:[],
+    bedding:{type:'winkler',ks:f.ks,unit:'MN/m3'},soil:{sigma_allow:f.sigma,unit:'kN/m2'},
+    loadCases:LCS,loads:[...F.loads,...F.items.map(toLoad)],
+    meta:{source:'Gebäudemodell',created:new Date().toISOString(),overhang:f.u,outlineMode:f.mode,
+      sum_kN:{g:r3(F.sum.g.N),p:r3(F.sum.p.N)},sigma_k_rigid:{avg:r3(F.k.avg),max:r3(F.k.max),min:r3(F.k.min)}}}}
+function foundNative(){const f=S.found;
+  const points=F.outline.map(p=>({x:r3(p[0]),y:r3(p[1])}));
+  const area=(q,name)=>({type:'area',q:r3(q),poly:F.outline.map(p=>[r3(p[0]),r3(p[1])]),name});
+  const base={meta:{position:f.name,kote:f.kote},plate:{h:f.d,beton:f.mat,ks:f.ks,sigZul:f.sigma,zugausfall:true},
+    points,edge:points.map((_,i)=>i+1),walls:[],beams:[],columns:[],
+    loadcases:[{name:'g – Bodenplatte',action:'G',selfweight:true,alt:'',loads:f.gz?[area(f.gz,'Fußbodenaufbau')]:[]},
+      ...(f.pz?[{name:'p – Nutzlast Bodenplatte',action:'A',selfweight:false,alt:'',loads:[area(f.pz,'Nutzlast')]}]:[])],
+    punch:{overrides:{},custom:[]}};
+  return nativeAbove(base,F.items,{type:'bodenplatte',overhang:f.u,outlineMode:f.mode,bedding:{ks:f.ks,unit:'MN/m3'},soil:{sigma_allow:f.sigma,unit:'kN/m2'},
+    sum_kN:{g:r3(F.sum.g.N),p:r3(F.sum.p.N)},sigma_k_rigid:{avg:r3(F.k.avg),max:r3(F.k.max),min:r3(F.k.min)}})}
+function toLoad(it){const name=`${it.origin==='Auflager'?'Auflager':it.origin} ${it.sid} aus ${it.from}`;
+  return it.type==='line'?{lc:it.lc,type:'line',pts:it.pts.map(p=>[r3(p[0]),r3(p[1])]),value:r3(it.value),name,origin:'von oben'}
+    :{lc:it.lc,type:'point',x:r3(it.x),y:r3(it.y),value:r3(it.value),name,origin:'von oben'}}
+function nativeAbove(base,above,meta){
+  const m=JSON.parse(JSON.stringify(base));m.loadcases=arr(m.loadcases).filter(lc=>!lc.gmAbove);
+  const mk=lc=>above.filter(it=>it.lc===lc).map(it=>it.type==='line'?{type:'line',q:r3(it.value),x1:r3(it.pts[0][0]),y1:r3(it.pts[0][1]),x2:r3(it.pts[1][0]),y2:r3(it.pts[1][1]),origin:'von oben',name:`${it.origin==='Auflager'?'Auflager':it.origin} ${it.sid} aus ${it.from}`}
+    :{type:'point',P:r3(it.value),x:r3(it.x),y:r3(it.y),origin:'von oben',name:`${it.origin==='Auflager'?'Auflager':it.origin} ${it.sid} aus ${it.from}`});
+  const g=mk('g'),q=mk('p');
+  if(g.length)m.loadcases.push({name:'g – Lasten von oben (Gebäudemodell)',action:'G',selfweight:false,alt:'',gmAbove:true,loads:g});
+  if(q.length)m.loadcases.push({name:'p – Lasten von oben (Gebäudemodell)',action:'A',selfweight:false,alt:'',gmAbove:true,loads:q});
+  m.gebaeudemodell=meta;return m}
+function plateJSON(p){const L=R.levels.find(l=>l.p===p);
+  if(p.native){const m=nativeAbove(p.native,L.above,{created:new Date().toISOString(),loadsFromAbove_kN:{g:r3(L.ab.g),p:r3(L.ab.p)}});
+    m.meta=Object.assign({},m.meta,{position:p.name,kote:p.kote});m.plate=Object.assign({},m.plate,{h:p.thickness});
+    if(!p.selfWeight)m.loadcases.forEach(lc=>lc.selfweight=false);delete m.results;return m}const raw={...p.raw};delete raw.results;delete raw.ergebnisse;
+  const own=p.loads.map(l=>{const o={lc:l.lc,type:l.type,value:l.value,name:l.name};if(l.type==='area'&&l.poly)o.pts=l.poly;if(l.type==='line')o.pts=l.pts;if(l.type==='point'){o.x=l.x;o.y=l.y}if(l.origin)o.origin=l.origin;return o});
+  return{...raw,format:'fem-platte',name:p.name,kote:p.kote,thickness:p.thickness,gamma:p.gamma,selfWeight:p.selfWeight,
+    outline:p.outline,openings:p.openings,
+    supports:p.supports.map(s=>s.type==='point'?{id:s.id,type:'point',x:s.x,y:s.y,...(s.b!=null?{b:s.b,h:s.h}:{})}:{id:s.id,type:s.kind==='beam'?'beam':'wall',pts:s.pts,...(s.t!=null?{thickness:s.t}:{})}),
+    loadCases:LCS,loads:[...own.filter(l=>l.origin!=='von oben'),...L.above.map(toLoad)],
+    meta:{source:'Gebäudemodell',created:new Date().toISOString(),loadsFromAbove_kN:{g:r3(L.ab.g),p:r3(L.ab.p)}}}}
+
+/* ---------- Zeichnen ---------- */
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setupCanvas(cv,ratio=0.72,maxH=640){const w=cv.parentElement.clientWidth-(cv.parentElement.classList.contains('card')?26:0);const h=Math.min(maxH,Math.max(280,w*ratio));const d=devicePixelRatio||1;
+  cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h}}
+function fitT(pts,w,h,pad=40){const b=bbox(pts),W=Math.max(b.x1-b.x0,1e-6),H=Math.max(b.y1-b.y0,1e-6);const s=Math.min((w-2*pad)/W,(h-2*pad)/H);
+  const ox=(w-W*s)/2,oy=(h-H*s)/2;return{X:x=>ox+(x-b.x0)*s,Y:y=>h-oy-(y-b.y0)*s,s,b}}
+function polyPath(c,T,o){c.beginPath();o.forEach((p,i)=>i?c.lineTo(T.X(p[0]),T.Y(p[1])):c.moveTo(T.X(p[0]),T.Y(p[1])));c.closePath()}
+function viewItems(items,mode){
+  const out=new Map();
+  for(const it of items){if(mode!=='gp'&&it.lc!==mode)continue;
+    const geo=it.type==='line'?it.pts.flat().map(v=>v.toFixed(3)).join(','):`${it.x.toFixed(3)},${it.y.toFixed(3)}`;
+    const k=it.type+'|'+geo+'|'+(it.grp||'');
+    if(!out.has(k))out.set(k,{type:it.type,pts:it.pts,x:it.x,y:it.y,L:it.L??(it.pts?dist(it.pts[0],it.pts[1]):0),v:0,grp:it.grp||''});out.get(k).v+=it.value}
+  return[...out.values()]}
+function drawItems(c,T,items,color,{labels=true,unitL='kN/m',unitP='kN',dash=null,maxW=9}={}){
+  if(!items.length)return;const vl=Math.max(1e-9,...items.filter(i=>i.type==='line').map(i=>Math.abs(i.v)));const vp=Math.max(1e-9,...items.filter(i=>i.type==='point').map(i=>Math.abs(i.v)));
+  c.save();c.strokeStyle=color;c.fillStyle=color;c.lineCap='butt';if(dash)c.setLineDash(dash);
+  for(const it of items){if(it.type==='line'){c.globalAlpha=.85;c.lineWidth=dash?2:1.5+maxW*Math.abs(it.v)/vl;c.beginPath();c.moveTo(T.X(it.pts[0][0]),T.Y(it.pts[0][1]));c.lineTo(T.X(it.pts[1][0]),T.Y(it.pts[1][1]));c.stroke()}
+    else{c.globalAlpha=.8;const r=4+10*Math.sqrt(Math.abs(it.v)/vp);c.beginPath();c.arc(T.X(it.x),T.Y(it.y),r,0,7);c.fill()}}
+  c.setLineDash([]);c.globalAlpha=1;
+  if(labels){const grp=new Map();for(const it of items){if(it.type!=='line')continue;if(!grp.has(it.grp))grp.set(it.grp,{F:0,L:0,mx:0,my:0,n:0});const g=grp.get(it.grp);g.F+=it.v*it.L;g.L+=it.L;const m=mid(it.pts[0],it.pts[1]);g.mx+=m[0]*it.L;g.my+=m[1]*it.L}
+    c.font='600 10.5px system-ui';c.textAlign='center';c.textBaseline='bottom';
+    const bg=cssv('--panel');
+    const lab=(t,x,y)=>{const w=c.measureText(t).width+6;c.fillStyle=bg;c.globalAlpha=.85;c.fillRect(x-w/2,y-14,w,13);c.globalAlpha=1;c.fillStyle=color;c.fillText(t,x,y-1)};
+    for(const g of grp.values())if(g.L>0)lab(`${fmt(g.F/g.L)} ${unitL}`,T.X(g.mx/g.L),T.Y(g.my/g.L)-4);
+    for(const it of items)if(it.type==='point')lab(`${fmt(it.v)} ${unitP}`,T.X(it.x),T.Y(it.y)-12)}
+  c.restore()}
+function drawBase(c,T,geo,col){
+  c.fillStyle=col.slab;c.strokeStyle=col.ink;c.lineWidth=1.5;polyPath(c,T,geo.outline);c.fill();c.stroke();
+  for(const o of geo.openings||[]){c.fillStyle=col.panel;polyPath(c,T,o);c.fill();c.setLineDash([5,4]);c.stroke();c.setLineDash([]);
+    c.beginPath();c.moveTo(T.X(o[0][0]),T.Y(o[0][1]));c.lineTo(T.X(o[2%o.length][0]),T.Y(o[2%o.length][1]));c.stroke()}}
+function drawSupports(c,T,sups,col){c.save();c.strokeStyle=col.wall;c.fillStyle=col.wall;c.font='10px system-ui';c.textBaseline='middle';
+  for(const s of sups){if(s.type==='line'){c.lineWidth=s.kind==='beam'?3:6;c.globalAlpha=.55;if(s.kind==='beam')c.setLineDash([8,4]);c.beginPath();s.pts.forEach((p,i)=>i?c.lineTo(T.X(p[0]),T.Y(p[1])):c.moveTo(T.X(p[0]),T.Y(p[1])));c.stroke();c.setLineDash([]);c.globalAlpha=1;
+      const sg=segsOf(s)[0];if(sg){const m=mid(sg.a,sg.b);c.fillText(s.id,T.X(m[0])+6,T.Y(m[1])+8)}}
+    else{c.fillRect(T.X(s.x)-5,T.Y(s.y)-5,10,10);c.fillText(s.id,T.X(s.x)+8,T.Y(s.y)+8)}}c.restore()}
+function dimText(c,T,o,col){const b=bbox(o);c.save();c.fillStyle=col.mut;c.font='11px system-ui';c.textAlign='center';
+  c.fillText(`${fmt(b.x1-b.x0,2)} m`,T.X((b.x0+b.x1)/2),T.Y(b.y0)+22);c.translate(T.X(b.x0)-22,T.Y((b.y0+b.y1)/2));c.rotate(-Math.PI/2);c.fillText(`${fmt(b.y1-b.y0,2)} m`,0,0);c.restore()}
+const LIGHT_COL={ink:'#1b2330',mut:'#5e6a79',slab:'#e6edf6',g:'#1f8a4c',p:'#d9480f',gp:'#1f6feb',r:'#7c3aed',panel:'#ffffff',wall:'#475569',line:'#d6dce4'};
+/* 3D-Ansicht als Systembild für die Statik-Projektverwaltung */
+function vorschau3D(){try{if(!S.plates.length)return null;const cv=document.createElement('canvas');draw3D(cv);return cv.toDataURL('image/png')}catch(e){console.warn(e);return null}}
+const colors=()=>({ink:cssv('--ink'),mut:cssv('--mut'),slab:cssv('--slab'),g:cssv('--g'),p:cssv('--p'),gp:cssv('--acc'),r:cssv('--r'),panel:cssv('--panel'),wall:cssv('--wall'),line:cssv('--line')});
+const lcCol=(col,m)=>m==='g'?col.g:m==='p'?col.p:col.gp;
+const withGrp=(items)=>items.map(it=>({...it,grp:`${it.fromUid}|${it.sid}|${it.seg}|${it.origin}`}));
+function reacItems(reac){const o=[];for(const r of reac)for(const lc of['g','p']){if(!r[lc])continue;o.push(r.type==='line'?{lc,type:'line',pts:[r.a,r.b],L:r.L,value:r[lc],grp:`R|${r.sup.id}|${r.seg}`}:{lc,type:'point',x:r.x,y:r.y,value:r[lc],grp:'R'})}return o}
+
+function drawPlan(){
+  const cv=$('#cvPlan');const info=$('#planInfo');
+  if(!S.plates.length){const{c,w,h}=setupCanvas(cv,0.4);c.fillStyle=cssv('--mut');c.font='14px system-ui';c.textAlign='center';c.fillText('Platten laden oder „Beispiel laden“',w/2,h/2);info.innerHTML='';return}
+  const col=colors(),mode=S.view.lc;const isF=S.view.plate==='F';
+  const L=isF?null:R.levels.find(l=>l.p.uid===S.view.plate)||R.levels[0];
+  const geo=isF?{outline:F.outline,openings:[]}:L.p;const sups=isF?[]:L.p.supports;
+  const above=isF?F.items:L.above;
+  const{c,w,h}=setupCanvas(cv);const T=fitT(geo.outline,w,h,46);
+  drawBase(c,T,geo,col);
+  if(!isF&&$('#shOwn').checked){const own=L.p.loads;c.save();c.fillStyle=col.ink;c.font='11.5px system-ui';let y=16;
+    const ar={g:0,p:0};own.filter(l=>l.type==='area'&&!l.poly).forEach(l=>ar[l.lc]+=l.value);if(L.p.selfWeight)ar.g+=L.p.thickness*L.p.gamma;
+    c.fillText(`Flächenlast g = ${fmt(ar.g,2)} kN/m² (inkl. EG ${L.p.selfWeight?fmt(L.p.thickness*L.p.gamma,2):'–'}) · p = ${fmt(ar.p,2)} kN/m²`,10,y);
+    own.filter(l=>l.type==='area'&&l.poly).forEach(l=>{c.globalAlpha=.12;c.fillStyle=l.lc==='g'?col.g:col.p;polyPath(c,T,l.poly);c.fill();c.globalAlpha=1});
+    c.restore();
+    const ol=own.filter(l=>l.type!=='area'&&(mode==='gp'||l.lc===mode)).flatMap(l=>l.type==='line'?l.pts.slice(0,-1).map((p,i)=>({lc:l.lc,type:'line',pts:[p,l.pts[i+1]],value:l.value,grp:'O'+Math.random()})):[{lc:l.lc,type:'point',x:l.x,y:l.y,value:l.value,grp:'O'}]);
+    drawItems(c,T,viewItems(ol,mode),col.ink,{dash:[6,4]})}
+  drawSupports(c,T,sups,col);
+  if($('#shAbove').checked)drawItems(c,T,viewItems(withGrp(above),mode),lcCol(col,mode));
+  if(!isF&&$('#shReac').checked)drawItems(c,T,viewItems(reacItems(L.reac),mode),col.r,{maxW:6});
+  dimText(c,T,geo.outline,col);
+  // Info-Tabelle
+  const agg=new Map();for(const it of above){const k=it.from+'|'+it.sid+'|'+it.origin;if(!agg.has(k))agg.set(k,{from:it.from,sid:it.sid,origin:it.origin,type:it.type,g:0,p:0,L:0});const a=agg.get(k);a[it.lc]+=itemF(it)}
+  const rows=[...agg.values()];
+  info.innerHTML=rows.length?`<h3>Lasten von oben auf „${esc(isF?S.found.name:L.p.name)}“</h3><table><tr><th>aus Ebene</th><th>Lager</th><th>Art</th><th class="gc">Σ G [kN]</th><th class="pcol">Σ Q [kN]</th></tr>${rows.map(r=>`<tr><td>${esc(r.from)}</td><td>${esc(r.sid)}</td><td>${r.origin==='Auflager'?(r.type==='line'?'Linienlast':'Einzellast'):esc(r.origin)}</td><td class="num">${fmt(r.g)}</td><td class="num">${fmt(r.p)}</td></tr>`).join('')}<tr><th>Summe</th><th></th><th></th><th class="num gc">${fmt(rows.reduce((s,r)=>s+r.g,0))}</th><th class="num pcol">${fmt(rows.reduce((s,r)=>s+r.p,0))}</th></tr></table>`:`<p class="hint">Keine Lasten aus darüberliegenden Ebenen.</p>`}
+
+function draw3D(target){
+  const cv=target||$('#cv3');let c,w,h,col;
+  if(target){w=760;h=540;const k=1.5;cv.width=w*k;cv.height=h*k;c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);c.fillStyle='#ffffff';c.fillRect(0,0,w,h);col=LIGHT_COL}
+  else{({c,w,h}=setupCanvas(cv,0.75,700));col=colors()}
+  if(!S.plates.length){c.fillStyle=col.mut;c.font='14px system-ui';c.textAlign='center';c.fillText('Keine Platten geladen',w/2,h/2);return}
+  const a=(+$('#ang').value)*Math.PI/180,ez=+$('#exz').value;
+  const pr=(x,y,z)=>{const xr=x*Math.cos(a)-y*Math.sin(a),yr=x*Math.sin(a)+y*Math.cos(a);return[xr,yr*0.5+z*ez]};
+  const pl=[...S.plates].sort((p,q)=>p.kote-q.kote);const fk=S.found.kote;
+  const allP=[];pl.forEach(p=>p.outline.forEach(([x,y])=>{allP.push(pr(x,y,p.kote));allP.push(pr(x,y,fk))}));if(F)F.outline.forEach(([x,y])=>allP.push(pr(x,y,fk-S.found.d)));
+  const T=fitT(allP,w,h,30);const X=(x,y,z)=>{const q=pr(x,y,z);return[T.X(q[0]),T.Y(q[1])]};
+  const poly=(pts,fill,stroke,alpha=1)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.globalAlpha=alpha;c.fillStyle=fill;c.fill();c.globalAlpha=1;c.strokeStyle=stroke;c.lineWidth=1;c.stroke()};
+  if(F){poly(F.outline.map(([x,y])=>X(x,y,fk-S.found.d)),col.mut,col.mut,.25);poly(F.outline.map(([x,y])=>X(x,y,fk)),col.mut,col.ink,.35);
+    const q=X(F.outline[0][0],F.outline[0][1],fk);c.fillStyle=col.ink;c.font='600 11px system-ui';c.fillText(`${S.found.name}  OK ${fmt(fk,2)}`,q[0]+6,q[1]+14)}
+  const below=(p,pt)=>[...pl].reverse().find(q=>q.kote<p.kote-1e-6&&inPlate(q,pt));
+  pl.forEach((p,i)=>{
+    for(const s of p.supports){if(s.type==='line'){for(const sg of segsOf(s)){const t=below(p,mid(sg.a,sg.b));const z0=t?t.kote:fk,z1=p.kote-p.thickness;
+        poly([X(...sg.a,z0),X(...sg.b,z0),X(...sg.b,z1),X(...sg.a,z1)],col.wall,col.wall,s.kind==='beam'?.08:.22)}}
+      else{const t=below(p,[s.x,s.y]);const z0=t?t.kote:fk;const A=X(s.x,s.y,z0),B=X(s.x,s.y,p.kote-p.thickness);c.strokeStyle=col.wall;c.lineWidth=4;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke()}}
+    const hue=(i*67+200)%360;poly(p.outline.map(([x,y])=>X(x,y,p.kote)),`hsl(${hue} 70% 55%)`,col.ink,.28);
+    p.openings.forEach(o=>poly(o.map(([x,y])=>X(x,y,p.kote)),col.panel,col.ink,.9));
+    let top=p.outline.reduce((m,q)=>{const s=X(q[0],q[1],p.kote);return s[1]<m[1]?s:m},[0,1e9]);
+    c.fillStyle=col.ink;c.font='600 11.5px system-ui';c.fillText(`${p.name}  OK +${fmt(p.kote,2)}`,top[0]+6,top[1]-6)})}
+
+function renderFlow(){
+  const el=$('#flow');if(!S.plates.length){el.innerHTML='<p class="hint">Keine Platten geladen.</p>';return}
+  const mx=Math.max(1,...R.levels.map(L=>L.own.g+L.own.p+L.ab.g+L.ab.p+L.sw));
+  let h=`<table><tr><th>Ebene</th><th>OK</th><th>Auflager</th><th class="gc">eigen G</th><th class="pcol">eigen Q</th><th class="gc">von oben G</th><th class="pcol">von oben Q</th><th class="gc">Σ Auflager G</th><th class="pcol">Σ Auflager Q</th><th class="gc">+ EG Wand/Stütze</th></tr>`;
+  for(const L of R.levels)h+=`<tr><td><b>${esc(L.p.name)}</b></td><td class="num">${fmt(L.p.kote,2)}</td><td>${L.src}</td><td class="num">${fmt(L.own.g)}</td><td class="num">${fmt(L.own.p)}</td><td class="num">${fmt(L.ab.g)}</td><td class="num">${fmt(L.ab.p)}</td><td class="num">${fmt(L.rs.g)}</td><td class="num">${fmt(L.rs.p)}</td><td class="num">${fmt(L.sw)}</td></tr>`;
+  const gg=R.ground.reduce((s,i)=>(s[i.lc]+=itemF(i),s),{g:0,p:0});
+  h+=`<tr><th>→ ${esc(S.found.name)}</th><th class="num">${fmt(S.found.kote,2)}</th><th></th><th></th><th></th><th class="num gc">${fmt(gg.g)}</th><th class="num pcol">${fmt(gg.p)}</th><th></th><th></th><th></th></tr></table><p class="hint">Werte in kN. „von oben“ enthält Auflagerkräfte und Wand-/Stützeneigengewicht der Ebenen darüber.</p>`;
+  h+='<h3>Lastanteile je Ebene</h3>';
+  for(const L of R.levels){const c=[['var(--g)',L.own.g,'eigen G'],['var(--p)',L.own.p,'eigen Q'],['color-mix(in srgb,var(--g) 50%,transparent)',L.ab.g,'von oben G'],['color-mix(in srgb,var(--p) 50%,transparent)',L.ab.p,'von oben Q']];
+    h+=`<div style="margin:6px 0"><div style="font-size:12px">${esc(L.p.name)} – Σ ${fmt(L.own.g+L.own.p+L.ab.g+L.ab.p)} kN</div><div class="bar" style="width:${Math.max(4,100*(L.own.g+L.own.p+L.ab.g+L.ab.p)/mx)}%">${c.map(([cl,v,t])=>`<span title="${t}: ${fmt(v)} kN" style="background:${cl};width:${100*v/Math.max(1e-9,L.own.g+L.own.p+L.ab.g+L.ab.p)}%"></span>`).join('')}</div></div>`}
+  h+='<div class="legend"><span><i style="background:var(--g)"></i>eigen G</span><span><i style="background:var(--p)"></i>eigen Q</span><span><i style="background:color-mix(in srgb,var(--g) 50%,transparent)"></i>von oben G</span><span><i style="background:color-mix(in srgb,var(--p) 50%,transparent)"></i>von oben Q</span></div>';
+  h+='<h3>Weiterleitung nach unten</h3><table><tr><th>von Ebene</th><th>an</th><th class="gc">G [kN]</th><th class="pcol">Q [kN]</th><th>davon EG Wand/Stütze</th></tr>';
+  for(const L of R.levels)for(const t of L.to.values())h+=`<tr><td>${esc(L.p.name)}</td><td>${esc(t.name)} (OK ${fmt(t.kote,2)})</td><td class="num">${fmt(t.g)}</td><td class="num">${fmt(t.p)}</td><td class="num">${fmt(t.sw)}</td></tr>`;
+  h+='</table>';
+  for(const L of R.levels){const m=new Map();for(const r of L.reac){if(!m.has(r.sup.id))m.set(r.sup.id,{s:r.sup,g:0,p:0,L:0});const e=m.get(r.sup.id),f=r.type==='line'?r.L:1;e.g+=r.g*f;e.p+=r.p*f}
+    for(const s of L.p.supports)if(s.type==='line'&&m.has(s.id))m.get(s.id).L=segsOf(s).reduce((a,x)=>a+x.L,0);
+    h+=`<details><summary>Auflagerkräfte ${esc(L.p.name)} (${L.src})</summary><table><tr><th>Lager</th><th>Typ</th><th>Länge [m]</th><th class="gc">G [kN]</th><th class="pcol">Q [kN]</th><th class="gc">g mittel [kN/m]</th><th class="pcol">p mittel [kN/m]</th></tr>${[...m.values()].map(e=>`<tr><td>${esc(e.s.id)}</td><td>${e.s.type==='line'?(e.s.kind==='beam'?'Unterzug':'Wand'):'Stütze'}</td><td class="num">${e.L?fmt(e.L,2):'–'}</td><td class="num">${fmt(e.g)}</td><td class="num">${fmt(e.p)}</td><td class="num">${e.L?fmt(e.g/e.L):'–'}</td><td class="num">${e.L?fmt(e.p/e.L):'–'}</td></tr>`).join('')}</table></details>`}
+  el.innerHTML=h}
+
+function renderFound(){
+  const el=$('#fRes');const cv=$('#cvF');
+  if(!F){el.innerHTML='<p class="hint">Erst Platten laden.</p>';setupCanvas(cv,0.3);return}
+  const f=S.found,k=F.k,ut=k.max/f.sigma;
+  el.innerHTML=`<div class="kpi">
+    <div><span>Fläche Bodenplatte</span><b>${fmt(F.G.A,2)} m²</b></div>
+    <div><span>Σ G (inkl. EG Platte)</span><b class="gc">${fmt(F.sum.g.N)} kN</b></div>
+    <div><span>Σ Q</span><b class="pcol">${fmt(F.sum.p.N)} kN</b></div>
+    <div><span>σ<sub>k</sub> mittel (G+Q)</span><b>${fmt(k.avg)} kN/m²</b></div>
+    <div><span>σ<sub>k</sub> max / min (starr)</span><b>${fmt(k.max)} / ${fmt(k.min)}</b></div>
+    <div><span>Ausnutzung σ<sub>k,max</sub> / σ<sub>zul</sub></span><b class="${ut<=1?'ok':'bad'}">${fmt(ut*100,0)} %</b></div>
+    <div><span>σ<sub>d</sub> max (1,35G+1,5Q)</span><b>${fmt(F.d.max)} kN/m²</b></div>
+    <div><span>Exzentrizität e<sub>x</sub> / e<sub>y</sub></span><b>${fmt(k.ex,3)} / ${fmt(k.ey,3)} m</b></div>
+    <div><span>Setzung ≈ σ<sub>k,mittel</sub>/k<sub>s</sub></span><b>${fmt(k.avg/f.ks,1)} mm</b></div>
+  </div>${k.min<0?'<div class="warn">σ<sub>min</sub> &lt; 0: rechnerisch klaffende Fuge bei starrer Platte – im FEM-Modell Zugausfall der Bettung prüfen.</div>':''}${F.outside?`<div class="warn">${F.outside} Lastanteil(e) liegen außerhalb der Bodenplatte – Überstand bzw. Umriss prüfen.</div>`:''}
+  <p class="hint">Übergabe: ${F.loads.length} Flächenlasten + ${F.items.length} Linien-/Einzellasten aus den Ebenen darüber, Lastfälle g und p.</p>`;
+  const{c,w,h}=setupCanvas(cv);const col=colors();const T=fitT(F.outline,w,h,46);
+  drawBase(c,T,{outline:F.outline,openings:[]},col);
+  if(S.view.fview==='sig'){const b=bbox(F.outline),n=70,dx=(b.x1-b.x0)/n,dy=(b.y1-b.y0)/n;const fk={outline:F.outline,openings:[]};
+    const lo=Math.min(k.min,k.max-1e-6),hi=k.max;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=b.x0+(i+.5)*dx,y=b.y0+(j+.5)*dy;if(!inPlate(fk,[x,y],0))continue;
+      const s=k.avg+k.a*(x-F.G.cx)+k.b*(y-F.G.cy);const t=(s-lo)/(hi-lo||1);c.fillStyle=`hsl(${220-220*t} 75% 55%)`;c.globalAlpha=.55;
+      c.fillRect(T.X(x-dx/2),T.Y(y+dy/2),dx*T.s+1,dy*T.s+1)}c.globalAlpha=1;
+    c.strokeStyle=col.ink;polyPath(c,T,F.outline);c.stroke();
+    c.font='11px system-ui';c.fillStyle=col.ink;for(const[x,y]of F.outline){const s=k.avg+k.a*(x-F.G.cx)+k.b*(y-F.G.cy);c.fillText(fmt(s,0),T.X(x)+4,T.Y(y)-4)}
+    c.fillText(`σk starr [kN/m²]: min ${fmt(k.min,0)} (blau) … max ${fmt(k.max,0)} (rot)`,10,16)}
+  const pl=[...S.plates].sort((a,b)=>a.kote-b.kote)[0];c.save();c.globalAlpha=.6;c.setLineDash([4,4]);c.strokeStyle=col.mut;polyPath(c,T,pl.outline);c.stroke();c.restore();
+  drawItems(c,T,viewItems(withGrp(F.items),'gp'),S.view.fview==='sig'?col.ink:col.gp,{labels:S.view.fview!=='sig'});
+  dimText(c,T,F.outline,col)}
+
+/* ---------- UI ---------- */
+function renderPlates(){
+  const el=$('#plates');if(!S.plates.length){el.innerHTML='<p class="hint">Noch keine Platten geladen.</p>';return}
+  const pl=[...S.plates].sort((a,b)=>b.kote-a.kote);
+  el.innerHTML=pl.map(p=>`<div class="pc" data-uid="${p.uid}">
+    <div class="pch"><input class="nm" data-k="name" value="${esc(p.name)}"><button class="x" data-a="del" title="Ebene entfernen">✕</button></div>
+    <div class="grid2"><label>OK-Kote [m]<input type="number" step="0.01" data-k="kote" value="${p.kote}"></label><label>Dicke d [m]<input type="number" step="0.01" data-k="thickness" value="${p.thickness}"></label></div>
+    <label class="chk"><input type="checkbox" data-k="selfWeight" ${p.selfWeight?'checked':''}> Platteneigengewicht d·γ in LF g</label>
+    <label>Auflagerkräfte<select data-k="useFEM"><option value="0">Näherung (Lasteinzugsflächen)</option><option value="1" ${p.useFEM?'selected':''} ${p.results?'':'disabled'}>FEM-Ergebnis (importiert)</option></select></label>
+    <div class="meta">${p.supports.length} Lager · ${p.loads.length} eigene Lasten · A = ${fmt(netA(p),2)} m²</div>
+    <div class="row"><button class="primary" data-a="exp">Export für FEM</button><label class="btn">Ergebnis laden<input type="file" data-a="res" accept=".json,application/json" hidden></label></div></div>`).join('')}
+function fillSel(){const s=$('#selPlate');const pl=[...S.plates].sort((a,b)=>b.kote-a.kote);
+  if(S.view.plate!=='F'&&!pl.some(p=>p.uid===S.view.plate))S.view.plate=pl[0]?pl[0].uid:null;
+  s.innerHTML=pl.map(p=>`<option value="${p.uid}" ${p.uid===S.view.plate?'selected':''}>${esc(p.name)} (OK ${fmt(p.kote,2)})</option>`).join('')+(pl.length?`<option value="F" ${S.view.plate==='F'?'selected':''}>${esc(S.found.name)} (OK ${fmt(S.found.kote,2)})</option>`:'')}
+function update(){
+  R=compute();F=S.plates.length?buildFound():null;
+  const w=[...R.warn];
+  const kotes=S.plates.map(p=>p.kote);if(S.plates.length&&Math.min(...kotes)<=S.found.kote)w.push('Mindestens eine Ebene liegt nicht über der OK der Bodenplatte – Höhenkoten prüfen.');
+  $('#warn').innerHTML=w.length?`<div class="warn">${w.map(esc).join('<br>')}</div>`:'';
+  fillSel();renderTab()}
+function renderTab(){const t=S.view.tab;if(t==='plan')drawPlan();else if(t==='d3')draw3D();else if(t==='flow')renderFlow();else if(t==='found')renderFound()}
+/* ---------- Verbindung zur Statik-Projektverwaltung (gleiches Protokoll wie Plattenbemessung FEM) ---------- */
+let pvHost=false;
+function pvPost(m){try{window.parent.postMessage(m,'*')}catch(e){}}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function pvLoad(d){
+  if(!d||typeof d!=='object'||!Object.keys(d).length)return;
+  try{
+    if(d.type==='gebaeudemodell')loadModel(JSON.parse(JSON.stringify(d)));
+    else{const p=parsePlate(JSON.parse(JSON.stringify(d)),d.name||'Platte');S.plates.push(p)}
+    renderPlates();update();toast('Positionsdaten geladen');
+  }catch(err){console.error(err);alert('Positionsdaten konnten nicht gelesen werden: '+err.message)}}
+window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||typeof m!=='object')return;
+  if(m.type==='pv-load'){pvHost=true;$('#bSave').textContent='In Position speichern';pvLoad(m.data)}});
+function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  if(pvHost){pvPost({type:'pv-download',name,data:b});return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const safe=s=>String(s).replace(/[^\wäöüÄÖÜß.\- ]+/g,'_').trim().replace(/\s+/g,'_');
+const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{try{res(JSON.parse(r.result))}catch(e){rej(new Error(f.name+': kein gültiges JSON'))}};r.onerror=()=>rej(new Error(f.name+': nicht lesbar'));r.readAsText(f)});
+
+function loadModel(j){S.plates=[];arr(j.plates).forEach(pj=>{const p=parsePlate(pj.raw||pj,pj.name);Object.assign(p,{name:pj.name,kote:+pj.kote,thickness:+pj.thickness,selfWeight:pj.selfWeight!==false,useFEM:!!pj.useFEM&&!!p.results});S.plates.push(p)});
+  if(j.set)Object.assign(S.set,j.set);if(j.found)Object.assign(S.found,j.found);syncInputs()}
+function saveModel(){return{type:'gebaeudemodell',version:1,_vorschau:vorschau3D(),set:S.set,found:S.found,plates:S.plates.map(p=>({name:p.name,kote:p.kote,thickness:p.thickness,selfWeight:p.selfWeight,useFEM:p.useFEM,raw:{...(p.native||p.raw),results:p.results||undefined}}))}}
+const setIds={wallSW:'wallSW',wallT:'wallT',wallG:'wallG',colSW:'colSW',colB:'colB',colH:'colH',colG:'colG',grid:'grid'};
+const fIds={name:'fName',kote:'fKote',mode:'fMode',u:'fU',d:'fD',gc:'fGc',ks:'fKs',sigma:'fSig',mat:'fMat',gz:'fGz',pz:'fPz'};
+function syncInputs(){for(const[k,id]of Object.entries(setIds)){const e=$('#'+id);if(e.type==='checkbox')e.checked=!!S.set[k];else e.value=S.set[k]}for(const[k,id]of Object.entries(fIds))$('#'+id).value=S.found[k]}
+
+$('#fIn').addEventListener('change',async e=>{const errs=[];for(const f of e.target.files){try{const j=await readFile(f);
+    if(j.type==='gebaeudemodell'){loadModel(j);continue}
+    const p=parsePlate(j,f.name);const kRaw=isNative(j)?(j.meta&&+j.meta.kote):(j.kote??j.elevation??j.z);if(kRaw==null||(isNative(j)&&!kRaw)){const top=S.plates.length?Math.max(...S.plates.map(q=>q.kote)):S.found.kote;p.kote=+(top+3).toFixed(2)}S.plates.push(p)}
+  catch(err){errs.push(err.message)}}
+  e.target.value='';renderPlates();update();if(errs.length)alert(errs.join('\n'))});
+$('#plates').addEventListener('change',async e=>{const card=e.target.closest('.pc');if(!card)return;const p=S.plates.find(q=>q.uid==card.dataset.uid);const k=e.target.dataset.k;
+  if(e.target.dataset.a==='res'){const f=e.target.files[0];if(!f)return;try{const j=await readFile(f);const res=j.results||j.ergebnisse;if(!res||!arr(res.reactions||res.auflager).length)throw new Error('Keine „results.reactions“ in der Datei gefunden.');p.results=res;p.useFEM=true;renderPlates();update()}catch(err){alert(err.message)}return}
+  if(!k)return;if(k==='name')p.name=e.target.value;else if(k==='selfWeight')p.selfWeight=e.target.checked;else if(k==='useFEM')p.useFEM=e.target.value==='1';else p[k]=+e.target.value;
+  if(k==='kote')renderPlates();update()});
+$('#plates').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const card=e.target.closest('.pc');const p=S.plates.find(q=>q.uid==card.dataset.uid);
+  if(a==='del'&&confirm(`Ebene „${p.name}“ entfernen?`)){S.plates=S.plates.filter(q=>q!==p);renderPlates();update()}
+  if(a==='exp')download(p.native?`${safe(p.name)}_mit_Lasten.platte.json`:`${safe(p.name)}_mit_Lasten.json`,plateJSON(p))});
+for(const[k,id]of Object.entries(setIds))$('#'+id).addEventListener('change',e=>{S.set[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;update()});
+for(const[k,id]of Object.entries(fIds))$('#'+id).addEventListener('change',e=>{S.found[k]=['name','mode','mat'].includes(k)?e.target.value:+e.target.value;update()});
+$('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;S.view.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));renderTab()});
+$('#lcSeg').addEventListener('click',e=>{const v=e.target.dataset.lc;if(!v)return;S.view.lc=v;document.querySelectorAll('#lcSeg button').forEach(b=>b.classList.toggle('on',b===e.target));drawPlan()});
+$('#fSeg').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.view.fview=v;document.querySelectorAll('#fSeg button').forEach(b=>b.classList.toggle('on',b===e.target));renderFound()});
+$('#selPlate').addEventListener('change',e=>{S.view.plate=e.target.value==='F'?'F':+e.target.value;drawPlan()});
+['shAbove','shOwn','shReac'].forEach(id=>$('#'+id).addEventListener('change',drawPlan));
+['ang','exz'].forEach(id=>$('#'+id).addEventListener('input',draw3D));
+$('#bExpN').addEventListener('click',()=>{if(!F)return alert('Erst Platten laden.');download(`${safe(S.found.name)}.platte.json`,foundNative())});
+$('#bExpF').addEventListener('click',()=>{if(!F)return alert('Erst Platten laden.');download(`${safe(S.found.name)}.json`,foundJSON())});
+$('#bSave').addEventListener('click',()=>{if(pvHost){pvPost({type:'pv-save',data:JSON.parse(JSON.stringify(saveModel()))});toast('In der Position gespeichert');return}download('gebaeudemodell.json',saveModel())});
+$('#bClear').addEventListener('click',()=>{if(confirm('Alle Ebenen entfernen?')){S.plates=[];renderPlates();update()}});
+const TPL={format:'fem-platte',name:'Decke über EG',kote:3.0,thickness:0.22,material:'C30/37',gamma:25,selfWeight:true,
+  outline:[[0,0],[12,0],[12,10],[0,10]],openings:[[[8,7],[10,7],[10,9.5],[8,9.5]]],
+  supports:[{id:'AW',type:'wall',pts:[[0,0],[12,0],[12,10],[0,10],[0,0]],thickness:0.30},{id:'IW2',type:'wall',pts:[[0,5],[8,5]]},{id:'S1',type:'column',x:9.5,y:5,b:0.3,h:0.3}],
+  loadCases:LCS,
+  loads:[{lc:'g',type:'area',value:1.5,name:'Fußbodenaufbau'},{lc:'p',type:'area',value:2.8,name:'Nutzlast + Trennwandzuschlag'},{lc:'g',type:'line',pts:[[3,0],[3,5]],value:3.0,name:'Trennwand'},{lc:'p',type:'point',x:6,y:8,value:10,name:'Einzellast'},{lc:'p',type:'area',value:2.0,pts:[[0,0],[3,0],[3,3],[0,3]],name:'Teilflächenlast'}],
+  results:{reactions:[{support:'S1',lc:'g',F:85.2},{support:'IW2',lc:'g',F:120},{support:'AW',lc:'p',q:[[0,8.5],[12,10.1],[44,8.5]]}]}};
+$('#bTpl').addEventListener('click',()=>{const t=JSON.parse(JSON.stringify(TPL));download('vorlage_fem_platte.json',t)});
+$('#fmtPre').textContent=JSON.stringify(TPL,null,1).replace(/\[\n\s+(-?[\d.]+),\n\s+(-?[\d.]+)\n\s+\]/g,'[$1, $2]');
+function demo(){const rect=[[0,0],[12,0],[12,10],[0,10]],aw={id:'AW',type:'wall',pts:[[0,0],[12,0],[12,10],[0,10],[0,0]]};
+  const og={name:'Dach / Decke über OG',kote:6.0,thickness:0.20,outline:rect,supports:[aw,{id:'IW1',type:'wall',pts:[[6,0],[6,10]]}],loadCases:LCS,
+    loads:[{lc:'g',type:'area',value:2.0,name:'Dachaufbau'},{lc:'p',type:'area',value:1.0,name:'Schnee'}]};
+  const eg={...JSON.parse(JSON.stringify(TPL))};delete eg.results;eg.supports[0].thickness=undefined;
+  S.plates=[parsePlate(og),parsePlate(eg)];S.view.plate=null;renderPlates();update()}
+$('#bDemo').addEventListener('click',demo);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(renderTab,120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',renderTab);
+syncInputs();renderPlates();update();
+window.addEventListener('message',e=>{const m=e.data;if(m&&e.source===window.parent&&m.type==='pv-report'){pvPost({type:'pv-report-start'});pvPost({type:'pv-report',error:'Das Gebäudemodell hat keinen eigenen Bericht – es wird das Systembild eingefügt.',soft:true})}});
+if(window.parent!==window){const pvReady=()=>setTimeout(()=>pvPost({type:'pv-ready'}),0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvReady);else pvReady();}
+</script>
+</body>
+</html>
