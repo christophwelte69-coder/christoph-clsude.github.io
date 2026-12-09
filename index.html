@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=67;
+const BUILD_NR=68;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1060,7 +1060,7 @@ function vHeute(){
   if(!selDay||!days.includes(selDay)) selDay=days.find(k=>k>=today)||days[days.length-1];
   $("#chips").innerHTML=days.map(k=>`<button class="chip ${k===selDay?"on":""}" data-day="${k}">${dayLabel(k)}</button>`).join("");
   let list=ms.filter(m=>dk(m.t)===selDay); if(P.onlyMine) list=list.filter(m=>fav(m.h.key)||fav(m.a.key));
-  let h=liveNowHtml(hsport)+`<div class="legend" style="padding-top:2px"><span>${dayLabel(selDay,true)}</span><button class="tog" id="onlyMine"><span>Nur meine Teams</span><span class="sw ${P.onlyMine?"on":""}"></span></button></div>`, any=false;
+  let h=(hsport==="tt"?ttRankBtn():"")+liveNowHtml(hsport)+`<div class="legend" style="padding-top:2px"><span>${dayLabel(selDay,true)}</span><button class="tog" id="onlyMine"><span>Nur meine Teams</span><span class="sw ${P.onlyMine?"on":""}"></span></button></div>`, any=false;
   for(const lg in LG){ const l=list.filter(m=>m.lg===lg).sort((a,b)=>a.t-b.t); if(!l.length) continue; any=true;
     h+=(LG[lg].tt?`<div class="sec"><span>${SPI[spOf(lg)]} ${LG[lg].n}</span></div>`:`<div class="sec"><span>${SPI[spOf(lg)]} ${LG[lg].n} · ${esc(l[0].md)}</span><button data-go="${lg}|${l[0].mdN}">${LG[lg].noTable?"Runde":"Tabelle"} ›</button></div>`)+`<div class="card">${l.map(m=>row(m,false,true)).join("")}</div>`; }
   if(!any) h+=`<div class="card"><div class="empty">${P.onlyMine?"An diesem Tag spielt keins deiner Teams.":"Keine Spiele an diesem Tag."}</div></div>`;
@@ -1079,7 +1079,8 @@ function vLigen(){
   const opts=d.static?Object.keys(d.groups).map(Number):[...Array(LG[selLg].max)].map((_,i)=>i+1);
   const g=d.groups[n];
   const name = g&&g[0]?g[0].group.groupName:(selLg==="dfb"?n+". Runde":n+". Spieltag");
-  let h=`<div class="sel"><button class="arr" id="prevMd" ${n<=1?"disabled":""}>‹</button><select id="mdSel">${opts.map(x=>`<option value="${x}" ${x===n?"selected":""}>${x===n?esc(name):d.static?esc(d.groups[x][0].group.groupName):(selLg==="dfb"?x+". Runde":x+". Spieltag")}</option>`).join("")}</select><button class="arr" id="nextMd" ${n>=LG[selLg].max?"disabled":""}>›</button></div>`;
+  let h=sport==="tt"?ttRankBtn():"";
+  h+=`<div class="sel"><button class="arr" id="prevMd" ${n<=1?"disabled":""}>‹</button><select id="mdSel">${opts.map(x=>`<option value="${x}" ${x===n?"selected":""}>${x===n?esc(name):d.static?esc(d.groups[x][0].group.groupName):(selLg==="dfb"?x+". Runde":x+". Spieltag")}</option>`).join("")}</select><button class="arr" id="nextMd" ${n>=LG[selLg].max?"disabled":""}>›</button></div>`;
   if(!g && d.static){ h+=`<div class="card"><div class="empty">Keine Daten.</div></div>`; }
   else if(!g){ h+=`<div class="card"><div class="empty">Lade Spieltag …</div></div>`; loadGroup(selLg,n); }
   else h+=`<div class="card">${byDay(g.map(r=>norm(r,selLg)))||'<div class="empty">Noch keine Ansetzungen.</div>'}</div>`;
@@ -1190,6 +1191,30 @@ let openId=null;
 function qBar(q){ if(q==null) return `<span></span><span class="qv" style="color:var(--mut)">–</span>`; const w=Math.max(4,Math.min(100,(q-700)/11)); return `<span class="qbar"><span style="width:${w}%"></span></span><span class="qv">${q}</span>`; }
 function rosterRows(list){ return list.map(p=>`<button class="pl" data-pl="${esc(p[2])}"><span class="rg">${p[0]}</span><span class="nmp">${hl(p[2])}</span>${qBar(p[1])}</button>`).join(""); }
 function avgQ(list){ const v=list.slice(0,6).map(p=>p[1]).filter(x=>x!=null); return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null; }
+
+/* ---------- Vereinsrangliste Tischtennis Leuterschach nach Q-TTR ---------- */
+let TTRK="";
+function ttRankList(){
+  const own=Object.keys(TTR_TEAMS), P={};
+  const cat=k=>/Jgd/.test(k)?"Jugend":/SG Leut/.test(k)?"Damen":"Herren";
+  const lbl=k=>k.replace(/^TT /,"").replace("SG Leut.","Damen").replace("Jgd ","Jugend ");
+  for(const md in TT_ROSTER) for(const k of own){ const L=TT_ROSTER[md][k]; if(!L) continue;
+    L.forEach(pl=>{ const nm=pl[2]; if(!nm) return; const o=P[nm]||(P[nm]={n:nm,q:null,t:[],c:new Set()});
+      if(pl[1]!=null&&(o.q==null||pl[1]>o.q)) o.q=pl[1];
+      const tag=lbl(k)+" · "+pl[0]; if(!o.t.includes(tag)) o.t.push(tag); o.c.add(cat(k)); }); }
+  return Object.values(P).sort((a,b)=>(b.q??-1)-(a.q??-1)||a.n.localeCompare(b.n,"de"));
+}
+function ttRankHtml(){
+  const all=ttRankList(), cats=["Herren","Damen","Jugend"].filter(c=>all.some(p=>p.c.has(c)));
+  if(TTRK&&!cats.includes(TTRK)) TTRK="";
+  const L=TTRK?all.filter(p=>p.c.has(TTRK)):all;
+  let o=`<div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 2px">${[["","Alle"],...cats.map(c=>[c,c])].map(([c,n])=>`<button class="chip ${TTRK===c?"on":""}" data-ttrk="${c}">${n} <span style="opacity:.6">${c?all.filter(p=>p.c.has(c)).length:all.length}</span></button>`).join("")}</div>`;
+  o+=`<div class="card">${L.map((p,i)=>`<button class="pl" data-pl="${esc(p.n)}" style="align-items:center"><span class="rg" style="min-width:30px;font-weight:700">${p.q==null?"–":L.findIndex(x=>x.q===p.q)+1+"."}</span><span class="nmp" style="flex:1;min-width:0">${hl(p.n)}<br><span style="font-size:12px;color:var(--mut)">${esc(p.t.join(" · "))}</span></span><span style="font-weight:800;font-size:17px;min-width:48px;text-align:right">${p.q??"–"}</span></button>`).join("")}</div>`;
+  o+=`<div class="hint">Q-TTR laut click-TT${typeof ttrAt!=="undefined"&&ttrAt?" · Stand "+pad(new Date(ttrAt).getDate())+"."+pad(new Date(ttrAt).getMonth()+1)+". "+hm(new Date(ttrAt)):""}. Spieler, die in mehreren Mannschaften gemeldet sind, stehen nur einmal in der Liste. Tippe auf einen Namen für Details.</div>`;
+  return o;
+}
+function openTTRank(){ openSheet(`<div style="padding:8px 6px 0"><div style="font-size:21px;font-weight:800">🏓 Rangliste Leuterschach</div><div class="hint" style="padding-left:0">Alle gemeldeten Spieler nach Q-TTR-Punkten</div></div><div id="ttRank">${ttRankHtml()}</div>`); }
+function ttRankBtn(){ return `<button id="ttRankBtn" class="card" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;text-align:left;font:inherit;color:inherit;margin-bottom:10px"><span style="font-size:22px">🏓</span><span style="flex:1"><b>Rangliste Leuterschach</b><br><span style="font-size:13px;color:var(--mut)">Alle Spieler nach Q-TTR-Punkten</span></span><span style="color:var(--mut);font-size:20px">›</span></button>`; }
 function openPlayer(name){
   const hits=[]; for(const md in TT_ROSTER) for(const k in TT_ROSTER[md]) TT_ROSTER[md][k].forEach(p=>{ if(p[2]===name&&!hits.some(x=>x.k===k)) hits.push({md,k,p}); });
   if(!hits.length) return; const q=hits[0].p[1]; const [last,first]=name.split(", ");
@@ -1558,6 +1583,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.go){ const [lg,n]=t.dataset.go.split("|"); selLg=lg; sport=spOf(lg); if(n) selMd[lg]=+n; view="ligen"; scrollTo(0,0); render(); return; }
   if(t.dataset.team){ openTeam(t.dataset.team,t.dataset.tn); return; }
   if(t.dataset.theme){ P.theme=t.dataset.theme; save(); applyTheme(); render(); return; }
+  if(t.id==="ttRankBtn"){ openTTRank(); return; }
+  if(t.dataset.ttrk!=null){ TTRK=t.dataset.ttrk; const el=document.getElementById("ttRank"); if(el) el.innerHTML=ttRankHtml(); return; }
   if(t.dataset.cgf!=null){ CGF=t.dataset.cgf||null; const el=document.getElementById("clubGames"); if(el) el.innerHTML=clubGamesHtml(el.dataset.k); return; }
   if(t.id==="pfTog"){ P.perf=P.perf===false; save(); applyPf(); return; }
   if(t.id==="onlyMine"){ P.onlyMine=!P.onlyMine; save(); render(); return; }
