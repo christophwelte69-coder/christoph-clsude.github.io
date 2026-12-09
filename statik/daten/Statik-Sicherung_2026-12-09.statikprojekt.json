@@ -1,0 +1,161 @@
+{
+ "format": "statik-projektverwaltung",
+ "version": 1,
+ "exported": "2026-12-09T19:37:46.266Z",
+ "tools": [
+  {
+   "id": "sparren",
+   "name": "Sparrenstatik",
+   "kurz": "SPR",
+   "url": "https://claude.ai/artifact/5DqcTKHa9h5W42sEHoyDPY",
+   "ext": "sparren",
+   "desc": "Sparren als Durchlaufträger mit Kragarmen, Holz nach EC 5",
+   "detect": "v, proj.pos, alpha, gRows",
+   "map": "proj.bv = {projekt}\nproj.pos = Pos. {posnr} – {position}\nproj.bearb = {bearbeiter}"
+  },
+  {
+   "id": "platte",
+   "name": "Plattenbemessung FEM",
+   "kurz": "PLT",
+   "url": "https://claude.ai/artifact/L579JQVqB6wDKgwmjgQ8SE",
+   "ext": "platte",
+   "desc": "Stahlbetonplatte: FEM-Schnittgrößen, Bemessung, Durchstanzen",
+   "detect": "meta, plate, points",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "dlt",
+   "name": "DLT Durchlaufträger",
+   "kurz": "DLT",
+   "url": "https://claude.ai/artifact/VYmNqCSeMDqKor3a8ZCeBJ",
+   "ext": "dlt",
+   "desc": "Durchlaufträger v6 bis 8 Felder in Holz, Stahl oder Stahlbeton (EC 2 / 3 / 5), Auflagerkräfte für die Lastweiterleitung",
+   "detect": "spans, sup, loads",
+   "map": "proj = {projekt}\npos = Pos. {posnr}\npart = {position}\nauthor = {bearbeiter}"
+  },
+  {
+   "id": "geb",
+   "name": "Gebäudemodell",
+   "kurz": "GEB",
+   "url": "",
+   "ext": "geb",
+   "desc": "Gebäudemodell Lastabtrag: Platten übereinander, Lastweiterleitung bis zur Bodenplatte, 3D-Ansicht",
+   "detect": "type, plates",
+   "map": ""
+  },
+  {
+   "id": "stuetze",
+   "name": "Stützen",
+   "kurz": "STÜ",
+   "url": "https://claude.ai/artifact/7Vrs4pgjpyZDpRd7QpcULA",
+   "ext": "stuetze",
+   "desc": "Stützen aus Stahlbeton, Stahl oder Holz (EC 2 / 3 / 5), Lastübernahme aus anderen Positionen des Projekts",
+   "detect": "sup.y, loadcases",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "fk",
+   "name": "FD-Fundament",
+   "kurz": "FD",
+   "url": "",
+   "ext": "fd9",
+   "desc": "FD-Fundament 9: Einzel-, Streifen- und Kreisfundamente, Grundbau nach DIN 1054 / DIN 4017 / DIN 4019, Stahlbeton nach EC 2, Durchstanzen, Lastübernahme auch aus Stützen- und DLT-Positionen der Projektverwaltung, FEM-Schnittstelle, Optimierung und Kosten",
+   "detect": "positions, kosten | LF, typ, sRd",
+   "map": "meta.projekt = {projekt}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.projnr = {projektnr}\nmeta.bearbeiter = {bearbeiter}\npositions.0.pos = {posnr}\npositions.0.titel = {position}"
+  },
+  {
+   "id": "scheibe",
+   "name": "Wandscheibe FEM",
+   "kurz": "WS",
+   "url": "",
+   "ext": "scheibe",
+   "desc": "Stahlbetonscheiben und wandartige Träger: FEM im ebenen Spannungszustand, Bemessung nach Baumann, Schnitte, Auflager (DIN EN 1992-1-1/NA)",
+   "detect": "outline, wall, supports",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "bwm",
+   "name": "Bewehrungsmodul",
+   "kurz": "BWM",
+   "url": "",
+   "ext": "bwm",
+   "desc": "Bewehrungs-CAD: Matten und Rundstahl, Deckenbewehrung aus der FEM-Platte, Planerstellung mit Stahllisten, DXF und PDF",
+   "detect": "kind, drawings, layers",
+   "map": "info.projekt = {projekt}\ninfo.bauherr = {bauherr}\ninfo.bauort = {ort}\ninfo.planinhalt = Pos. {posnr} – {position}\ninfo.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "ds",
+   "name": "Durchstanzen",
+   "kurz": "DS",
+   "url": "https://claude.ai/artifact/CWrmToNsVyHmUV6XwCXuF5",
+   "ext": "ds",
+   "desc": "Flachdecken und Fundamente nach DIN EN 1992-1-1/NA, 6.4: Biegebewehrung, Dübelleisten, Bügel, Lastübernahme aus Projektpositionen",
+   "detect": "format=ds",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "qs",
+   "name": "Querschnittsbemessung",
+   "kurz": "QS",
+   "url": "https://claude.ai/artifact/Hi7rikhkzgKqm1Nu9kWGKv",
+   "ext": "qs",
+   "desc": "Querschnitte aus Stahlbeton (DIN EN 1992-1-1/NA), Holz (DIN EN 1995-1-1/NA) und Stahl (DIN EN 1993-1-1/NA), Lastübernahme aus Projektpositionen",
+   "detect": "format=qs",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  },
+  {
+   "id": "wsw",
+   "name": "Winkelstützwand",
+   "kurz": "WSW",
+   "url": "https://claude.ai/artifact/BMDUwUzfgGvBY2BHicfNuk",
+   "ext": "wsw",
+   "desc": "Winkelstützwand: Grundbau nach DIN 1054 / DIN 4085 / DIN 4017 / DIN 4084, Stahlbeton nach DIN EN 1992-1-1/NA",
+   "detect": "format=wsw",
+   "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+  }
+ ],
+ "folders": [],
+ "projects": [
+  {
+   "id": "mxgj5jdk5kyb7",
+   "nr": "2026-001",
+   "name": "Beispiel EFH Beispielweg 7",
+   "bauherr": "Familie Muster",
+   "ort": "Musterstadt",
+   "bearbeiter": "",
+   "notiz": "Beispielprojekt zum Ausprobieren – kann gelöscht werden.",
+   "ordner": "2026",
+   "created": "2026-12-09T19:37:37.112Z",
+   "modified": "2026-12-09T19:37:37.120Z",
+   "positions": [
+    {
+     "id": "mxgj5jdpa9md2",
+     "nr": "D1",
+     "name": "Sparren",
+     "tool": "sparren",
+     "note": "Beispieldaten",
+     "file": "Pos_D1_Sparren.sparren.json",
+     "hasData": true,
+     "size": 659,
+     "created": "2026-12-09T19:37:37.117Z",
+     "modified": "2026-12-09T19:37:37.119Z"
+    },
+    {
+     "id": "mxgj5jdrbpw8d",
+     "nr": "1.1",
+     "name": "Decke über EG",
+     "tool": "platte",
+     "note": "noch nicht berechnet",
+     "file": "Pos_1.1_Decke_über_EG.platte.json",
+     "hasData": false,
+     "size": 0,
+     "created": "2026-12-09T19:37:37.119Z",
+     "modified": "2026-12-09T19:37:37.119Z"
+    }
+   ],
+   "files": {
+    "Pos_D1_Sparren.sparren.json": "{\n \"v\": 1,\n \"proj\": {\n  \"bv\": \"Beispiel EFH Beispielweg 7\",\n  \"pos\": \"Pos. D1 – Sparren\",\n  \"bearb\": \"\"\n },\n \"alpha\": 38,\n \"e\": 0.8,\n \"nF\": 2,\n \"l\": [\n  4,\n  2.6,\n  2.5\n ],\n \"ue\": 0.6,\n \"ueF\": 0,\n \"b\": 8,\n \"h\": 20,\n \"mat\": \"C24\",\n \"nkl\": 1,\n \"ksys\": false,\n \"bPf\": 14,\n \"tv\": 3,\n \"nSup\": 0,\n \"gRows\": [\n  [\n   \"Betondachsteine\",\n   0.55\n  ],\n  [\n   \"Lattung + Konterlattung\",\n   0.08\n  ],\n  [\n   \"Unterdeckbahn\",\n   0.02\n  ],\n  [\n   \"Zwischensparrendämmung 20 cm\",\n   0.08\n  ],\n  [\n   \"Gipskarton + Unterkonstruktion\",\n   0.22\n  ]\n ],\n \"self\": true,\n \"snZone\": \"2\",\n \"A\": 300,\n \"wZone\": \"2\",\n \"wSite\": \"binnen\",\n \"hCls\": 0,\n \"wBer\": \"H\",\n \"lkSel\": \"auto\"\n}"
+   }
+  }
+ ]
+}
