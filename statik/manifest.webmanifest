@@ -1,0 +1,17 @@
+{
+ "id": "./?app=statik",
+ "name": "Statik-Projektverwaltung",
+ "short_name": "Statik",
+ "description": "Projekte und Positionen mit allen Bemessungsprogrammen, Statikdokument als PDF",
+ "start_url": "./Statik-Projektverwaltung_19.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#d9dfe6",
+ "theme_color": "#1c3352",
+ "lang": "de",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

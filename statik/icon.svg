@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a96"/><stop offset="1" stop-color="#1c3352"/></linearGradient></defs>
+ <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+ <!-- Ordner -->
+ <path d="M96 150h108l30 32h182a20 20 0 0 1 20 20v188a20 20 0 0 1-20 20H96a20 20 0 0 1-20-20V170a20 20 0 0 1 20-20z" fill="#dbe6f3"/>
+ <path d="M76 214h360v176a20 20 0 0 1-20 20H96a20 20 0 0 1-20-20z" fill="#ffffff"/>
+ <!-- Fachwerkträger -->
+ <g stroke="#2a5a96" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path d="M120 330h272"/><path d="M152 270h208"/>
+  <path d="M120 330L152 270L204 330L256 270L308 330L360 270L392 330"/>
+ </g>
+ <!-- Auflager -->
+ <path d="M120 336l-20 32h40z M392 336l-20 32h40z" fill="#ad3527"/>
+ <path d="M96 378h48 M368 378h48" stroke="#ad3527" stroke-width="8" stroke-linecap="round"/>
+</svg>
