@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 85 -->
+<!-- Wetter-App Version 86 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -211,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v85.html · Version 85</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v86.html · Version 86</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -239,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 85</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 86</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='aussichten'</script>
@@ -1141,7 +1141,7 @@ function showSat(t){
 }
 function curT(){if(rk==='dwd')return rTimes[rIdx];if(rk==='rv')return frames[rIdx]?frames[rIdx].time*1000:null;if(rk==='grid'&&grid?.ep)return grid.ep[gA+rIdx];return null}
 /* ---- gemeinsames Modellgitter (Niederschlag + Wolken), ca. 15 km Punktabstand ---- */
-const MN=19,MDLAT=.15,MDLON=.22;let model=null,mLoading=null;
+const MN=22,MDLAT=.085,MDLON=.125;let model=null,mLoading=null;
 async function loadModel(){
   const key=`${loc.lat},${loc.lon}`;if(model&&model.key===key&&Date.now()-model.t<30*60e3)return model;if(mLoading)return mLoading;
   mLoading=(async()=>{const la=[],lo=[];for(let r=0;r<MN;r++)for(let c=0;c<MN;c++){la.push((+loc.lat+(MN-1)/2*MDLAT-r*MDLAT).toFixed(3));lo.push((+loc.lon-(MN-1)/2*MDLON+c*MDLON).toFixed(3))}
@@ -1292,7 +1292,7 @@ $('#rstep').onchange=e=>{e.target.dataset.user='1';setRmode(rmode)};
 
 /* ---- Modell-Niederschlagskarte ---- */
 let grid=null,gA=0,gB=0,gOv=null;
-async function loadGrid(){$('#rtime').textContent='Lade Modelldaten …';grid=await loadModel();return grid}
+let gBox=null;async function loadGrid(){$('#rtime').textContent='Lade Modelldaten …';grid=await loadModel();return grid}
 const RC=[[0.1,[165,243,252]],[0.5,[56,189,248]],[1,[37,99,235]],[2.5,[30,64,175]],[5,[30,27,105]]];
 const SC=[[0.1,[251,207,232]],[0.4,[244,114,182]],[1,[236,72,153]],[2,[219,39,119]],[4,[157,23,77]]];
 const MC=[[0.1,[254,215,170]],[0.4,[253,186,116]],[1,[251,146,60]],[2,[249,115,22]],[4,[194,65,12]]];
@@ -1316,7 +1316,8 @@ async function gridMode(h,day){
     const dd=dt(ds);$('#rinfo').textContent=`${day===0?'Heute':day===1?'Morgen':WDL[dd.getDay()]} ${dshort(ds)} · stündlich · Wolken und Niederschlag (Wettermodell)`}
   else if(h<0){gA=Math.max(0,grid.now+h);gB=grid.now;$('#rinfo').textContent=`Letzte ${-h} Stunden · berechneter Niederschlag (Wettermodell)`}
   else{gA=grid.now;gB=Math.min(grid.times.length-1,grid.now+h);$('#rinfo').textContent=`Nächste ${h} Stunden · Vorhersage (Wettermodell, stündlich)`}
-  if(view==='radar'&&$('#map').offsetWidth>0){map.invalidateSize({pan:false});map.fitBounds(grid.bounds,{padding:[0,0],animate:false})}
+  if(view==='radar'&&$('#map').offsetWidth>0){map.invalidateSize({pan:false});const GB=L.latLngBounds(grid.bounds);if(!GB.contains(map.getBounds())||map.getZoom()<map.getBoundsZoom(GB,true)-1.5)map.setView([loc.lat,loc.lon],map.getBoundsZoom(GB,true),{animate:false});
+    if(!gBox)gBox=L.rectangle(GB,{pane:'radar',fill:false,color:'#475569',weight:1,dashArray:'4 4',opacity:.6,interactive:false}).addTo(map);else{gBox.setBounds(GB);if(!map.hasLayer(gBox))gBox.addTo(map)}}
   setSlider(gB-gA+1,h<0?gB-gA:0);
 }
 
@@ -1325,7 +1326,7 @@ async function setRmode(m){
   const src=$('#rsrc').value,radarMode=['-48','-24','now'].includes(m),de=src==='dwd'||(src==='auto'&&m!=='now'&&inDE()&&!dwdFail);
   $('#rstepw').hidden=!(radarMode&&de);$('#rprodw').hidden=!(radarMode&&de);
   // alles ausblenden
-  layers.forEach(l=>l.setOpacity(0));rCache.forEach(l=>l.setOpacity(0));if(gOv&&map.hasLayer(gOv))map.removeLayer(gOv);
+  layers.forEach(l=>l.setOpacity(0));rCache.forEach(l=>l.setOpacity(0));if(gOv&&map.hasLayer(gOv))map.removeLayer(gOv);if(gBox&&map.hasLayer(gBox))map.removeLayer(gBox);
   if(radarMode&&de){rk='dwd';$('#rscaleR').hidden=false;$('#rscaleM').hidden=true;
     if(!$('#rstep').dataset.user)$('#rstep').value=m==='now'?'5':m==='-24'?'15':'30';
     if(await dwdMode(m))return;}
@@ -1365,7 +1366,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_aussichten_v85.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 85`}
+{let fn='wetter_widget_aussichten_v86.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 86`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
