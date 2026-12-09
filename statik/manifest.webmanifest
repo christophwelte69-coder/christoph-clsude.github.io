@@ -3,7 +3,7 @@
  "name": "Statik-Projektverwaltung",
  "short_name": "Statik",
  "description": "Projekte und Positionen mit allen Bemessungsprogrammen, Statikdokument als PDF",
- "start_url": "./Statik-Projektverwaltung_22.html",
+ "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#d9dfe6",
