@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 86 -->
+<!-- Wetter-App Version 87 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -211,7 +211,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v86.html · Version 86</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v87.html · Version 87</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -239,7 +239,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 86</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 87</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1154,6 +1154,7 @@ async function loadModel(){
 async function loadClouds(){cg=await loadModel();return cg}
 let imgL=null;
 function showImg(on){if(!map)return;if(on){if(!imgL)imgL=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{pane:'sat',maxZoom:18,attribution:'Luftbild © Esri'});if(!map.hasLayer(imgL))imgL.addTo(map)}else if(imgL&&map.hasLayer(imgL))map.removeLayer(imgL)}
+function edgeF(p,S){const x=p%S,y=(p/S)|0,m=Math.min(x,S-1-x,y,S-1-y)/(S*.14);if(m>=1)return 1;return m*m*(3-2*m)}
 function drawClouds(t,white){
   if(!cg||!map)return;let k=0,best=1e15;cg.ep.forEach((e,i)=>{const d=Math.abs(e-t);if(d<best){best=d;k=i}});
   const N=cg.N,sm=document.createElement('canvas');sm.width=sm.height=N;const cx=sm.getContext('2d'),im=cx.createImageData(N,N);
@@ -1161,7 +1162,7 @@ function drawClouds(t,white){
   cx.putImageData(im,0,0);const S=N*28,big=document.createElement('canvas');big.width=big.height=S;const bx=big.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(sm,0,0,S,S);
   const id=bx.getImageData(0,0,S,S),d=id.data;
   for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;let s=a<.2?0:Math.min(1,(a-.2)/.4);s=s*s*(3-2*s);
-    const g=white?Math.round(250-50*s):Math.round(225-95*s);d[i]=d[i+1]=g;d[i+2]=Math.min(255,g+6);d[i+3]=Math.round((white?240:200)*s)}
+    const g=white?Math.round(250-50*s):Math.round(225-95*s);d[i]=d[i+1]=g;d[i+2]=Math.min(255,g+6);d[i+3]=Math.round((white?240:200)*s*edgeF(i>>2,S))}
   bx.putImageData(id,0,0);
   const url=big.toDataURL();if(!cOv)cOv=L.imageOverlay(url,cg.bounds,{pane:'clouds',opacity:1,attribution:'Wolken: Open-Meteo'}).addTo(map);else{cOv.setBounds(L.latLngBounds(cg.bounds));cOv.setUrl(url);if(!map.hasLayer(cOv))cOv.addTo(map)}
   const h=new Date(cg.ep[k]);$('#cinfo').textContent=`Wolken ${String(h.getHours()).padStart(2,'0')}:00 Uhr (Wettermodell)`;
@@ -1303,6 +1304,7 @@ function showGrid(i){
   const GN=grid.N,sm=document.createElement('canvas');sm.width=sm.height=GN;const cx=sm.getContext('2d'),im=cx.createImageData(GN,GN);
   grid.pts.forEach((p,k)=>{const c=colOf(p.pr[t]??0,p.sn[t]??0,p.tt?.[t]),o=k*4;if(c){im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=215}});
   cx.putImageData(im,0,0);const big=document.createElement('canvas');big.width=big.height=GN*24;const bx=big.getContext('2d');bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.drawImage(sm,0,0,big.width,big.height);
+  {const S=big.width,id=bx.getImageData(0,0,S,S),d=id.data;for(let i=3;i<d.length;i+=4)if(d[i])d[i]=Math.round(d[i]*edgeF(i>>2,S));bx.putImageData(id,0,0)}
   const url=big.toDataURL();if(!gOv)gOv=L.imageOverlay(url,grid.bounds,{pane:'radar',opacity:.8,attribution:'Modell: Open-Meteo'}).addTo(map);else{gOv.setBounds(L.latLngBounds(grid.bounds));gOv.setUrl(url);if(!map.hasLayer(gOv))gOv.addTo(map)}
   const ts=grid.times[t],d=dt(ts.slice(0,10)),dh=t-grid.now;
   $('#rtime').textContent=`${WD[d.getDay()]} ${dshort(ts.slice(0,10))} ${ts.slice(11,16)} Uhr · ${dh===0?'jetzt':dh>0?'in '+dh+' h':'vor '+(-dh)+' h'}`;
@@ -1365,7 +1367,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v86.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 86`}
+{let fn='wetter_v87.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 87`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
