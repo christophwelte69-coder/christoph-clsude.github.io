@@ -308,6 +308,9 @@ table.ptab tr.hl td{background:var(--accent-soft)}
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7.5h6M9 10.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 13.5h6M9 16.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M13.5 4.5H19.5V10.5M19.5 4.5l-9 9M17 14v4.5A1.5 1.5 0 0 1 15.5 20h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2.8a9.2 9.2 0 0 0-2.9 17.9c.5.1.6-.2.6-.4v-1.6c-2.6.6-3.1-1.1-3.1-1.1-.4-1.1-1-1.4-1-1.4-.8-.6.1-.6.1-.6.9.1 1.4 1 1.4 1 .8 1.4 2.2 1 2.7.8.1-.6.3-1 .6-1.2-2-.2-4.2-1-4.2-4.5 0-1 .4-1.8 1-2.4-.1-.2-.4-1.2.1-2.5 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.8-1.2 2.5-.9 2.5-.9.5 1.3.2 2.3.1 2.5.6.6 1 1.4 1 2.4 0 3.5-2.2 4.3-4.2 4.5.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9.2 9.2 0 0 0 12 2.8z" fill="currentColor"/></symbol>
+  <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M7 18.5h-.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.6-1.2 4.6 4.6 0 0 1-.2 9.2H17M12 20v-8m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cloud-down" viewBox="0 0 24 24"><path d="M7 18.5h-.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.6-1.2 4.6 4.6 0 0 1-.2 9.2H17M12 12v8m0 0-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <div class="app">
@@ -1538,7 +1541,87 @@ async function generateDoc(p){if(genBusy)return;genBusy=true;let stop=false;cons
   catch(err){console.error(err);if(!stop){close();modal({title:'Erzeugen fehlgeschlagen',body:`<p>${esc(err.message||err)}</p>`,actions:[{label:'OK',cls:'pri'}]})}}
   finally{genBusy=false}}
 
-boot();
+
+/* ================= GitHub-Sicherung ================= */
+const GH_KEY='statik-github';
+let gh=(()=>{try{return Object.assign({owner:'christophwelte69-coder',repo:'statik-daten',branch:'main',path:'Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null},JSON.parse(localStorage.getItem(GH_KEY)||'{}'))}catch(e){return {owner:'christophwelte69-coder',repo:'statik-daten',branch:'main',path:'Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null}}})();
+let ghTimer=null,ghBusy=false,ghPending=false,ghState='';
+const ghOn=()=>!!(gh.token&&gh.owner&&gh.repo);
+const ghSave=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(gh))}catch(e){}};
+const ghPathEnc=p=>String(p).split('/').map(encodeURIComponent).join('/');
+async function ghApi(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.headers||{})}));
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
+    const t=r.status===401?'Token ungültig oder abgelaufen':r.status===403?'keine Berechtigung (Token braucht „Contents: Read and write“)':r.status===404?'Repository oder Datei nicht gefunden – Name prüfen, Token muss Zugriff auf das Repository haben':r.status===409||r.status===422?'Konflikt beim Schreiben':'GitHub-Fehler '+r.status;
+    const e=new Error(t+(m&&r.status!==404?' ('+m+')':''));e.status=r.status;throw e}
+  return r}
+function ghB64(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+function ghHash(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)+'_'+str.length}
+async function ghBuild(){const data={format:'statik-projektverwaltung',version:1,exported:now(),tools,folders:settings.folders||[],projects:[]};
+  for(const p of projects)data.projects.push(await projectPack(p));
+  const body=Object.assign({},data);delete body.exported;return {text:JSON.stringify(data,null,1),hash:ghHash(JSON.stringify(body))}}
+async function ghRemoteSha(){try{const r=await ghApi(`/repos/${gh.owner}/${gh.repo}/contents/${ghPathEnc(gh.path)}?ref=${encodeURIComponent(gh.branch)}`);const j=await r.json();return j.sha||null}catch(e){if(e.status===404)return null;throw e}}
+async function ghUpload(force){if(!ghOn())throw new Error('GitHub ist noch nicht eingerichtet (Extras → GitHub einrichten).');
+  if(ghBusy){ghPending=true;return 'busy'}ghBusy=true;ghState='sichert …';renderStatus();
+  try{const {text,hash}=await ghBuild();
+    if(!force&&hash===gh.lastHash){ghState='';return 'same'}
+    const d=new Date(),msg='Sicherung Statik-Projektverwaltung '+d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    for(let i=0;i<2;i++){const sha=await ghRemoteSha();
+      try{await ghApi(`/repos/${gh.owner}/${gh.repo}/contents/${ghPathEnc(gh.path)}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({message:msg,content:ghB64(text),branch:gh.branch},sha?{sha}:{}))});break}
+      catch(e){if((e.status===409||e.status===422)&&i===0)continue;throw e}}
+    gh.lastHash=hash;gh.last=now();ghState='';ghSave();return 'saved'}
+  catch(e){ghState='Fehler';throw e}
+  finally{ghBusy=false;renderStatus();if(ghPending){ghPending=false;ghSchedule(2000)}}}
+async function ghDownload(){if(!ghOn())throw new Error('GitHub ist noch nicht eingerichtet (Extras → GitHub einrichten).');
+  const r=await ghApi(`/repos/${gh.owner}/${gh.repo}/contents/${ghPathEnc(gh.path)}?ref=${encodeURIComponent(gh.branch)}`,{headers:{'Accept':'application/vnd.github.raw'},cache:'no-store'});
+  const d=JSON.parse(await r.text());if(!d||d.format!=='statik-projektverwaltung')throw new Error('Die Datei auf GitHub ist keine Sicherung der Projektverwaltung.');return d}
+function ghSchedule(ms=15000){if(!ghOn()||!gh.auto)return;clearTimeout(ghTimer);ghState='Änderung – wird gesichert';try{renderStatus()}catch(e){}
+  ghTimer=setTimeout(()=>{ghTimer=null;ghUpload(false).catch(e=>{console.error(e);toast('GitHub-Sicherung fehlgeschlagen: '+e.message,7000)})},ms)}
+function ghSetupDlg(){
+  modal({title:'GitHub-Sicherung einrichten',wide:true,body:`
+    <p class="muted">Die Projektverwaltung schreibt alle Projekte, Positionen und Programme als Sicherungsdatei in ein GitHub-Repository. Jede Sicherung wird dort als eigener Stand aufbewahrt (Verlauf), ältere Stände bleiben abrufbar.</p>
+    <div class="note">Für echte Projektdaten ein <b>privates</b> Repository verwenden (auf github.com: „New repository“ → Name z. B. <b>statik-daten</b> → <b>Private</b>). In einem öffentlichen Repository kann jeder die Daten lesen.</div>
+    <div class="fgrid" style="margin-top:10px">
+      <label class="fld"><span>GitHub-Benutzer</span><input name="owner" value="${esc(gh.owner)}" autocomplete="off"></label>
+      <label class="fld"><span>Repository</span><input name="repo" value="${esc(gh.repo)}" autocomplete="off"></label>
+      <label class="fld"><span>Branch</span><input name="branch" value="${esc(gh.branch)}" autocomplete="off"></label>
+      <label class="fld"><span>Dateiname im Repository</span><input name="path" value="${esc(gh.path)}" autocomplete="off"></label>
+    </div>
+    <label class="fld" style="margin-top:10px"><span>Zugangsschlüssel (Personal Access Token)</span><input name="token" type="password" value="${esc(gh.token)}" placeholder="github_pat_…" autocomplete="off"></label>
+    <p class="muted">Token erstellen: github.com → Profilbild → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token. Repository access: „Only select repositories“ → das Daten-Repository. Permissions → Repository → <b>Contents: Read and write</b>. Der Token bleibt nur in diesem Browser gespeichert und ist nicht Teil der Sicherung.</p>
+    <label class="chk"><input type="checkbox" name="auto"${gh.auto?' checked':''}><span>Automatisch sichern: jede Änderung wird nach ca. 15 Sekunden auf GitHub gespeichert, beim Start wird der neuere Stand von GitHub übernommen.</span></label>`,
+   actions:[...(gh.token?[{label:'Verbindung trennen',run:(f,close)=>{gh.token='';gh.lastHash='';ghSave();close();render();toast('GitHub-Verbindung getrennt')}}]:[]),{label:'Abbrechen'},
+     {label:'Prüfen und speichern',cls:'pri',submit:true,run:async(f,close)=>{const E=f.elements;
+       const n={owner:E.owner.value.trim(),repo:E.repo.value.trim().replace(/\.git$/,''),branch:E.branch.value.trim()||'main',path:E.path.value.trim().replace(/^\/+/,'')||'Statik-Sicherung.statikprojekt.json',token:E.token.value.trim(),auto:E.auto.checked};
+       if(!n.owner||!n.repo||!n.token){toast('Benutzer, Repository und Token ausfüllen.');return}
+       const old=Object.assign({},gh);Object.assign(gh,n);
+       try{const r=await ghApi(`/repos/${gh.owner}/${gh.repo}`);const j=await r.json();gh.priv=!!j.private;if(!j.permissions||j.permissions.push===false)throw new Error('Der Token darf in dieses Repository nicht schreiben.')}
+       catch(e){Object.assign(gh,old);toast('Verbindung fehlgeschlagen: '+e.message,8000);return}
+       if(old.owner!==gh.owner||old.repo!==gh.repo||old.path!==gh.path||old.branch!==gh.branch)gh.lastHash='';
+       ghSave();close();render();
+       toast(gh.priv?'GitHub verbunden (privates Repository).':'GitHub verbunden – Achtung: Das Repository ist ÖFFENTLICH, jeder kann die Daten lesen.',gh.priv?4000:9000);
+       if(gh.auto){try{const d=await ghDownload();await importBackup(d)}catch(e){if(e.status!==404)console.warn(e)}
+         try{const st=await ghUpload(true);if(st==='saved')toast('Erste Sicherung auf GitHub gespeichert.')}catch(e){toast('GitHub-Sicherung fehlgeschlagen: '+e.message,8000)}}}}]})}
+{const _rr=renderRibbon;renderRibbon=function(){_rr();if(settings.tab!=='ext')return;const ok=!!store,on=ghOn();
+  $('#ribbon').insertAdjacentHTML('beforeend',rgroup('GitHub'+(on?(gh.auto?' · automatisch':''):''),[rb('ghSetup','i-github',on?'GitHub-Einstellungen':'GitHub einrichten'),rb('ghUp','i-cloud-up','Auf GitHub sichern',ok&&on),rb('ghDown','i-cloud-down','Von GitHub laden',ok&&on)]))}}
+{const _rs=renderStatus;renderStatus=function(){_rs();if(!ghOn())return;const t=gh.last?fmtDate(gh.last):'noch nie';
+  const st=$('#status');if(st)st.insertAdjacentHTML('beforeend',`<span>GitHub: <b>${ghState?esc(ghState):'gesichert '+esc(t)}</b>${gh.priv===false?' (öffentlich!)':''}</span>`)}}
+{const _act=act;act=async function(a){
+  if(a==='ghSetup'){ghSetupDlg();return}
+  if(a==='ghUp'){try{const st=await ghUpload(true);toast(st==='saved'?'Auf GitHub gesichert: '+gh.owner+'/'+gh.repo+'/'+gh.path:'Sicherung läuft bereits …')}catch(e){toast('GitHub-Sicherung fehlgeschlagen: '+e.message,8000)}return}
+  if(a==='ghDown'){try{const d=await ghDownload();await importBackup(d)}catch(e){toast('Laden von GitHub fehlgeschlagen: '+e.message,8000)}return}
+  return _act(a)}}
+{const _ps=persist;persist=async function(...a){const r=await _ps.apply(this,a);ghSchedule();return r}}
+{const _sts=saveTools;saveTools=async function(...a){const r=await _sts.apply(this,a);ghSchedule();return r}}
+setInterval(()=>{if(ghOn()&&gh.auto&&!ghTimer&&!ghBusy&&store)ghUpload(false).catch(e=>console.warn(e))},120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ghTimer){clearTimeout(ghTimer);ghTimer=null;ghUpload(false).catch(()=>{})}});
+async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
+  try{const d=await ghDownload();const before=JSON.stringify(projects.map(p=>[p.id,p.modified]));const _t=toast;toast=()=>{};try{await importBackup(d)}finally{toast=_t}
+    if(JSON.stringify(projects.map(p=>[p.id,p.modified]))!==before)toast('Neuerer Stand von GitHub übernommen.')}
+  catch(e){if(e.status!==404)toast('GitHub nicht erreichbar: '+e.message,6000)}
+  ghUpload(false).catch(()=>{})}
+
+boot().then(ghAfterBoot).catch(e=>console.error(e));
 })();
 </script>
 
