@@ -42,6 +42,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Titelleiste */
 .titlebar{background:var(--title);color:var(--title-ink)}
 .tb-in{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:6px}
+.tb-in .fname{font:500 11.5px var(--f-num);color:var(--title-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:2px 6px;border:1px solid rgba(255,255,255,.18);border-radius:4px}
+@media (max-width:640px){.tb-in .fname{margin-left:auto}}
 .tb-in .mark{width:24px;height:24px;flex:none;color:var(--title-ink)}
 .tb-in h1{margin:0 auto 0 0;font:600 15px var(--f-head);letter-spacing:.02em;white-space:nowrap}
 .store{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);border-radius:5px;padding:3px 10px 3px 7px;cursor:pointer;color:var(--title-ink);min-width:0;max-width:100%;text-align:left}
@@ -318,6 +320,7 @@ table.ptab tr.hl td{background:var(--accent-soft)}
     <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26h26M6 26V12l10-7 10 7v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 12h20M10 12l6 6 6-6M16 18v8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16" cy="18" r="1.6" fill="currentColor"/></svg>
     <h1>Statik-Projektverwaltung</h1>
     <button type="button" class="store" id="storeBtn" title="Speicherort wählen"></button>
+    <span class="fname" id="fileName" title="Dateiname dieser Version"></span>
   </div></header>
   <nav class="rtabs gut" role="tablist" aria-label="Menüband">
     <button type="button" role="tab" data-tab="ord" id="tab-ord">Ordner</button>
@@ -1610,6 +1613,11 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
   catch(e){if(e.status!==404)toast('GitHub nicht erreichbar: '+e.message,6000)}
   ghUpload(false).catch(()=>{})}
 
+
+/* ================= Dateiname der Version ================= */
+const PV_FILE='Statik-Projektverwaltung_22.html';
+(()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
+  if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
 /* ================= Programme von GitHub ================= */
 const PROG_REMOTE=(()=>{const abs='https://christophwelte69-coder.github.io/christoph-clsude.github.io/statik/programme/';
