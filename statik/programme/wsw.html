@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Winkelstützwand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f3f5f3; --panel: #ffffff; --ink: #1b2420; --muted: #5d6b64; --line: #d6ddd8; --soft: #e9eeea;
+  --accent: #1f6b4f; --accent-ink: #ffffff; --accent-soft: #dcebe3;
+  --ok: #2f7d3a; --warn: #b7700d; --bad: #b3261e; --okbg: #e3f1e2; --warnbg: #fbefd9; --badbg: #f8e0de;
+  --conc: #d3d8dd; --concS: #6b7480; --fill: #efe3c8; --fillS: #b59a62; --base: #e2d6bd; --water: #2f78c4; --load: #3e8f5a; --loadQ: #c0262d; --dim: #59616b; --bar: #b3261e; --bar2: #1f4fa8;
+  --f-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-cond: "IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --panel: #1a211e; --ink: #e5ece8; --muted: #9aa9a1; --line: #2d3833; --soft: #222b27;
+  --accent: #5fbf93; --accent-ink: #0d1411; --accent-soft: #23362d;
+  --ok: #7fcf86; --warn: #e6a94a; --bad: #f07b72; --okbg: #1e3022; --warnbg: #352a17; --badbg: #3a1f1c;
+  --conc: #3a434c; --concS: #a4adb7; --fill: #4a3f2a; --fillS: #b59a62; --base: #3b3325; --water: #6aa8ea; --load: #6cc48c; --loadQ: #ff6b6b; --dim: #a4adb7; --bar: #ff7b6e; --bar2: #7aa7ff;
+  color-scheme: dark; } }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--f-sans); margin: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.app { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 40px; max-width: 1500px; margin: 0 auto; }
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-block: 14px 10px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.brand h1 { font: 600 20px/1.1 var(--f-cond); letter-spacing: .01em; margin: 0; }
+.brand span { color: var(--muted); font-size: 12px; }
+.bar .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-items: center; }
+button, .btn { font: 500 13px var(--f-sans); border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, [data-k]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.ghost { background: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+.sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.status { font: 12px var(--f-mono); color: var(--muted); width: 100%; display: flex; gap: 6px 18px; flex-wrap: wrap; }
+.status b { color: var(--ink); font-weight: 500; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+nav.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 10px 14px; color: var(--muted); white-space: nowrap; font-family: var(--f-cond); font-size: 15px; }
+nav.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+@media (max-width: 980px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.cards2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 0 16px; align-items: start; }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
+section.card h2 { font: 600 15px var(--f-cond); margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+section.card h2 .sp { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.hint { color: var(--muted); font-size: 12px; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 14px; }
+.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+input, select, textarea { font: 13px var(--f-sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; min-width: 0; width: 100%; }
+input[type=number], input.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+input[type=checkbox] { width: auto; }
+.chk { flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--ink) !important; font-size: 13px; }
+.tw { overflow-x: auto; }
+table.ed { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.ed th { text-align: left; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 4px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.ed td { padding: 2px 3px; border-bottom: 1px solid var(--soft); }
+table.ed input[type=number] { min-width: 64px; }
+table.res { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.res th { text-align: right; font: 500 11.5px var(--f-sans); color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.res th:first-child, table.res td:first-child, table.res .l { text-align: left; }
+table.res td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--soft); font-family: var(--f-mono); white-space: nowrap; }
+table.res td.l { font-family: var(--f-sans); white-space: normal; }
+table.res tr.click { cursor: pointer; }
+table.res tr.click:hover td { background: var(--soft); }
+table.res tr.bad td { background: var(--badbg); }
+table.res tr.det td { background: var(--soft); padding: 6px 10px 10px; }
+.chip { display: inline-block; font: 600 11px var(--f-sans); padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.chip.ok { background: var(--okbg); color: var(--ok); } .chip.warn { background: var(--warnbg); color: var(--warn); } .chip.bad { background: var(--badbg); color: var(--bad); } .chip.info { background: var(--soft); color: var(--muted); }
+.etab { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.etab i { position: relative; display: inline-block; width: 74px; height: 8px; background: var(--soft); border-radius: 2px; }
+.etab i b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--ok); }
+.etab i u { position: absolute; left: 80%; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink); }
+.etab.bad i b { background: var(--bad); } .etab.bad span { color: var(--bad); font-weight: 600; }
+.canvasWrap { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 14px; }
+.canvasWrap svg { width: 100%; max-width: 1000px; max-height: 640px; height: auto; display: block; margin: 0 auto; }
+.canvasWrap .cap { margin: 4px 4px 0; }
+.canvasWrap svg.bew { max-height: 900px; max-width: 1100px; }
+svg [data-k] { cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+svg [data-k]:hover { fill: var(--accent); }
+.layers { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 4px 2px; font-size: 12px; color: var(--muted); align-items: center; }
+.layers label { display: flex; align-items: center; gap: 5px; }
+.ashero { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 26px; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+.ashero.bad { background: var(--bad); color: #fff; }
+.ashero > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ashero small { font: 600 11.5px var(--f-sans); text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+.ashero b { font: 600 22px/1.2 var(--f-mono); overflow-wrap: anywhere; }
+.ashero span { font-size: 12.5px; opacity: .92; }
+.cedit { position: absolute; z-index: 20; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); width: 220px; }
+.cedit input { font-family: var(--f-mono); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.empty { padding: 40px 10px; text-align: center; color: var(--muted); }
+dl.kv { display: grid; grid-template-columns: minmax(130px, 1.2fr) minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 12.5px; }
+dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-family: var(--f-mono); font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.result { margin-top: 10px; padding: 8px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+.result.ok { background: var(--okbg); color: var(--ok); } .result.bad { background: var(--badbg); color: var(--bad); }
+.err { border-color: var(--bad) !important; }
+.warnlist { background: var(--warnbg); color: var(--warn); border-radius: 6px; padding: 8px 12px; font-size: 12.5px; margin-bottom: 12px; }
+.warnlist p { margin: 2px 0; }
+.errlist { background: var(--badbg); color: var(--bad); }
+.toast { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 6px; font-size: 13px; z-index: 50; max-width: 420px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 6px 11px; font-size: 12.5px; background: transparent; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+.savedlg { position: fixed; inset: 0; background: rgba(10,16,13,.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.savebox { background: var(--panel); color: var(--ink); border-radius: 10px; padding: 18px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); max-height: 92vh; overflow: auto; }
+.savebox h2 { margin: 0; font: 600 17px var(--f-cond); }
+.savebox p { margin: 0; }
+.savebox .btn { text-decoration: none; display: inline-block; }
+.savecopy { display: flex; flex-direction: column; gap: 6px; }
+.savecopy textarea { width: 100%; font: 11px var(--f-mono); background: var(--soft); resize: vertical; }
+.warnbox { background: var(--warnbg); color: var(--warn); padding: 8px 10px; border-radius: 6px; font-size: 12.5px; }
+.restitle { font: 600 13px var(--f-sans); margin: 2px 2px 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 4px 4px 0; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: 3px; margin-right: 5px; }
+/* Bericht */
+#reportPages { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-bottom: 20px; zoom: var(--fit, 1); }
+#exportHost { position: fixed; left: -12000px; top: 0; width: 210mm; background: #fff; }
+.page { width: 210mm; height: 296.5mm; background: #fff; color: #111; position: relative; box-shadow: 0 1px 6px rgba(0,0,0,.18); flex: none; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; overflow: hidden; }
+.page .ph { position: absolute; left: 14mm; right: 14mm; top: 12mm; height: 24mm; display: flex; justify-content: space-between; }
+.logo { background: #1d6b45; color: #fff; padding: 2.5mm 4mm; display: flex; flex-direction: column; justify-content: center; min-width: 54mm; height: 19mm; }
+.logo b { font: 700 19pt/1 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; letter-spacing: .01em; }
+.logo small { font: 600 6.3pt/1.2 "IBM Plex Sans", Arial, sans-serif; letter-spacing: .06em; margin-top: 1.2mm; font-variant: small-caps; }
+.logo img { max-height: 19mm; max-width: 60mm; }
+.page .meta { font: 8.6pt/1.35 "IBM Plex Mono", monospace; white-space: pre; width: 62mm; }
+.page .pb { position: absolute; left: 24mm; right: 18mm; top: 39mm; bottom: 15mm; }
+.page .pf { position: absolute; left: 14mm; right: 14mm; bottom: 8mm; display: flex; font: 6.8pt "IBM Plex Mono", monospace; color: #333; }
+.page .pf span:nth-child(2) { position: absolute; left: 0; right: 0; text-align: center; font: 8.5pt "IBM Plex Sans", sans-serif; }
+.rb { margin-bottom: 3.2mm; }
+.rh1 { background: #cde3bf; font-weight: 700; font-size: 10.2pt; padding: 1.2mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.rh1 small, .rh2 small { font-weight: 400; font-size: 7.8pt; color: #3c4a3c; }
+.rh2 { background: #e5f0dc; font-weight: 700; font-size: 9.6pt; padding: 1mm 2.5mm; display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; margin-top: 1.2mm; }
+.rh2 .no, .rh1 .no { color: #1d6b45; margin-right: 1.5mm; }
+.rcap { font-size: 7.2pt; margin: 1mm 0 .6mm; color: #333; }
+.rkv { display: grid; grid-template-columns: 62mm 1fr; gap: 0 3mm; font-size: 8.2pt; margin: 1.5mm 0; }
+.rkv .s { grid-column: 1 / -1; font-weight: 700; margin-top: 1.2mm; }
+.rt { width: 100%; border-collapse: collapse; font-size: 8pt; font-variant-numeric: tabular-nums; margin-top: 1mm; }
+.rt th { background: #dcdcdc; text-align: right; padding: .7mm 1.5mm; font-weight: 700; }
+.rt td { text-align: right; padding: .5mm 1.5mm; border-bottom: .2mm solid #d5d5d5; }
+.rt th.l, .rt td.l { text-align: left; }
+.rt td.rd { color: #b3261e; font-weight: 700; } .rt td.og { color: #b7700d; font-weight: 700; } .rt td.gn { color: #2f7d3a; font-weight: 700; }
+.rimg { width: 100%; height: auto; display: block; }
+.rres { padding: 1.2mm 2mm; font-weight: 700; font-size: 8.6pt; margin-top: 1mm; }
+.rres.ok { background: #e6f2e6; color: #2f7d3a; } .rres.bad { background: #f8e0de; color: #b3261e; }
+.rnote { color: #b7700d; font-size: 8pt; margin: .6mm 0; }
+.rtext { font-size: 8.2pt; } .rtext p { margin: 0 0 1mm; }
+.rhero { border: .4mm solid #1d6b45; padding: 1.5mm 2.5mm; margin-top: 1.5mm; font-size: 8.6pt; }
+.rhero b { color: #1d6b45; }
+#measure { position: absolute; left: -10000px; top: 0; width: 168mm; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; color: #111; background: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><h1>Winkelstützwand</h1><span>Grundbau DIN 1054 / DIN 4085 / DIN 4017 / DIN 4084 · Stahlbeton DIN EN 1992-1-1 mit NA</span></div>
+    <div class="actions">
+      <button id="btnNew" type="button">Neu</button>
+      <button id="btnEx" type="button">Beispiel</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="btnOpen" type="button">Öffnen</button>
+      <button id="btnSave" type="button">Speichern</button>
+      <button id="btnSaveAs" type="button">Speichern unter</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button id="btnAuto" type="button" title="Sporn, Wand- und Fundamentdicke automatisch so wählen, dass alle Nachweise erfüllt sind">Autobemessung</button>
+      <button id="btnCalc" type="button" class="primary">Berechnen</button>
+    </div>
+    <div class="status" aria-live="polite"><span id="fileInfo"></span><span id="status"></span></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"></nav>
+  <main id="tab-projekt" hidden></main>
+  <main id="tab-system" hidden></main>
+  <main id="tab-boden" hidden></main>
+  <main id="tab-lasten" hidden></main>
+  <main id="tab-ergebnisse" hidden></main>
+  <main id="tab-bewehrung" hidden></main>
+  <main id="tab-bericht" hidden></main>
+</div>
+<script>
+'use strict';
+/* ==========================================================================
+   Rechenkern Winkelstützwand
+   Erddruck nach DIN 4085 (Coulomb, Ersatzwand durch das Spornende), Kombinationen
+   und Teilsicherheitsbeiwerte nach DIN 1054:2010 / DIN EN 1997-1 (BS-P, BS-T),
+   Grundbruch DIN 4017, Geländebruch DIN 4084 (Bishop), Stahlbeton DIN EN 1992-1-1/NA
+   Einheiten: m, kN, kN/m², kNm – alles je laufenden Meter Wand
+   ========================================================================== */
+const CORE = (function () {
+  const D2R = Math.PI / 180, GW = 10;
+  const CONCRETE = {
+    'C20/25': { fck: 20, fctm: 2.2, fctk: 1.5, Ecm: 30000 }, 'C25/30': { fck: 25, fctm: 2.6, fctk: 1.8, Ecm: 31000 },
+    'C30/37': { fck: 30, fctm: 2.9, fctk: 2.0, Ecm: 33000 }, 'C35/45': { fck: 35, fctm: 3.2, fctk: 2.2, Ecm: 34000 },
+    'C40/50': { fck: 40, fctm: 3.5, fctk: 2.5, Ecm: 35000 },
+  };
+  const FYK = 500, FYD = FYK / 1.15, ES = 200000;
+  const DS = [8, 10, 12, 14, 16, 20, 25], SP = [10, 12.5, 15, 20, 25];
+  // Lagermatten B500A (Q-Matten, gleiche Bewehrung in beiden Richtungen): Name, Ø [mm], s [cm], a_s [cm²/m]
+  const MATS = [['Q188A', 6, 15, 1.88], ['Q257A', 7, 15, 2.57], ['Q335A', 8, 15, 3.35], ['Q424A', 9, 15, 4.24], ['Q524A', 10, 15, 5.24], ['Q636A', 11, 15, 6.36]];
+  const selTxt = s => s.mat ? s.mat.name + (s.zul ? ` + Ø ${s.zul.ds}/${fmtN(s.zul.s, s.zul.s % 1 ? 1 : 0)}` : '') + ` = ${fmtN(s.As, 2)} cm²/m` : `Ø ${s.ds} / ${fmtN(s.s, s.s % 1 ? 1 : 0)} cm = ${fmtN(s.As, 2)} cm²/m`;
+  const CATS = {
+    A: { name: 'Nutzlast Kat. A/B (Wohnen, Büro)', p0: 0.7, p2: 0.3 },
+    C: { name: 'Nutzlast Kat. C/D (Versammlung, Verkauf)', p0: 0.7, p2: 0.6 },
+    E: { name: 'Nutzlast Kat. E (Lager)', p0: 1.0, p2: 0.8 },
+    F: { name: 'Fahrzeuge ≤ 30 kN (Kat. F)', p0: 0.7, p2: 0.6 },
+    V: { name: 'Straßenverkehr / Baustellenverkehr', p0: 0.75, p2: 0 },
+    S: { name: 'Schnee', p0: 0.5, p2: 0 },
+    W: { name: 'Wind', p0: 0.6, p2: 0 },
+  };
+  // Teilsicherheitsbeiwerte DIN 1054:2010 Tab. A 2.1 – A 2.3
+  const PSF = {
+    P: { name: 'BS-P (ständig)', G: 1.35, Q: 1.50, eqDst: 1.10, eqStb: 0.90, eqQ: 1.50, upDst: 1.05, upStb: 0.95, Rv: 1.40, Rh: 1.10, Re: 1.40, phi: 1.25, c: 1.25, gbQ: 1.30 },
+    T: { name: 'BS-T (vorübergehend)', G: 1.20, Q: 1.30, eqDst: 1.05, eqStb: 0.95, eqQ: 1.25, upDst: 1.00, upStb: 0.95, Rv: 1.30, Rh: 1.10, Re: 1.30, phi: 1.15, c: 1.15, gbQ: 1.20 },
+  };
+  const num = (v, d = 0) => { const x = +v; return isFinite(x) ? x : d; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- Polygone ---------- */
+  function polyAC(P) {
+    let A = 0, cx = 0, cy = 0;
+    for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], c = x1 * y2 - x2 * y1; A += c; cx += (x1 + x2) * c; cy += (y1 + y2) * c; }
+    A /= 2; if (Math.abs(A) < 1e-12) return { A: 0, x: 0, y: 0 };
+    return { A: Math.abs(A), x: cx / (6 * A), y: cy / (6 * A) };
+  }
+  function clipY(P, yl, below) {
+    const inside = p => below ? p[1] <= yl + 1e-12 : p[1] >= yl - 1e-12, out = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], ia = inside(a), ib = inside(b);
+      if (ia) out.push(a);
+      if (ia !== ib) { const t = (yl - a[1]) / (b[1] - a[1]); out.push([a[0] + t * (b[0] - a[0]), yl]); }
+    }
+    return out;
+  }
+  // Bodenkörper: über Wasser γ, darunter γ_sat = γ' + γ_w
+  function soilBody(P, yw, g, gs) {
+    const lo = clipY(P, yw, true), hi = clipY(P, yw, false);
+    const a = lo.length > 2 ? polyAC(lo) : { A: 0, x: 0 }, b = hi.length > 2 ? polyAC(hi) : { A: 0, x: 0 };
+    const W1 = a.A * (gs + GW), W2 = b.A * g, W = W1 + W2;
+    return { W, x: W > 0 ? (W1 * a.x + W2 * b.x) / W : 0, A: a.A + b.A };
+  }
+
+  /* ---------- Geometrie ---------- */
+  function geom(m) {
+    const g = m.geo, h = Math.max(0.2, num(g.h)), tO = Math.max(0.1, num(g.tO)), tU = Math.max(tO, num(g.tU)), bV = Math.max(0, num(g.bV)), bH = Math.max(0, num(g.bH)), dF = Math.max(0.15, num(g.dF));
+    const B = bV + tU + bH, xF = bV, xB = bV + tU, luft = g.anzug === 'luft';
+    const xFt = luft ? xB - tO : xF, xBt = luft ? xB : xF + tO, yT = dF + h;
+    const hE = clamp(num(g.hE, h), 0, h), yE = dF + hE, betaD = clamp(num(g.beta), 0, 60), tb = Math.tan(betaD * D2R);
+    const xFr = y => xF + (xFt - xF) * (y - dF) / h, xBk = y => xB + (xBt - xB) * (y - dF) / h, xG0 = xBk(yE);
+    const yG = x => x <= xG0 ? yE : yE + (x - xG0) * tb, HE = yG(B), tF = Math.max(0, num(g.tF));
+    const conc = [[0, 0], [B, 0], [B, dF], [xB, dF], [xBt, yT], [xFt, yT], [xF, dF], [0, dF]];
+    const heel = bH > 1e-6 || xG0 > xB + 1e-6 ? [[xB, dF], [B, dF], [B, HE], [xG0, yE]] : null;
+    const toe = tF > dF + 1e-6 && bV > 1e-6 ? [[0, dF], [xF, dF], [xFr(tF), tF], [0, tF]] : null;
+    return { h, tO, tU, bV, bH, dF, B, xF, xB, xFt, xBt, yT, hE, yE, betaD, tb, xFr, xBk, xG0, yG, HE, tF, luft, conc, heel, toe };
+  }
+
+  /* ---------- Erddruckbeiwerte ---------- */
+  function Kah(phi, beta, delta) {
+    const f = phi * D2R, b = Math.min(beta, phi) * D2R, d = delta * D2R;
+    const s = Math.sin(f + d) * Math.sin(f - b) / (Math.cos(d) * Math.cos(b));
+    return Math.cos(f) ** 2 / (1 + Math.sqrt(Math.max(0, s))) ** 2;
+  }
+  function thetaA(phi, beta, delta) { // Gleitfugenwinkel aus Maximum der Keilkraft
+    const f = phi * D2R, b = Math.min(beta, phi - 0.1) * D2R, d = delta * D2R;
+    let best = 45 + phi / 2, bv = -1;
+    for (let t = Math.max(phi, beta) + 0.05; t < 89.9; t += 0.05) {
+      const th = t * D2R, den = (Math.tan(th) - Math.tan(b)) * Math.cos(th - f - d);
+      if (den <= 0) continue; const v = Math.sin(th - f) / den; if (v > bv) { bv = v; best = t; }
+    }
+    return best;
+  }
+  const K0 = (phi, beta) => (1 - Math.sin(phi * D2R)) * (1 + Math.sin(Math.min(beta, phi) * D2R));
+  const Kph = phi => Math.tan((45 + phi / 2) * D2R) ** 2;
+  function deltaOf(spec, phi, beta) {
+    if (spec === 'beta') return Math.min(beta, phi);
+    if (spec === '0') return 0; if (spec === '1/3') return phi / 3; if (spec === '1/2') return phi / 2; if (spec === '2/3') return 2 * phi / 3;
+    return clamp(num(spec), 0, phi);
+  }
+  function earthK(soil, ansatz, beta, delta, useMin) {
+    const wA = ansatz === 'ruhe' ? 0 : ansatz === 'erhoeht' ? 0.5 : 1, w0 = 1 - wA;
+    const ka = Kah(soil.phi, beta, delta), k0 = K0(soil.phi, beta), K = wA * ka + w0 * k0;
+    return { ka, k0, K, wA, w0, Kc: wA * 2 * Math.sqrt(ka), Kmin: useMin && wA === 1 ? Kah(40, beta, delta) : null, tanDv: K > 0 ? Math.tan(delta * D2R) * wA * ka / K : 0, delta, theta: thetaA(soil.phi, beta, delta) };
+  }
+
+  /* ---------- Erddruckverteilung an lotrechter Fläche ---------- */
+  // o: { yTop, yBot, soil, K:{...}, yw, pG, pQ, strips:[{q,a,b,t}], tb, n }
+  function pressure(o) {
+    const n = o.n || 200, H = Math.max(1e-6, o.yTop - o.yBot), dz = H / n, ys = [], eG = [], eQ = [], ew = [];
+    const S = o.soil, Kk = o.K; let sv = 0;
+    for (let i = 0; i < n; i++) {
+      const yt = o.yTop - i * dz, ym = yt - dz / 2, gi = ym < o.yw ? S.gs : S.g, svm = sv + gi * dz / 2; sv += gi * dz;
+      let e = Kk.K * svm - Kk.Kc * S.c; if (Kk.Kmin != null) e = Math.max(e, Kk.Kmin * svm);
+      ys.push(ym); eG.push(Math.max(0, e) + Kk.K * (o.pG || 0)); eQ.push(Kk.K * (o.pQ || 0)); ew.push(GW * Math.max(0, o.yw - ym));
+    }
+    const tphi = Math.tan(S.phi * D2R), tth = Math.tan(Kk.theta * D2R), tb = o.tb || 0, Lw = H / Math.max(0.05, tth - tb);
+    (o.strips || []).forEach(s => {
+      const a = Math.max(0, s.a), bEff = Math.max(0, Math.min(a + s.b, Lw) - a); if (!(bEff > 1e-6) || !(s.q > 0)) return;
+      const dE = Kk.K * s.q * bEff * (tth - tb), z1 = a * tphi; if (z1 >= H) return;
+      let z2 = Math.min(H, (a + s.b) * tth); if (z2 < z1 + 0.05 * H) z2 = Math.min(H, z1 + 0.05 * H);
+      const e = dE / (z2 - z1), arr = s.t === 'G' ? eG : eQ;
+      for (let i = 0; i < n; i++) { const z = (i + 0.5) * dz; if (z >= z1 && z <= z2) arr[i] += e; }
+    });
+    return { ys, dz, eG, eQ, ew, yTop: o.yTop, yBot: o.yBot };
+  }
+  function resultant(pr, arr, yMin) {
+    let F = 0, M = 0; const y0 = yMin == null ? pr.yBot : yMin;
+    arr.forEach((e, i) => { if (pr.ys[i] < y0) return; const f = e * pr.dz; F += f; M += f * (pr.ys[i] - y0); });
+    return { F, y: F > 1e-9 ? y0 + M / F : y0, M };
+  }
+
+  /* ---------- Modellteile ---------- */
+  function soils(m) {
+    const f = m.soil.fill, b = m.soil.base;
+    const mk = s => ({ name: s.name || '', g: num(s.g, 19), gs: num(s.gs, 10), phi: clamp(num(s.phi, 30), 0, 45), c: Math.max(0, num(s.c)) });
+    return { fill: mk(f), base: mk(b) };
+  }
+  function water(m) {
+    const w = m.soil.water;
+    if (!w || !w.on) return { on: false, yE: -1e9, yL: -1e9 };
+    return { on: true, yE: Math.max(0, num(w.yE)), yL: Math.max(0, num(w.yL)) };
+  }
+  // Streifenlasten relativ zur Wandrückseite in Geländehöhe → Anteile über dem Sporn und hinter der Ersatzwand
+  function splitStrips(m, G) {
+    const heelW = G.B - G.xG0, over = [], behind = [];
+    (m.loads.strips || []).forEach(s => {
+      const q = num(s.q), a = Math.max(0, num(s.a)), b = Math.max(0, num(s.b)); if (!(q > 0 && b > 0)) return;
+      const t = s.t === 'G' ? 'G' : 'Q', cat = s.cat || 'A';
+      const o1 = Math.max(a, 0), o2 = Math.min(a + b, heelW); if (o2 > o1) over.push({ n: s.name || 'Streifenlast', q, x1: G.xG0 + o1, x2: G.xG0 + o2, t, cat });
+      const r1 = Math.max(a, heelW), r2 = a + b; if (r2 > r1) behind.push({ q, a: r1 - heelW, b: r2 - r1, t, cat, n: s.name });
+    });
+    return { over, behind };
+  }
+
+  /* ---------- Einwirkungen auf den Gesamtkörper (Wand + Fundament + Boden über dem Sporn) ---------- */
+  function forces(m, G, ctx) {
+    const L = [], S = ctx.S, W = ctx.W, gc = num(m.rc.gc, 25);
+    const add = o => L.push(Object.assign({ V: 0, xv: 0, H: 0, yh: 0, M: 0, flag: '', cat: '' }, o));
+    const c = polyAC(G.conc); add({ n: 'Eigengewicht Wand und Fundament', t: 'G', V: c.A * gc, xv: c.x });
+    if (G.heel) { const s = soilBody(G.heel, W.yE, S.fill.g, S.fill.gs); if (s.W > 0) add({ n: 'Boden über dem Sporn', t: 'G', V: s.W, xv: s.x }); }
+    if (G.toe) { const s = soilBody(G.toe, W.yL, S.base.g, S.base.gs); if (s.W > 0) add({ n: 'Boden über dem Vorderfuß', t: 'G', V: s.W, xv: s.x }); }
+    const pG = Math.max(0, num(m.loads.pG)), pQ = Math.max(0, num(m.loads.pQ)), hw = G.B - G.xG0, xm = (G.xG0 + G.B) / 2;
+    if (hw > 1e-6) { if (pG > 0) add({ n: 'Flächenlast g über dem Sporn', t: 'G', V: pG * hw, xv: xm }); if (pQ > 0) add({ n: 'Flächenlast q über dem Sporn', t: 'Q', cat: m.loads.pCat, flag: 'heel', V: pQ * hw, xv: xm }); }
+    ctx.strips.over.forEach(s => add({ n: s.n + ' über dem Sporn', t: s.t, cat: s.cat, flag: s.t === 'Q' ? 'heel' : '', V: s.q * (s.x2 - s.x1), xv: (s.x1 + s.x2) / 2 }));
+    const pr = ctx.prE, rG = resultant(pr, pr.eG), rQ = resultant(pr, pr.eQ), rW = resultant(pr, pr.ew);
+    if (rG.F > 0) add({ n: 'Erddruck Ersatzwand (Boden, g)', t: 'G', H: rG.F, yh: rG.y, V: rG.F * ctx.KE.tanDv, xv: G.B, ep: 1 });
+    if (rQ.F > 0) add({ n: 'Erddruck Ersatzwand aus q', t: 'Q', cat: m.loads.pCat, H: rQ.F, yh: rQ.y, V: rQ.F * ctx.KE.tanDv, xv: G.B, ep: 1 });
+    if (rW.F > 0) add({ n: 'Wasserdruck erdseitig', t: 'G', H: rW.F, yh: rW.y, w: 1 });
+    if (W.on && W.yL > 0) add({ n: 'Wasserdruck luftseitig', t: 'G', H: -0.5 * GW * W.yL ** 2, yh: W.yL / 3, w: 1 });
+    if (W.on) { const u0 = GW * W.yL, uB = GW * W.yE, U = (u0 + uB) / 2 * G.B; if (U > 0) add({ n: 'Sohlwasserdruck (Auftrieb)', t: 'G', V: -U, xv: G.B * (u0 + 2 * uB) / (3 * (u0 + uB)), w: 1, up: 1 }); }
+    const xc = (G.xFt + G.xBt) / 2;
+    (m.loads.crown || []).forEach(k => {
+      const t = k.t === 'G' ? 'G' : 'Q', V = num(k.V), H = num(k.H), M = num(k.M), e = num(k.e), nm = k.name || 'Kronenlast';
+      if (V) add({ n: nm + ' – V', t, cat: k.cat, flag: t === 'Q' ? 'crownV' : '', V, xv: xc - e });
+      if (H || M) add({ n: nm + ' – H/M', t, cat: k.cat, H, yh: G.yT, M });
+    });
+    return L;
+  }
+  const SCEN = [
+    { id: 'S1', name: 'G + Q (Q überall)', use: f => true },
+    { id: 'S2', name: 'G + Q (q nur hinter der Ersatzwand)', use: f => f.t === 'G' || (f.flag !== 'heel' && f.flag !== 'crownV') },
+    { id: 'S3', name: 'nur ständige Lasten G', use: f => f.t === 'G' },
+  ];
+  function sums(L) {
+    const s = { V: 0, H: 0, M: 0, VG: 0, VQ: 0, HG: 0, HQ: 0, MG: 0, MQ: 0 };
+    L.forEach(f => { const Mt = f.V * f.xv - f.H * f.yh - f.M; s.V += f.V; s.H += f.H; s.M += Mt; if (f.t === 'G') { s.VG += f.V; s.HG += f.H; s.MG += Mt; } else { s.VQ += f.V; s.HQ += f.H; s.MQ += Mt; } });
+    return s;
+  }
+  function eccOf(N, Mt, B) { if (!(N > 1e-9)) return { xR: NaN, e: Infinity }; const xR = Mt / N; return { xR, e: B / 2 - xR }; }
+  // Sohldruck linear (klaffende Fuge berücksichtigt); x von der Vorderkante
+  function contact(N, e, B) {
+    if (!(N > 0)) return { type: 'none', s1: 0, s2: 0, c: 0, at: x => 0 };
+    const ae = Math.abs(e);
+    if (ae <= B / 6) { const s1 = N / B * (1 + 6 * e / B), s2 = N / B * (1 - 6 * e / B); return { type: 'trapez', s1, s2, c: B, at: x => s1 + (s2 - s1) * x / B }; }
+    const c = 3 * (B / 2 - ae); if (c <= 1e-6) return { type: 'kipp', s1: Infinity, s2: 0, c: 0, at: x => 0 };
+    const smax = 2 * N / c;
+    return e > 0 ? { type: 'dreieck', s1: smax, s2: 0, c, at: x => x <= c ? smax * (1 - x / c) : 0 } : { type: 'dreieck', s1: 0, s2: smax, c, at: x => x >= B - c ? smax * (x - (B - c)) / c : 0 };
+  }
+
+  /* ---------- Grundbruch DIN 4017 (Streifen, Lastneigung in Richtung b) ---------- */
+  function bearing(N, T, e, B, soil, d, g1, g2) {
+    const bp = B - 2 * Math.abs(e); if (!(bp > 0.01) || !(N > 0)) return { ok: false, bp, Rnk: 0 };
+    const f = soil.phi * D2R, c = soil.c, tf = Math.tan(f);
+    const Nd0 = f > 1e-6 ? Math.tan(Math.PI / 4 + f / 2) ** 2 * Math.exp(Math.PI * tf) : 1;
+    const Nb0 = f > 1e-6 ? (Nd0 - 1) * tf : 0, Nc0 = f > 1e-6 ? (Nd0 - 1) / tf : Math.PI + 2;
+    const m = 2; let id, ib, ic;
+    if (f > 1e-6) {
+      const r = clamp(1 - T / (N + bp * c / tf), 0, 1); id = r ** m; ib = r ** (m + 1); ic = (id * Nd0 - 1) / (Nd0 - 1);
+    } else { id = 1; ib = 1; ic = 0.5 + 0.5 * Math.sqrt(clamp(1 - T / (bp * c || 1e-9), 0, 1)); }
+    const Rb = g2 * bp * Nb0 * ib, Rd = g1 * d * Nd0 * id, Rc = c * Nc0 * ic, Rnk = bp * (Rb + Rd + Rc);
+    return { ok: true, bp, Nd0, Nb0, Nc0, id, ib, ic, Rnk, Rb: bp * Rb, Rd: bp * Rd, Rc: bp * Rc, d, g1, g2 };
+  }
+
+  /* ---------- Geländebruch DIN 4084 (Bishop, Kreisgleitflächen unter der Wand) ---------- */
+  function slopeStab(m, G, ctx, psf) {
+    const S = ctx.S, W = ctx.W, gc = num(m.rc.gc, 25), gQ = psf.gbQ;
+    const tF = G.tF, B = G.B, pG = Math.max(0, num(m.loads.pG)), pQ = Math.max(0, num(m.loads.pQ));
+    const wAt = x => !W.on ? -1e9 : x <= 0 ? W.yL : x >= B ? W.yE : W.yL + (W.yE - W.yL) * x / B;
+    const tm = (G.tU + G.tO) / 2, wx1 = (G.xF + G.xFt) / 2, wx2 = wx1 + tm;
+    const ext = [];
+    (m.loads.strips || []).forEach(s => { const q = num(s.q); if (q > 0) ext.push({ x1: G.xG0 + num(s.a), x2: G.xG0 + num(s.a) + num(s.b), q: s.t === 'G' ? q : q * gQ }); });
+    let crownV = 0, crownH = 0; (m.loads.crown || []).forEach(k => { const f = k.t === 'G' ? 1 : gQ; crownV += f * num(k.V); crownH += f * Math.max(0, num(k.H)); });
+    const col = (x, yb) => { // Gewicht je m Breite der Säule über yb bei x
+      let w = 0; const wl = wAt(x);
+      const layer = (y1, y2, g, gs) => { if (y2 <= y1) return; const a = Math.max(y1, Math.min(y2, wl)); w += (a - y1) * (gs + GW) + (y2 - a) * g; };
+      if (yb < 0) layer(yb, 0, S.base.g, S.base.gs);
+      if (x < 0) layer(Math.max(yb, 0), tF, S.base.g, S.base.gs);
+      else if (x <= B) {
+        w += G.dF * gc;
+        if (x < G.xF) layer(G.dF, Math.max(G.dF, tF), S.base.g, S.base.gs);
+        else if (x >= wx1 && x <= wx2) w += G.h * gc;
+        else if (x > G.xB) { layer(G.dF, G.yG(x), S.fill.g, S.fill.gs); if (x >= G.xG0) w += pG + pQ * gQ; }
+      } else { layer(Math.max(yb, 0), G.yG(x), S.fill.g, S.fill.gs); w += pG + pQ * gQ; }
+      ext.forEach(s => { if (x >= s.x1 && x <= s.x2) w += s.q; });
+      return w;
+    };
+    const Htot = Math.max(G.yT, G.HE);
+    let best = null; const NL = 60;
+    for (let ix = 0; ix <= 16; ix++) for (let iy = 0; iy <= 12; iy++) {
+      const xc = -0.6 * B + ix * (2.0 * B) / 16, yc = 0.3 * Htot + iy * (2.6 * Htot) / 12;
+      for (let ir = 0; ir < 12; ir++) {
+        const yb = -0.05 - ir * (0.12 * (B + Htot)), R = yc - yb; if (!(R > 0)) continue;
+        // Kreis muss unter der gesamten Sohle liegen
+        const below = x => { const dx = x - xc; return dx * dx < R * R ? yc - Math.sqrt(R * R - dx * dx) : Infinity; };
+        if (!(below(0) < -1e-3 && below(B) < -1e-3)) continue;
+        if (!(R > yc - tF)) continue;
+        const xL = xc - Math.sqrt(R * R - (yc - tF) ** 2); if (!(xL < -1e-3)) continue;
+        let xR = null, lo = Math.max(B, xc), hi = xc + R; const fR = x => below(x) - G.yG(x);
+        if (fR(lo) >= 0) continue; if (fR(hi - 1e-6) < 0) continue;
+        for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (fR(mid) < 0) lo = mid; else hi = mid; } xR = (lo + hi) / 2;
+        const dx = (xR - xL) / NL, lam = [];
+        let drive = crownH * (yc - G.yT), okL = true;
+        for (let i = 0; i < NL; i++) {
+          const x = xL + (i + 0.5) * dx, yb2 = below(x), sa = (x - xc) / R, ca = Math.sqrt(Math.max(0, 1 - sa * sa)), al = Math.asin(clamp(sa, -1, 1)) / D2R;
+          if (al < -60 || al > 80) { okL = false; break; }
+          let Wi = col(x, yb2) * dx; if (x >= wx1 && x <= wx2) Wi += crownV * dx / tm;
+          const sp = yb2 < 0 || x < 0 ? S.base : S.fill, u = GW * Math.max(0, wAt(x) - yb2);
+          lam.push({ x, W: Wi, sa, ca, tf: Math.tan(sp.phi * D2R) / psf.phi, c: sp.c / psf.c, u });
+          drive += Wi * (x - xc);
+        }
+        if (!okL || !(drive > 0)) continue;
+        let mu = 1;
+        for (let it = 0; it < 30; it++) {
+          // Bishop: R_i = (c·b + (W − u·b)·tanφ) / m_α
+          let res = 0; lam.forEach(l => { const ma = Math.max(0.2, l.ca + mu * l.tf * l.sa); res += (l.c * dx + Math.max(0, l.W - l.u * dx) * l.tf) / ma; });
+          const nm = drive / (R * res); if (Math.abs(nm - mu) < 1e-4) { mu = nm; break; } mu = nm;
+        }
+        if (!best || mu > best.mu) best = { mu, xc, yc, R, xL, xR };
+      }
+    }
+    return best;
+  }
+
+  /* ---------- Stahlbeton ---------- */
+  const barA = ds => Math.PI * ds * ds / 4 / 100; // cm² je Stab
+  const asOf = (ds, s) => barA(ds) * 100 / s;     // cm²/m
+  function bend(M, h, c, ds, con) { // M [kNm/m] Zug an dieser Seite
+    const d = h - c - ds / 2000, fcd = 0.85 * con.fck / 1.5, Mm = Math.max(0, M) / 1000;
+    const mu = Mm / (d * d * fcd), ok = mu <= 0.296, om = 1 - Math.sqrt(Math.max(0, 1 - 2 * Math.min(mu, 0.5)));
+    return { d, mu, ok, omega: om, As: om * d * fcd / FYD * 1e4, fcd };
+  }
+  const asMinRob = (h, d, con) => con.fctm * (h * h / 6) / (FYK * 0.9 * d) * 1e4;
+  function mRd(As, d, con) { const fcd = 0.85 * con.fck / 1.5, om = As / 1e4 * FYD / (d * fcd); return Math.max(0, om * (1 - om / 2)) * d * d * fcd * 1000; }
+  function vRdc(d, As, con) {
+    const dm = d * 1000, k = Math.min(2, 1 + Math.sqrt(200 / dm)), rho = Math.min(0.02, As / 1e4 / d);
+    const v1 = 0.15 / 1.5 * k * Math.pow(100 * rho * con.fck, 1 / 3);
+    const c = dm <= 600 ? 0.0525 : dm >= 800 ? 0.0375 : 0.0525 - (dm - 600) / 200 * 0.015;
+    const vmin = c / 1.5 * Math.pow(k, 1.5) * Math.sqrt(con.fck);
+    return { V: Math.max(v1, vmin) * d * 1000, k, rho, v1, vmin };
+  }
+  function crack(M, h, d, As, ds, con, fctEff) {
+    const Mm = Math.max(0, M) / 1000, ae = ES / con.Ecm, A = As / 1e4;
+    if (!(Mm > 0) || !(A > 0)) return { wk: 0, ss: 0 };
+    const rho = A / d, x = d * (-ae * rho + Math.sqrt((ae * rho) ** 2 + 2 * ae * rho)), z = d - x / 3, ss = Mm / (A * z);
+    const hce = Math.min(2.5 * (h - d), (h - x) / 3, h / 2), rpe = A / hce, fct = fctEff;
+    const eps = Math.max((ss - 0.4 * fct / rpe * (1 + ae * rpe)) / ES, 0.6 * ss / ES);
+    const sr = Math.min(ds / (3.6 * rpe), ss * ds / (3.6 * fct));
+    return { wk: sr * eps, ss, x, z, hce, rpe, sr, eps };
+  }
+  function asMinCrack(h, d, wk, ds, fctEff) { // DIN EN 1992-1-1/NA 7.3.2, Biegung k_c = 0,4
+    const k = h <= 0.3 ? 0.8 : h >= 0.8 ? 0.5 : 0.8 - (h - 0.3) / 0.5 * 0.3, dsStar = ds * 2.9 / fctEff;
+    const ss = Math.min(FYK, Math.sqrt(wk * 3.48e6 / dsStar));
+    return { As: 0.4 * k * fctEff * (h / 2) / ss * 1e4, ss, k };
+  }
+  function sMax(h) { return h >= 0.25 ? 25 : h <= 0.15 ? 15 : 15 + (h - 0.15) / 0.1 * 10; }
+  function pick(req, h, prefDs, sm) {
+    const list = [];
+    DS.forEach(ds => { if (prefDs && ds !== prefDs) return; SP.forEach(s => { if (s > sm + 1e-9) return; if (ds >= 20 && s < 12.5) return; list.push({ ds, s, As: asOf(ds, s) }); }); });
+    list.sort((a, b) => a.As - b.As || b.s - a.s);
+    const ok = list.filter(x => x.As >= req - 1e-9);
+    if (!ok.length) return Object.assign({ short: true }, list[list.length - 1] || { ds: 12, s: 10, As: asOf(12, 10) });
+    const amin = ok[0].As; return ok.filter(x => x.As <= amin * 1.06).sort((a, b) => b.s - a.s || a.ds - b.ds)[0];
+  }
+  function fbd(con, good) { const fctd = con.fctk / 1.5; return 2.25 * (good ? 1 : 0.7) * fctd; }
+  function anchor(ds, fb, ratio) {
+    const lbr = ds / 4 * FYD * clamp(ratio, 0, 1) / fb, lmin = Math.max(0.3 * lbr, 10 * ds, 100);
+    return { lbr, lbd: Math.max(0.7 * lbr, lmin), lbdS: Math.max(lbr, lmin) };
+  }
+  // Übergreifungsstoß nach DIN EN 1992-1-1/NA 8.7.3: l0 = α1·α6·l_b,rqd ≥ l0,min, α6 nach Tab. 8.3DE
+  function lap(ds, fb, ratio, pct) {
+    const sig = FYD * clamp(ratio, 0, 1), lbr = ds / 4 * sig / fb, p = pct == null ? 100 : pct;
+    const a6 = ds < 16 ? (p > 33 ? 1.4 : 1.2) : (p > 33 ? 2.0 : 1.4), l0min = Math.max(0.3 * a6 * lbr, 15 * ds, 200);
+    return { l0: Math.max(a6 * lbr, l0min), a6, lbr, sig, fb, l0min, ds, pct: p, ratio: clamp(ratio, 0, 1) };
+  }
+  const ceil5 = mm => Math.ceil(mm / 50 - 1e-9) * 50;
+
+  /* ---------- Hauptberechnung ---------- */
+  function analyze(m) {
+    const G = geom(m), S = soils(m), W = water(m), psf = PSF[m.soil.bs === 'T' ? 'T' : 'P'], con = CONCRETE[m.rc.con] || CONCRETE['C30/37'];
+    const warn = [], err = [];
+    if (S.fill.phi > 0 && G.betaD > S.fill.phi) err.push(`Geländeneigung β = ${G.betaD}° größer als φ' = ${S.fill.phi}° der Hinterfüllung.`);
+    if (G.bH < 0.05) warn.push('Sehr kurzer Sporn: Die Ersatzwand liegt fast an der Wand – der Bodenkörper über dem Sporn wirkt kaum mit.');
+    if (W.on && (W.yE > G.HE + 1e-6)) warn.push('Wasserstand erdseitig über Geländeoberfläche – auf Geländehöhe begrenzt.');
+    if (W.on) W.yE = Math.min(W.yE, G.HE);
+    const strips = splitStrips(m, G), ans = m.soil.ansatz || 'aktiv', useMin = m.soil.minE !== false;
+    const dE = deltaOf(m.soil.deltaE || 'beta', S.fill.phi, G.betaD), dW = deltaOf(m.soil.deltaW || '2/3', S.fill.phi, G.betaD);
+    const KE = earthK(S.fill, ans, G.betaD, dE, useMin), KW = earthK(S.fill, ans, G.betaD, dW, useMin);
+    const pG = Math.max(0, num(m.loads.pG)), pQ = Math.max(0, num(m.loads.pQ));
+    const prE = pressure({ yTop: G.HE, yBot: 0, soil: S.fill, K: KE, yw: W.yE, pG, pQ, strips: strips.behind, tb: G.tb });
+    const stStrips = (m.loads.strips || []).map(s => ({ q: num(s.q), a: Math.max(0, num(s.a)), b: Math.max(0, num(s.b)), t: s.t === 'G' ? 'G' : 'Q', cat: s.cat }));
+    const prW = G.hE > 1e-6 ? pressure({ yTop: G.yE, yBot: G.dF, soil: S.fill, K: KW, yw: W.yE, pG, pQ, strips: stStrips, tb: G.tb }) : null;
+    const ctx = { S, W, KE, prE, strips };
+    const L = forces(m, G, ctx);
+    const pCatP2 = (CATS[m.loads.pCat] || CATS.A).p2;
+    const psi2 = f => f.t === 'G' ? 1 : (CATS[f.cat] || CATS[m.loads.pCat] || CATS.A).p2;
+
+    /* --- Grundbau --- */
+    const scen = SCEN.map(sc => {
+      const F = L.filter(sc.use), s = sums(F), ec = eccOf(s.V, s.M, G.B);
+      let Td = 0; F.forEach(f => { Td += f.t === 'G' ? (f.H > 0 ? psf.G : 1.0) * f.H : (f.H > 0 ? psf.Q * f.H : 0); });
+      const Nd = psf.G * s.VG + psf.Q * Math.max(0, s.VQ);
+      return { sc, F, s, ec, Td, Nd, cont: contact(s.V, ec.e, G.B) };
+    });
+    const checks = [];
+    const addC = c => { checks.push(c); return c; };
+    // Lage der Sohldruckresultierenden
+    const e3 = scen[2].ec.e;
+    addC({ key: 'ecc1', grp: 'GEO', name: 'Ausmitte aus ständigen Lasten', ref: 'DIN 1054, A 6.6.5: e ≤ b/6', eta: Math.abs(e3) / (G.B / 6), sc: 'S3', rows: [['Resultierende von der Vorderkante x_R', f2(scen[2].ec.xR) + ' m'], ['Ausmitte e', f3(e3) + ' m'], ['zulässig b/6', f3(G.B / 6) + ' m']] });
+    const eAll = Math.max(Math.abs(scen[0].ec.e), Math.abs(scen[1].ec.e)), iE = Math.abs(scen[0].ec.e) >= Math.abs(scen[1].ec.e) ? 0 : 1;
+    addC({ key: 'ecc2', grp: 'GEO', name: 'Ausmitte aus ständigen und veränderlichen Lasten', ref: 'DIN 1054, A 6.6.5: e ≤ b/3', eta: eAll / (G.B / 3), sc: scen[iE].sc.id, rows: [['maßgebend', scen[iE].sc.name], ['Ausmitte e', f3(scen[iE].ec.e) + ' m'], ['zulässig b/3', f3(G.B / 3) + ' m'], ['klaffende Fuge', Math.abs(scen[iE].ec.e) > G.B / 6 ? 'ja – Restdruckzone ' + f2(scen[iE].cont.c) + ' m' : 'nein']] });
+    // EQU Kippen
+    let Mstb = 0, Mdst = 0; L.forEach(f => { const Mt = f.V * f.xv - f.H * f.yh - f.M; if (f.t === 'G') { if (Mt >= 0) Mstb += psf.eqStb * Mt; else Mdst += psf.eqDst * -Mt; } else if (Mt < 0) Mdst += psf.eqQ * -Mt; });
+    addC({ key: 'equ', grp: 'GEO', name: 'Kippen um die Vorderkante (EQU)', ref: 'DIN 1054, 6.5.4 / EC 7 2.4.7.2', eta: Mstb > 0 ? Mdst / Mstb : 9.99, rows: [['M_dst,d', f2(Mdst) + ' kNm/m'], ['M_stb,d', f2(Mstb) + ' kNm/m'], ['γ_G,dst / γ_G,stb / γ_Q', `${f2(psf.eqDst)} / ${f2(psf.eqStb)} / ${f2(psf.eqQ)}`]] });
+    // Gleiten
+    const dS = clamp(num(m.soil.deltaS, S.base.phi), 0, 35), tS = Math.tan(dS * D2R);
+    const tF = G.tF, Kp = Kph(S.base.phi), fP = clamp(num(m.soil.passivF, 0.5), 0, 1);
+    const gP = W.on && W.yL > 0 ? S.base.gs : S.base.g;
+    const Epk = m.soil.passiv && tF > 0 ? fP * (0.5 * gP * tF * tF * Kp + 2 * S.base.c * Math.sqrt(Kp) * tF) : 0;
+    let gl = null;
+    scen.forEach(r => { const Rtd = Math.max(0, r.s.V) * tS / psf.Rh + Epk / psf.Re, eta = Rtd > 0 ? r.Td / Rtd : 9.99; if (!gl || eta > gl.eta) gl = { eta, r, Rtd }; });
+    addC({ key: 'gleit', grp: 'GEO', name: 'Gleiten in der Sohlfuge (GEO-2)', ref: 'DIN 1054, 6.5.3: T_d ≤ R_t,d + R_p,d', eta: gl.eta, sc: gl.r.sc.id, rows: [['maßgebend', gl.r.sc.name], ['T_d = Σ γ·H_k', f2(gl.r.Td) + ' kN/m'], ['N_k', f2(gl.r.s.V) + ' kN/m'], ['Sohlreibungswinkel δ_S', f1(dS) + '°'], ['R_t,d = N_k·tan δ_S / γ_R,h', `${f2(gl.r.s.V)} · ${f3(tS)} / ${f2(psf.Rh)} = ${f2(Math.max(0, gl.r.s.V) * tS / psf.Rh)} kN/m`], ['Erdwiderstand R_p,d', m.soil.passiv ? `${f2(fP)} · E_p,k / γ_R,e = ${f2(Epk / psf.Re)} kN/m (K_ph = ${f3(Kp)})` : 'nicht angesetzt']] });
+    // Grundbruch
+    const gb2 = W.on && Math.max(W.yE, W.yL) > -G.B ? S.base.gs : S.base.g, gb1 = W.on && W.yL > 0 ? S.base.gs : S.base.g;
+    let gr = null;
+    scen.forEach(r => { const b = bearing(r.s.V, Math.abs(r.s.H), r.ec.e, G.B, S.base, tF, gb1, gb2); const Rnd = b.Rnk / psf.Rv, eta = b.ok && Rnd > 0 ? r.Nd / Rnd : 9.99; if (!gr || eta > gr.eta) gr = { eta, r, b, Rnd }; });
+    const bb = gr.b;
+    addC({ key: 'grund', grp: 'GEO', name: 'Grundbruch (GEO-2)', ref: 'DIN 4017 / DIN 1054, 6.5.2: N_d ≤ R_n,d', eta: gr.eta, sc: gr.r.sc.id, rows: bb.ok ? [['maßgebend', gr.r.sc.name], ['N_k / T_k / e', `${f2(gr.r.s.V)} kN/m / ${f2(Math.abs(gr.r.s.H))} kN/m / ${f3(gr.r.ec.e)} m`], ['b\' = b − 2·e', f3(bb.bp) + ' m'], ['Einbindetiefe d, γ₁ / γ₂', `${f2(bb.d)} m, ${f1(bb.g1)} / ${f1(bb.g2)} kN/m³`], ['N_d0 / N_b0 / N_c0', `${f2(bb.Nd0)} / ${f2(bb.Nb0)} / ${f2(bb.Nc0)}`], ['i_d / i_b / i_c', `${f3(bb.id)} / ${f3(bb.ib)} / ${f3(bb.ic)}`], ['R_n,k = b\'·(γ₂·b\'·N_b + γ₁·d·N_d + c·N_c)', f2(bb.Rnk) + ' kN/m'], ['R_n,d = R_n,k / γ_R,v', `${f2(bb.Rnk)} / ${f2(psf.Rv)} = ${f2(gr.Rnd)} kN/m`], ['N_d = γ_G·N_G,k + γ_Q·N_Q,k', f2(gr.r.Nd) + ' kN/m']] : [['Resultierende außerhalb der Sohle', '–']] });
+    // Sohlwiderstand vereinfacht
+    const sRd = num(m.soil.sigRd);
+    if (sRd > 0) { let sw = null; scen.forEach(r => { const bp = G.B - 2 * Math.abs(r.ec.e), s = bp > 0 ? r.Nd / bp : Infinity, eta = s / sRd; if (!sw || eta > sw.eta) sw = { eta, r, s, bp }; });
+      addC({ key: 'sigrd', grp: 'GEO', name: 'Sohlwiderstand (vereinfachter Nachweis)', ref: 'DIN 1054, A 6.10: σ_E,d ≤ σ_R,d', eta: sw.eta, sc: sw.r.sc.id, rows: [['maßgebend', sw.r.sc.name], ['σ_E,d = N_d / b\'', `${f2(sw.r.Nd)} / ${f3(sw.bp)} = ${f1(sw.s)} kN/m²`], ['σ_R,d (Vorgabe)', f1(sRd) + ' kN/m²']] }); }
+    // Auftrieb
+    if (W.on) { let Gst = 0, U = 0; L.forEach(f => { if (f.up) U += -f.V; else if (f.t === 'G' && f.V > 0) Gst += f.V; });
+      if (U > 0) addC({ key: 'upl', grp: 'GEO', name: 'Auftrieb (UPL)', ref: 'DIN 1054, 6.5.5 / EC 7 2.4.7.4', eta: U * psf.upDst / (Gst * psf.upStb), rows: [['Auftriebskraft U_k', f2(U) + ' kN/m'], ['ständige Lasten G_stb,k', f2(Gst) + ' kN/m'], ['γ_G,dst·U ≤ γ_G,stb·G', `${f2(U * psf.upDst)} ≤ ${f2(Gst * psf.upStb)} kN/m`]] }); }
+    // Geländebruch
+    let gbr = null;
+    if (m.soil.gbOn !== false) { try { gbr = slopeStab(m, G, ctx, psf); } catch (e) { gbr = null; }
+      if (gbr) addC({ key: 'gelaende', grp: 'GEO', name: 'Geländebruch (GEO-3)', ref: 'DIN 4084, Kreisgleitflächen nach Bishop', eta: gbr.mu, rows: [['Ausnutzungsgrad μ = E_d / R_d', f2(gbr.mu)], ['Mittelpunkt x / y (von Vorderkante / UK Sohle)', `${f2(gbr.xc)} / ${f2(gbr.yc)} m`], ['Radius', f2(gbr.R) + ' m'], ['γ_φ / γ_c / γ_Q', `${f2(psf.phi)} / ${f2(psf.c)} / ${f2(psf.gbQ)}`]] });
+      else warn.push('Geländebruch: keine gültige Gleitfläche unter der Wand gefunden (Geometrie prüfen).'); }
+
+    /* --- Schnittgrößen Wand --- */
+    const gc = num(m.rc.gc, 25), xcT = (G.xFt + G.xBt) / 2, NS = 40, stem = [];
+    for (let i = 0; i <= NS; i++) {
+      const y0 = G.dF + G.h * i / NS, x0 = (G.xFr(y0) + G.xBk(y0)) / 2; let MG = 0, MQ = 0, VG = 0, VQ = 0, NG = 0, NQ = 0;
+      if (prW) prW.ys.forEach((y, j) => { if (y < y0) return; const a = y - y0; MG += (prW.eG[j] + prW.ew[j]) * prW.dz * a; MQ += prW.eQ[j] * prW.dz * a; VG += (prW.eG[j] + prW.ew[j]) * prW.dz; VQ += prW.eQ[j] * prW.dz; });
+      const nsl = 30, dh = (G.yT - y0) / nsl;
+      for (let k = 0; k < nsl && dh > 0; k++) { const y = y0 + (k + 0.5) * dh, t = G.xBk(y) - G.xFr(y), xc = (G.xBk(y) + G.xFr(y)) / 2, w = t * dh * gc; NG += w; MG += w * (x0 - xc); }
+      (m.loads.crown || []).forEach(k => { const g = k.t === 'G', V = num(k.V), H = num(k.H), Mk = num(k.M), e = num(k.e), Mc = Mk + V * (x0 - (xcT - e)) + H * (G.yT - y0);
+        if (g) { MG += Mc; VG += H; NG += V; } else { MQ += Mc; VQ += H; NQ += V; } });
+      const t = G.xBk(y0) - G.xFr(y0);
+      let MqpQ = 0; if (prW) prW.ys.forEach((y, j) => { if (y >= y0) MqpQ += prW.eQ[j] * prW.dz * (y - y0) * pCatP2; });
+      (m.loads.crown || []).forEach(k => { if (k.t === 'G') return; const p2 = (CATS[k.cat] || CATS.A).p2, V = num(k.V), H = num(k.H), Mk = num(k.M), e = num(k.e); MqpQ += p2 * (Mk + V * (x0 - (xcT - e)) + H * (G.yT - y0)); });
+      stem.push({ y: y0, z: y0 - G.dF, t, MG, MQ, VG, VQ, NG, NQ, Md: psf.G * MG + psf.Q * Math.max(0, MQ), Mmin: Math.min(MG, psf.G * MG) + psf.Q * Math.min(0, MQ), Vd: psf.G * VG + psf.Q * Math.max(0, VQ), Mqp: MG + MqpQ });
+    }
+
+    /* --- Schnittgrößen Fundament --- */
+    const slabCombos = [];
+    const mkComb = (name, fG, fQ, sc, qp) => ({ name, fG, fQ, sc, qp });
+    SCEN.forEach(sc => { slabCombos.push(mkComb(`${sc.id}: γ_G = ${f2(psf.G)}, γ_Q = ${f2(psf.Q)}`, psf.G, psf.Q, sc)); slabCombos.push(mkComb(`${sc.id}: γ_G = 1,00, γ_Q = ${f2(psf.Q)}`, 1.0, psf.Q, sc)); });
+    const qpCombos = [mkComb('quasi-ständig (S1)', 1, 0, SCEN[0], true), mkComb('quasi-ständig (S2)', 1, 0, SCEN[1], true)];
+    const slabOf = cb => {
+      const F = L.filter(cb.sc.use).map(f => { const k = f.t === 'G' ? cb.fG : cb.qp ? psi2(f) : cb.fQ; return Object.assign({}, f, { V: f.V * k, H: f.H * k, M: f.M * k }); });
+      const s = sums(F), ec = eccOf(s.V, s.M, G.B), ct = contact(s.V, ec.e, G.B);
+      const u0 = W.on ? GW * W.yL * cb.fG : 0, uB = W.on ? GW * W.yE * cb.fG : 0, kG = cb.fG;
+      // Lasten auf Sporn und Vorderfuß: Eigengewicht, Boden, Flächen- und Streifenlasten, vertikaler Erddruck an der Ersatzwand
+      const n = 120, hx = G.B - G.xB, tx = G.xF;
+      let Mh = 0, Vh = 0, Mt = 0, Vt = 0;
+      const heelDown = F.filter(f => /Sporn/.test(f.n) && f.V > 0);
+      const evE = F.filter(f => f.ep && f.V).reduce((a, f) => a + f.V, 0);
+      for (let i = 0; i < n && hx > 1e-6; i++) { const x = G.xB + (i + 0.5) * hx / n, dx = hx / n, a = x - G.xB, up = (ct.at(x) + u0 + (uB - u0) * x / G.B) * dx, dn = kG * gc * G.dF * dx; Mh += (up - dn) * a; Vh += up - dn; }
+      heelDown.forEach(f => { const a = f.xv - G.xB; Mh -= f.V * a; Vh -= f.V; });
+      if (evE) { Mh -= evE * hx; Vh -= evE; }
+      const toeDown = F.filter(f => /Vorderfuß/.test(f.n) && f.V > 0);
+      for (let i = 0; i < n && tx > 1e-6; i++) { const x = (i + 0.5) * tx / n, dx = tx / n, a = G.xF - x, up = (ct.at(x) + u0 + (uB - u0) * x / G.B) * dx, dn = kG * gc * G.dF * dx; Mt += (up - dn) * a; Vt += up - dn; }
+      toeDown.forEach(f => { const a = G.xF - f.xv; Mt -= f.V * a; Vt -= f.V; });
+      return { cb, s, ec, ct, Mh, Vh, Mt, Vt };
+    };
+    const slab = slabCombos.map(slabOf), slabQp = qpCombos.map(slabOf);
+    const env = (arr, k, fn) => arr.reduce((a, r) => fn(r[k], a.v) ? { v: r[k], r } : a, { v: arr[0][k], r: arr[0] });
+    const heelTop = env(slab, 'Mh', (x, y) => x < y), heelBot = env(slab, 'Mh', (x, y) => x > y), toeBot = env(slab, 'Mt', (x, y) => x > y), toeTop = env(slab, 'Mt', (x, y) => x < y);
+    const VhMax = slab.reduce((a, r) => Math.max(a, Math.abs(r.Vh)), 0), VtMax = slab.reduce((a, r) => Math.max(a, Math.abs(r.Vt)), 0);
+    const qpHeelTop = Math.max(0, -Math.min(...slabQp.map(r => r.Mh))), qpToeBot = Math.max(0, Math.max(...slabQp.map(r => r.Mt))), qpHeelBot = Math.max(0, Math.max(...slabQp.map(r => r.Mh)));
+
+    /* --- Bemessung der Lagen --- */
+    const rc = m.rc, wkMax = num(rc.wk, 0.3), fctEff = con.fctm * clamp(num(rc.fctF, 1), 0.5, 1), crackMin = rc.crackMin !== false;
+    const base = stem[0];
+    const layers = {};
+    const design = (key, name, M, Mqp, V, h, c, optPos) => {
+      const L0 = rc.layers[key] || {}, auto = L0.auto !== false, sm = sMax(h), tens = M > 1e-6, need = tens || optPos;
+      const calc = ds => { const d = h - c - ds / 2000, b = bend(M, h, c, ds, con), rob = need ? asMinRob(h, d, con) : 0, cr = crackMin && need ? asMinCrack(h, d, wkMax, ds, fctEff).As : 0, kon = (key === 'wL' || (key === 'fO' && !tens)) ? 0.00075 * h * 1e4 : 0;
+        return { d, b, rob, cr, kon, req: Math.max(b.As, rob, cr, kon) }; };
+      let sel, R;
+      if (!auto) { const ds = num(L0.ds, 12), s = num(L0.s, 15); sel = { ds, s, As: asOf(ds, s) }; R = calc(ds); }
+      else {
+        R = calc(12); sel = pick(R.req, h, null, sm);
+        for (let it = 0; it < 4; it++) { R = calc(sel.ds); const s2 = pick(R.req, h, null, sm); if (s2.ds === sel.ds && s2.s === sel.s) break; sel = s2; }
+        let w = crack(Mqp, h, R.d, sel.As, sel.ds, con, fctEff).wk, guard = 0;
+        while (w > wkMax + 1e-6 && guard++ < 40) { const nx = pick(sel.As * 1.04, h, null, sm); if (nx.short || nx.As <= sel.As) break; sel = nx; R = calc(sel.ds); w = crack(Mqp, h, R.d, sel.As, sel.ds, con, fctEff).wk; }
+        R = calc(sel.ds); if (R.req > sel.As + 1e-9) sel = pick(R.req, h, null, sm);
+      }
+      const cw = crack(Mqp, h, R.d, sel.As, sel.ds, con, fctEff), vr = vRdc(R.d, sel.As, con);
+      return layers[key] = { key, name, M, Mqp, V, h, c, d: R.d, b: R.b, rob: R.rob, cr: R.cr, kon: R.kon, req: R.req, sel, cw, vr, auto, tens, calc, L0, sm };
+    };
+    const cE = num(rc.cE, 5) / 100, cL = num(rc.cL, 3.5) / 100, cO = num(rc.cO, 5) / 100, cU = num(rc.cU, 5) / 100;
+    const MstemNeg = Math.max(0, -Math.min(...stem.map(s => s.Mmin)));
+    design('wE', 'Wand erdseitig (vertikal)', base.Md, Math.max(0, base.Mqp), base.Vd, G.tU, cE, true);
+    design('wL', 'Wand luftseitig (vertikal)', MstemNeg, 0, 0, G.tU, cL, false);
+    design('fO', 'Fundament oben (quer)', Math.max(0, -heelTop.v, -toeTop.v), qpHeelTop, VhMax, G.dF, cO, true);
+    design('fU', 'Fundament unten (quer)', Math.max(0, toeBot.v, heelBot.v), Math.max(qpToeBot, qpHeelBot), VtMax, G.dF, cU, true);
+    // Grundbewehrung aus Lagermatten + Zulagen aus Rundstahl (je Bauteil wählbar)
+    const matInfo = {};
+    const useMat = (grp, keys) => {
+      const mode = (rc.mode || {})[grp] || 'matte'; if (mode !== 'matte') return;
+      const ch = (rc.mat || {})[grp] || 'auto', Ls = keys.map(k => layers[k]);
+      const need = Math.max(1.88, ...Ls.map(l => 0.2 * l.req), Math.min(...Ls.map(l => l.req)));
+      let mt = ch !== 'auto' ? MATS.find(x => x[0] === ch) : null; if (!mt) mt = MATS.find(x => x[3] >= need - 1e-9) || MATS[MATS.length - 1];
+      const mat = { name: mt[0], ds: mt[1], s: mt[2], As: mt[3] }; matInfo[grp] = mat;
+      Ls.forEach(l => {
+        const zp = (req, fixed) => { if (!(req > 1e-9)) return null; if (fixed) return fixed; const a = pick(req, l.h, null, 15); const z = [15, 30].map(s => DS.map(ds => ({ ds, s, As: asOf(ds, s) }))).flat().filter(x => x.As >= req - 1e-9 && x.ds >= mat.ds).sort((x, y) => x.As - y.As || y.s - x.s)[0]; return z || a; };
+        const fixed = !l.auto ? { ds: num(l.L0.ds, 12), s: num(l.L0.s, 15), As: asOf(num(l.L0.ds, 12), num(l.L0.s, 15)) } : null;
+        const mk = zul => { const tot = mat.As + (zul ? zul.As : 0), n1 = 100 / mat.s, n2 = zul ? 100 / zul.s : 0, deq = zul ? (n1 * mat.ds ** 2 + n2 * zul.ds ** 2) / (n1 * mat.ds + n2 * zul.ds) : mat.ds;
+          return { ds: Math.max(mat.ds, zul ? zul.ds : 0), s: zul ? zul.s : mat.s, As: tot, mat, zul, deq }; };
+        let R = l.calc(Math.max(mat.ds, 10)), zul = zp(Math.max(0, R.req - mat.As), fixed), sel = mk(zul);
+        R = l.calc(sel.ds); if (!fixed && R.req > sel.As + 1e-9) { zul = zp(R.req - mat.As); sel = mk(zul); }
+        let w = crack(l.Mqp, l.h, R.d, sel.As, sel.deq, con, fctEff).wk, g = 0;
+        while (!fixed && w > wkMax + 1e-6 && g++ < 30) { const nz = zp(Math.max((zul ? zul.As : 0) * 1.05, 0.5) + 0.01); if (!nz || (zul && nz.As <= zul.As)) break; zul = nz; sel = mk(zul); R = l.calc(sel.ds); w = crack(l.Mqp, l.h, R.d, sel.As, sel.deq, con, fctEff).wk; }
+        R = l.calc(sel.ds);
+        Object.assign(l, { sel, d: R.d, b: R.b, rob: R.rob, cr: R.cr, kon: R.kon, req: R.req, cw: crack(l.Mqp, l.h, R.d, sel.As, sel.deq, con, fctEff), vr: vRdc(R.d, sel.As, con) });
+      });
+    };
+    useMat('wall', ['wE', 'wL']); useMat('slab', ['fO', 'fU']);
+    // STR-Nachweise
+    const lw = layers.wE;
+    addC({ key: 'bWand', grp: 'STR', name: 'Biegung Wand am Wandfuß', ref: 'DIN EN 1992-1-1, 6.1', eta: lw.sel.As > 0 ? Math.max(lw.b.As / lw.sel.As, lw.b.ok ? 0 : 9.99) : 9.99, rows: bendRows(lw) });
+    const vW = vRdc(lw.d, lw.sel.As, con);
+    addC({ key: 'vWand', grp: 'STR', name: 'Querkraft Wand ohne Querkraftbewehrung', ref: 'DIN EN 1992-1-1, 6.2.2', eta: base.Vd / vW.V, rows: [['V_Ed am Wandfuß', f2(base.Vd) + ' kN/m'], ['d / k / ρ_l', `${f3(lw.d)} m / ${f3(vW.k)} / ${f2(vW.rho * 100)} %`], ['v_Rd,c / v_min', `${f3(vW.v1)} / ${f3(vW.vmin)} N/mm²`], ['V_Rd,c', f2(vW.V) + ' kN/m']] });
+    ['fO', 'fU'].forEach(k => { const l = layers[k]; if (!(l.M > 1e-6)) return;
+      addC({ key: 'b' + k, grp: 'STR', name: 'Biegung ' + (k === 'fO' ? 'Fundament oben (Sporn)' : 'Fundament unten (Vorderfuß/Sporn)'), ref: 'DIN EN 1992-1-1, 6.1', eta: Math.max(l.b.As / l.sel.As, l.b.ok ? 0 : 9.99), rows: bendRows(l) }); });
+    const dSl = Math.min(layers.fO.d, layers.fU.d), vH = vRdc(layers.fO.d, layers.fO.sel.As, con), vT = vRdc(layers.fU.d, layers.fU.sel.As, con);
+    if (G.bH > 0) addC({ key: 'vSporn', grp: 'STR', name: 'Querkraft Sporn am Wandanschnitt', ref: 'DIN EN 1992-1-1, 6.2.2', eta: VhMax / vH.V, rows: [['V_Ed', f2(VhMax) + ' kN/m'], ['V_Rd,c (d = ' + f3(layers.fO.d) + ' m)', f2(vH.V) + ' kN/m']] });
+    if (G.bV > 0) addC({ key: 'vVfuss', grp: 'STR', name: 'Querkraft Vorderfuß am Wandanschnitt', ref: 'DIN EN 1992-1-1, 6.2.2', eta: VtMax / vT.V, rows: [['V_Ed', f2(VtMax) + ' kN/m'], ['V_Rd,c (d = ' + f3(layers.fU.d) + ' m)', f2(vT.V) + ' kN/m']] });
+    ['wE', 'fO', 'fU'].forEach(k => { const l = layers[k]; if (!(l.Mqp > 1e-6)) return;
+      addC({ key: 'w' + k, grp: 'GZG', name: 'Rissbreite ' + l.name, ref: 'DIN EN 1992-1-1/NA, 7.3.4', eta: l.cw.wk / wkMax, rows: [['M quasi-ständig', f2(l.Mqp) + ' kNm/m'], ['σ_s / ρ_p,eff', `${f1(l.cw.ss)} N/mm² / ${f2(l.cw.rpe * 100)} %`], ['s_r,max', f1(l.cw.sr) + ' mm'], ['w_k / w_max', `${f3(l.cw.wk)} / ${f2(wkMax)} mm`]] }); });
+
+    /* --- Verankerung, Stöße, Rahmenecke --- */
+    const fbG = fbd(con, true), fbM = fbd(con, false), detail = rc.detail === 'L' ? 'L' : 'trompete', lO = layers.fO, lL = layers.wL;
+    const lapRows = (lp, good, nm1, nm2, AsE, AsV, leg, legTxt) => [
+      ['gestoßene Stäbe', nm1 + ' ↔ ' + nm2], ['Ø (maßgebend) / Verbund', `${lp.ds} mm / ${good ? 'gut (η₁ = 1,0)' : 'mäßig (η₁ = 0,7)'}`],
+      ['f_bd = 2,25·η₁·η₂·f_ctd', f2(lp.fb) + ' N/mm²'], ['σ_sd = f_yd·A_s,erf / A_s,vorh', `435·${f2(AsE)}/${f2(AsV)} = ${f1(lp.sig)} N/mm²`],
+      ['l_b,rqd = Ø/4·σ_sd/f_bd', f0(lp.lbr) + ' mm'], ['α₆ (Stoßanteil ' + f0(lp.pct) + ' %, Tab. 8.3DE), α₁ = 1,0', f2(lp.a6)],
+      ['l₀,min = max(0,3·α₆·l_b,rqd; 15·Ø; 200 mm)', f0(lp.l0min) + ' mm'], ['l₀ = α₆·l_b,rqd ≥ l₀,min', f0(lp.l0) + ' mm'], [legTxt, f0(leg) + ' mm']];
+    // Trompeteneisen: Querschnitt mindestens wie Wand erdseitig und Sporn oben (gleicher Abstand wie Pos 2)
+    let dsT = lw.sel.ds, sT = lw.sel.s;
+    if (matInfo.wall) { const pt = pick(Math.max(lw.req, detail === 'trompete' ? lO.req : 0), G.tU, null, 25); dsT = pt.ds; sT = pt.s; }
+    else if (detail === 'trompete') while (asOf(dsT, sT) < Math.max(lw.req, lO.req) - 1e-9 && DS.indexOf(dsT) < DS.length - 1) dsT = DS[DS.indexOf(dsT) + 1];
+    const AsT = asOf(dsT, sT);
+    const p3 = matInfo.wall ? pick(Math.max(lL.req, 1.88), G.tU, null, 25) : { ds: lL.sel.ds, s: lL.sel.s, As: lL.sel.As };
+    // Stoß Anschluss erdseitig ↔ Pos 2 in der Wand (gute Verbundbedingungen, 100 % gestoßen)
+    const dWl = Math.max(dsT, lw.sel.ds), AsVW = Math.min(AsT, lw.sel.As), lapE = lap(dWl, fbG, lw.req / AsVW), legW = ceil5(lapE.l0), hAv = G.h * 1000 - 50;
+    addC({ key: 'lapW', grp: 'STR', name: 'Übergreifung Anschluss erdseitig (Pos 1) mit Wand (Pos 2)', ref: 'DIN EN 1992-1-1/NA, 8.7.3', eta: lapE.l0 / Math.min(legW, hAv), rows: lapRows(lapE, true, (detail === 'trompete' ? 'Trompeteneisen Ø ' : 'L-Winkel Ø ') + dsT + '/' + f1(sT), 'Pos 2 ' + selTxt(lw.sel), lw.req, AsVW, Math.min(legW, hAv), 'gewählt: Schenkel in der Wand über OK Fundament') });
+    // Stoß luftseitig Pos 3 ↔ Pos 4
+    const lapL = lap(Math.max(p3.ds, lL.sel.ds), fbG, lL.req / Math.min(p3.As, lL.sel.As)), legL = ceil5(lapL.l0);
+    addC({ key: 'lapL', grp: 'STR', name: 'Übergreifung Anschluss luftseitig (Pos 3) mit Wand (Pos 4)', ref: 'DIN EN 1992-1-1/NA, 8.7.3', eta: lapL.l0 / Math.min(legL, hAv), rows: lapRows(lapL, true, 'L-Winkel Ø ' + p3.ds + '/' + f1(p3.s), 'Pos 4 ' + selTxt(lL.sel), lL.req, Math.min(p3.As, lL.sel.As), Math.min(legL, hAv), 'gewählt: Schenkel in der Wand über OK Fundament') });
+    const rE = clamp(lw.req / AsT, 0, 1), dsC = detail === 'trompete' ? dsT : lw.sel.ds, sbar = sT * 10, ab = Math.min(sbar / 2, cE * 1000 + dsC / 2), Fbt = barA(dsC) * 100 * FYD * Math.max(rE, clamp(lO.req / AsT, 0, 1));
+    const dmMin = Fbt * (1 / ab + 1 / (2 * dsC)) / (0.85 * con.fck / 1.5), kTr = Math.max(4, num(rc.kTr, 15)), dmTr = kTr * dsC;
+    const ancE = anchor(dsT, fbG, rE);
+    const ank = { detail, fbG, fbM, lapE, lapL, ancE, dmMin, dmTr, kTr, ab, Fbt, legW: Math.min(legW, hAv), legL: Math.min(legL, hAv), dsT: dsC, sT, AsT, p3, mats: matInfo };
+    const dsU = layers.fU.sel.ds, dsO = lO.sel.ds, vertAvail = (G.dF - cU - cO) * 1000 - dsU - dsO;
+    if (detail === 'L') {
+      const foot = Math.max(num(rc.lFoot, 0) * 1000, 20 * dsT), avail = vertAvail + foot;
+      ank.footE = foot; ank.availE = avail;
+      addC({ key: 'ankE', grp: 'STR', name: 'Verankerung L-Winkel erdseitig im Fundament', ref: 'DIN EN 1992-1-1, 8.4.4 (α₁ = 0,7)', eta: ancE.lbd / avail, rows: [['l_b,rqd = Ø/4 · σ_sd / f_bd', `${f0(ancE.lbr)} mm (f_bd = ${f2(fbG)} N/mm², gute Verbundbedingungen)`], ['l_bd = 0,7·l_b,rqd ≥ l_b,min', f0(ancE.lbd) + ' mm'], ['vorhanden: lotrecht ' + f0(vertAvail) + ' mm + Fuß ' + f0(foot) + ' mm', f0(avail) + ' mm']] });
+      const p8 = matInfo.slab ? pick(lO.req, G.dF, null, 25) : { ds: dsO, s: lO.sel.s, As: lO.sel.As }; ank.p8 = p8;
+      const ancO = anchor(p8.ds, fbM, clamp(lO.req / p8.As, 0, 1)), upLeg = ceil5(Math.max(ancO.lbd, lapE.l0 * 0.5));
+      ank.upLegO = upLeg; ank.ancO = ancO;
+      addC({ key: 'ankO', grp: 'STR', name: 'Rahmenecke: obere Spornbewehrung in die Wand', ref: 'DIN EN 1992-1-1, 8.4 / Heft 600, öffnendes Moment', eta: ancO.lbd / upLeg, rows: [['obere Spornstäbe in der Wand erdseitig hochgeführt', f0(upLeg) + ' mm'], ['l_bd (mäßige Verbundbedingungen)', f0(ancO.lbd) + ' mm']] });
+    } else {
+      // Stoß Trompeteneisen ↔ Pos 8 im Fußschenkel (obere Lage, mäßiger Verbund)
+      const dH = Math.max(dsT, dsO), AsVH = Math.min(AsT, lO.sel.As), lapH = lap(dH, fbM, lO.req / AsVH), legNeed = ceil5(lapH.l0), heelAv = Math.max(0, (G.bH - cU) * 1000);
+      const legH = Math.min(legNeed, heelAv); ank.lapH = lapH; ank.legH = legH; ank.heelAv = heelAv;
+      addC({ key: 'lapH', grp: 'STR', name: 'Übergreifung Trompeteneisen (Pos 1) mit Sporn oben (Pos 8)', ref: 'DIN EN 1992-1-1/NA, 8.7.3', eta: legH > 0 ? lapH.l0 / legH : 9.99, rows: lapRows(lapH, false, 'Trompeteneisen Ø ' + dsT + '/' + f1(sT), 'Pos 8 ' + selTxt(lO.sel), lO.req, AsVH, legH, 'gewählt: Fußschenkel im Sporn ab Wandrückseite').concat([['verfügbar bis Spornende (abzügl. c_nom)', f0(heelAv) + ' mm']]) });
+      addC({ key: 'asT', grp: 'STR', name: 'Querschnitt Trompeteneisen', ref: 'A_s,vorh ≥ A_s,erf Wand und Sporn oben', eta: Math.max(lw.req, lO.req) / AsT, rows: [['gewählt (Rundstahl)', `Ø ${dsT} / ${f1(sT)} cm = ${f2(AsT)} cm²/m`], ['A_s,erf Wand erdseitig / Sporn oben', `${f2(lw.req)} / ${f2(lO.req)} cm²/m`]] });
+      addC({ key: 'dbr', grp: 'STR', name: 'Biegerollendurchmesser Trompeteneisen', ref: 'DIN EN 1992-1-1, 8.3 (8.1)', eta: dmMin / dmTr, rows: [['F_bt = A_s·f_yd·(A_s,erf/A_s,vorh)', f1(Fbt / 1000) + ' kN je Stab'], ['a_b', f0(ab) + ' mm'], ['Ø_m,min = F_bt·(1/a_b + 1/(2Ø)) / f_cd', f0(dmMin) + ' mm'], ['gewählt Ø_m = ' + f0(kTr) + '·Ø', f0(dmTr) + ' mm']] });
+    }
+    ank.vertAvail = vertAvail;
+    // Staffelung der Wandbewehrung
+    let staf = null;
+    if (rc.staffel !== false && G.h > 1.2 && (!lw.sel.mat || lw.sel.zul)) {
+      const rest = lw.sel.mat ? lw.sel.mat.As : lw.sel.As / 2, dz = lw.sel.mat ? lw.sel.zul.ds : lw.sel.ds, aL = lw.d, lbd = anchor(dz, fbG, 1).lbdS / 1000;
+      let yNeed = null; for (let i = stem.length - 1; i >= 0; i--) { const s = stem[i], MRd = mRd(rest, s.t - cE - lw.sel.ds / 2000, con); if (s.Md > MRd) { yNeed = s.z; break; } }
+      if (yNeed == null) yNeed = 0; const zCut = yNeed + aL + lbd;
+      if (zCut < G.h - 0.3) staf = { z: zCut, zNeed: yNeed, aL, lbd, half: rest, zul: !!lw.sel.mat };
+    }
+    // Querbewehrung
+    const qLay = (As, h, min) => pick(Math.max(0.2 * As, min || 0), h, null, Math.min(25, 25));
+    const qOf = (k, h, min) => { const l = layers[k], need = Math.max(0.2 * l.sel.As, min); return l.sel.mat && l.sel.mat.As >= need - 1e-9 ? { mat: true, ds: l.sel.mat.ds, s: l.sel.mat.s, As: l.sel.mat.As } : qLay(l.sel.As, h, min); };
+    const quer = { wE: qOf('wE', G.tU, 2.0), wL: qOf('wL', G.tU, 2.0), fO: qOf('fO', G.dF, 1.9), fU: qOf('fU', G.dF, 1.9) };
+
+    const etaMax = checks.reduce((a, c) => Math.max(a, c.info ? 0 : c.eta), 0);
+    return { model: m, G, S, W, psf, con, KE, KW, prE, prW, L, scen, checks, etaMax, stem, slab, slabQp, heelTop, heelBot, toeBot, toeTop, VhMax, VtMax, layers, ank, staf, quer, gbr, warn, err, Epk, strips, dE, dW };
+  }
+  function f0(v) { return fmtN(v, 0); } function f1(v) { return fmtN(v, 1); } function f2(v) { return fmtN(v, 2); } function f3(v) { return fmtN(v, 3); }
+  function fmtN(v, d) { if (v == null || !isFinite(v)) return '–'; if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function bendRows(l) {
+    return [['M_Ed', f2(l.M) + ' kNm/m'], ['h / c_nom / d', `${f3(l.h)} / ${f3(l.c)} / ${f3(l.d)} m`], ['μ_Ed = M_Ed/(b·d²·f_cd)', f3(l.b.mu) + (l.b.ok ? ' ≤ 0,296' : ' > 0,296 – Druckbewehrung oder größere Dicke')], ['ω = 1 − √(1 − 2μ)', f3(l.b.omega)],
+      ['A_s,erf aus Biegung', f2(l.b.As) + ' cm²/m'], ['A_s,min Robustheit (9.2.1.1)', f2(l.rob) + ' cm²/m'], ['A_s,min Rissbreite (7.3.2)', f2(l.cr) + ' cm²/m'], ['A_s,erf maßgebend', f2(l.req) + ' cm²/m'], ['gewählt', selTxt(l.sel)]];
+  }
+
+  /* ---------- Lastübernahme aus anderen Positionen ---------- */
+  const mapAct = s => { const t = String(s || '').toUpperCase(); if (t === 'G' || /STÄND|EIGEN/.test(t)) return 'G'; if (t.startsWith('S')) return 'S'; if (t.startsWith('W')) return 'W'; if (t.startsWith('C') || t.startsWith('D')) return 'C'; if (t.startsWith('E')) return 'E'; return 'A'; };
+  function solveDense(A, b) { const n = b.length, M = A.map((r, i) => Array.from(r).concat([b[i]]));
+    for (let k = 0; k < n; k++) { let p = k; for (let i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i; [M[k], M[p]] = [M[p], M[k]]; const pv = M[k][k] || 1e-30;
+      for (let i = k + 1; i < n; i++) { const f = M[i][k] / pv; if (f) for (let j = k; j <= n; j++) M[i][j] -= f * M[k][j]; } }
+    const x = new Float64Array(n); for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j]; x[i] = s / (M[i][i] || 1e-30); } return x; }
+  function lastenAusDLT(d) {
+    const spans = (d.spans || []).map(s => Math.max(1e-3, +s.L || 0)), n = spans.length, sup = d.sup || [];
+    if (!n) throw new Error('Durchlaufträger ohne Felder.');
+    const off = [0]; spans.forEach(L => off.push(off[off.length - 1] + L));
+    const pts = []; spans.forEach((L, i) => { for (let k = 1; k <= 24; k++) pts.push(off[i] + L * k / 24); });
+    (d.loads || []).forEach(l => { const i = +l.span; if (!(i >= 0 && i < n)) return; const L = spans[i], a = clamp(+l.a || 0, 0, L); pts.push(off[i] + a); if (l.typ !== 'einzel') { const c = +l.c > 0 ? +l.c : L - a; pts.push(off[i] + Math.min(L, a + c)); } });
+    const X = [...new Set(pts.concat([0]).map(v => +v.toFixed(6)))].sort((p, q) => p - q), ne = X.length - 1, nd = 2 * (ne + 1);
+    const supNode = off.map(o => X.findIndex(x => Math.abs(x - o) < 1e-6));
+    const loadsFor = pred => { const F = new Float64Array(nd);
+      const addDist = (x1, x2, p1, p2) => { for (let e = 0; e < ne; e++) { const a = Math.max(x1, X[e]), b = Math.min(x2, X[e + 1]); if (b - a < 1e-12) continue; const l = X[e + 1] - X[e], gp = [-0.861136, -0.339981, 0.339981, 0.861136], gw = [0.347855, 0.652145, 0.652145, 0.347855];
+        for (let g = 0; g < 4; g++) { const x = (a + b) / 2 + gp[g] * (b - a) / 2, w = gw[g] * (b - a) / 2, p = p1 + (p2 - p1) * (x - x1) / (x2 - x1 || 1), t = (x - X[e]) / l;
+          F[2 * e] += w * p * (1 - 3 * t * t + 2 * t ** 3); F[2 * e + 1] += w * p * l * (t - 2 * t * t + t ** 3); F[2 * e + 2] += w * p * (3 * t * t - 2 * t ** 3); F[2 * e + 3] += w * p * l * (t ** 3 - t * t); } } };
+      (d.loads || []).forEach(l => { if (!pred(l)) return; const i = +l.span; if (!(i >= 0 && i < n)) return; const L = spans[i], a = clamp(+l.a || 0, 0, L), p1 = +l.p1 || 0;
+        if (l.typ === 'einzel') { const k = X.findIndex(x => Math.abs(x - (off[i] + a)) < 1e-6); if (k >= 0) F[2 * k] += p1; return; }
+        const c = +l.c > 0 ? +l.c : L - a, p2 = l.typ === 'trapez' ? (+l.p2 || 0) : p1; addDist(off[i] + a, off[i] + Math.min(L, a + c), p1, p2); });
+      return F; };
+    const K = Array.from({ length: nd }, () => new Float64Array(nd));
+    for (let e = 0; e < ne; e++) { const l = X[e + 1] - X[e], l2 = l * l, l3 = l2 * l, ke = [[12 / l3, 6 / l2, -12 / l3, 6 / l2], [6 / l2, 4 / l, -6 / l2, 2 / l], [-12 / l3, -6 / l2, 12 / l3, -6 / l2], [6 / l2, 2 / l, -6 / l2, 4 / l]];
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[2 * e + i][2 * e + j] += ke[i][j]; }
+    const fix = []; sup.slice(0, n + 1).forEach((t, j) => { const k = supNode[j]; if (k < 0) return; if (t === 'gelenkig' || t === 'eingespannt') fix.push(2 * k); if (t === 'eingespannt') fix.push(2 * k + 1); });
+    const reac = F => { const Kr = K.map(r => Float64Array.from(r)), Fr = Float64Array.from(F); fix.forEach(i => { for (let j = 0; j < nd; j++) { Kr[i][j] = 0; Kr[j][i] = 0; } Kr[i][i] = 1; Fr[i] = 0; });
+      const u = solveDense(Kr, Fr); return sup.slice(0, n + 1).map((t, j) => { const k = supNode[j]; if (k < 0 || t === 'frei') return null; let R = -F[2 * k]; for (let q = 0; q < nd; q++) R += K[2 * k][q] * u[q]; return -R; }); };
+    const RG = reac(loadsFor(l => l.lf === 'g')), RQ = spans.map((_, i) => reac(loadsFor(l => l.lf === 'q' && +l.span === i))), einw = mapAct(d.cat);
+    return sup.slice(0, n + 1).map((t, j) => { if (t === 'frei' || RG[j] == null) return null; const qp = RQ.map(r => r[j] || 0).reduce((a, v) => a + Math.max(0, v), 0);
+      return { name: 'Lager ' + String.fromCharCode(65 + j), info: t + (d.sw ? ' (ohne Eigengewicht Träger)' : ''), lastfaelle: [{ name: 'g', einw: 'G', N: RG[j], Hy: 0, Hz: 0, My: 0, Mz: 0 }].concat(qp > 1e-6 ? [{ name: 'q', einw, N: qp, Hy: 0, Hz: 0, My: 0, Mz: 0 }] : []) }; }).filter(Boolean);
+  }
+  function lastenAusCSV(txt) {
+    const rows = txt.split(/\r?\n/).map(r => r.trim()).filter(Boolean).map(r => r.split(/[;\t]/).map(c => c.trim()));
+    if (rows.length < 2) throw new Error('Keine Datenzeilen.');
+    const H = rows[0].map(h => h.toLowerCase()), col = k => H.indexOf(k), nm = v => parseFloat(String(v || '0').replace(',', '.')) || 0;
+    if (col('n') < 0 && col('v') < 0) throw new Error('Spalte „N“ bzw. „V“ fehlt (erwartet z. B. Knoten;LF;Einw;N;H;M).');
+    const map = new Map();
+    rows.slice(1).forEach(r => { const kn = col('knoten') >= 0 ? r[col('knoten')] : 'Punkt'; if (!map.has(kn)) map.set(kn, []);
+      map.get(kn).push({ name: col('lf') >= 0 ? r[col('lf')] : 'LF', einw: mapAct(col('einw') >= 0 ? r[col('einw')] : 'G'), N: nm(r[col('n') >= 0 ? col('n') : col('v')]), Hy: 0, Hz: col('h') >= 0 ? nm(r[col('h')]) : col('hy') >= 0 ? nm(r[col('hy')]) : 0, My: col('m') >= 0 ? nm(r[col('m')]) : col('mx') >= 0 ? nm(r[col('mx')]) : 0, Mz: 0 }); });
+    return [...map].map(([name, lastfaelle]) => ({ name, info: 'Tabelle', lastfaelle }));
+  }
+  function lastenAusStuetze(s) {
+    // vereinfachte Übernahme aus einer Stützendatei ohne deren Rechenkern: Kopflast + Eigengewicht
+    return [{ name: 'Stützenfuß', info: 'Kopflasten der Stütze (ohne Theorie II. Ordnung)', lastfaelle: (s.loadcases || []).map(c => ({ name: c.name, einw: c.action === 'G' ? 'G' : mapAct(c.action), N: +c.N || 0, Hy: +c.Hy || 0, Hz: +c.Hz || 0, My: +c.My || 0, Mz: +c.Mz || 0 })) }];
+  }
+  function lastenAus(src) {
+    if (typeof src === 'string') { const t = src.trim(); if (t.startsWith('{') || t.startsWith('[')) src = JSON.parse(t); else return { typ: 'Tabelle', punkte: lastenAusCSV(t) }; }
+    if (src && src._lasten && Array.isArray(src._lasten.punkte)) return { typ: src._lasten.programm || 'Lastexport', punkte: src._lasten.punkte };
+    if (src && src.format === 'LASTEN-1' && Array.isArray(src.punkte)) return { typ: src.programm || 'Lastexport', punkte: src.punkte };
+    if (src && Array.isArray(src.spans) && Array.isArray(src.sup) && Array.isArray(src.loads)) return { typ: 'Durchlaufträger', punkte: lastenAusDLT(src) };
+    if (src && src.sup && src.sup.y && Array.isArray(src.loadcases)) return { typ: 'Stütze', punkte: lastenAusStuetze(src) };
+    if (src && src.format === 'wsw' && src._lasten) return { typ: 'Winkelstützwand', punkte: src._lasten.punkte };
+    throw new Error('Aus dieser Datei lassen sich keine Lasten lesen (unterstützt: Durchlaufträger, Stütze, Lastexport LASTEN-1, Tabelle Knoten;LF;Einw;N;H;M).');
+  }
+  // Lastexport der Wand: Sohlkräfte charakteristisch je Lastart (für Weiterleitung)
+  function lastenAusWand(r) {
+    const s = r.scen[0].s;
+    return [{ name: 'Sohlfuge', info: 'charakteristisch, je m Wand, Bezug Sohlmitte', lastfaelle: [{ name: 'g', einw: 'G', N: s.VG, Hy: 0, Hz: s.HG, My: s.VG * (r.G.B / 2) - s.MG, Mz: 0 }, { name: 'q', einw: r.model.loads.pCat || 'A', N: s.VQ, Hy: 0, Hz: s.HQ, My: s.VQ * (r.G.B / 2) - s.MQ, Mz: 0 }] }];
+  }
+
+  return { ceil5, MATS, selTxt, CONCRETE, CATS, PSF, DS, SP, FYD, GW, D2R, geom, soils, Kah, K0, Kph, thetaA, earthK, deltaOf, pressure, resultant, contact, bearing, analyze, barA, asOf, bend, mRd, vRdc, crack, anchor, lap, pick, lastenAus, lastenAusWand, polyAC };
+})();
+
+/* ======================= Hilfen ======================= */
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k of Object.keys(attrs)) {
+    const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k === 'style') e.setAttribute('style', v);
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v; else if (k === 'checked') e.checked = !!v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  const add = c => { if (c == null || c === false) return; if (Array.isArray(c)) c.forEach(add); else e.append(c instanceof Node ? c : String(c)); };
+  kids.forEach(add); return e;
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+function fmt(v, d = 2) { if (v == null || !isFinite(v)) return '–'; if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0; return v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+const fs_ = s => fmt(s, s % 1 ? 1 : 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let toastT = 0;
+function toast(msg, ms = 3500) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = el('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), ms); }
+function setStatus(s) { $('#status').textContent = s; }
+const pnum = s => parseFloat(String(s).replace(',', '.'));
+const getPath = (o, p) => String(p).split('.').reduce((a, k) => a == null ? undefined : a[k], o);
+function setPath(o, p, v) { const ks = String(p).split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
+const STORE = 'winkelstuetzwand-v1';
+
+/* ======================= Modell ======================= */
+const EXAMPLE = {
+  meta: { position: 'Winkelstützwand Zufahrt Nord', pos: '31', kunde: 'Mustermann', strasse: 'Hauptstraße 1', ort: '87600 Kaufbeuren', projektnr: '2026-041', bearbeiter: '', firma: 'HÖRMANN', zusatz: '', logo: '' },
+  geo: { h: 3.0, tO: 0.30, tU: 0.30, anzug: 'luft', bV: 0.50, bH: 1.50, dF: 0.40, hE: 3.0, beta: 0, tF: 0.80 },
+  soil: {
+    fill: { name: 'Hinterfüllung Kies-Sand, mitteldicht', g: 19, gs: 11, phi: 32.5, c: 0 },
+    base: { name: 'Sand-Kies, mitteldicht (Gründung)', g: 19, gs: 11, phi: 30, c: 0 },
+    ansatz: 'aktiv', minE: true, deltaE: 'beta', deltaW: '2/3', deltaS: 30, passiv: false, passivF: 0.5,
+    water: { on: false, yE: 1.0, yL: 0.0 }, sigRd: 0, bs: 'P', gbOn: true,
+  },
+  loads: { pG: 0, pQ: 5, pCat: 'V', strips: [], crown: [] },
+  rc: { con: 'C30/37', gc: 25, cE: 5.0, cL: 3.5, cO: 5.0, cU: 5.0, wk: 0.3, fctF: 1, crackMin: true, detail: 'trompete', kTr: 15, lFoot: 0, staffel: true, mode: { wall: 'matte', slab: 'matte' }, mat: { wall: 'auto', slab: 'auto' },
+    layers: { wE: { auto: true, ds: 12, s: 15 }, wL: { auto: true, ds: 10, s: 20 }, fO: { auto: true, ds: 12, s: 15 }, fU: { auto: true, ds: 12, s: 15 } } },
+};
+function normalize(m) {
+  const d = clone(EXAMPLE); m = m && typeof m === 'object' ? m : {};
+  delete m.format; delete m.version; delete m._lasten; delete m._vorschau;
+  m.meta = Object.assign({}, d.meta, m.meta || {});
+  m.geo = Object.assign({}, d.geo, m.geo || {});
+  m.soil = Object.assign({}, d.soil, m.soil || {});
+  m.soil.fill = Object.assign({}, d.soil.fill, m.soil.fill || {}); m.soil.base = Object.assign({}, d.soil.base, m.soil.base || {}); m.soil.water = Object.assign({}, d.soil.water, m.soil.water || {});
+  m.loads = Object.assign({}, d.loads, m.loads || {}); m.loads.strips = Array.isArray(m.loads.strips) ? m.loads.strips : []; m.loads.crown = Array.isArray(m.loads.crown) ? m.loads.crown : [];
+  m.rc = Object.assign({}, d.rc, m.rc || {}); m.rc.mode = Object.assign({}, d.rc.mode, m.rc.mode || {}); m.rc.mat = Object.assign({}, d.rc.mat, m.rc.mat || {}); m.rc.layers = Object.assign({}, d.rc.layers, m.rc.layers || {});
+  ['wE', 'wL', 'fO', 'fU'].forEach(k => { m.rc.layers[k] = Object.assign({}, d.rc.layers[k], m.rc.layers[k] || {}); });
+  ['h', 'tO', 'tU', 'bV', 'bH', 'dF', 'hE', 'beta', 'tF'].forEach(k => { m.geo[k] = +m.geo[k] || 0; });
+  if (!(m.geo.h > 0)) m.geo.h = 3; if (m.geo.hE > m.geo.h) m.geo.hE = m.geo.h;
+  return m;
+}
+let model, res = null, curTab = 'system', fileName = '', fileHandle = null, dirty = false;
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ model, fileName })); } catch (e) { /* ohne Speicher */ } }
+function changed() { res = null; dirty = true; save(); setStatus('Eingabe geändert – „Berechnen“ startet die Berechnung'); updFile(); }
+function updFile() { $('#fileInfo').innerHTML = pvHost ? '<b>Position der Projektverwaltung</b>' + (dirty ? ' · ungespeichert' : '') : fileName ? `Datei: <b>${esc(fileName)}</b>${dirty ? ' · geändert' : ''}` : 'neue Eingabe' + (dirty ? ' · ungespeichert' : ''); }
+
+/* ---------- Eingabehilfen ---------- */
+function numIn(obj, key, o = {}) {
+  const i = el('input', { type: 'number', step: o.step || 'any', value: obj[key] == null ? '' : obj[key], 'aria-label': o.label, placeholder: o.ph, style: o.w ? `width:${o.w}` : null });
+  i.addEventListener('change', () => {
+    if (o.empty && i.value.trim() === '') { i.classList.remove('err'); obj[key] = ''; (o.on || changed)(); return; }
+    const v = pnum(i.value);
+    if (!isFinite(v) || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (o.pos && !(v > 0))) { i.classList.add('err'); return; }
+    i.classList.remove('err'); obj[key] = v; (o.on || changed)();
+  });
+  return i;
+}
+function txtIn(obj, key, o = {}) { const i = el('input', { type: 'text', value: obj[key] == null ? '' : obj[key], 'aria-label': o.label, placeholder: o.ph, style: o.w ? `width:${o.w}` : null }); i.addEventListener('change', () => { obj[key] = i.value.trim(); (o.on || changed)(); }); return i; }
+function selIn(obj, key, opts, o = {}) { const s = el('select', { 'aria-label': o.label }, opts.map(([v, l]) => el('option', { value: v }, l))); s.value = obj[key] == null ? '' : String(obj[key]); s.addEventListener('change', () => { obj[key] = o.num ? pnum(s.value) : s.value; (o.on || changed)(); }); return s; }
+function chkIn(obj, key, label, o = {}) { const c = el('input', { type: 'checkbox', 'aria-label': label }); c.checked = !!obj[key]; c.addEventListener('change', () => { obj[key] = c.checked; (o.on || changed)(); }); return el('label', { class: 'chk' }, c, label); }
+function segIn(obj, key, opts, on) { return el('div', { class: 'seg', role: 'radiogroup' }, opts.map(([v, l]) => el('button', { type: 'button', role: 'radio', 'aria-checked': obj[key] === v ? 'true' : 'false', class: obj[key] === v ? 'on' : '', onclick: () => { obj[key] = v; on(); } }, l))); }
+const delBtn = (fn, label) => el('button', { class: 'small ghost', type: 'button', 'aria-label': label || 'Zeile löschen', title: label || 'Zeile löschen', onclick: fn }, '✕');
+const field = (label, input, span) => el('label', { style: span ? `grid-column:span ${span}` : null }, label, input);
+const CATOPTS = () => Object.entries(CORE.CATS).map(([k, c]) => [k, c.name]);
+
+/* ======================= Farben ======================= */
+function palUI() { const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  return { ink: v('--ink'), muted: v('--muted'), bg: v('--panel'), line: v('--line'), conc: v('--conc'), concS: v('--concS'), fill: v('--fill'), fillS: v('--fillS'), base: v('--base'), water: v('--water'), load: v('--load'), loadQ: v('--loadQ'), dim: v('--dim'), bar: v('--bar'), bar2: v('--bar2'), acc: v('--accent'), bad: v('--bad'), ok: v('--ok') }; }
+const PALR = { ink: '#111', muted: '#555', bg: '#fff', line: '#ccc', conc: '#d6dade', concS: '#5d6670', fill: '#f1e6cc', fillS: '#a78b52', base: '#e6dbc4', water: '#2565b0', load: '#2f7d4a', loadQ: '#b3261e', dim: '#333', bar: '#b3261e', bar2: '#1f4fa8', acc: '#1d6b45', bad: '#b3261e', ok: '#2f7d3a' };
+
+/* ======================= Skizze System ======================= */
+function sysSvg(m, r, o) {
+  const P = o.pal, G = CORE.geom(m), ed = !!o.edit, fsz = o.fs || 12;
+  let xmax = G.B + Math.max(1.4, 0.7 * Math.max(1, G.HE));
+  (m.loads.strips || []).forEach(s => { xmax = Math.max(xmax, G.xG0 + (+s.a || 0) + (+s.b || 0) + 0.4); });
+  if (r && r.gbr && o.gb) xmax = Math.max(xmax, r.gbr.xR + 0.2);
+  let xmin = -Math.max(0.9, 0.35 * G.B); if (r && r.gbr && o.gb) xmin = Math.min(xmin, r.gbr.xL - 0.2);
+  const hasCr = (m.loads.crown || []).some(c => +c.V || +c.H || +c.M), ymin = r && r.gbr && o.gb ? Math.min(-0.6, r.gbr.yc - r.gbr.R - 0.2) : -0.6;
+  let ymax = Math.max(G.yT, G.yG(xmax)) + (o.loads ? (hasCr ? 1.0 : 0.45) : 0.3); if (r && r.gbr && o.gb) ymax = Math.max(ymax, r.gbr.yc + 0.3);
+  const W = o.w || 860, pl = 64, pr = 56, pt = 16, pb = 58;
+  const k = Math.min((W - pl - pr) / (xmax - xmin), (o.hmax || 520) / (ymax - ymin)), H = (ymax - ymin) * k + pt + pb;
+  const X = x => pl + (x - xmin) * k, Y = y => pt + (ymax - y) * k;
+  const pts = a => a.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+  const T = (x, y, s, a = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${a.size || fsz}" text-anchor="${a.anchor || 'middle'}" fill="${a.fill || P.ink}"${a.bold ? ' font-weight="600"' : ''}${a.rot ? ` transform="rotate(${a.rot} ${x.toFixed(1)} ${y.toFixed(1)})"` : ''}${ed && a.key ? ` data-k="${a.key}" tabindex="0" role="button" aria-label="${esc(a.label || s)}"` : ''} font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${P.bg}" stroke-width="3" stroke-linejoin="round">${esc(s)}</text>`;
+  const dimH = (x1, x2, y, lab, key, label) => { const a = X(x1), b = X(x2); if (Math.abs(b - a) < 2) return ''; return `<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="${P.dim}" stroke-width=".8"/>` + [a, b].map(x => `<line x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}" stroke="${P.dim}" stroke-width="1.2"/><line x1="${x}" y1="${y - 6}" x2="${x}" y2="${y + 6}" stroke="${P.dim}" stroke-width=".6"/>`).join('') + T((a + b) / 2, y - 5, lab, { key, label }); };
+  const dimV = (y1, y2, x, lab, key, label) => { const a = Y(y1), b = Y(y2); if (Math.abs(b - a) < 2) return ''; return `<line x1="${x}" y1="${a}" x2="${x}" y2="${b}" stroke="${P.dim}" stroke-width=".8"/>` + [a, b].map(y => `<line x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}" stroke="${P.dim}" stroke-width="1.2"/><line x1="${x - 6}" y1="${y}" x2="${x + 6}" y2="${y}" stroke="${P.dim}" stroke-width=".6"/>`).join('') + T(x - 6, (a + b) / 2, lab, { key, label, rot: -90 }); };
+  const arrow = (x1, y1, x2, y2, c, w = 1.6) => { const ang = Math.atan2(y2 - y1, x2 - x1), hl = 8; return `<line x1="${x1}" y1="${y1}" x2="${x2 - Math.cos(ang) * 4}" y2="${y2 - Math.sin(ang) * 4}" stroke="${c}" stroke-width="${w}"/><path d="M${x2},${y2} L${x2 - hl * Math.cos(ang - 0.4)},${y2 - hl * Math.sin(ang - 0.4)} L${x2 - hl * Math.cos(ang + 0.4)},${y2 - hl * Math.sin(ang + 0.4)} Z" fill="${c}"/>`; };
+  let s = '';
+  // Boden
+  s += `<rect x="${X(xmin)}" y="${Y(0)}" width="${(xmax - xmin) * k}" height="${(0 - ymin) * k}" fill="${P.base}"/>`;
+  const front = G.tF > G.dF + 1e-6 ? [[xmin, 0], [xmin, G.tF], [G.xFr(G.tF), G.tF], [G.xF, G.dF], [0, G.dF], [0, 0]] : [[xmin, 0], [xmin, G.tF], [0, G.tF], [0, 0]];
+  if (G.tF > 1e-6) s += `<polygon points="${pts(front)}" fill="${P.base}"/>`;
+  const back = [[G.xB, G.dF], [G.xG0, G.yE], [xmax, G.yG(xmax)], [xmax, 0], [G.B, 0], [G.B, G.dF]];
+  s += `<polygon points="${pts(back)}" fill="${P.fill}"/>`;
+  // Wasser
+  const Wt = m.soil.water || {};
+  if (Wt.on) {
+    const yE = Math.min(+Wt.yE || 0, G.HE), yL = +Wt.yL || 0;
+    if (yE > 0) { const xa = yE > G.dF ? G.xBk(Math.min(yE, G.yE)) : G.B; s += `<rect x="${X(xa)}" y="${Y(Math.min(yE, G.yG(xmax)))}" width="${X(xmax) - X(xa)}" height="${(Math.min(yE, G.yG(xmax))) * k}" fill="${P.water}" fill-opacity=".10"/><line x1="${X(xa)}" y1="${Y(yE)}" x2="${X(xmax)}" y2="${Y(yE)}" stroke="${P.water}" stroke-width="1.4" stroke-dasharray="7 4"/><path d="M${X(xmax) - 30},${Y(yE) - 9} l8,0 l-4,7 z" fill="${P.water}"/>` + T(X(xmax) - 44, Y(yE) - 4, 'W_E = ' + fmt(yE, 2), { anchor: 'end', fill: P.water, key: 'soil.water.yE', label: 'Wasserstand erdseitig über UK Fundament' }); }
+    if (yL > 0) { const xb = yL > G.dF ? G.xFr(Math.min(yL, G.yT)) : 0; s += `<line x1="${X(xmin)}" y1="${Y(yL)}" x2="${X(xb)}" y2="${Y(yL)}" stroke="${P.water}" stroke-width="1.4" stroke-dasharray="7 4"/>` + T(X(xmin) + 6, Y(yL) - 5, 'W_L = ' + fmt(yL, 2), { anchor: 'start', fill: P.water, key: 'soil.water.yL', label: 'Wasserstand luftseitig über UK Fundament' }); }
+  }
+  // Beton
+  s += `<polygon points="${pts(G.conc)}" fill="${P.conc}" stroke="${P.concS}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  s += `<line x1="${X(G.xF)}" y1="${Y(G.dF)}" x2="${X(G.xB)}" y2="${Y(G.dF)}" stroke="${P.concS}" stroke-width=".7" stroke-dasharray="4 3"/>`;
+  // Geländelinien
+  s += `<polyline points="${pts([[G.xG0, G.yE], [xmax, G.yG(xmax)]])}" fill="none" stroke="${P.fillS}" stroke-width="2"/>`;
+  if (G.tF > 1e-6) s += `<polyline points="${pts(G.tF > G.dF ? [[xmin, G.tF], [G.xFr(G.tF), G.tF]] : [[xmin, G.tF], [0, G.tF]])}" fill="none" stroke="${P.fillS}" stroke-width="2"/>`;
+  else s += `<polyline points="${pts([[xmin, 0], [0, 0]])}" fill="none" stroke="${P.fillS}" stroke-width="2"/>`;
+  // Ersatzwand
+  if (o.ersatz !== false) s += `<line x1="${X(G.B)}" y1="${Y(0)}" x2="${X(G.B)}" y2="${Y(G.HE)}" stroke="${P.muted}" stroke-width="1" stroke-dasharray="6 3 1 3"/>` + T(X(G.B) + 12, Y(G.HE * 0.45), 'Ersatzwand', { size: fsz - 2, fill: P.muted, rot: -90 });
+  // Geländebruch
+  if (o.gb && r && r.gbr) { const g = r.gbr, a = []; for (let i = 0; i <= 80; i++) { const x = g.xL + (g.xR - g.xL) * i / 80; a.push([x, g.yc - Math.sqrt(Math.max(0, g.R * g.R - (x - g.xc) ** 2))]); }
+    s += `<polyline points="${pts(a)}" fill="none" stroke="${P.bad}" stroke-width="1.6" stroke-dasharray="8 4"/><circle cx="${X(g.xc)}" cy="${Y(g.yc)}" r="3" fill="${P.bad}"/>` + T(X(g.xc) + 6, Y(g.yc) - 6, 'μ = ' + fmt(g.mu, 2), { anchor: 'start', fill: P.bad, bold: true }); }
+  // Lasten
+  if (o.loads) {
+    const L = m.loads, gy = x => Y(G.yG(x));
+    const x1 = G.xG0, x2 = xmax - 0.05, hb = 15;
+    if ((+L.pG || 0) > 0 || (+L.pQ || 0) > 0 || ed) {
+      s += `<polygon points="${X(x1)},${gy(x1) - 3} ${X(x2)},${gy(x2) - 3} ${X(x2)},${gy(x2) - 3 - hb} ${X(x1)},${gy(x1) - 3 - hb}" fill="${P.loadQ}" fill-opacity=".12" stroke="${P.loadQ}" stroke-width="1" stroke-dasharray="4 2"/>`;
+      for (let i = 0; i <= 8; i++) { const x = x1 + (x2 - x1) * i / 8; s += arrow(X(x), gy(x) - 3 - hb, X(x), gy(x) - 4, P.loadQ, 1); }
+      const xm = x1 + (x2 - x1) * 0.62;
+      s += T(X(xm) - 4, gy(xm) - hb - 8, 'q = ' + fmt(+L.pQ || 0, 2), { anchor: 'end', fill: P.loadQ, key: 'loads.pQ', label: 'Flächenlast q veränderlich [kN/m²]' }) + T(X(xm) + 4, gy(xm) - hb - 8, 'g = ' + fmt(+L.pG || 0, 2) + ' kN/m²', { anchor: 'start', fill: P.load, key: 'loads.pG', label: 'Flächenlast g ständig [kN/m²]' });
+    }
+    (L.strips || []).forEach((st, i) => { const a = G.xG0 + (+st.a || 0), b = a + (+st.b || 0), c = st.t === 'G' ? P.load : P.loadQ, top = Math.min(gy(a), gy(b)) - 3 - hb - 26;
+      s += `<polygon points="${X(a)},${gy(a) - 3 - hb} ${X(b)},${gy(b) - 3 - hb} ${X(b)},${top} ${X(a)},${top}" fill="${c}" fill-opacity=".22" stroke="${c}"/>`;
+      s += T((X(a) + X(b)) / 2, top - 4, (st.t === 'G' ? 'g' : 'q') + (i + 1) + ' = ' + fmt(+st.q || 0, 1), { fill: c, key: `loads.strips.${i}.q`, label: 'Streifenlast ' + (i + 1) + ' [kN/m²]' }); });
+    const xc = X((G.xFt + G.xBt) / 2), yt = Y(G.yT);
+    let off = 0;
+    (L.crown || []).forEach((cr, i) => { const c = cr.t === 'G' ? P.load : P.loadQ, xv = X((G.xFt + G.xBt) / 2 - (+cr.e || 0));
+      if (+cr.V) { s += arrow(xv, yt - 52 - off, xv, yt - 2, c, 2); s += T(xv + 6, yt - 40 - off, 'V' + (i + 1) + ' = ' + fmt(+cr.V, 1), { anchor: 'start', fill: c, key: `loads.crown.${i}.V`, label: 'Kronenlast V [kN/m]' }); }
+      if (+cr.H) { const d = +cr.H > 0 ? -1 : 1; s += arrow(xc - d * 54, yt + 10 + off, xc - d * 4, yt + 10 + off, c, 2); s += T(xc - d * 58, yt + 6 + off, 'H' + (i + 1) + ' = ' + fmt(+cr.H, 1), { anchor: d < 0 ? 'start' : 'end', fill: c, key: `loads.crown.${i}.H`, label: 'Kronenlast H [kN/m]' }); }
+      if (+cr.M) { s += `<path d="M${xc - 18},${yt - 14 - off} A18,18 0 1 1 ${xc + 18},${yt - 14 - off}" fill="none" stroke="${c}" stroke-width="1.6"/>` + T(xc - 22, yt - 26 - off, 'M' + (i + 1) + ' = ' + fmt(+cr.M, 1), { anchor: 'end', fill: c, key: `loads.crown.${i}.M`, label: 'Kronenmoment [kNm/m]' }); }
+      off += 14; });
+  }
+  // Maße
+  if (o.dims !== false) {
+    const yb1 = Y(0) + 22, yb2 = Y(0) + 44;
+    s += dimH(0, G.xF, yb1, fmt(G.bV, 2), 'geo.bV', 'Vorderfuß b_V [m]') + dimH(G.xF, G.xB, yb1, fmt(G.tU, 2), 'geo.tU', 'Wanddicke unten t_u [m]') + dimH(G.xB, G.B, yb1, fmt(G.bH, 2), 'geo.bH', 'Sporn b_H [m]');
+    s += dimH(0, G.B, yb2, 'B = ' + fmt(G.B, 2));
+    s += dimH(G.xFt, G.xBt, Y(G.yT) - 12 - (o.loads && (m.loads.crown || []).some(c => +c.V) ? 0 : 0), fmt(G.tO, 2), 'geo.tO', 'Wanddicke oben t_o [m]');
+    const xl1 = X(xmin) + 20, xl2 = X(xmin) + 46;
+    s += dimV(0, G.dF, xl1, fmt(G.dF, 2), 'geo.dF', 'Fundamentdicke d [m]') + dimV(G.dF, G.yT, xl1, 'h = ' + fmt(G.h, 2), 'geo.h', 'Wandhöhe über OK Fundament [m]');
+    if (G.tF > 1e-6 || ed) s += dimV(0, Math.max(G.tF, 0.001), xl2, fmt(G.tF, 2), 'geo.tF', 'Gelände luftseitig über UK Fundament [m]');
+    const xr = Math.min(X(xmax) - 22, X(G.B) + 30);
+    s += dimV(G.dF, G.yE, X(G.B) - 14, fmt(G.hE, 2), 'geo.hE', 'Hinterfüllung über OK Fundament [m]');
+    const xb = G.B + (xmax - G.B) * 0.35;
+    s += T(X(xb), Y(G.yG(xb)) + 18, 'β = ' + fmt(G.betaD, 1) + '°', { anchor: 'start', fill: P.muted, key: 'geo.beta', label: 'Geländeneigung β [°]' });
+    s += T(X(xmin) + 70, Y(G.tF) - 6, 'Gelände', { anchor: 'start', size: fsz - 2, fill: P.muted });
+    void xr;
+  }
+  return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="Systemskizze Winkelstützwand">${s}</svg>`;
+}
+
+/* ======================= Diagramme ======================= */
+// senkrechtes Profil: Werte über die Höhe (Erddruck, Momente)
+function profSvg(ys, series, o) {
+  const P = o.pal, W = o.w || 300, H = o.h || 300, pl = 44, pr = 16, pt = 22, pb = 26, fsz = o.fs || 11;
+  const y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let vmax = 1e-9; series.forEach(sr => sr.v.forEach(v => { vmax = Math.max(vmax, Math.abs(v)); }));
+  const X = v => pl + v / vmax * (W - pl - pr), Y = y => pt + (y1 - y) / (y1 - y0 || 1) * (H - pt - pb);
+  let s = `<line x1="${pl}" y1="${pt}" x2="${pl}" y2="${H - pb}" stroke="${P.ink}" stroke-width="1.2"/>`;
+  series.forEach(sr => {
+    const a = sr.v.map((v, i) => `${X(v).toFixed(1)},${Y(ys[i]).toFixed(1)}`).join(' ');
+    s += `<polygon points="${pl},${Y(ys[0])} ${a} ${pl},${Y(ys[ys.length - 1])}" fill="${sr.c}" fill-opacity="${sr.fo == null ? .14 : sr.fo}" stroke="none"/><polyline points="${a}" fill="none" stroke="${sr.c}" stroke-width="1.5"/>`;
+    let im = 0; sr.v.forEach((v, i) => { if (Math.abs(v) > Math.abs(sr.v[im])) im = i; });
+    if (Math.abs(sr.v[im]) > vmax * 0.02) s += `<text x="${Math.min(W - 4, X(sr.v[im]) + 4)}" y="${Y(ys[im]) + (sr.lab === 'top' ? -4 : 12)}" font-size="${fsz}" text-anchor="${X(sr.v[im]) > W - 70 ? 'end' : 'start'}" fill="${sr.c}" font-weight="600" font-family="IBM Plex Mono, monospace">${fmt(sr.v[im], sr.d == null ? 2 : sr.d)}</text>`;
+  });
+  s += `<text x="${pl - 6}" y="${pt + 4}" font-size="${fsz - 1}" text-anchor="end" fill="${P.muted}">${fmt(y1, 2)}</text><text x="${pl - 6}" y="${H - pb + 4}" font-size="${fsz - 1}" text-anchor="end" fill="${P.muted}">${fmt(y0, 2)}</text>`;
+  s += `<text x="${pl}" y="${pt - 8}" font-size="${fsz}" fill="${P.ink}" font-weight="600">${esc(o.title || '')}</text><text x="${W - pr}" y="${H - 6}" font-size="${fsz - 1}" text-anchor="end" fill="${P.muted}">${esc(o.unit || '')}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="${esc(o.title || 'Diagramm')}">${s}</svg>`;
+}
+// Sohldruckverteilung
+function sohlSvg(r, o) {
+  const P = o.pal, G = r.G, W = o.w || 520, rows = r.scen, Hrow = 62, H = rows.length * Hrow + 22, pl = 120, pr = 20, fsz = o.fs || 11;
+  let smax = 1e-9; rows.forEach(x => { if (isFinite(x.cont.s1)) smax = Math.max(smax, x.cont.s1, x.cont.s2); });
+  const X = x => pl + x / G.B * (W - pl - pr); let s = '';
+  rows.forEach((x, i) => { const y0 = 16 + i * Hrow, base = y0 + 8, sc = 36 / smax, c = x.cont, a = [];
+    for (let j = 0; j <= 40; j++) { const xx = G.B * j / 40; a.push(`${X(xx).toFixed(1)},${(base + c.at(xx) * sc).toFixed(1)}`); }
+    s += `<rect x="${X(0)}" y="${base - 6}" width="${X(G.B) - X(0)}" height="6" fill="${P.conc}" stroke="${P.concS}"/>`;
+    s += `<polygon points="${X(0)},${base} ${a.join(' ')} ${X(G.B)},${base}" fill="${P.acc}" fill-opacity=".18" stroke="${P.acc}" stroke-width="1.2"/>`;
+    s += `<text x="4" y="${base + 6}" font-size="${fsz}" fill="${P.ink}" font-weight="600">${x.sc.id}</text><text x="4" y="${base + 20}" font-size="${fsz - 1.5}" fill="${P.muted}">e = ${fmt(x.ec.e, 3)} m</text>`;
+    if (isFinite(c.s1)) s += `<text x="${X(0) + 2}" y="${base + c.s1 * sc + 12}" font-size="${fsz}" fill="${P.acc}" font-family="IBM Plex Mono, monospace">${fmt(c.s1, 1)}</text>`;
+    if (isFinite(c.s2)) s += `<text x="${X(G.B) - 2}" y="${base + c.s2 * sc + 12}" font-size="${fsz}" fill="${P.acc}" text-anchor="end" font-family="IBM Plex Mono, monospace">${fmt(c.s2, 1)}</text>`;
+  });
+  s += `<text x="${W - pr}" y="${H - 4}" font-size="${fsz - 1}" text-anchor="end" fill="${P.muted}">σ charakteristisch [kN/m²], links Vorderkante</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" role="img" aria-label="Sohldruckverteilung">${s}</svg>`;
+}
+
+/* ======================= Bewehrungsführung ======================= */
+const KGM = ds => 0.006165 * ds * ds; // kg/m
+function roundPoly(p, r) { // Ecken mit Biegerolle r abrunden
+  if (!(r > 0)) return p; const out = [p[0]];
+  for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], c = p[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), rr = Math.min(r, l1 / 2, l2 / 2);
+    const u = [(a[0] - b[0]) / l1, (a[1] - b[1]) / l1], v = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2], p1 = [b[0] + u[0] * rr, b[1] + u[1] * rr], p2 = [b[0] + v[0] * rr, b[1] + v[1] * rr];
+    for (let k = 0; k <= 6; k++) { const t = k / 6, q = (1 - t) * (1 - t), w = 2 * t * (1 - t), z = t * t; out.push([q * p1[0] + w * b[0] + z * p2[0], q * p1[1] + w * b[1] + z * p2[1]]); } }
+  out.push(p[p.length - 1]); return out; }
+function polyLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+function bars(r) {
+  const m = r.model, G = r.G, L = r.layers, A = r.ank, rc = m.rc, out = [];
+  const cE = +rc.cE / 100, cL = +rc.cL / 100, cO = +rc.cO / 100, cU = +rc.cU / 100;
+  const sE = L.wE.sel, sL = L.wL.sel, sO = L.fO.sel, sU = L.fU.sel, dE = sE.ds / 1000, dL = sL.ds / 1000, dO = sO.ds / 1000, dU = sU.ds / 1000;
+  const xe = y => G.xBk(y) - cE - dE / 2, xl = y => G.xFr(y) + cL + dL / 2;
+  const yBot = cU + dU / 2, yTop = G.dF - cO - dO / 2, dk = 0.010, cK = cL + dk;
+  const add = (pos, name, ds, s, pts, form, extra) => { const o = Object.assign({ pos, name, ds, s, pts, form, len: pts ? polyLen(pts) : 0, n: s ? 100 / s : 0 }, extra || {}); out.push(o); return o; };
+  const yS = G.dF + 0.03;
+  // 1 Anschluss erdseitig
+  const x1 = xe(G.dF) - dE;
+  if (A.detail === 'trompete') {
+    // geschlossene Trompete: Fußschenkel oben im Sporn → unter der Wand nach unten → untere Lage → in der Wand nach oben
+    const dT = A.dsT / 1000, x3a = xl(G.dF) + dL, xA = x3a + dL / 2 + dT / 2 + 0.004, xT = xe(G.dF) - dE / 2 - dT / 2 - 0.002;
+    const yH = yTop - dO / 2 - dT / 2, yU = yBot + dU / 2 + dT / 2, xEnd = Math.min(G.B - cU, G.xB + A.legH / 1000), rB = Math.min(A.dmTr / 2000, (yH - yU) / 2.2, (xT - xA) / 2.2);
+    const raw = [[xEnd, yH], [xA, yH], [xA, yU], [xT, yU], [xT, G.dF + A.legW / 1000]];
+    add(1, 'Anschluss erdseitig – Trompeteneisen', A.dsT, A.sT, roundPoly(raw, rB), `Trompete (geschlossen), Ø_m = ${fmt(A.kTr, 0)}·Ø`, { legs: `Wand ${fmt(A.legW / 10, 0)} cm, Sporn ${fmt(A.legH / 10, 0)} cm` });
+  } else {
+    const yF = yBot + dU / 2 + dE / 2, foot = A.footE / 1000, xF2 = Math.min(G.B - cU, x1 + foot);
+    add(1, 'Anschluss erdseitig – L-Winkel', A.dsT, A.sT, [[xF2, yF], [x1, yF], [x1, G.dF + A.legW / 1000]], 'L-Winkel (Fuß zum Sporn)');
+  }
+  // Matten als Linie, Zulagen als eigene Position
+  const addMat = (pos, name, sel, pts, extra) => add(pos, 'Lagermatte ' + sel.mat.name + ' ' + name, sel.mat.ds, sel.mat.s, pts, 'Lagermatte B500A', Object.assign({ mat: sel.mat }, extra || {}));
+  const off = (pts, dx, dy) => pts.map(p => [p[0] + dx, p[1] + (dy || 0)]);
+  // 2 Wand erdseitig
+  const yE2 = G.yT - cK, l2 = [[xe(yS), yS], [xe(yE2), yE2]];
+  if (sE.mat) {
+    addMat(2, 'Wand erdseitig', sE, l2);
+    if (sE.zul) { const z = sE.zul, yC = r.staf ? G.dF + r.staf.z : yE2;
+      add('2z', 'Zulage Wand erdseitig', z.ds, z.s, [[xe(yS) - 0.006, yS], [xe(yC) - 0.006, yC]], 'gerade', r.staf ? { note: `bis ${fmt(r.staf.z, 2)} m über OK Fundament` } : null); }
+  } else if (r.staf) {
+    add(2, 'Wand erdseitig vertikal', sE.ds, sE.s * 2, l2, 'gerade', { note: 'jeder 2. Stab bis zur Krone' });
+    const yC = G.dF + r.staf.z; add('2a', 'Wand erdseitig vertikal (gestaffelt)', sE.ds, sE.s * 2, [[xe(yS) - 0.004, yS], [xe(yC) - 0.004, yC]], 'gerade', { note: `bis ${fmt(r.staf.z, 2)} m über OK Fundament` });
+  } else add(2, 'Wand erdseitig vertikal', sE.ds, sE.s, l2, 'gerade');
+  // 3 Anschluss luftseitig L-Winkel (Rundstahl)
+  const p3 = A.p3 || sL, d3 = p3.ds / 1000, x3 = xl(G.dF) + dL, yF3 = yBot + dU / 2 + d3 / 2, foot3 = Math.min(Math.max(0.25, 20 * d3), Math.max(0.1, x3 - cU));
+  add(3, 'Anschluss luftseitig – L-Winkel', p3.ds, p3.s, [[x3 - foot3, yF3], [x3, yF3], [x3, G.dF + A.legL / 1000]], 'L-Winkel (Fuß zum Vorderfuß)');
+  // 4 Wand luftseitig
+  const l4 = [[xl(yS), yS], [xl(yE2), yE2]];
+  if (sL.mat) { addMat(4, 'Wand luftseitig', sL, l4); if (sL.zul) add('4z', 'Zulage Wand luftseitig', sL.zul.ds, sL.zul.s, off(l4, 0.006), 'gerade'); }
+  else add(4, 'Wand luftseitig vertikal', sL.ds, sL.s, l4, 'gerade');
+  // 5/6 Wand horizontal
+  const q = r.quer, dots = (f, y1, y2, s) => { const a = []; for (let y = y1; y <= y2 + 1e-6; y += s) a.push(f(y)); return a; };
+  const sq5 = q.wE.s / 100, sq6 = q.wL.s / 100, y51 = G.dF + 0.06, y52 = G.yT - 0.06;
+  const d5 = dots(y => [xe(y) - dE / 2 - q.wE.ds / 2000, y], y51, y52, sq5), d6 = dots(y => [xl(y) + dL / 2 + q.wL.ds / 2000, y], y51, y52, sq6);
+  if (q.wE.mat) out.find(b => b.pos === 2).dots = d5; else add(5, 'Wand horizontal erdseitig', q.wE.ds, q.wE.s, null, 'gerade, durchlaufend', { dots: d5, cnt: d5.length, len: 1, lenNote: 'je m Wand' });
+  if (q.wL.mat) out.find(b => b.pos === 4).dots = d6; else add(6, 'Wand horizontal luftseitig', q.wL.ds, q.wL.s, null, 'gerade, durchlaufend', { dots: d6, cnt: d6.length, len: 1, lenNote: 'je m Wand' });
+  // 7 Fundament unten
+  const l7 = [[cU, yBot], [G.B - cU, yBot]];
+  if (sU.mat) { addMat(7, 'Fundament unten', sU, l7); if (sU.zul) add('7z', 'Zulage Fundament unten', sU.zul.ds, sU.zul.s, off(l7, 0, 0.004), 'gerade'); }
+  else add(7, 'Fundament unten quer', sU.ds, sU.s, l7, 'gerade');
+  // 8 Fundament oben
+  const l8 = [[cU, yTop], [G.B - cU, yTop]];
+  if (A.detail === 'L') {
+    const p8 = A.p8 || sO, x8 = xe(G.dF) - dE / 2 - p8.ds / 2000 - dE, up = G.dF + (A.upLegO || 500) / 1000;
+    if (sO.mat) { addMat(8, 'Fundament oben', sO, l8); add('8w', 'Rahmenecke: Spornbewehrung in die Wand aufgebogen', p8.ds, p8.s, [[G.B - cU, yTop - 0.004], [x8, yTop - 0.004], [x8, up]], 'L-Winkel (Schenkel in die Wand)'); }
+    else { add(8, 'Fundament oben quer – in die Wand aufgebogen', sO.ds, sO.s, [[G.B - cU, yTop], [x8, yTop], [x8, up]], 'L-Winkel (Schenkel in die Wand)');
+      if (G.bV > 0.15) add('8a', 'Fundament oben quer – Vorderfuß', Math.min(sO.ds, 12), 20, [[cU, yTop], [G.xB - cE - dE, yTop]], 'gerade'); }
+  } else if (sO.mat) { addMat(8, 'Fundament oben', sO, l8); if (sO.zul) add('8z', 'Zulage Fundament oben', sO.zul.ds, sO.zul.s, off(l8, 0, -0.004), 'gerade'); }
+  else add(8, 'Fundament oben quer', sO.ds, sO.s, l8, 'gerade');
+  // 9/10 Fundament längs
+  const sq9 = q.fU.s / 100, sq10 = q.fO.s / 100, xd1 = cU + 0.06, xd2 = G.B - cU - 0.06;
+  const d9 = [], d10 = []; for (let x = xd1; x <= xd2 + 1e-6; x += sq9) d9.push([x, yBot + dU / 2 + q.fU.ds / 2000]); for (let x = xd1; x <= xd2 + 1e-6; x += sq10) d10.push([x, yTop - dO / 2 - q.fO.ds / 2000]);
+  if (q.fU.mat) out.find(b => b.pos === 7).dots = d9; else add(9, 'Fundament längs unten', q.fU.ds, q.fU.s, null, 'gerade, durchlaufend', { dots: d9, cnt: d9.length, len: 1, lenNote: 'je m Wand' });
+  if (q.fO.mat) out.find(b => b.pos === 8).dots = d10; else add(10, 'Fundament längs oben', q.fO.ds, q.fO.s, null, 'gerade, durchlaufend', { dots: d10, cnt: d10.length, len: 1, lenNote: 'je m Wand' });
+  // 11 Kopfbügel
+  const yk = G.yT - cL - dk / 2, lk = Math.min(0.5, G.h * 0.4), xkL = xl(yk) + dL / 2 + dk / 2 + 0.002, xkE = xe(yk) - dE / 2 - dk / 2 - 0.002;
+  add(11, 'Kopfbügel (Steckbügel Wandkrone)', 10, sE.mat ? 15 : Math.min(20, sE.s * (r.staf ? 2 : 1)), [[xkL, yk - lk], [xkL, yk], [xkE, yk], [xkE, yk - lk]], 'U-Bügel');
+  // 12 Steckbügel Fundamentränder
+  const d12 = 0.010, lb = Math.min(0.5, G.B / 3), yu = yBot + dU / 2 + d12 / 2, yo = yTop - dO / 2 - d12 / 2, xa = cU + d12 / 2, xb = G.B - cU - d12 / 2;
+  add(12, 'Steckbügel Fundamentränder', 10, 20, [[xa + lb, yo], [xa, yo], [xa, yu], [xa + lb, yu]], 'U-Bügel', { both: [[xb - lb, yo], [xb, yo], [xb, yu], [xb - lb, yu]], pair: 2 });
+  out.forEach(b => { b.kg = b.mat ? b.len * 1.0 * 2 * b.mat.As * 0.785 * 1.03 : b.dots ? b.cnt * b.len * KGM(b.ds) : b.n * b.len * KGM(b.ds) * (b.pair || 1); });
+  return out;
+}
+function bewSvg(r, o) {
+  const P = o.pal, m = r.model, G = r.G, B = bars(r), W = o.w || 860, fsz = o.fs || 12;
+  const xmin = -0.75, xmax = G.B + 1.05, ymin = -0.45, ymax = G.yT + 0.35, pl = 10, pr = 10, pt = 10, pb = 10;
+  const k = Math.min((W - pl - pr) / (xmax - xmin), (o.hmax || 900) / (ymax - ymin)), H = (ymax - ymin) * k + pt + pb;
+  const X = x => pl + (x - xmin) * k, Y = y => pt + (ymax - y) * k, pts = a => a.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+  const T = (x, y, s, a = {}) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${a.size || fsz}" text-anchor="${a.anchor || 'start'}" fill="${a.fill || P.ink}"${a.bold ? ' font-weight="600"' : ''} font-family="IBM Plex Mono, monospace" paint-order="stroke" stroke="${P.bg}" stroke-width="3">${esc(s)}</text>`;
+  let s = `<polygon points="${pts(G.conc)}" fill="${P.conc}" fill-opacity=".45" stroke="${P.concS}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  s += `<line x1="${X(G.xF)}" y1="${Y(G.dF)}" x2="${X(G.xB)}" y2="${Y(G.dF)}" stroke="${P.concS}" stroke-width=".7" stroke-dasharray="4 3"/>`;
+  const col = b => (b.pos === 1 || b.pos === 3 || b.pos === '8w' || (m.rc.detail === 'L' && (b.pos === 8 || b.pos === '8a'))) ? P.bar : (b.pos === 11 || b.pos === 12) ? P.muted : P.bar2;
+  const lw = b => Math.max(1.6, b.ds / 1000 * k * 0.9);
+  B.forEach(b => { if (b.pts) s += `<polyline points="${pts(b.pts)}" fill="none" stroke="${b.mat ? P.ok : col(b)}" stroke-width="${lw(b)}"${b.mat ? ' stroke-dasharray="7 3"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`; if (b.both) s += `<polyline points="${pts(b.both)}" fill="none" stroke="${col(b)}" stroke-width="${lw(b)}" stroke-linejoin="round"/>`; if (b.dots) b.dots.forEach(d => { s += `<circle cx="${X(d[0]).toFixed(1)}" cy="${Y(d[1]).toFixed(1)}" r="${Math.max(2, b.ds / 2000 * k)}" fill="${b.mat ? P.ok : P.ink}"/>`; }); });
+  // Beschriftungen mit Hinweislinien
+  const lab = (b, ax, ay, tx, ty, anchor) => { if (!b) return ''; const t = `${b.pos}  ${b.mat ? b.mat.name : b.dots ? b.cnt + ' Ø ' + b.ds : 'Ø ' + b.ds + ' / ' + fs_(b.s)}`; return `<line x1="${X(ax)}" y1="${Y(ay)}" x2="${tx}" y2="${ty - 4}" stroke="${P.muted}" stroke-width=".7"/><circle cx="${X(ax)}" cy="${Y(ay)}" r="2.2" fill="${P.muted}"/>` + T(tx + (anchor === 'end' ? -2 : 2), ty, t, { anchor, bold: true }); };
+  const find = p => B.find(b => b.pos === p), xR = X(G.B + 0.35), xLft = X(-0.25);
+  const b1 = find(1), b2 = find(2), b3 = find(3), b4 = find(4), b7 = find(7), b8 = find(8), b11 = find(11), b12 = find(12);
+  const mid = (p, t) => [p[0][0] + (p[p.length - 1][0] - p[0][0]) * t, p[0][1] + (p[p.length - 1][1] - p[0][1]) * t];
+  const p2 = mid(b2.pts, 0.7); s += lab(b2, p2[0], p2[1], xR, Y(p2[1]), 'start');
+  const b2a = find('2a') || find('2z'); if (b2a) { const p = b2a.pts[1]; s += lab(b2a, p[0], p[1] - 0.04, xR, Y(p[1]) + 18, 'start'); }
+  const p1 = b1.pts[b1.pts.length - 1], p1b = [p1[0], p1[1] - 0.1]; s += lab(b1, p1b[0], p1b[1], xR, Y(G.dF + 0.5), 'start') + (b1.legs ? T(xR + 2, Y(G.dF + 0.5) + 14, b1.legs, { size: fsz - 2, fill: P.muted }) : '');
+  const pp1 = b1.pts[0]; s += `<line x1="${X(pp1[0])}" y1="${Y(pp1[1])}" x2="${xR}" y2="${Y(G.dF + 0.5) - 4}" stroke="${P.muted}" stroke-width=".5" stroke-dasharray="2 2"/>`;
+  const p4 = mid(b4.pts, 0.6); s += lab(b4, p4[0], p4[1], xLft, Y(p4[1]), 'end');
+  const p3 = b3.pts[b3.pts.length - 1]; s += lab(b3, p3[0], p3[1] - 0.08, xLft, Y(G.dF + 0.5), 'end');
+  const b5 = find(5), b6 = find(6);
+  if (b5 && b5.dots.length) { const d = b5.dots[Math.floor(b5.dots.length * 0.4)]; s += lab(b5, d[0], d[1], xR, Y(d[1]) + 2, 'start'); }
+  if (b6 && b6.dots.length) { const d = b6.dots[Math.floor(b6.dots.length * 0.4)]; s += lab(b6, d[0], d[1], xLft, Y(d[1]) + 2, 'end'); }
+  const p7 = mid(b7.pts, 0.25); s += lab(b7, p7[0], p7[1], X(p7[0]) - 10, Y(ymin) - 4, 'end');
+  const p8 = mid([b8.pts[0], b8.pts[1]], 0.3); s += lab(b8, p8[0], p8[1], xR, Y(G.dF + 0.15), 'start');
+  ['4z', '7z', '8z'].forEach(pz => { const b = find(pz); if (!b) return; const p = mid(b.pts, pz === '4z' ? 0.35 : 0.8); s += lab(b, p[0], p[1], pz === '4z' ? xLft : xR, Y(p[1]) + (pz === '7z' ? 14 : pz === '8z' ? -18 : 14), pz === '4z' ? 'end' : 'start'); });
+  const b8a = find('8a') || find('8w'); if (b8a) { const p = mid(b8a.pts, 0.3); s += lab(b8a, p[0], p[1], xLft, Y(G.dF + 0.12), 'end'); }
+  const b9 = find(9), b10 = find(10);
+  if (b9 && b9.dots.length) { const d = b9.dots[Math.min(b9.dots.length - 1, 2)]; s += lab(b9, d[0], d[1], X(d[0]) + 60, Y(ymin) - 4, 'start'); }
+  if (b10 && b10.dots.length) { const d = b10.dots[b10.dots.length - 2] || b10.dots[0]; s += lab(b10, d[0], d[1], xR, Y(G.dF + 0.3), 'start'); }
+  const pk = b11.pts[2]; s += lab(b11, (b11.pts[1][0] + pk[0]) / 2, pk[1], xR, Y(G.yT) + 4, 'start');
+  const pq = b12.pts[1]; s += lab(b12, pq[0], (pq[1] + b12.pts[2][1]) / 2, xLft, Y(G.dF * 0.4), 'end');
+  // Maße der Anschlusslängen
+  const yl0 = G.dF + r.ank.legW / 1000; s += `<line x1="${X(G.xB) + 8}" y1="${Y(G.dF)}" x2="${X(G.xB) + 8}" y2="${Y(yl0)}" stroke="${P.dim}" stroke-width=".8"/>` + T(X(G.xB) + 12, Y((G.dF + yl0) / 2) + 4, 'l₀ ≥ ' + fmt(r.ank.lapE.l0 / 10, 0) + ' → ' + fmt(r.ank.legW / 10, 0) + ' cm', { size: fsz - 1, fill: P.dim });
+  if (r.staf) { const yc = G.dF + r.staf.z; s += `<line x1="${X(G.xB) - 2}" y1="${Y(yc)}" x2="${X(G.xB) + 22}" y2="${Y(yc)}" stroke="${P.dim}" stroke-width=".8"/>` + T(X(G.xB) + 26, Y(yc) + 4, 'Staffelung ' + fmt(r.staf.z, 2) + ' m', { size: fsz - 1, fill: P.dim }); }
+  s += T(X(xmin) + 4, Y(ymax) + 14, m.rc.detail === 'L' ? 'Anschluss: L-Winkel erdseitig und luftseitig, obere Spornbewehrung in die Wand aufgebogen' : 'Anschluss: Trompeteneisen erdseitig in den Sporn, L-Winkel luftseitig', { size: fsz - 1, fill: P.muted });
+  return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Arial, sans-serif" class="bew" role="img" aria-label="Bewehrungsskizze">${s}</svg>`;
+}
+function stahlRows(r) {
+  return bars(r).map(b => ({ pos: b.pos, name: b.name, ds: b.ds, s: b.s, n: b.dots ? b.cnt : b.n * (b.pair || 1), len: b.len, form: b.form + (b.note ? ' · ' + b.note : ''), kg: b.kg, dist: !!b.dots && !b.mat, mat: b.mat }));
+}
+
+/* ======================= Register ======================= */
+const TABS = [['projekt', 'Projekt'], ['system', 'System'], ['boden', 'Boden'], ['lasten', 'Lasten'], ['ergebnisse', 'Ergebnisse'], ['bewehrung', 'Bewehrung'], ['bericht', 'Bericht']];
+function renderTabs() {
+  const nav = $('#tabs'); nav.innerHTML = '';
+  TABS.forEach(([k, l]) => { const dot = (k === 'ergebnisse' && res) ? el('span', { class: 'dot', style: `background:${res.etaMax <= 1 ? 'var(--ok)' : 'var(--bad)'}` }) : null;
+    nav.append(el('button', { type: 'button', class: curTab === k ? 'on' : '', 'aria-current': curTab === k ? 'page' : null, onclick: () => { closeEdit(); curTab = k; render(); } }, l, dot)); });
+  TABS.forEach(([k]) => { $('#tab-' + k).hidden = curTab !== k; });
+}
+function render() { renderTabs(); ({ projekt: renderProjekt, system: renderSystem, boden: renderBoden, lasten: renderLasten, ergebnisse: renderErgebnisse, bewehrung: renderBewehrung, bericht: renderBericht })[curTab](); updFile(); }
+const rerenderTab = () => { changed(); render(); };
+
+/* ---------- Eingabe direkt in der Skizze ---------- */
+function closeEdit() { document.querySelectorAll('.cedit').forEach(e => e.remove()); }
+function attachEdit(wrap) {
+  const open = t => {
+    closeEdit(); const key = t.getAttribute('data-k'), cur = getPath(model, key), msg = el('div', { class: 'hint' });
+    const inp = el('input', { type: 'text', inputmode: 'decimal', class: 'num', value: cur == null ? '' : String(cur).replace('.', ','), 'aria-label': t.getAttribute('aria-label') });
+    const ok = () => { const v = pnum(inp.value); if (!isFinite(v)) { inp.classList.add('err'); msg.textContent = 'Zahl eingeben'; return; } setPath(model, key, v); closeEdit(); rerenderTab(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } else if (e.key === 'Escape') closeEdit(); });
+    const box = el('div', { class: 'cedit', role: 'dialog', 'aria-label': t.getAttribute('aria-label') }, el('label', null, t.getAttribute('aria-label')), inp,
+      el('div', { class: 'row', style: 'flex-wrap:nowrap;gap:6px' }, el('button', { class: 'small primary', type: 'button', onclick: ok }, 'OK'), el('button', { class: 'small ghost', type: 'button', onclick: closeEdit }, 'Abbrechen')), msg);
+    const wr = wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    box.style.left = Math.max(4, Math.min(tr.left - wr.left + tr.width / 2 - 110, wr.width - 226)) + 'px'; box.style.top = Math.max(4, Math.min(tr.bottom - wr.top + 6, wr.height - 120)) + 'px';
+    wrap.append(box); inp.focus(); inp.select();
+  };
+  wrap.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t && wrap.contains(t)) open(t); });
+  wrap.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('[data-k]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(t); } });
+}
+function sketchBox(opts, cap) {
+  const wrap = el('div', { class: 'canvasWrap' }); wrap.innerHTML = sysSvg(model, res, Object.assign({ pal: palUI(), edit: true }, opts));
+  if (cap) wrap.append(el('p', { class: 'hint cap' }, cap)); attachEdit(wrap); return wrap;
+}
+
+/* ======================= Projekt ======================= */
+function renderProjekt() {
+  const host = $('#tab-projekt'); host.innerHTML = '';
+  const M = model.meta, on = () => { dirty = true; save(); updFile(); };
+  const logoIn = el('input', { type: 'file', accept: 'image/*', id: 'logoFile' });
+  logoIn.addEventListener('change', () => { const f = logoIn.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { M.logo = rd.result; on(); renderProjekt(); toast('Logo übernommen'); }; rd.readAsDataURL(f); });
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Position'),
+      el('div', { class: 'form' }, field('Bezeichnung', txtIn(M, 'position', { on }), 2), field('POS', txtIn(M, 'pos', { on })), field('Bearbeiter', txtIn(M, 'bearbeiter', { on })))),
+    el('section', { class: 'card' }, el('h2', null, 'Projekt (Kopfzeile im Ausdruck)'),
+      el('div', { class: 'form' }, field('Kunde', txtIn(M, 'kunde', { on })), field('Straße', txtIn(M, 'strasse', { on })), field('Ort', txtIn(M, 'ort', { on })), field('Projektnummer', txtIn(M, 'projektnr', { on })),
+        field('Firma (Logofeld)', txtIn(M, 'firma', { on })), field('Zusatz unter Firma', txtIn(M, 'zusatz', { on })), el('label', { for: 'logoFile' }, 'Logo als Bild (ersetzt das Logofeld)', logoIn)),
+      M.logo ? el('div', { class: 'row', style: 'margin-top:10px' }, el('img', { src: M.logo, alt: 'Logo', style: 'max-height:48px;max-width:200px' }), el('button', { class: 'small', type: 'button', onclick: () => { M.logo = ''; on(); renderProjekt(); } }, 'Logo entfernen')) : null)),
+    el('section', { class: 'card' }, el('h2', null, 'Über das Programm'),
+      el('div', { class: 'hint', html: `<p>Statische Berechnung einer Winkelstützwand aus Stahlbeton je laufenden Meter. Erddruck nach DIN 4085 (Coulomb) auf die lotrechte Ersatzwand durch das Spornende für die äußere Standsicherheit und auf den Wandrücken für die Wandbemessung, wahlweise aktiver, erhöhter aktiver Erddruck oder Erdruhedruck, Mindesterddruck, Grundwasser, Flächen-, Streifen- und Kronenlasten.</p>
+        <p><b>Grundbau</b> (DIN 1054:2010, BS-P/BS-T): Lage der Sohldruckresultierenden (1. und 2. Kernweite), Kippen (EQU), Gleiten (GEO-2) mit optionalem Erdwiderstand, Grundbruch nach DIN 4017 mit Lastneigung, optional Sohlwiderstand σ_R,d, Auftrieb (UPL), Geländebruch nach DIN 4084 (Bishop).</p>
+        <p><b>Stahlbeton</b> (DIN EN 1992-1-1/NA): Biegebemessung Wandfuß, Sporn und Vorderfuß, Mindestbewehrung (Robustheit und Rissbreite), Querkraft ohne Querkraftbewehrung, Rissbreite für die quasi-ständige Kombination, Übergreifungsstöße, Verankerung im Fundament, Biegerollendurchmesser der Trompeteneisen, Staffelung der Wandbewehrung, Bewehrungsskizze und Stahlliste.</p>
+        <p>Dateien: <b>.wsw.json</b> (Öffnen, Speichern, Speichern unter). In der Statik-Projektverwaltung speichert „Speichern“ direkt in die Position; über „Lasten aus Position übernehmen“ (Register Lasten) lassen sich Auflagerkräfte anderer Positionen als Kronenlasten übernehmen.</p>` })));
+}
+
+/* ======================= System ======================= */
+function renderSystem() {
+  const host = $('#tab-system'); host.innerHTML = '';
+  const g = model.geo, rr = () => rerenderTab();
+  host.append(cardAuto());
+  host.append(sketchBox({ loads: true, gb: false }, 'Unterstrichene Maße und Lasten antippen und direkt eingeben (Maße in m). Die gestrichelte Linie am Spornende ist die Ersatzwand für Kippen, Gleiten und Grundbruch.'));
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Wand', el('span', { class: 'sp' }, segIn(g, 'anzug', [['luft', 'Anzug luftseitig'], ['erd', 'Anzug erdseitig']], rr), el('button', { class: 'small', type: 'button', title: 'Wanddicke oben = unten', onclick: () => { g.tO = g.tU; rr(); } }, 'ohne Anzug'))),
+      el('div', { class: 'form' }, field('Wandhöhe h über OK Fundament [m]', numIn(g, 'h', { pos: true, on: rr })), field('Wanddicke oben t_o [m]', numIn(g, 'tO', { pos: true, on: rr })), field('Wanddicke unten t_u [m]', numIn(g, 'tU', { pos: true, on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Standard: gleiche Dicke oben und unten (ohne Anzug). Bei unterschiedlicher Dicke ist eine Wandseite geneigt. Luftseitiger Anzug: Erdseite lotrecht. Erdseitiger Anzug: Luftseite lotrecht.')),
+    el('section', { class: 'card' }, el('h2', null, 'Fundament'),
+      el('div', { class: 'form' }, field('Vorderfuß b_V [m]', numIn(g, 'bV', { min: 0, on: rr })), field('Sporn (Hinterfuß) b_H [m]', numIn(g, 'bH', { min: 0, on: rr })), field('Fundamentdicke d [m]', numIn(g, 'dF', { pos: true, on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, `Sohlbreite B = b_V + t_u + b_H = ${fmt(+g.bV + +g.tU + +g.bH, 2)} m.`)),
+    el('section', { class: 'card' }, el('h2', null, 'Gelände'),
+      el('div', { class: 'form' }, field('Hinterfüllung über OK Fundament h_E [m]', numIn(g, 'hE', { min: 0, on: rr })), field('Geländeneigung β [°]', numIn(g, 'beta', { min: 0, max: 45, on: rr })), field('Gelände luftseitig über UK Fundament t_F [m]', numIn(g, 'tF', { min: 0, on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Die Geländeneigung beginnt an der Wandrückseite in Höhe der Hinterfüllung. t_F ist zugleich die Einbindetiefe für den Grundbruch und die Höhe für einen möglichen Erdwiderstand vor dem Fuß.'))));
+}
+let autoLog = null;
+function cardAuto() {
+  return el('section', { class: 'card' }, el('h2', null, 'Autobemessung', el('span', { class: 'sp' }, el('button', { class: 'primary', type: 'button', onclick: autoDesign }, 'Abmessungen optimieren'))),
+    el('p', { class: 'hint', style: 'margin:0 0 6px' }, 'Zuerst wird der Sporn verlängert, bis Kippen, Gleiten, Grundbruch und Geländebruch erfüllt sind (Vorderfuß bleibt). Danach werden Wanddicke unten bzw. Fundamentdicke in 2-cm- bzw. 5-cm-Schritten vergrößert, falls Biegung (μ > 0,296), Querkraft oder Verankerung nicht ausreichen.'),
+    autoLog ? el('div', null, el('div', { class: 'tw' }, el('table', { class: 'res' }, el('thead', null, el('tr', null, el('th', null, 'Variante'), el('th', null, 'max η'), el('th', null, ''))),
+      el('tbody', null, autoLog.rows.slice(-8).map(([t, e]) => el('tr', null, el('td', { class: 'l' }, t), el('td', null, isFinite(e) && e < 9.99 ? fmt(e, 2) : '> 9,99'), el('td', null, el('span', { class: 'chip ' + (e <= 1 ? 'ok' : 'bad') }, e <= 1 ? 'erfüllt' : 'nicht erfüllt'))))))),
+      el('div', { class: 'result ' + (autoLog.ok ? 'ok' : 'bad') }, autoLog.msg)) : null);
+}
+function autoDesign() {
+  setStatus('Autobemessung läuft …');
+  setTimeout(() => {
+    const m = clone(model), rows = [], label = mm => `b_H = ${fmt(mm.geo.bH, 2)} · t_u = ${fmt(mm.geo.tU, 2)} · d = ${fmt(mm.geo.dF, 2)} m`;
+    const run = mm => { let r = null; try { r = CORE.analyze(clone(mm)); } catch (e) { r = null; } rows.push([label(mm), r ? r.etaMax : NaN]); return r; };
+    const geoOK = r => r && r.checks.filter(c => c.grp === 'GEO' && !c.info).every(c => c.eta <= 1 + 1e-9);
+    const strBad = r => r.checks.filter(c => c.grp !== 'GEO' && !c.info && c.eta > 1 + 1e-9);
+    let r = null, ok = false;
+    for (let it = 0; it < 120; it++) {
+      r = run(m); if (!r) break;
+      if (!geoOK(r)) { if (m.geo.bH > 4 * m.geo.h) break; m.geo.bH = +(m.geo.bH + 0.05).toFixed(2); continue; }
+      const bad = strBad(r); if (!bad.length) { ok = true; break; }
+      const wall = bad.some(c => /Wand/.test(c.name)), slab = bad.some(c => /Fundament|Sporn|Vorderfuß|Trompete|L-Winkel|Rahmenecke/.test(c.name));
+      if (wall && m.geo.tU < 1.0) m.geo.tU = +(m.geo.tU + 0.02).toFixed(2);
+      if (slab && m.geo.dF < 1.2) m.geo.dF = +(m.geo.dF + 0.05).toFixed(2);
+      if ((!wall || m.geo.tU >= 1.0) && (!slab || m.geo.dF >= 1.2)) break;
+    }
+    const msg = ok ? `Gewählt: ${label(m)} (max η = ${fmt(r.etaMax, 2)}).` : 'Keine Lösung in den Grenzen gefunden – Bodenkennwerte, Lasten oder Vorderfuß prüfen.';
+    autoLog = { rows, ok, msg };
+    if (ok) { const meta = model.meta; model = normalize(m); model.meta = meta; res = r; dirty = true; save(); curTab = 'ergebnisse'; }
+    setStatus('Autobemessung: ' + msg); toast(msg, 5000); render();
+  }, 30);
+}
+
+/* ======================= Boden ======================= */
+function renderBoden() {
+  const host = $('#tab-boden'); host.innerHTML = '';
+  const S = model.soil, rr = () => rerenderTab();
+  const soilCard = (o, title, hint) => el('section', { class: 'card' }, el('h2', null, title),
+    el('div', { class: 'form' }, field('Bezeichnung', txtIn(o, 'name'), 2), field('Wichte γ [kN/m³]', numIn(o, 'g', { pos: true })), field('unter Auftrieb γ\' [kN/m³]', numIn(o, 'gs', { pos: true })),
+      field('Reibungswinkel φ\' [°]', numIn(o, 'phi', { min: 0, max: 45 })), field('Kohäsion c\' [kN/m²]', numIn(o, 'c', { min: 0 }))),
+    hint ? el('p', { class: 'hint', style: 'margin:8px 0 0' }, hint) : null);
+  const W = S.water;
+  host.append(el('div', { class: 'cards2' },
+    soilCard(S.fill, 'Hinterfüllung (Erdseite)', 'Wirkt auf Ersatzwand und Wandrücken und bildet den Bodenkörper über dem Sporn.'),
+    soilCard(S.base, 'Baugrund unter dem Fundament und vor der Wand', 'Für Gleiten, Grundbruch, Geländebruch und Erdwiderstand.'),
+    el('section', { class: 'card' }, el('h2', null, 'Erddruck'),
+      el('div', { class: 'form' },
+        field('Erddruckansatz', selIn(S, 'ansatz', [['aktiv', 'aktiver Erddruck E_a'], ['erhoeht', 'erhöhter aktiver Erddruck 0,5·(E_a + E_0)'], ['ruhe', 'Erdruhedruck E_0']], { on: rr }), 2),
+        field('Wandreibung Ersatzwand δ_E', selIn(S, 'deltaE', [['beta', 'δ = β (Geländeneigung)'], ['0', 'δ = 0'], ['1/3', 'δ = φ\'/3'], ['1/2', 'δ = φ\'/2'], ['2/3', 'δ = 2/3·φ\'']])),
+        field('Wandreibung Wandrücken δ_W', selIn(S, 'deltaW', [['2/3', 'δ = 2/3·φ\' (rau)'], ['1/2', 'δ = φ\'/2'], ['1/3', 'δ = φ\'/3'], ['0', 'δ = 0 (glatt)']])),
+        el('div', { style: 'grid-column:1/-1' }, chkIn(S, 'minE', 'Mindesterddruck (K_ah mit φ = 40°) berücksichtigen'))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Für Kippen, Gleiten und Grundbruch wirkt der Erddruck auf die lotrechte Ersatzwand durch das Spornende; der Boden über dem Sporn gehört zum Wandkörper. Für die Wandbemessung wirkt er auf den Wandrücken. Erdruhedruck bei nachgiebigkeitsarmen Wänden (z. B. Gebäude oder Leitungen dicht hinter der Wand).')),
+    el('section', { class: 'card' }, el('h2', null, 'Grundwasser', el('span', { class: 'sp' }, segIn(W, 'on', [[false, 'kein Wasser'], [true, 'Wasser']], rr))),
+      W.on ? el('div', { class: 'form' }, field('Wasserstand erdseitig über UK Fundament [m]', numIn(W, 'yE', { min: 0 })), field('Wasserstand luftseitig über UK Fundament [m]', numIn(W, 'yL', { min: 0 }))) : null,
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Wasserdruck auf Ersatzwand und Wandrücken, Auftrieb in der Sohle trapezförmig zwischen den Wasserständen, Boden unter Wasser mit γ\'. Wasserdruck als ständige Einwirkung.')),
+    el('section', { class: 'card' }, el('h2', null, 'Nachweise Grundbau'),
+      el('div', { class: 'form' },
+        field('Bemessungssituation', selIn(S, 'bs', [['P', 'BS-P ständig'], ['T', 'BS-T vorübergehend']])),
+        field('Sohlreibungswinkel δ_S [°]', numIn(S, 'deltaS', { min: 0, max: 35 })),
+        field('Sohlwiderstand σ_R,d [kN/m²] (0 = ohne)', numIn(S, 'sigRd', { min: 0 })),
+        el('div', { style: 'grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px' }, chkIn(S, 'passiv', 'Erdwiderstand vor dem Fuß beim Gleiten ansetzen', { on: rr }), chkIn(S, 'gbOn', 'Geländebruch nachweisen')),
+        S.passiv ? field('Anteil des Erdwiderstands', numIn(S, 'passivF', { min: 0, max: 1, step: '0.05' })) : null),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'δ_S = φ\' für Ortbetonsohlen (höchstens 35°). Erdwiderstand nur, wenn der Boden vor der Wand dauerhaft vorhanden ist; wegen der nötigen Verschiebung meist nur anteilig (z. B. 50 %). σ_R,d nur für den vereinfachten Nachweis nach DIN 1054 A 6.10 – der Grundbruch wird immer geführt.'))));
+}
+
+/* ======================= Lasten ======================= */
+function renderLasten() {
+  const host = $('#tab-lasten'); host.innerHTML = '';
+  const L = model.loads, rr = () => rerenderTab();
+  host.append(sketchBox({ loads: true }, 'Lastwerte in der Skizze antippen und direkt ändern. Grün = ständig (g), rot = veränderlich (q).'));
+  const stripT = el('table', { class: 'ed' }, el('thead', null, el('tr', null, ['Name', 'Art', 'q [kN/m²]', 'Abstand a [m]', 'Breite b [m]', 'Kategorie', ''].map(h => el('th', null, h)))),
+    el('tbody', null, L.strips.map((s, i) => el('tr', null, el('td', null, txtIn(s, 'name', { w: '120px' })), el('td', null, selIn(s, 't', [['Q', 'q (veränderl.)'], ['G', 'g (ständig)']], { on: rr })),
+      el('td', null, numIn(s, 'q', { min: 0 })), el('td', null, numIn(s, 'a', { min: 0 })), el('td', null, numIn(s, 'b', { pos: true })), el('td', null, s.t === 'G' ? '–' : selIn(s, 'cat', CATOPTS())), el('td', null, delBtn(() => { L.strips.splice(i, 1); rr(); }))))));
+  const crownT = el('table', { class: 'ed' }, el('thead', null, el('tr', null, ['Name', 'Art', 'V [kN/m]', 'H [kN/m]', 'M [kNm/m]', 'e [m]', 'Kategorie', ''].map(h => el('th', null, h)))),
+    el('tbody', null, L.crown.map((c, i) => el('tr', null, el('td', { title: c.src ? 'übernommen aus ' + c.src : null }, txtIn(c, 'name', { w: '120px' }), c.src ? el('div', { class: 'hint', style: 'font-size:10.5px;white-space:nowrap' }, '↳ ' + c.src) : null),
+      el('td', null, selIn(c, 't', [['G', 'g (ständig)'], ['Q', 'q (veränderl.)']], { on: rr })), el('td', null, numIn(c, 'V')), el('td', null, numIn(c, 'H')), el('td', null, numIn(c, 'M')), el('td', null, numIn(c, 'e')),
+      el('td', null, c.t === 'G' ? '–' : selIn(c, 'cat', CATOPTS())), el('td', null, delBtn(() => { L.crown.splice(i, 1); rr(); }))))));
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Flächenlast auf dem Gelände (erdseitig)'),
+      el('div', { class: 'form' }, field('ständig g [kN/m²]', numIn(L, 'pG', { min: 0 })), field('veränderlich q [kN/m²]', numIn(L, 'pQ', { min: 0 })), field('Kategorie q', selIn(L, 'pCat', CATOPTS()), 2)),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Unbegrenzt ab der Wandrückseite. q wirkt im Erddruck immer; der Anteil über dem Sporn (günstig) wird in einer eigenen Kombination weggelassen. Kategorie bestimmt ψ₂ für die Rissbreite (Straßenverkehr ψ₂ = 0).')),
+    el('section', { class: 'card' }, el('h2', null, 'Streifenlasten', el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', onclick: () => { L.strips.push({ name: 'Streifenlast ' + (L.strips.length + 1), t: 'Q', q: 20, a: 1.0, b: 1.0, cat: 'A' }); rr(); } }, '+ Streifenlast'))),
+      L.strips.length ? el('div', { class: 'tw' }, stripT) : el('p', { class: 'hint', style: 'margin:0' }, 'Keine Streifenlasten (z. B. Fundamentlast, Lagerfläche, Kranstandfläche).'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Abstand a von der Wandrückseite in Geländehöhe. Erddruck aus der Streifenlast nach DIN 4085 verteilt zwischen den Tiefen a·tan φ\' und (a + b)·tan ϑ_a; der Anteil über dem Sporn wirkt als Auflast.')),
+    el('section', { class: 'card' }, el('h2', null, 'Lasten auf der Wandkrone', el('span', { class: 'sp' }, el('button', { class: 'small primary', type: 'button', onclick: lastDialog }, 'Lasten aus Position übernehmen'), el('button', { class: 'small', type: 'button', onclick: () => { L.crown.push({ name: 'Kronenlast ' + (L.crown.length + 1), t: 'G', V: 10, H: 0, M: 0, e: 0, cat: 'A' }); rr(); } }, '+ Kronenlast'))),
+      L.crown.length ? el('div', { class: 'tw' }, crownT) : el('p', { class: 'hint', style: 'margin:0' }, 'Keine Lasten auf der Wandkrone (z. B. Auflager einer Decke, Geländer, Anprall, Lärmschutzwand).'),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'V nach unten positiv, H positiv zur Luftseite (ungünstig), M positiv mit Zug auf der Erdseite, Ausmitte e von der Wandachse positiv zur Luftseite. Werte je m Wand, charakteristisch.'))));
+}
+
+/* ---------- Lastübernahme ---------- */
+let pvListCb = null;
+function lastDialog() {
+  closeEdit(); document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), pick = el('div'), opts = { f: 1, e: 0, axis: 'z', mode: 'add', prefix: '' };
+  let src = null, pi = 0;
+  const close = () => { pvListCb = null; dlg.remove(); };
+  const setSrc = (label, obj, prefix) => { try { const r = CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { label, typ: r.typ, punkte: r.punkte }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); } catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; } };
+  const showPick = () => {
+    pick.innerHTML = ''; if (!src) return;
+    const P = src.punkte[pi], sel = el('select', { 'aria-label': 'Lastpunkt' }, src.punkte.map((p, i) => el('option', { value: i }, p.name + (p.info ? ' – ' + p.info : '')))); sel.value = pi;
+    sel.addEventListener('change', () => { pi = +sel.value; showPick(); });
+    pick.append(el('div', { class: 'restitle', style: 'margin-top:6px' }, `${src.typ}: ${src.label}`), field('Lastpunkt', sel),
+      el('div', { class: 'tw', style: 'margin-top:6px' }, el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Lastfall', 'Einw.', 'N', 'H_y', 'H_z', 'M_y', 'M_z'].map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+        el('tbody', null, P.lastfaelle.map(l => el('tr', null, el('td', { class: 'l' }, l.name), el('td', { class: 'l' }, l.einw), el('td', null, fmt(l.N, 1)), el('td', null, fmt(l.Hy || 0, 2)), el('td', null, fmt(l.Hz || 0, 2)), el('td', null, fmt(l.My || 0, 2)), el('td', null, fmt(l.Mz || 0, 2))))))),
+      el('p', { class: 'hint', style: 'margin:2px 0 6px' }, 'Charakteristische Werte. Durchlaufträger und Platten liefern meist kN je m (1-m-Streifen); Einzellasten mit dem Faktor 1 / Lastverteilungsbreite in kN/m umrechnen.'),
+      el('div', { class: 'form' }, field('Faktor (z. B. 1/Verteilungsbreite)', numIn(opts, 'f', { step: '0.05', on: () => 0 })), field('Ausmitte e zur Luftseite [m]', numIn(opts, 'e', { on: () => 0 })),
+        field('Horizontalkraft und Moment aus', selIn(opts, 'axis', [['z', 'H_z / M_y'], ['y', 'H_y / M_z'], ['0', 'nicht übernehmen']], { on: () => 0 })),
+        field('Bezeichnung', txtIn(opts, 'prefix', { on: () => 0, ph: 'z. B. Pos 1.03 B' })),
+        field('Übernahme', selIn(opts, 'mode', [['add', 'als neue Kronenlasten anhängen'], ['replace', 'gleiche Quelle ersetzen'], ['all', 'alle Kronenlasten ersetzen']], { on: () => 0 }))),
+      el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'primary', type: 'button', onclick: apply }, `${P.lastfaelle.length} Lastfälle übernehmen`)));
+  };
+  const apply = () => {
+    const P = src.punkte[pi], f = +opts.f || 1, tag = (src.label + ' / ' + P.name).trim(), pre = (opts.prefix || '').trim(), L = model.loads;
+    if (opts.mode === 'all') L.crown = []; else if (opts.mode === 'replace') L.crown = L.crown.filter(c => c.src !== tag);
+    P.lastfaelle.forEach(l => { const g = l.einw === 'G', ax = opts.axis;
+      L.crown.push({ name: (pre ? pre + ' ' : '') + l.name, t: g ? 'G' : 'Q', cat: CORE.CATS[l.einw] ? l.einw : (/^[BD]$/.test(l.einw) ? (l.einw === 'B' ? 'A' : 'C') : 'A'), V: +(f * (l.N || 0)).toFixed(3), H: ax === '0' ? 0 : +(f * (ax === 'z' ? (l.Hz || 0) : (l.Hy || 0))).toFixed(3), M: ax === '0' ? 0 : +(f * (ax === 'z' ? (l.My || 0) : (l.Mz || 0))).toFixed(3), e: +opts.e || 0, src: tag }); });
+    close(); rerenderTab(); toast(`${P.lastfaelle.length} Lastfälle aus ${tag} übernommen`);
+  };
+  const posBox = el('div');
+  if (pvHost) {
+    posBox.append(el('p', { class: 'hint', style: 'margin:0' }, 'Positionen dieses Projekts werden geladen …'));
+    let got = false;
+    pvListCb = items => { got = true; posBox.innerHTML = ''; const usable = items.filter(it => it && it.data && typeof it.data === 'object');
+      if (!usable.length) { posBox.append(el('p', { class: 'hint', style: 'margin:0' }, 'Keine anderen Positionen mit Daten in diesem Projekt.')); return; }
+      posBox.append(el('label', { class: 'hint' }, 'Position im Projekt'), el('div', { class: 'row', style: 'gap:6px' }, usable.map(it => { const lab = `Pos ${it.nr || '–'} ${it.name || ''}`.trim();
+        return el('button', { class: 'small', type: 'button', title: it.toolName || it.tool || '', onclick: () => setSrc(lab, it.data, 'Pos ' + (it.nr || it.name || '')) }, lab + (it.toolName ? ` (${it.toolName})` : '')); }))); };
+    pvPost({ type: 'pv-list' });
+    setTimeout(() => { if (!got) { posBox.innerHTML = ''; posBox.append(el('p', { class: 'warnbox' }, 'Die Projektverwaltung liefert keine Positionsliste – bitte die Positionsdatei unten wählen.')); } }, 2500);
+  }
+  const fi = el('input', { type: 'file', accept: '.json,.csv,.txt,application/json,text/plain', id: 'lastFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => setSrc(f.name, rd.result, f.name.replace(/\.(\w+\.json|json|csv|txt)$/i, '').replace(/_/g, ' ').slice(0, 30)); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 4, placeholder: 'oder Inhalt einfügen: Positionsdatei (.json) oder Tabelle Knoten;LF;Einw;N;H;M', 'aria-label': 'Inhalt einfügen' });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lasten aus Position übernehmen' },
+    el('div', { class: 'savebox', style: 'width:min(720px,100%)' }, el('h2', null, 'Lasten aus Position übernehmen'),
+      el('p', { class: 'hint' }, 'Quellen: Durchlaufträger (Auflagerkräfte g und feldweise ungünstiges q), Stütze (Kopflasten), Lastexport LASTEN-1 anderer Programme oder eine Tabelle. Die Lasten werden als charakteristische Kronenlasten eingetragen.'),
+      posBox, el('label', { for: 'lastFile', class: 'hint' }, 'Positionsdatei wählen'), fi,
+      el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? setSrc('eingefügter Inhalt', ta.value, '') : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt lesen')),
+      msgP, pick, el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg);
+}
+
+/* ======================= Berechnung ======================= */
+function calculate(silent) {
+  closeEdit();
+  try { res = CORE.analyze(clone(model)); }
+  catch (e) { console.error(e); res = null; if (!silent) { toast('Berechnung fehlgeschlagen: ' + e.message, 6000); setStatus('Fehler: ' + e.message); } return null; }
+  if (!silent) { setStatus(`Berechnet – max η = ${fmt(res.etaMax, 2)} · ${res.etaMax <= 1 ? 'alle Nachweise erfüllt' : 'nicht alle Nachweise erfüllt'}`); if (!['ergebnisse', 'bewehrung', 'bericht'].includes(curTab)) curTab = 'ergebnisse'; render(); }
+  return res;
+}
+const stCls = c => c.info ? 'info' : c.eta <= 1 + 1e-9 ? 'ok' : 'bad';
+const stTxt = c => c.info ? 'Hinweis' : c.eta <= 1 + 1e-9 ? 'erfüllt' : 'nicht erfüllt';
+function etaEl(c) { const e = Math.min(c.eta, 9.99), bad = !c.info && c.eta > 1 + 1e-9;
+  return el('span', { class: 'etab' + (bad ? ' bad' : '') }, el('i', null, el('b', { style: `width:${Math.min(100, e / 1.25 * 100).toFixed(1)}%` }), el('u')), el('span', null, fmt(e, 2))); }
+const bewTxt = l => CORE.selTxt(l.sel);
+const bewShort = s => s.mat ? s.mat.name + (s.zul ? ` + Ø${s.zul.ds}/${fs_(s.zul.s)}` : '') : `Ø ${s.ds}/${fs_(s.s)}`;
+function hero(r) {
+  const L = r.layers, ok = r.etaMax <= 1 + 1e-9;
+  return el('div', { class: 'ashero' + (ok ? '' : ' bad') },
+    el('div', null, el('small', null, 'Wand erdseitig (Pos 2)'), el('b', null, bewShort(L.wE.sel)), el('span', null, `erf. ${fmt(L.wE.req, 2)} · vorh. ${fmt(L.wE.sel.As, 2)} cm²/m` + (r.staf ? ` · jeder 2. Stab ab ${fmt(r.staf.z, 2)} m` : ''))),
+    el('div', null, el('small', null, 'Fundament oben (Pos 8)'), el('b', null, bewShort(L.fO.sel)), el('span', null, `erf. ${fmt(L.fO.req, 2)} · vorh. ${fmt(L.fO.sel.As, 2)} cm²/m`)),
+    el('div', null, el('small', null, 'Fundament unten (Pos 7)'), el('b', null, bewShort(L.fU.sel)), el('span', null, `erf. ${fmt(L.fU.req, 2)} · vorh. ${fmt(L.fU.sel.As, 2)} cm²/m`)),
+    r.ank.detail === 'trompete' ? el('div', null, el('small', null, 'Trompeteneisen (Pos 1)'), el('b', null, `Ø ${r.ank.dsT}/${fs_(r.ank.sT)}`), el('span', null, `l₀ Wand ${fmt(r.ank.legW / 10, 0)} cm · Sporn ${fmt(r.ank.legH / 10, 0)} cm`)) : null,
+    el('div', null, el('small', null, 'Wand luftseitig (Pos 3/4)'), el('b', null, bewShort(L.wL.sel)), el('span', null, `erf. ${fmt(L.wL.req, 2)} cm²/m`)),
+    el('div', null, el('small', null, 'Ausnutzung'), el('b', null, 'max η = ' + fmt(Math.min(r.etaMax, 9.99), 2)), el('span', null, ok ? 'alle Nachweise erfüllt' : 'nicht alle Nachweise erfüllt')));
+}
+let openChk = null;
+function renderErgebnisse() {
+  const host = $('#tab-ergebnisse'); host.innerHTML = '';
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Noch nicht berechnet.'), el('button', { class: 'primary', type: 'button', onclick: () => calculate() }, 'Berechnen'))); return; }
+  const r = res, P = palUI();
+  host.append(hero(r));
+  if (r.err.length) host.append(el('div', { class: 'warnlist errlist' }, r.err.map(t => el('p', null, '✕ ' + t))));
+  if (r.warn.length) host.append(el('div', { class: 'warnlist' }, r.warn.map(t => el('p', null, '⚠ ' + t))));
+  const tb = el('tbody');
+  ['GEO', 'STR', 'GZG'].forEach(gp => { const cs = r.checks.filter(c => c.grp === gp); if (!cs.length) return;
+    tb.append(el('tr', null, el('td', { class: 'l', colspan: '4', style: 'font-weight:600;padding-top:10px' }, gp === 'GEO' ? 'Grundbau – äußere Standsicherheit' : gp === 'STR' ? 'Stahlbeton – Tragfähigkeit und Bewehrungsführung' : 'Stahlbeton – Gebrauchstauglichkeit')));
+    cs.forEach(c => { const tr = el('tr', { class: 'click' + (stCls(c) === 'bad' ? ' bad' : ''), tabindex: '0', onclick: () => { openChk = openChk === c.key ? null : c.key; renderErgebnisse(); } },
+      el('td', { class: 'l' }, (openChk === c.key ? '▾ ' : '▸ ') + c.name), el('td', { class: 'l hint' }, c.ref), el('td', null, etaEl(c)), el('td', null, el('span', { class: 'chip ' + stCls(c) }, stTxt(c))));
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter') tr.click(); }); tb.append(tr);
+      if (openChk === c.key) tb.append(el('tr', { class: 'det' }, el('td', { colspan: '4' }, el('dl', { class: 'kv' }, c.rows.map(([a, b]) => [el('dt', null, a), el('dd', null, b)]))))); }); });
+  host.append(el('section', { class: 'card' }, el('h2', null, 'Nachweisübersicht', el('span', { class: 'sp hint' }, 'Zeile antippen für Einzelwerte')), el('div', { class: 'tw' }, el('table', { class: 'res' }, el('thead', null, el('tr', null, el('th', null, 'Nachweis'), el('th', { class: 'l' }, 'Regel'), el('th', null, 'η'), el('th', null, ''))), tb))));
+  // Skizze mit Geländebruchkreis
+  const wrap = el('div', { class: 'canvasWrap' }); wrap.innerHTML = sysSvg(model, r, { pal: P, loads: true, gb: true, dims: false }); wrap.append(el('p', { class: 'hint cap' }, r.gbr ? `Maßgebende Gleitfläche Geländebruch: μ = ${fmt(r.gbr.mu, 2)}` : 'Geländebruch nicht untersucht.'));
+  // Diagramme
+  const E = r.prE, ewSum = E.ew.some(v => v > 0);
+  const d1 = el('div', { class: 'canvasWrap' }); d1.innerHTML = profSvg(E.ys, [{ v: E.eG.map((v, i) => v + E.eQ[i]), c: P.acc }].concat(ewSum ? [{ v: E.ew, c: P.water, fo: .08 }] : []), { pal: P, title: 'Erddruck auf die Ersatzwand e_h', unit: 'kN/m² · Höhe über UK [m]', w: 320, h: 300 });
+  const st = r.stem, ys = st.map(s => s.z);
+  const d2 = el('div', { class: 'canvasWrap' }); d2.innerHTML = profSvg(ys, [{ v: st.map(s => s.Md), c: P.bad }], { pal: P, title: 'Wand M_Ed (Zug erdseitig)', unit: 'kNm/m · Höhe über OK Fundament [m]', w: 320, h: 300 });
+  const d3 = el('div', { class: 'canvasWrap' }); d3.innerHTML = profSvg(ys, [{ v: st.map(s => s.Vd), c: P.bar2 }], { pal: P, title: 'Wand V_Ed', unit: 'kN/m', w: 320, h: 300 });
+  const d4 = el('div', { class: 'canvasWrap' }); d4.innerHTML = sohlSvg(r, { pal: P });
+  host.append(el('div', { class: 'grid2' }, wrap, d4), el('div', { class: 'cards2', style: 'grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))' }, d1, d2, d3));
+  // Kräfte
+  const ft = el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Einwirkung', 'Art', 'V [kN/m]', 'x [m]', 'H [kN/m]', 'y [m]'].map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+    el('tbody', null, r.L.map(f => el('tr', null, el('td', { class: 'l' }, f.n), el('td', { class: 'l' }, f.t === 'G' ? 'g' : 'q'), el('td', null, fmt(f.V, 2)), el('td', null, f.V ? fmt(f.xv, 3) : ''), el('td', null, f.H ? fmt(f.H, 2) : ''), el('td', null, f.H ? fmt(f.yh, 3) : '')))));
+  const sc = el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Kombination', 'N_k', 'T_k', 'e [m]', 'σ_vorn', 'σ_hinten', 'T_d', 'N_d'].map((h, i) => el('th', { class: i < 1 ? 'l' : '' }, h)))),
+    el('tbody', null, r.scen.map(x => el('tr', null, el('td', { class: 'l' }, x.sc.id + ' ' + x.sc.name), el('td', null, fmt(x.s.V, 1)), el('td', null, fmt(x.s.H, 1)), el('td', null, fmt(x.ec.e, 3)), el('td', null, fmt(x.cont.s1, 1)), el('td', null, fmt(x.cont.s2, 1)), el('td', null, fmt(x.Td, 1)), el('td', null, fmt(x.Nd, 1))))));
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Einwirkungen auf den Wandkörper (charakteristisch)'), el('div', { class: 'tw' }, ft), el('p', { class: 'hint', style: 'margin:8px 0 0' }, `Hebel x ab Vorderkante, y ab UK Fundament. K_ah (Ersatzwand) = ${fmt(r.KE.ka, 3)}, K maßgebend = ${fmt(r.KE.K, 3)}, δ_E = ${fmt(r.dE, 1)}°, ϑ_a = ${fmt(r.KE.theta, 1)}°.`)),
+    el('section', { class: 'card' }, el('h2', null, 'Sohlkräfte und Sohldruck je Kombination'), el('div', { class: 'tw' }, sc), el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Kräfte in kN/m, Sohldruck charakteristisch in kN/m² (effektiv, nach Abzug des Sohlwasserdrucks).')),
+    el('section', { class: 'card' }, el('h2', null, 'Schnittgrößen für die Bemessung'), el('dl', { class: 'kv' },
+      el('dt', null, 'Wandfuß M_Ed / V_Ed'), el('dd', null, `${fmt(st[0].Md, 2)} kNm/m / ${fmt(st[0].Vd, 2)} kN/m`), el('dt', null, 'Wandfuß M quasi-ständig'), el('dd', null, fmt(st[0].Mqp, 2) + ' kNm/m'),
+      el('dt', null, 'Sporn am Anschnitt min M_Ed (Zug oben)'), el('dd', null, fmt(r.heelTop.v, 2) + ' kNm/m'), el('dt', null, 'Sporn max M_Ed (Zug unten)'), el('dd', null, fmt(r.heelBot.v, 2) + ' kNm/m'),
+      el('dt', null, 'Vorderfuß max M_Ed (Zug unten)'), el('dd', null, fmt(r.toeBot.v, 2) + ' kNm/m'), el('dt', null, 'Querkraft Sporn / Vorderfuß'), el('dd', null, `${fmt(r.VhMax, 2)} / ${fmt(r.VtMax, 2)} kN/m`)))));
+}
+
+/* ======================= Bewehrung ======================= */
+const MATOPTS = () => [['auto', 'automatisch']].concat(CORE.MATS.map(x => [x[0], `${x[0]} (Ø ${x[1]}/${x[2]}, ${fmt(x[3], 2)} cm²/m)`]));
+function renderBewehrung() {
+  const host = $('#tab-bewehrung'); host.innerHTML = '';
+  const rc = model.rc, rr = () => { changed(); calculate(true); render(); };
+  const layerRow = (k, name) => { const L = rc.layers[k], l = res ? res.layers[k] : null;
+    return el('tr', null, el('td', { class: 'l' }, name), el('td', null, segIn(L, 'auto', [[true, 'auto'], [false, 'fest']], rr)),
+      el('td', null, L.auto ? (l ? (l.sel.mat ? (l.sel.zul ? 'Ø ' + l.sel.zul.ds : '–') : `Ø ${l.sel.ds}`) : '–') : selIn(L, 'ds', CORE.DS.map(v => [String(v), 'Ø ' + v]), { num: true, on: rr })),
+      el('td', null, L.auto ? (l ? (l.sel.mat ? (l.sel.zul ? fs_(l.sel.zul.s) + ' cm' : '–') : fs_(l.sel.s) + ' cm') : '–') : selIn(L, 's', CORE.SP.concat([30]).map(v => [String(v), fs_(v) + ' cm']), { num: true, on: rr })),
+      el('td', { class: 'l' }, l && l.sel.mat ? l.sel.mat.name : '–'),
+      el('td', null, l ? fmt(l.req, 2) : '–'), el('td', null, l ? fmt(l.sel.As, 2) : '–'), el('td', null, l && l.Mqp > 0 ? fmt(l.cw.wk, 3) : '–')); };
+  host.append(el('div', { class: 'cards2' },
+    el('section', { class: 'card' }, el('h2', null, 'Bewehrungsführung am Wandfuß'),
+      el('div', { class: 'row', style: 'margin-bottom:8px' }, segIn(rc, 'detail', [['trompete', 'Trompeteneisen + L-Winkel'], ['L', 'nur L-Winkel']], rr)),
+      el('div', { class: 'form' }, rc.detail === 'trompete' ? field('Biegerolle Trompete Ø_m = k·Ø, k =', numIn(rc, 'kTr', { min: 4, step: '1', on: rr })) : field('Fußlänge L-Winkel erdseitig [m] (0 = 20·Ø)', numIn(rc, 'lFoot', { min: 0, on: rr })),
+        el('div', { style: 'grid-column:1/-1' }, chkIn(rc, 'staffel', 'Wandbewehrung staffeln (jeder 2. Stab endet, wenn die halbe Bewehrung reicht)', { on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, rc.detail === 'trompete'
+        ? 'Trompeteneisen (Pos 1) als geschlossene Schlaufe: Fußschenkel in der oberen Spornlage (Übergreifung mit Pos 8, mäßiger Verbund), unter der Wand nach unten auf die untere Lage, zurück zur Erdseite und in der Wand hoch (Übergreifung mit Pos 2, guter Verbund). Beide Übergreifungslängen nach EC2 8.7.3 berechnet und auf 5 cm aufgerundet. Luftseitig L-Winkel (Pos 3) mit Stoß an Pos 4.'
+        : 'Erdseitig und luftseitig L-Winkel, die auf der unteren Fundamentlage stehen (erdseitig Fuß zum Sporn). Die obere Spornbewehrung wird an der Wand hochgebogen und in der Wand verankert, damit das öffnende Rahmeneck geschlossen ist.')),
+    el('section', { class: 'card' }, el('h2', null, 'Bewehrungsart'),
+      el('div', { class: 'form' },
+        field('Wand', segIn(rc.mode, 'wall', [['matte', 'Matte + Zulage'], ['stab', 'nur Rundstahl']], rr), 2), rc.mode.wall === 'matte' ? field('Matte Wand (beidseitig)', selIn(rc.mat, 'wall', MATOPTS(), { on: rr })) : null,
+        field('Fundament', segIn(rc.mode, 'slab', [['matte', 'Matte + Zulage'], ['stab', 'nur Rundstahl']], rr), 2), rc.mode.slab === 'matte' ? field('Matte Fundament (oben und unten)', selIn(rc.mat, 'slab', MATOPTS(), { on: rr })) : null),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Matte + Zulage: Lagermatte B500A (Q-Matte, Ø und Abstand in beiden Richtungen gleich) als Grundbewehrung an beiden Seiten, fehlende Fläche als Zulage aus Rundstahl im Abstand 15 oder 30 cm. „Automatisch“ wählt die kleinste Q-Matte, die die schwächer beanspruchte Seite und die Querbewehrung abdeckt. Die Anschlussbewehrung am Wandfuß (Trompeteneisen bzw. L-Winkel) ist immer Rundstahl und für die volle erforderliche Fläche bemessen. Rissbreite mit dem Ersatzdurchmesser aus Matte und Zulage (7.3.3, Gl. 7.12).')),
+    el('section', { class: 'card' }, el('h2', null, 'Betondeckung und Baustoffe'),
+      el('div', { class: 'form' }, field('Beton', selIn(rc, 'con', Object.keys(CORE.CONCRETE).map(k => [k, k]), { on: rr })), field('Betonstahl', el('input', { type: 'text', value: 'B500, f_yd = 435 N/mm²', disabled: true })),
+        field('c_nom Wand erdseitig [cm]', numIn(rc, 'cE', { pos: true, on: rr })), field('c_nom Wand luftseitig [cm]', numIn(rc, 'cL', { pos: true, on: rr })),
+        field('c_nom Fundament oben [cm]', numIn(rc, 'cO', { pos: true, on: rr })), field('c_nom Fundament unten [cm]', numIn(rc, 'cU', { pos: true, on: rr })),
+        field('Rissbreite w_max [mm]', numIn(rc, 'wk', { pos: true, step: '0.05', on: rr })), field('f_ct,eff / f_ctm', numIn(rc, 'fctF', { min: 0.5, max: 1, step: '0.05', on: rr })), field('Wichte Beton [kN/m³]', numIn(rc, 'gc', { pos: true, on: rr })),
+        el('div', { style: 'grid-column:1/-1' }, chkIn(rc, 'crackMin', 'Mindestbewehrung zur Begrenzung der Rissbreite (7.3.2) einhalten', { on: rr }))),
+      el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Erdberührte Flächen meist XC2/XF1 (c_nom ≥ 3,5 cm), gegen Boden betoniert c_nom ≥ 5 cm (Sauberkeitsschicht ≥ 4 cm). f_ct,eff = 0,5·f_ctm für frühen Zwang, sonst f_ctm.'))));
+  const lt = el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Lage', 'Wahl', 'Ø (Stab/Zulage)', 's', 'Matte', 'erf. A_s', 'vorh. A_s', 'w_k [mm]'].map((h, i) => el('th', { class: i < 2 || i === 4 ? 'l' : '' }, h)))),
+    el('tbody', null, layerRow('wE', 'Wand erdseitig (Pos 1/2)'), layerRow('wL', 'Wand luftseitig (Pos 3/4)'), layerRow('fO', 'Fundament oben (Pos 8)'), layerRow('fU', 'Fundament unten (Pos 7)')));
+  host.append(el('section', { class: 'card' }, el('h2', null, 'Hauptbewehrung', el('span', { class: 'sp hint' }, 'A_s in cm²/m · „auto“ wählt Ø und Abstand, bis Biegung, Mindestbewehrung und Rissbreite eingehalten sind')), el('div', { class: 'tw' }, lt)));
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Die Bewehrungsskizze entsteht aus der Berechnung.'), el('button', { class: 'primary', type: 'button', onclick: () => calculate() }, 'Berechnen'))); return; }
+  const P = palUI(), wrap = el('div', { class: 'canvasWrap' }); wrap.innerHTML = bewSvg(res, { pal: P });
+  wrap.append(el('div', { class: 'legend' }, el('span', null, el('i', { style: `background:${P.bar}` }), 'Anschluss- und Rahmeneckbewehrung'), el('span', null, el('i', { style: `background:${P.bar2}` }), 'Feldbewehrung'), el('span', null, el('i', { style: `background:${P.muted}` }), 'Steckbügel'), el('span', null, el('i', { style: `background:${P.ok}` }), 'Lagermatte'), el('span', null, '● Verteilerstäbe')));
+  host.append(wrap);
+  const rows = stahlRows(res), tot = rows.reduce((a, b) => a + b.kg, 0);
+  const st = el('table', { class: 'res' }, el('thead', null, el('tr', null, ['Pos', 'Bezeichnung', 'Ø', 's [cm]', 'Anz. je m', 'Länge [m]', 'Form', 'kg/m'].map((h, i) => el('th', { class: i === 1 || i === 6 ? 'l' : '' }, h)))),
+    el('tbody', null, rows.map(b => el('tr', null, el('td', null, String(b.pos)), el('td', { class: 'l' }, b.name), el('td', null, b.ds), el('td', null, fs_(b.s)), el('td', null, b.mat ? 'Matte' : b.dist ? b.n + ' Stk' : fmt(b.n, 2)), el('td', null, b.mat ? fmt(b.len, 2) + ' m²' : b.dist ? '1,00 (lfd.)' : fmt(b.len, 2)), el('td', { class: 'l' }, b.form), el('td', null, fmt(b.kg, 2)))),
+      el('tr', null, el('td', { class: 'l', colspan: '7', style: 'font-weight:600' }, 'Summe je m Wand (ohne Stoß-, Matten-Übergreifungs- und Verschnittzuschlag)'), el('td', { style: 'font-weight:600' }, fmt(tot, 1)))));
+  const A = res.ank;
+  const ak = el('dl', { class: 'kv' },
+    el('dt', null, 'f_bd gut / mäßig'), el('dd', null, `${fmt(A.fbG, 2)} / ${fmt(A.fbM, 2)} N/mm²`),
+    el('dt', null, 'Übergreifung Pos 1 ↔ Pos 2: erf. l₀ / gewählt'), el('dd', null, `${fmt(A.lapE.l0 / 10, 1)} / ${fmt(A.legW / 10, 0)} cm (α₆ = ${fmt(A.lapE.a6, 1)}, gut)`),
+    el('dt', null, 'Übergreifung Pos 3 ↔ Pos 4: erf. l₀ / gewählt'), el('dd', null, `${fmt(A.lapL.l0 / 10, 1)} / ${fmt(A.legL / 10, 0)} cm`),
+    A.detail === 'trompete' ? [el('dt', null, 'Trompete Pos 1 ↔ Pos 8 (Fußschenkel): erf. l₀ / gewählt'), el('dd', null, `${fmt(A.lapH.l0 / 10, 1)} / ${fmt(A.legH / 10, 0)} cm (α₆ = ${fmt(A.lapH.a6, 1)}, mäßig)`), el('dt', null, 'Trompeteneisen'), el('dd', null, `Ø ${A.dsT} / ${fs_(A.sT)} cm = ${fmt(A.AsT, 2)} cm²/m`), el('dt', null, 'Biegerolle Ø_m vorh. / erf. (8.1)'), el('dd', null, `${fmt(A.dmTr, 0)} / ${fmt(A.dmMin, 0)} mm`)]
+      : [el('dt', null, 'L-Winkel erdseitig: lotrecht im Fundament + Fuß'), el('dd', null, `${fmt(A.vertAvail / 10, 0)} + ${fmt(A.footE / 10, 0)} cm`), el('dt', null, 'l_bd erforderlich'), el('dd', null, fmt(A.ancE.lbd / 10, 0) + ' cm'), el('dt', null, 'Pos 8 in der Wand hochgeführt'), el('dd', null, fmt(A.upLegO / 10, 0) + ' cm')],
+    res.staf ? [el('dt', null, 'Staffelung Pos ' + (res.layers.wE.sel.mat ? '2z (Zulage)' : '2a') + ': Ende über OK Fundament'), el('dd', null, `${fmt(res.staf.z, 2)} m (Bedarf bis ${fmt(res.staf.zNeed, 2)} m + a_l + l_bd)`)] : []);
+  host.append(el('div', { class: 'cards2' }, el('section', { class: 'card' }, el('h2', null, 'Stahlliste je m Wand'), el('div', { class: 'tw' }, st)), el('section', { class: 'card' }, el('h2', null, 'Verankerung und Stöße'), ak,
+    el('p', { class: 'hint', style: 'margin:8px 0 0' }, 'Längen als Außenmaße ohne Biegeabzug. Verteilerstäbe (Pos 5, 6, 9, 10) laufen in Wandlängsrichtung durch; Stöße und Zuschläge beim Biegeplan ergänzen.'))));
+}
+
+/* ======================= Bericht ======================= */
+function renderBericht() {
+  const host = $('#tab-bericht'); host.innerHTML = '';
+  if (!res) { host.append(el('div', { class: 'empty' }, el('p', null, 'Der Bericht entsteht aus den Ergebnissen.'), el('button', { class: 'primary', type: 'button', onclick: () => calculate() }, 'Berechnen'))); return; }
+  host.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, el('button', { class: 'primary', type: 'button', onclick: exportPDF }, 'PDF erzeugen'), el('span', { class: 'hint' }, 'A4 hoch, Seitenkopf aus dem Register Projekt. Nachweisübersicht auf Seite 1, Bewehrung in eigener Skizze.')), el('div', { id: 'reportPages' }));
+  setTimeout(() => buildReport($('#reportPages')).then(fitReport), 30);
+}
+const RWPX = Math.round(168 * 96 / 25.4);
+async function svgImg(svg, maxH) {
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), img = new Image(); img.src = url;
+  try { await img.decode(); } catch (e) { return el('div', { class: 'rcap' }, '(Grafik nicht darstellbar)'); }
+  const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg), w0 = vb ? +vb[1] : 800, h0 = vb ? +vb[2] : 500, k = 2.4 * RWPX / w0;
+  const cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  const im = el('img', { class: 'rimg', src: cv.toDataURL('image/png'), alt: '' });
+  if (maxH) { const hmm = 168 * h0 / w0; if (hmm > maxH) im.style.width = (100 * maxH / hmm).toFixed(1) + '%', im.style.margin = '0 auto'; }
+  return im;
+}
+const H1 = (no, t, sub) => `<div class="rh1"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const H2 = (no, t, sub) => `<div class="rh2"><span><span class="no">${no}</span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+function blk(...parts) { const b = el('div', { class: 'rb' }); parts.forEach(p => { if (typeof p === 'string') b.insertAdjacentHTML('beforeend', p); else if (p) b.append(p); }); return b; }
+const rkv = rows => `<div class="rkv">${rows.map(([a, b]) => a === '#' ? `<span class="s">${esc(b)}</span>` : `<span>${esc(a)}</span><span>${esc(b)}</span>`).join('')}</div>`;
+const rres = c => `<div class="rres ${c.info ? 'ok' : c.eta <= 1 + 1e-9 ? 'ok' : 'bad'}">${c.info ? 'Hinweis' : 'η = ' + fmt(Math.min(c.eta, 9.99), 2) + ' – ' + stTxt(c)}</div>`;
+async function buildReport(host) {
+  const r = res, m = r.model, G = r.G, S = r.S, L = r.layers, blocks = [];
+  const anz = G.tU > G.tO + 1e-6 ? (G.luft ? ', luftseitiger Anzug' : ', erdseitiger Anzug') : '';
+  blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Winkelstützwand')}</div><div style="font-size:8.4pt;color:#333">Winkelstützwand aus Stahlbeton ${esc(m.rc.con)}, h = ${fmt(G.h, 2)} m, t = ${fmt(G.tO, 2)}/${fmt(G.tU, 2)} m${anz}, Sohle B = ${fmt(G.B, 2)} m × d = ${fmt(G.dF, 2)} m · ${esc(r.psf.name)} · Berechnung je laufenden Meter</div>`));
+  // 1 Nachweisübersicht
+  const rows = r.checks.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="l">${esc(c.ref)}</td><td>${fmt(Math.min(c.eta, 9.99), 2)}</td><td class="${c.info ? 'og' : c.eta <= 1 + 1e-9 ? 'gn' : 'rd'}">${stTxt(c)}</td></tr>`).join('');
+  const ok = r.etaMax <= 1 + 1e-9;
+  blocks.push(blk(H1('1', 'Nachweisübersicht', `max η = ${fmt(Math.min(r.etaMax, 9.99), 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${ok ? 'ok' : 'bad'}">${ok ? 'Alle Nachweise erfüllt.' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`,
+    `<div class="rhero"><b>Erforderliche Bewehrung:</b> Wand erdseitig ${bewTxt(L.wE)}${r.staf ? `, jeder 2. Stab bis ${fmt(r.staf.z, 2)} m` : ''} · Wand luftseitig ${bewTxt(L.wL)} · Fundament oben ${bewTxt(L.fO)} · Fundament unten ${bewTxt(L.fU)} · Anschluss ${m.rc.detail === 'L' ? 'L-Winkel' : `Trompeteneisen Ø ${r.ank.dsT}/${fs_(r.ank.sT)} + L-Winkel`}</div>`,
+    r.err.map(t => `<div class="rnote">✕ ${esc(t)}</div>`).join('') + r.warn.map(t => `<div class="rnote">⚠ ${esc(t)}</div>`).join('')));
+  // 2 System
+  const sysI = await svgImg(sysSvg(m, r, { pal: PALR, loads: true, gb: false, fs: 13 }), 120);
+  blocks.push(blk(H1('2', 'System, Abmessungen und Lasten', `B = ${fmt(G.B, 2)} m`), sysI, rkv([['Wandhöhe über OK Fundament h', fmt(G.h, 2) + ' m'], ['Wanddicke oben / unten', `${fmt(G.tO, 2)} / ${fmt(G.tU, 2)} m${anz}`], ['Vorderfuß b_V / Sporn b_H', `${fmt(G.bV, 2)} / ${fmt(G.bH, 2)} m`], ['Fundamentdicke d', fmt(G.dF, 2) + ' m'],
+    ['Hinterfüllung über OK Fundament h_E / Neigung β', `${fmt(G.hE, 2)} m / ${fmt(G.betaD, 1)}°`], ['Gelände luftseitig über UK Fundament t_F', fmt(G.tF, 2) + ' m'], ['Höhe der Ersatzwand H_E', fmt(G.HE, 2) + ' m']])));
+  // 3 Baustoffe und Baugrund
+  const W = m.soil.water;
+  blocks.push(blk(H1('3', 'Baustoffe und Baugrund'), rkv([['Beton', `${m.rc.con}: f_ck = ${r.con.fck} N/mm², f_cd = ${fmt(0.85 * r.con.fck / 1.5, 2)} N/mm², f_ctm = ${fmt(r.con.fctm, 1)} N/mm²`], ['Betonstahl', 'B500: f_yd = 435 N/mm²'],
+    ['Betondeckung c_nom', `Wand erdseitig ${fmt(+m.rc.cE, 1)} / luftseitig ${fmt(+m.rc.cL, 1)} cm, Fundament oben ${fmt(+m.rc.cO, 1)} / unten ${fmt(+m.rc.cU, 1)} cm`],
+    ['#', 'Hinterfüllung: ' + (S.fill.name || '')], ['γ / γ\' / φ\' / c\'', `${fmt(S.fill.g, 1)} / ${fmt(S.fill.gs, 1)} kN/m³ / ${fmt(S.fill.phi, 1)}° / ${fmt(S.fill.c, 1)} kN/m²`],
+    ['#', 'Baugrund: ' + (S.base.name || '')], ['γ / γ\' / φ\' / c\'', `${fmt(S.base.g, 1)} / ${fmt(S.base.gs, 1)} kN/m³ / ${fmt(S.base.phi, 1)}° / ${fmt(S.base.c, 1)} kN/m²`],
+    ['Grundwasser', W.on ? `erdseitig ${fmt(+W.yE, 2)} m, luftseitig ${fmt(+W.yL, 2)} m über UK Fundament` : 'nicht vorhanden'],
+    ['Teilsicherheitsbeiwerte ' + r.psf.name, `γ_G = ${fmt(r.psf.G, 2)}, γ_Q = ${fmt(r.psf.Q, 2)}, γ_R,v = ${fmt(r.psf.Rv, 2)}, γ_R,h = ${fmt(r.psf.Rh, 2)}, γ_R,e = ${fmt(r.psf.Re, 2)}, γ_φ = γ_c = ${fmt(r.psf.phi, 2)}`]])));
+  // 4 Belastung
+  const lr = [['Flächenlast Gelände g / q', `${fmt(+m.loads.pG || 0, 2)} / ${fmt(+m.loads.pQ || 0, 2)} kN/m² (${CORE.CATS[m.loads.pCat] ? CORE.CATS[m.loads.pCat].name : ''})`]];
+  m.loads.strips.forEach((s, i) => lr.push([`Streifenlast ${i + 1} ${s.name || ''}`, `${s.t === 'G' ? 'g' : 'q'} = ${fmt(+s.q, 2)} kN/m², a = ${fmt(+s.a, 2)} m, b = ${fmt(+s.b, 2)} m`]));
+  m.loads.crown.forEach((c, i) => lr.push([`Kronenlast ${i + 1} ${c.name || ''}${c.src ? ' (aus ' + c.src + ')' : ''}`, `${c.t === 'G' ? 'g' : 'q'}: V = ${fmt(+c.V, 2)} kN/m, H = ${fmt(+c.H, 2)} kN/m, M = ${fmt(+c.M, 2)} kNm/m, e = ${fmt(+c.e, 2)} m`]));
+  blocks.push(blk(H1('4', 'Belastung', 'charakteristische Werte je m Wand'), rkv(lr)));
+  // 5 Erddruck
+  const E = r.prE, ew = E.ew.some(v => v > 0), P = PALR;
+  const eI = await svgImg(`<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg">${profSvg(E.ys, [{ v: E.eG.map((v, i) => v + E.eQ[i]), c: P.acc }].concat(ew ? [{ v: E.ew, c: P.water, fo: .08 }] : []), { pal: P, title: 'Ersatzwand e_h [kN/m²]', unit: 'Höhe über UK [m]', w: 320, h: 300 }).replace('<svg ', '<svg x="0" y="0" width="320" height="300" ')}${r.prW ? profSvg(r.prW.ys.map(y => y - G.dF), [{ v: r.prW.eG.map((v, i) => v + r.prW.eQ[i]), c: P.bad }], { pal: P, title: 'Wandrücken e_h [kN/m²]', unit: 'Höhe über OK Fundament [m]', w: 320, h: 300 }).replace('<svg ', '<svg x="340" y="0" width="320" height="300" ') : ''}</svg>`, 70);
+  blocks.push(blk(H1('5', 'Erddruck', 'DIN 4085'), rkv([['Ansatz', { aktiv: 'aktiver Erddruck', erhoeht: 'erhöhter aktiver Erddruck E = 0,5·(E_a + E_0)', ruhe: 'Erdruhedruck' }[m.soil.ansatz] + (m.soil.minE !== false && m.soil.ansatz === 'aktiv' ? ', Mindesterddruck (φ = 40°)' : '')],
+    ['Ersatzwand: δ_E / K_ah / K_0 / K', `${fmt(r.dE, 1)}° / ${fmt(r.KE.ka, 3)} / ${fmt(r.KE.k0, 3)} / ${fmt(r.KE.K, 3)}`], ['Wandrücken: δ_W / K_ah / K', `${fmt(r.dW, 1)}° / ${fmt(r.KW.ka, 3)} / ${fmt(r.KW.K, 3)}`], ['Gleitfugenwinkel ϑ_a', fmt(r.KE.theta, 1) + '°']]), eI));
+  // 6 Äußere Standsicherheit
+  const ft = `<table class="rt"><tr><th class="l">Einwirkung</th><th class="l">Art</th><th>V [kN/m]</th><th>x [m]</th><th>H [kN/m]</th><th>y [m]</th></tr>${r.L.map(f => `<tr><td class="l">${esc(f.n)}</td><td class="l">${f.t === 'G' ? 'g' : 'q'}</td><td>${fmt(f.V, 2)}</td><td>${f.V ? fmt(f.xv, 3) : ''}</td><td>${f.H ? fmt(f.H, 2) : ''}</td><td>${f.H ? fmt(f.yh, 3) : ''}</td></tr>`).join('')}</table><div class="rcap">Hebel x ab Vorderkante Sohle, y ab UK Fundament; H positiv zur Luftseite.</div>`;
+  const sct = `<table class="rt"><tr><th class="l">Kombination</th><th>N_k</th><th>T_k</th><th>e [m]</th><th>σ_vorn</th><th>σ_hinten</th><th>T_d</th><th>N_d</th></tr>${r.scen.map(x => `<tr><td class="l">${x.sc.id} ${esc(x.sc.name)}</td><td>${fmt(x.s.V, 1)}</td><td>${fmt(x.s.H, 1)}</td><td>${fmt(x.ec.e, 3)}</td><td>${fmt(x.cont.s1, 1)}</td><td>${fmt(x.cont.s2, 1)}</td><td>${fmt(x.Td, 1)}</td><td>${fmt(x.Nd, 1)}</td></tr>`).join('')}</table>`;
+  blocks.push(blk(H1('6', 'Äußere Standsicherheit', 'DIN 1054:2010'), ft));
+  blocks.push(blk(H2('6.0', 'Sohlkräfte je Kombination', 'charakteristisch, Sohldruck in kN/m²'), sct, await svgImg(sohlSvg(r, { pal: PALR, w: 620 }), 60)));
+  let no = 1;
+  for (const c of r.checks.filter(c => c.grp === 'GEO')) {
+    const parts = [H2('6.' + no++, esc(c.name), esc(c.ref)), rkv(c.rows), rres(c)];
+    if (c.key === 'gelaende') parts.push(await svgImg(sysSvg(m, r, { pal: PALR, loads: false, gb: true, dims: false, ersatz: false }), 70));
+    blocks.push(blk(...parts));
+  }
+  // 7 Schnittgrößen
+  const st = r.stem, zs = st.map(s => s.z);
+  const sI = await svgImg(`<svg viewBox="0 0 660 280" xmlns="http://www.w3.org/2000/svg">${profSvg(zs, [{ v: st.map(s => s.Md), c: P.bad }], { pal: P, title: 'M_Ed [kNm/m]', unit: 'Höhe über OK Fundament [m]', w: 320, h: 280 }).replace('<svg ', '<svg x="0" y="0" width="320" height="280" ')}${profSvg(zs, [{ v: st.map(s => s.Vd), c: P.bar2 }], { pal: P, title: 'V_Ed [kN/m]', unit: '', w: 320, h: 280 }).replace('<svg ', '<svg x="340" y="0" width="320" height="280" ')}</svg>`, 65);
+  blocks.push(blk(H1('7', 'Schnittgrößen', `γ_G = ${fmt(r.psf.G, 2)} / 1,00, γ_Q = ${fmt(r.psf.Q, 2)}`), sI, rkv([['Wandfuß M_Ed / V_Ed', `${fmt(st[0].Md, 2)} kNm/m / ${fmt(st[0].Vd, 2)} kN/m`], ['Wandfuß M quasi-ständig', fmt(st[0].Mqp, 2) + ' kNm/m'],
+    ['Sporn am Wandanschnitt: min M_Ed (Zug oben) / max M_Ed', `${fmt(r.heelTop.v, 2)} / ${fmt(r.heelBot.v, 2)} kNm/m`], ['Vorderfuß am Wandanschnitt: max M_Ed (Zug unten)', fmt(r.toeBot.v, 2) + ' kNm/m'], ['Querkraft Sporn / Vorderfuß', `${fmt(r.VhMax, 2)} / ${fmt(r.VtMax, 2)} kN/m`]])));
+  // 8 Bemessung
+  no = 1;
+  r.checks.filter(c => c.grp !== 'GEO').forEach((c, i) => blocks.push(blk((i === 0 ? H1('8', 'Bemessung Stahlbeton', 'DIN EN 1992-1-1/NA') : '') + H2('8.' + no++, esc(c.name), esc(c.ref)), rkv(c.rows), rres(c))));
+  // 9 Bewehrung
+  const bI = await svgImg(bewSvg(r, { pal: PALR, fs: 13 }), 150);
+  blocks.push(blk(H1('9', 'Bewehrung', (m.rc.detail === 'L' ? 'Anschluss L-Winkel' : 'Trompeteneisen + L-Winkel') + ' · Wand ' + (m.rc.mode.wall === 'matte' ? 'Matte + Zulage' : 'Rundstahl') + ' · Fundament ' + (m.rc.mode.slab === 'matte' ? 'Matte + Zulage' : 'Rundstahl')), bI));
+  const srows = stahlRows(r), tot = srows.reduce((a, b) => a + b.kg, 0);
+  blocks.push(blk(H2('9.1', 'Stahlliste je m Wand', 'Außenmaße, ohne Stoß- und Verschnittzuschlag'), `<table class="rt"><tr><th class="l">Pos</th><th class="l">Bezeichnung</th><th>Ø</th><th>s [cm]</th><th>Anz./m</th><th>Länge [m]</th><th class="l">Form</th><th>kg/m</th></tr>${srows.map(b => `<tr><td class="l">${b.pos}</td><td class="l">${esc(b.name)}</td><td>${b.ds}</td><td>${fs_(b.s)}</td><td>${b.mat ? 'Matte' : b.dist ? b.n + ' Stk' : fmt(b.n, 2)}</td><td>${b.mat ? fmt(b.len, 2) + ' m²' : b.dist ? 'lfd.' : fmt(b.len, 2)}</td><td class="l">${esc(b.form)}</td><td>${fmt(b.kg, 2)}</td></tr>`).join('')}<tr><td class="l" colspan="7"><b>Summe</b></td><td><b>${fmt(tot, 1)}</b></td></tr></table>`));
+  const A = r.ank;
+  blocks.push(blk(H2('9.2', 'Verankerung und Stöße'), rkv([['f_bd gute / mäßige Verbundbedingungen', `${fmt(A.fbG, 2)} / ${fmt(A.fbM, 2)} N/mm²`], ['Übergreifung Pos 1 ↔ Pos 2: erf. l₀ / gewählt', `${fmt(A.lapE.l0 / 10, 1)} / ${fmt(A.legW / 10, 0)} cm`], ['Übergreifung Pos 3 ↔ Pos 4: erf. l₀ / gewählt', `${fmt(A.lapL.l0 / 10, 1)} / ${fmt(A.legL / 10, 0)} cm`],
+    ...(A.detail === 'trompete' ? [['Trompeteneisen Pos 1', `Ø ${A.dsT} / ${fs_(A.sT)} cm = ${fmt(A.AsT, 2)} cm²/m, geschlossen`], ['Fußschenkel Pos 1 ↔ Pos 8: erf. l₀ / gewählt', `${fmt(A.lapH.l0 / 10, 1)} / ${fmt(A.legH / 10, 0)} cm`], ['Biegerollendurchmesser vorh. / erf.', `${fmt(A.dmTr, 0)} / ${fmt(A.dmMin, 0)} mm`]] : [['L-Winkel erdseitig: lotrecht + Fuß / l_bd', `${fmt(A.vertAvail / 10, 0)} + ${fmt(A.footE / 10, 0)} / ${fmt(A.ancE.lbd / 10, 0)} cm`], ['obere Spornbewehrung in der Wand', fmt(A.upLegO / 10, 0) + ' cm']]),
+    ...(r.staf ? [[(r.layers.wE.sel.mat ? 'Staffelung Zulage Pos 2z' : 'Staffelung Pos 2a'), `Stabende ${fmt(r.staf.z, 2)} m über OK Fundament (Bedarf bis ${fmt(r.staf.zNeed, 2)} m + a_l = ${fmt(r.staf.aL, 2)} m + l_bd = ${fmt(r.staf.lbd, 2)} m)`]] : [])])));
+  // 10 Hinweise
+  const notes = ['Berechnung je laufenden Meter Wand, ebener Verzerrungszustand. Wandkörper für die äußere Standsicherheit = Wand, Fundament und Boden über dem Sporn bis zur lotrechten Ersatzwand durch das Spornende.',
+    'Erddruck nach DIN 4085 (Coulomb) mit K_ah = cos²φ/[1 + √(sin(φ+δ)·sin(φ−β)/(cos δ·cos β))]², Kohäsion mit 2·c·√K_ah, Mindesterddruck mit φ = 40°. Streifenlasten verteilt zwischen den Tiefen a·tan φ\' und (a + b)·tan ϑ_a. Verdichtungserddruck ist nicht enthalten.',
+    'Kombinationen: S1 alle Lasten, S2 veränderliche Lasten nur ungünstig (ohne Auflast über dem Sporn und ohne veränderliche Kronenlast V), S3 nur ständige Lasten. Veränderliche Lasten gemeinsam als Leiteinwirkung (ohne ψ₀-Abminderung, auf der sicheren Seite).',
+    'Grundbruch nach DIN 4017 für Streifenfundament mit Lastneigungsbeiwerten (Neigung in Richtung b\'), ohne Geländeneigung vor der Wand; Einbindetiefe = Geländehöhe luftseitig über UK Fundament. Geländebruch nach DIN 4084 mit Kreisgleitflächen unter der Sohle (Bishop), Wand als Auflast. Setzungen und Verdrehungen sind gesondert zu beurteilen.',
+    'Stahlbeton: Biegebemessung mit rechteckigem Spannungsblock (λ = 0,8), Normalkraft vernachlässigt (sicher), Mindestbewehrung nach 9.2.1.1 (Robustheit) und 7.3.2 (k_c = 0,4), Rissbreite nach 7.3.4 mit DIN-NA-Formeln für die quasi-ständige Kombination, Querkraft ohne Querkraftbewehrung nach 6.2.2. Fundament am Wandanschnitt aus dem linear verteilten Bemessungssohldruck.',
+    'Rahmenecke Wand/Sporn mit öffnendem Moment: Zugbewehrung der Wand und der Sporndecke müssen sich in der Ecke kreuzen bzw. übergreifen. Horizontale Zwangsbewehrung der Wand (Abfließen der Hydratationswärme auf dem älteren Fundament) und Fugenabstände sind gesondert festzulegen.'];
+  blocks.push(blk(H1('10', 'Rechenverfahren und Hinweise'), `<div class="rtext" style="margin-top:1.5mm">${notes.map(t => `<p>• ${esc(t)}</p>`).join('')}</div>`));
+  return paginate(blocks, host);
+}
+function pageShell(n) {
+  const m = model.meta, d = new Date();
+  const logo = m.logo ? `<div class="logo" style="background:none;padding:0"><img src="${m.logo}" alt="Logo"></div>` : `<div class="logo"><b>${esc(m.firma || '')}</b><small>${esc(m.zusatz || '')}</small></div>`;
+  const pg = el('div', { class: 'page' });
+  pg.innerHTML = `<div class="ph">${logo}<div class="meta">Kunde:    ${esc(m.kunde)}\nStraße:   ${esc(m.strasse)}\nOrt:      ${esc(m.ort)}\nProjektnr:${esc(m.projektnr)}\nPOS:      ${esc(m.pos)}</div></div><div class="pb"></div>
+    <div class="pf"><span>© ${esc(m.firma || '')} · Winkelstützwand · ${d.toLocaleDateString('de-DE')}${m.bearbeiter ? ' · ' + esc(m.bearbeiter) : ''}</span><span>-${n}-</span></div>`;
+  return pg;
+}
+function paginate(blocks, host) {
+  host.innerHTML = '';
+  let meas = $('#measure'); if (!meas) { meas = el('div', { id: 'measure' }); document.body.append(meas); }
+  meas.innerHTML = ''; blocks.forEach(b => meas.append(b));
+  const imgs = [...meas.querySelectorAll('img')];
+  return Promise.all(imgs.map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; }))).then(() => {
+    const px = 96 / 25.4, avail = (297 - 39 - 15) * px, hs = blocks.map(b => b.getBoundingClientRect().height + 3.2 * px);
+    let n = 1, pg = pageShell(n), body = pg.querySelector('.pb'), used = 0;
+    blocks.forEach((b, i) => { if (used > 0 && used + hs[i] > avail) { host.append(pg); n++; pg = pageShell(n); body = pg.querySelector('.pb'); used = 0; } body.append(b); used += hs[i]; });
+    host.append(pg); meas.innerHTML = ''; return n;
+  });
+}
+function fitReport() { const host = $('#reportPages'); if (!host) return; const pw = 210 * 96 / 25.4 + 8, avail = host.parentElement.clientWidth; host.style.setProperty('--fit', String(Math.min(1, avail / pw))); }
+async function pagesToPdf(pages, onStat) {
+  if (!window.jspdf || !window.html2canvas) throw new Error('Die PDF-Bibliothek wurde nicht geladen – Internetverbindung prüfen und die Seite neu laden.');
+  const host = el('div', { id: 'exportHost' }); document.body.append(host);
+  try {
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    for (let i = 0; i < pages.length; i++) {
+      host.innerHTML = ''; const pg = pages[i].cloneNode(true); host.append(pg);
+      const c = await window.html2canvas(pg, { scale: 2.2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: pg.offsetWidth, height: pg.offsetHeight, windowWidth: 1400, windowHeight: 2000, scrollX: 0, scrollY: 0 });
+      if (i) pdf.addPage('a4', 'portrait'); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      if (onStat) onStat(`PDF Seite ${i + 1} / ${pages.length}`);
+    }
+    return pdf.output('blob');
+  } finally { host.remove(); }
+}
+const baseName = () => (model.meta.pos ? 'Pos' + model.meta.pos + '_' : '') + (model.meta.position || 'Winkelstuetzwand').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 60);
+async function exportPDF() {
+  const pages = [...document.querySelectorAll('#reportPages .page')];
+  if (!pages.length) { toast('Bitte warten, der Bericht wird noch erstellt.'); return; }
+  setStatus('PDF wird erzeugt …');
+  try { const blob = await pagesToPdf(pages, setStatus), name = 'WSW_' + baseName() + '.pdf'; setStatus('PDF erstellt: ' + name); offerFile(name, blob, 'pdf'); }
+  catch (e) { console.error(e); toast('PDF-Erzeugung fehlgeschlagen: ' + e.message, 6000); setStatus('Fehler'); }
+}
+
+/* ======================= Datei ======================= */
+let _dl = null;
+async function downloadsCap() { if (_dl !== null) return _dl || null; try { _dl = (window.claude && window.claude.use) ? (await window.claude.use('downloads')) || false : false; } catch (e) { _dl = false; } return _dl || null; }
+let pvHost = false;
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const canPick = () => !framed && 'showSaveFilePicker' in window;
+function pvMerge(t, p) { for (const k in p) { if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) { if (!t[k] || typeof t[k] !== 'object') t[k] = {}; pvMerge(t[k], p[k]); } else t[k] = p[k]; } return t; }
+function pvPost(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { /* kein Rahmen */ } }
+function serialize() {
+  let la = null; try { const r = res || CORE.analyze(clone(model)); la = { format: 'LASTEN-1', programm: 'Winkelstützwand', punkte: CORE.lastenAusWand(r) }; } catch (e) { la = null; }
+  let pv = ''; try { pv = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sysSvg(model, null, { pal: PALR, loads: true, w: 640, fs: 13 })); } catch (e) { pv = ''; }
+  return Object.assign({ format: 'wsw', version: 1 }, clone(model), la ? { _lasten: la } : {}, pv ? { _vorschau: pv } : {});
+}
+function loadData(j, name, handle) {
+  if (!j || typeof j !== 'object' || !j.geo || !j.soil) throw new Error('keine Winkelstützwand-Eingabe (.wsw.json)');
+  model = normalize(clone(j)); res = null; curTab = 'system'; fileName = name || ''; fileHandle = handle || null; dirty = false; save(); render(); setStatus('Eingabe geladen' + (name ? ': ' + name : ''));
+}
+async function doSave() {
+  if (pvHost) { pvPost({ type: 'pv-save', data: serialize() }); dirty = false; updFile(); toast('In der Position gespeichert'); return; }
+  if (fileHandle) { try { const w = await fileHandle.createWritable(); await w.write(JSON.stringify(serialize(), null, 1)); await w.close(); dirty = false; save(); updFile(); toast('Gespeichert: ' + fileName); return; } catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); } }
+  return doSaveAs();
+}
+async function doSaveAs() {
+  const txt = JSON.stringify(serialize(), null, 1), name = (fileName || baseName() + '.wsw.json');
+  if (pvHost) { pvPost({ type: 'pv-download', name, data: new Blob([txt], { type: 'application/json' }) }); return; }
+  if (canPick()) { try { const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Winkelstützwand', accept: { 'application/json': ['.json'] } }] }); const w = await h.createWritable(); await w.write(txt); await w.close(); fileHandle = h; fileName = h.name; dirty = false; save(); updFile(); toast('Gespeichert: ' + fileName); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  fileName = name; dirty = false; save(); updFile(); offerFile(name, new Blob([txt], { type: 'application/json' }), 'json', txt);
+}
+async function doOpen() {
+  if (canPick() && 'showOpenFilePicker' in window) { try { const [h] = await window.showOpenFilePicker({ types: [{ description: 'Winkelstützwand', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); loadData(JSON.parse(await f.text()), f.name, h); return; } catch (e) { if (e && e.name === 'AbortError') return; if (e instanceof SyntaxError || /Winkelst/.test(e.message)) { toast('Datei nicht lesbar: ' + e.message, 6000); return; } } }
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' });
+  const load = (txt, nm) => { try { loadData(JSON.parse(txt), nm); dlg.remove(); } catch (e) { msgP.textContent = 'Inhalt konnte nicht gelesen werden: ' + e.message; } };
+  const fi = el('input', { type: 'file', accept: '.json,application/json,text/plain', id: 'openFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => load(rd.result, f.name); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 5, placeholder: 'oder den Inhalt einer .wsw.json hier einfügen', 'aria-label': 'Inhalt einfügen' });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Eingabe öffnen' },
+    el('div', { class: 'savebox' }, el('h2', null, 'Eingabe öffnen'), el('label', { for: 'openFile', class: 'hint' }, 'Datei wählen (.wsw.json)'), fi,
+      el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? load(ta.value, '') : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt laden')), msgP,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: () => dlg.remove() }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.remove(); });
+  document.body.append(dlg);
+}
+async function offerFile(filename, blob, kind, text) {
+  if (pvHost && kind === 'pdf') { pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const url = URL.createObjectURL(blob), kb = Math.max(1, Math.round(blob.size / 1024));
+  const file = (() => { try { return new File([blob], filename, { type: blob.type }); } catch (e) { return null; } })();
+  const canShare = !!(file && navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+  const dl = await downloadsCap();
+  const close = () => { dlg.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), btnSave = el('button', { class: 'primary', type: 'button' }, 'Herunterladen');
+  btnSave.addEventListener('click', async () => {
+    if (dl) { try { await dl.save({ filename, data: blob }); msgP.textContent = 'Gespeichert.'; return; } catch (e) { if (e && e.code === 'declined') { msgP.textContent = 'Speichern abgebrochen.'; return; } } }
+    const a = el('a', { href: url, download: filename }); document.body.append(a); a.click(); a.remove(); msgP.textContent = 'Download gestartet. Falls nichts ankommt: „Teilen“ oder „Im Browser öffnen“ verwenden.';
+  });
+  const btnShare = canShare ? el('button', { type: 'button' }, 'Teilen / In Dateien sichern') : null;
+  if (btnShare) btnShare.addEventListener('click', async () => { try { await navigator.share({ files: [file], title: filename }); msgP.textContent = 'An das Teilen-Menü übergeben.'; } catch (e) { msgP.textContent = e && e.name === 'AbortError' ? 'Teilen abgebrochen.' : 'Teilen ist hier nicht möglich.'; } });
+  const open = el('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, kind === 'pdf' ? 'PDF im Browser öffnen' : 'Im Browser öffnen');
+  let copyBox = null;
+  if (text) { const ta = el('textarea', { readonly: true, rows: 5, 'aria-label': 'Dateiinhalt' }); ta.value = text; const cp = el('button', { type: 'button' }, 'Inhalt kopieren');
+    cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); msgP.textContent = 'Inhalt kopiert – in eine Textdatei einfügen und als .wsw.json speichern.'; } catch (e) { ta.focus(); ta.select(); msgP.textContent = 'Text ist markiert – mit Kopieren übernehmen.'; } });
+    copyBox = el('div', { class: 'savecopy' }, ta, cp); }
+  const nameIn = kind === 'json' ? el('input', { type: 'text', value: filename, 'aria-label': 'Dateiname' }) : null;
+  if (nameIn) nameIn.addEventListener('change', () => { let v = nameIn.value.trim() || filename; if (!/\.json$/i.test(v)) v += '.wsw.json'; filename = v; fileName = v; save(); updFile(); });
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Datei speichern' },
+    el('div', { class: 'savebox' }, el('h2', null, kind === 'pdf' ? 'PDF ist fertig' : 'Eingabe speichern unter'), nameIn ? field('Dateiname', nameIn) : el('p', null, el('b', null, filename), ` · ${kb} KB`),
+      framed && !window.claude ? el('p', { class: 'warnbox' }, 'Diese Vorschau lässt eventuell keine Downloads zu. Öffne die Seite in claude.ai oder speichere das Programm als HTML-Datei und öffne es im Browser – dann fragt „Speichern unter“ direkt nach dem Ordner.') : null,
+      el('div', { class: 'row' }, btnSave, btnShare, open), copyBox, msgP, el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg); btnSave.focus();
+}
+function newModel() {
+  const keep = model ? model.meta : EXAMPLE.meta;
+  model = normalize({ meta: Object.assign(clone(EXAMPLE.meta), { position: 'Winkelstützwand', pos: '', kunde: '', strasse: '', ort: '', projektnr: '', firma: keep.firma, zusatz: keep.zusatz, logo: keep.logo, bearbeiter: keep.bearbeiter }),
+    geo: { h: 2.0, tO: 0.25, tU: 0.25, anzug: 'luft', bV: 0.4, bH: 1.0, dF: 0.35, hE: 2.0, beta: 0, tF: 0.6 }, loads: { pG: 0, pQ: 5, pCat: 'V', strips: [], crown: [] } });
+  res = null; curTab = 'system'; fileName = ''; fileHandle = null; dirty = false; save(); render(); setStatus('Neue Eingabe');
+}
+
+/* ======================= Projektverwaltung ======================= */
+async function pvReport() {
+  pvPost({ type: 'pv-report-start' });
+  try {
+    const r = calculate(true); if (!r) throw new Error('Berechnung nicht möglich');
+    pvPost({ type: 'pv-report-status', text: 'Bericht wird aufgebaut …' });
+    const tmp = el('div', { style: 'position:fixed;left:-13000px;top:0' }); document.body.append(tmp);
+    await buildReport(tmp); const pages = [...tmp.querySelectorAll('.page')];
+    const pdf = await pagesToPdf(pages, t => pvPost({ type: 'pv-report-status', text: t })); tmp.remove();
+    pvPost({ type: 'pv-report', pdf });
+  } catch (e) { console.error(e); pvPost({ type: 'pv-report', error: String(e && e.message || e) }); }
+}
+window.addEventListener('message', e => {
+  const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
+  if (msg.type === 'pv-list') { if (pvListCb) pvListCb(Array.isArray(msg.items) ? msg.items : []); return; }
+  if (msg.type === 'pv-report') { pvReport(); return; }
+  if (msg.type === 'pv-load') { pvHost = true; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { model = normalize(d); res = null; curTab = 'system'; fileName = ''; fileHandle = null; dirty = false; save(); } render(); } catch (err) { console.error(err); } }
+});
+if (window.parent !== window) { const ready = () => setTimeout(() => pvPost({ type: 'pv-ready', module: 'wsw' }), 0); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready(); }
+
+/* ======================= Start ======================= */
+function init() {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
+  model = normalize(saved && saved.model ? saved.model : clone(EXAMPLE)); fileName = saved && saved.fileName || '';
+  $('#btnCalc').addEventListener('click', () => calculate()); $('#btnAuto').addEventListener('click', () => { curTab = 'system'; render(); autoDesign(); });
+  $('#btnSave').addEventListener('click', doSave); $('#btnSaveAs').addEventListener('click', doSaveAs); $('#btnOpen').addEventListener('click', doOpen); $('#btnNew').addEventListener('click', newModel);
+  $('#btnEx').addEventListener('click', () => { const keep = model.meta; model = normalize(clone(EXAMPLE)); ['firma', 'zusatz', 'logo', 'bearbeiter'].forEach(k => { if (keep[k]) model.meta[k] = keep[k]; }); res = null; curTab = 'system'; fileName = ''; fileHandle = null; dirty = false; save(); render(); toast('Beispiel geladen'); });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey) doSaveAs(); else doSave(); } });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (curTab === 'bericht') fitReport(); }, 150); });
+  if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (curTab !== 'bericht') render(); }); }
+  render(); setStatus(saved ? 'Entwurf aus diesem Browser geladen – „Berechnen“ startet die Berechnung' : 'Beispiel geladen – „Berechnen“ startet die Berechnung');
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body></html>

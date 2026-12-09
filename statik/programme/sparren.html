@@ -1,0 +1,849 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+
+<title>Sparrenstatik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: Kopfleiste, links das Eingabeformular (sticky), rechts das Statikblatt als Papierbogen; am Handy per Umschalter */
+:root{
+  --bg:#e5e9e5; --panel:#f3f5f2; --paper:#fffffd; --ink:#1b211f; --muted:#5b6662; --line:#cbd2cd; --line2:#e3e7e3;
+  --accent:#24557a; --accent-soft:#dce6ee; --ok:#2c7749; --ok-soft:#e0eee4; --bad:#b0392a; --bad-soft:#f5e0dc; --warn:#9a6a0c;
+  --wood:#c99a58; --wood-edge:#8a6431; --field:#ffffff; --fill-m:rgba(36,85,122,.13); --fill-v:rgba(44,119,73,.13); --fill-n:rgba(176,57,42,.12);
+  --f-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-num:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111615; --panel:#182020; --paper:#1c2423; --ink:#e1e7e3; --muted:#95a19c; --line:#33403c; --line2:#27312f;
+  --accent:#86b6da; --accent-soft:#213140; --ok:#62c08a; --ok-soft:#1b3326; --bad:#ee7d6b; --bad-soft:#3b2420; --warn:#e2b24c;
+  --wood:#a87f48; --wood-edge:#d2a669; --field:#131a19; --fill-m:rgba(134,182,218,.16); --fill-v:rgba(98,192,138,.15); --fill-n:rgba(238,125,107,.15);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111615; --panel:#182020; --paper:#1c2423; --ink:#e1e7e3; --muted:#95a19c; --line:#33403c; --line2:#27312f;
+  --accent:#86b6da; --accent-soft:#213140; --ok:#62c08a; --ok-soft:#1b3326; --bad:#ee7d6b; --bad-soft:#3b2420; --warn:#e2b24c;
+  --wood:#a87f48; --wood-edge:#d2a669; --field:#131a19; --fill-m:rgba(134,182,218,.16); --fill-v:rgba(98,192,138,.15); --fill-n:rgba(238,125,107,.15);
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--panel);border-bottom:1px solid var(--line)}
+.top-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand h1{font-family:var(--f-head);font-weight:700;font-size:20px;margin:0;letter-spacing:.01em}
+.brand span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{margin-left:auto;font-family:var(--f-num);font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.ok{color:var(--ok);background:var(--ok-soft)} .chip.bad{color:var(--bad);background:var(--bad-soft)}
+.tabs{display:none;width:100%;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{flex:1;font:600 13px var(--f-head);letter-spacing:.06em;text-transform:uppercase;padding:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--paper)}
+.wrap{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);gap:20px;padding-block:18px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);align-self:start;max-height:calc(100vh - 84px);overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px 14px}
+main{min-width:0}
+@media (max-width:960px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;max-height:none}
+  .tabs{display:flex}
+  body[data-view="out"] aside{display:none}
+  body[data-view="inp"] main{display:none}
+}
+/* Eingabe */
+details.grp{border-bottom:1px solid var(--line)}
+details.grp:last-of-type{border-bottom:0}
+details.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0 10px;font:600 12.5px var(--f-head);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.grp[open]>summary::after{transform:rotate(-135deg)}
+.g-body{display:grid;gap:7px;padding-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:10px}
+.row label,.lbl{font-size:13px;color:var(--ink)}
+.row label small,.lbl small{color:var(--muted);font-size:11.5px}
+.ctl{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;background:var(--field);overflow:hidden}
+.ctl:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ctl input,.ctl select{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 13.5px var(--f-num);padding:6px 8px;text-align:right;outline:none}
+.ctl select{text-align:left;font-family:var(--f-ui);font-size:13px;cursor:pointer}
+.ctl .u{font:12px var(--f-num);color:var(--muted);padding:0 8px 0 0;display:flex;align-items:center;white-space:nowrap}
+.full input{text-align:left;font-family:var(--f-ui)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--field)}
+.seg label{flex:1;text-align:center;font:500 13px var(--f-num);padding:6px 0;cursor:pointer;color:var(--muted)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent);color:var(--paper)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.chk input{accent-color:var(--accent);width:16px;height:16px}
+.calc{font:12px var(--f-num);color:var(--muted);background:var(--line2);border-radius:6px;padding:7px 9px;line-height:1.6}
+.calc b{color:var(--ink);font-weight:600}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) 76px 28px;gap:6px;align-items:center}
+.grow .ctl input{text-align:left;font-family:var(--f-ui);font-size:12.5px}
+.grow .ctl.n input{text-align:right;font-family:var(--f-num)}
+.xbtn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;height:30px;cursor:pointer;font-size:16px;line-height:1}
+.xbtn:hover{color:var(--bad);border-color:var(--bad)}
+.btn{font:600 12.5px var(--f-head);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:6px;padding:7px 10px;cursor:pointer}
+.btn:hover{background:var(--accent-soft)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn.solid{background:var(--accent);color:var(--paper)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Statikblatt */
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 0 var(--line2),0 12px 30px -18px rgba(0,0,0,.25);padding:26px 30px 34px}
+@media (max-width:600px){.paper{padding:16px 14px 24px}}
+.tblock{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr;border:1.5px solid var(--ink);font-size:12px}
+.tblock>div{padding:6px 9px;border-right:1px solid var(--ink);min-width:0}
+.tblock>div:last-child{border-right:0}
+.tblock small{display:block;font:500 10px var(--f-head);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tblock strong{font-weight:600;overflow-wrap:anywhere}
+.tblock .ttl{grid-column:1/-1;border-right:0;border-top:1.5px solid var(--ink);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.tblock .ttl strong{font:700 17px var(--f-head);letter-spacing:.01em}
+.tblock .ttl span{font-size:11.5px;color:var(--muted)}
+@media (max-width:600px){.tblock{grid-template-columns:1fr 1fr}.tblock>div:nth-child(2){border-right:0}.tblock>div:nth-child(3),.tblock>div:nth-child(4){border-top:1px solid var(--ink)}}
+.verdict{display:flex;gap:14px;align-items:center;margin:18px 0 4px;padding:12px 14px;border-radius:6px;border:1.5px solid currentColor}
+.verdict.ok{color:var(--ok);background:var(--ok-soft)} .verdict.bad{color:var(--bad);background:var(--bad-soft)}
+.verdict .big{font:600 26px var(--f-num);letter-spacing:-.02em}
+.verdict .txt{color:var(--ink);font-size:13px}
+.verdict .txt b{display:block;font:700 15px var(--f-head);color:inherit}
+.verdict.ok .txt b{color:var(--ok)} .verdict.bad .txt b{color:var(--bad)}
+section.sec{margin-top:26px}
+section.sec>h2{display:flex;align-items:baseline;gap:10px;font:700 15px var(--f-head);letter-spacing:.02em;margin:0 0 10px;padding-bottom:5px;border-bottom:1px solid var(--ink);text-wrap:balance}
+section.sec>h2 .no{font-family:var(--f-num);font-weight:500;color:var(--accent);font-size:13px}
+section.sec>h2 .rt{margin-left:auto;font:400 11.5px var(--f-ui);color:var(--muted)}
+h3{font:600 13px var(--f-head);letter-spacing:.04em;margin:16px 0 6px;color:var(--muted);text-transform:uppercase}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{font:600 11px var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.lk{white-space:nowrap}
+td.f{font-family:var(--f-num);font-size:12px;color:var(--muted)}
+tr.sum td{border-top:1px solid var(--ink);font-weight:600}
+tr.bad td{background:var(--bad-soft)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 26px}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dotted var(--line)}
+.kv span{color:var(--muted);font-size:12.5px}
+.kv b{font:500 12.5px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.eta{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.eta .bar{position:relative;width:74px;height:8px;background:var(--line2);border-radius:2px;flex:none}
+.eta .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ok)}
+.eta .bar b{position:absolute;left:80%;top:-3px;bottom:-3px;width:1.5px;background:var(--ink)}
+.eta.bad .bar i{background:var(--bad)}
+.eta .v{font:600 12.5px var(--f-num);min-width:38px;text-align:right}
+.eta.bad .v{color:var(--bad)} .eta.ok .v{color:var(--ok)}
+svg.fig{width:100%;height:auto;display:block}
+.fig text{font-family:var(--f-num);font-size:11px;fill:var(--ink)}
+.fig .mut{fill:var(--muted)}
+.fig .acc{fill:var(--accent)}
+.dg{border:1px solid var(--line2);border-radius:4px;margin-top:8px;padding:4px 0 0}
+.dg-h{display:flex;justify-content:space-between;padding:0 10px;font:600 11.5px var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lksel{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.lksel select{font:500 12.5px var(--f-ui);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.notes{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:grid;gap:3px}
+.notes li.w{color:var(--warn)}
+.formula{font:12px var(--f-num);color:var(--muted)}
+.pick td{background:var(--accent-soft)}
+.sysgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){.sysgrid{grid-template-columns:minmax(0,1fr)}}
+.ov{border:1.5px solid var(--ink);border-radius:4px;padding:8px 10px 6px}
+.ov h3{margin:0 0 4px;color:var(--ink)}
+.ov table td{padding:5px 4px}
+.ov .wh{display:block;color:var(--muted);font-size:11.5px}
+.ov .eta .bar{width:52px}
+.ov tr.tot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:600}
+body.pdfmode .paper{width:800px;max-width:none;border:0;box-shadow:none}
+body.pdfmode main{overflow:visible}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px);box-shadow:0 8px 24px -10px rgba(0,0,0,.5)}
+.busy{position:fixed;inset:0;z-index:30;background:rgba(10,14,13,.55);display:grid;place-items:center;color:#fff;font:600 15px var(--f-head);letter-spacing:.04em}
+.pbtn{display:inline-block;font:600 12.5px var(--f-head);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--accent);background:var(--accent);color:var(--paper);border-radius:6px;padding:6px 12px;cursor:pointer}
+@page{size:A4;margin:14mm 13mm 16mm}
+@media print{
+  :root,:root[data-theme="dark"]{--bg:#fff;--panel:#fff;--paper:#fff;--ink:#111;--muted:#555;--line:#bbb;--line2:#ddd;--accent:#1f4f73;--accent-soft:#e3ecf3;--ok:#25683f;--ok-soft:#e6f2ea;--bad:#a8331f;--bad-soft:#f7e3df;--wood:#c99a58;--wood-edge:#8a6431;--field:#fff;color-scheme:light}
+  body{background:#fff;font-size:11px}
+  body::before,.top,aside,.lksel{display:none!important}
+  body[data-view] main{display:block!important}
+  .wrap{display:block;padding:0;max-width:none}
+  .paper{border:0;box-shadow:none;padding:0}
+  .sysgrid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  section.sec{margin-top:16px}
+  section.sec>h2,h3{break-after:avoid}
+  .dg,tr,.verdict,.ov{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.foot{margin-top:28px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pbtn.ol{background:transparent;color:var(--accent)}
+.pbtn.ol:hover{background:var(--accent-soft)}
+</style>
+
+<div class="top"><div class="top-in">
+  <div class="brand"><h1>Sparrenstatik</h1><span id="hdrPos"></span></div>
+  <span class="chip" id="chip"></span>
+  <button type="button" class="pbtn ol" id="saveBtn" title="Eingabe als Positionsdatei (.sparren.json) speichern">Speichern</button>
+  <button type="button" class="pbtn ol" id="loadBtn" title="Positionsdatei (.sparren.json) laden">Laden</button>
+  <input type="file" id="loadIn" accept=".json,application/json" hidden>
+  <button type="button" class="pbtn" id="pdfBtn" title="Statikblatt als PDF speichern">PDF erstellen</button>
+  <div class="tabs" role="group" aria-label="Ansicht">
+    <button type="button" id="tabInp" data-view="inp">Eingabe</button>
+    <button type="button" id="tabOut" data-view="out">Ausgabe</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+<aside id="inp" aria-label="Eingabe">
+  <details class="grp" open><summary>Projekt</summary><div class="g-body">
+    <div class="row"><label for="i_bv">Bauvorhaben</label><div class="ctl full"><input id="i_bv" data-k="proj.bv" type="text"></div></div>
+    <div class="row"><label for="i_pos">Position</label><div class="ctl full"><input id="i_pos" data-k="proj.pos" type="text"></div></div>
+    <div class="row"><label for="i_bearb">Bearbeiter</label><div class="ctl full"><input id="i_bearb" data-k="proj.bearb" type="text"></div></div>
+  </div></details>
+
+  <details class="grp" open><summary>Geometrie</summary><div class="g-body">
+    <div class="row"><label for="i_alpha">Dachneigung α</label><div class="ctl"><input id="i_alpha" data-k="alpha" data-num inputmode="decimal"><span class="u">°</span></div></div>
+    <div class="row"><label for="i_e">Sparrenabstand e</label><div class="ctl"><input id="i_e" data-k="e" data-num inputmode="decimal"><span class="u">m</span></div></div>
+    <div class="row"><span class="lbl">Anzahl Felder</span>
+      <div class="seg" role="radiogroup" aria-label="Anzahl Felder">
+        <label><input type="radio" name="nF" value="1" data-k="nF" data-num>1</label>
+        <label><input type="radio" name="nF" value="2" data-k="nF" data-num>2</label>
+        <label><input type="radio" name="nF" value="3" data-k="nF" data-num>3</label>
+      </div></div>
+    <div id="spans" class="g-body" style="padding:0"></div>
+    <div class="row"><label for="i_ue">Dachüberstand Traufe <small>horizontal</small></label><div class="ctl"><input id="i_ue" data-k="ue" data-num inputmode="decimal"><span class="u">m</span></div></div>
+    <div class="row"><label for="i_ueF">Überstand über Firstpfette <small>horizontal</small></label><div class="ctl"><input id="i_ueF" data-k="ueF" data-num inputmode="decimal"><span class="u">m</span></div></div>
+  </div></details>
+
+  <details class="grp" open><summary>Querschnitt</summary><div class="g-body">
+    <div class="row"><label for="i_b">Breite b</label><div class="ctl"><input id="i_b" data-k="b" data-num inputmode="decimal"><span class="u">cm</span></div></div>
+    <div class="row"><label for="i_h">Höhe h</label><div class="ctl"><input id="i_h" data-k="h" data-num inputmode="decimal"><span class="u">cm</span></div></div>
+    <div class="row"><label for="i_mat">Festigkeitsklasse</label><div class="ctl"><select id="i_mat" data-k="mat">
+      <option value="C24">C24 Nadelholz</option><option value="C30">C30 Nadelholz</option>
+      <option value="GL24h">GL24h Brettschichtholz</option><option value="GL28h">GL28h Brettschichtholz</option><option value="GL28c">GL28c Brettschichtholz</option></select></div></div>
+    <div class="row"><span class="lbl">Nutzungsklasse</span>
+      <div class="seg" role="radiogroup" aria-label="Nutzungsklasse">
+        <label><input type="radio" name="nkl" value="1" data-k="nkl" data-num>NKL 1</label>
+        <label><input type="radio" name="nkl" value="2" data-k="nkl" data-num>NKL 2</label>
+      </div></div>
+    <div class="btn-row"><button type="button" class="btn solid" id="autoBtn">Automatisch bemessen</button></div>
+    <div class="calc" id="c_auto" hidden></div>
+    <label class="chk"><input type="checkbox" id="i_ksys" data-k="ksys"> Systembeiwert k<sub>sys</sub> = 1,1 (Lattung verteilt Lasten)</label>
+  </div></details>
+
+  <details class="grp" open><summary>Auflager</summary><div class="g-body">
+    <div class="row"><label for="i_bPf">Pfettenbreite <small>Auflagerlänge</small></label><div class="ctl"><input id="i_bPf" data-k="bPf" data-num inputmode="decimal"><span class="u">cm</span></div></div>
+    <div class="row"><label for="i_tv">Kerventiefe t<sub>v</sub></label><div class="ctl"><input id="i_tv" data-k="tv" data-num inputmode="decimal"><span class="u">cm</span></div></div>
+    <div class="row"><label for="i_nSup">Längskraft abgetragen an</label><div class="ctl"><select id="i_nSup" data-k="nSup" data-num></select></div></div>
+  </div></details>
+
+  <details class="grp" open><summary>Ständige Lasten g<sub>k</sub></summary><div class="g-body">
+    <div class="grow" style="font:600 10.5px var(--f-head);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)"><span>Aufbau</span><span style="text-align:right">kN/m²</span><span></span></div>
+    <div id="grows" class="g-body" style="padding:0;gap:6px"></div>
+    <div class="btn-row"><button type="button" class="btn" id="addG">+ Schicht</button></div>
+    <label class="chk"><input type="checkbox" id="i_self" data-k="self"> Eigengewicht Sparren automatisch</label>
+    <div class="calc" id="c_g"></div>
+  </div></details>
+
+  <details class="grp" open><summary>Schnee</summary><div class="g-body">
+    <div class="row"><label for="i_snZ">Schneelastzone</label><div class="ctl"><select id="i_snZ" data-k="snZone">
+      <option value="1">Zone 1</option><option value="1a">Zone 1a</option><option value="2">Zone 2</option><option value="2a">Zone 2a</option><option value="3">Zone 3</option></select></div></div>
+    <div class="row"><label for="i_A">Geländehöhe A <small>über NN</small></label><div class="ctl"><input id="i_A" data-k="A" data-num inputmode="decimal"><span class="u">m</span></div></div>
+    <div class="calc" id="c_s"></div>
+  </div></details>
+
+  <details class="grp" open><summary>Wind</summary><div class="g-body">
+    <div class="row"><label for="i_wZ">Windzone</label><div class="ctl"><select id="i_wZ" data-k="wZone">
+      <option value="1">WZ 1</option><option value="2">WZ 2</option><option value="3">WZ 3</option><option value="4">WZ 4</option></select></div></div>
+    <div class="row"><label for="i_wS">Lage</label><div class="ctl"><select id="i_wS" data-k="wSite">
+      <option value="binnen">Binnenland</option><option value="kueste">Küste</option></select></div></div>
+    <div class="row"><label for="i_hC">Gebäudehöhe</label><div class="ctl"><select id="i_hC" data-k="hCls" data-num>
+      <option value="0">h ≤ 10 m</option><option value="1">10 &lt; h ≤ 18 m</option><option value="2">18 &lt; h ≤ 25 m</option></select></div></div>
+    <div class="row"><label for="i_wB">Dachbereich</label><div class="ctl"><select id="i_wB" data-k="wBer">
+      <option value="H">H – Dachfläche</option><option value="G">G – Randbereich</option></select></div></div>
+    <div class="calc" id="c_w"></div>
+  </div></details>
+
+  <div class="btn-row" style="padding-top:12px"><button type="button" class="btn" id="reset">Beispiel laden</button></div>
+</aside>
+
+<div class="toast" id="toast" hidden role="status"></div><div class="busy" id="busy" hidden>PDF wird erstellt …</div>
+<main id="out" aria-label="Ausgabe"><article class="paper" id="paper"></article></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+const KEY='sparrenstatik-v1';
+const MAT={
+  C24:{typ:'VH',name:'Nadelholz C24',norm:'DIN EN 338',fm:24,ft0:14.5,fc0:21,fc90:2.5,fv:4.0,E:11000,E05:7400,rho:420},
+  C30:{typ:'VH',name:'Nadelholz C30',norm:'DIN EN 338',fm:30,ft0:19,fc0:24,fc90:2.7,fv:4.0,E:12000,E05:8000,rho:460},
+  GL24h:{typ:'GL',name:'Brettschichtholz GL24h',norm:'DIN EN 14080',fm:24,ft0:19.2,fc0:24,fc90:2.5,fv:3.5,E:11500,E05:9600,rho:420},
+  GL28h:{typ:'GL',name:'Brettschichtholz GL28h',norm:'DIN EN 14080',fm:28,ft0:22.3,fc0:28,fc90:2.5,fv:3.5,E:12600,E05:10500,rho:460},
+  GL28c:{typ:'GL',name:'Brettschichtholz GL28c',norm:'DIN EN 14080',fm:28,ft0:19.5,fc0:24,fc90:2.5,fv:3.5,E:12500,E05:10400,rho:430}
+};
+const QP={'1':{binnen:[.50,.65,.75]},'2':{binnen:[.65,.80,.90],kueste:[.85,1.00,1.10]},'3':{binnen:[.80,.95,1.10],kueste:[1.05,1.20,1.30]},'4':{binnen:[.95,1.15,1.30],kueste:[1.25,1.40,1.55]}};
+const CPA=[5,15,30,45,60,75];
+const CPE={H:{D:[0,.2,.4,.6,.7,.8],S:[-.6,-.3,-.2,0,0,0]},G:{D:[0,.2,.7,.7,.7,.8],S:[-1.2,-.8,-.5,0,0,0]}};
+const today=()=>{const d=new Date();return d.toLocaleDateString('de-DE')};
+const DEF={v:1,proj:{bv:'Einfamilienhaus Beispielweg 7',pos:'Pos. D1 – Sparren',bearb:''},
+  alpha:38,e:0.80,nF:2,l:[4.00,2.60,2.50],ue:0.60,ueF:0.00,
+  b:8,h:20,mat:'C24',nkl:1,ksys:false,bPf:14,tv:3,nSup:0,
+  gRows:[['Betondachsteine',0.55],['Lattung + Konterlattung',0.08],['Unterdeckbahn',0.02],['Zwischensparrendämmung 20 cm',0.08],['Gipskarton + Unterkonstruktion',0.22]],
+  self:true,snZone:'2',A:300,wZone:'2',wSite:'binnen',hCls:0,wBer:'H',lkSel:'auto'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let st=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(clone(DEF),s)}catch(e){}return clone(DEF)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+function f(x,d=2){if(!isFinite(x))return '–';const t=Math.pow(10,-d)/2;if(Math.abs(x)<t)x=0;return (x<0?'−':'')+Math.abs(x).toFixed(d).replace('.',',')}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function getP(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o)}
+function setP(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++)a=a[ks[i]];a[ks[ks.length-1]]=v}
+function interp(xs,ys,x){if(x<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(x<=xs[i])return ys[i-1]+(ys[i]-ys[i-1])*(x-xs[i-1])/(xs[i]-xs[i-1]);return ys[ys.length-1]}
+const supName=(i,n)=>String.fromCharCode(65+i)+' · '+(i===0?'Fußpfette':i===n?'Firstpfette':'Mittelpfette');
+const supL=i=>String.fromCharCode(65+i);
+
+/* ---------- Geometrie ---------- */
+function geom(s){
+  const al=Math.min(75,Math.max(5,num(s.alpha)));
+  const a=al*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),n=s.nF;
+  const Xs=[0];for(let i=0;i<n;i++)Xs.push(Xs[i]+Math.max(0.2,num(s.l[i])));
+  const ue=Math.max(0,num(s.ue)),ueF=Math.max(0,num(s.ueF));
+  const X0=-ue,X1=Xs[n]+ueF,S=Xs.map(x=>x/c),s0=X0/c,s1=X1/c;
+  const segs=[];
+  if(ue>1e-4)segs.push({typ:'krag',name:'Kragarm Traufe',a:s0,b:S[0]});
+  for(let i=0;i<n;i++)segs.push({typ:'feld',name:'Feld '+(i+1),a:S[i],b:S[i+1]});
+  if(ueF>1e-4)segs.push({typ:'krag',name:'Kragarm First',a:S[n],b:s1});
+  segs.forEach(z=>{z.L=z.b-z.a});
+  return {al,a,c,sn,n,Xs,X0,X1,S,s0,s1,ue,ueF,segs};
+}
+
+/* ---------- Durchlaufträger, Einheitslast q⊥ = 1 kN/m, EI = 1 ---------- */
+let uc={k:null,v:null};
+function unit(G){
+  const key=G.segs.map(z=>z.a.toFixed(5)+'/'+z.b.toFixed(5)).join('|');
+  if(uc.k===key)return uc.v;
+  const s=[],segN=[];
+  G.segs.forEach(z=>{const ne=Math.min(60,Math.max(10,Math.round(z.L/0.05)));
+    if(!s.length)s.push(z.a);const st0=s.length-1;
+    for(let j=1;j<=ne;j++)s.push(z.a+z.L*j/ne);segN.push([st0,s.length-1])});
+  const N=s.length,nd=2*N,K=new Float64Array(nd*nd),F=new Float64Array(nd);
+  for(let e=0;e<N-1;e++){const L=s[e+1]-s[e],L2=L*L,L3=L2*L;
+    const k=[[12/L3,6/L2,-12/L3,6/L2],[6/L2,4/L,-6/L2,2/L],[-12/L3,-6/L2,12/L3,-6/L2],[6/L2,2/L,-6/L2,4/L]];
+    const p=-1,fe=[p*L/2,p*L2/12,p*L/2,-p*L2/12],d=[2*e,2*e+1,2*e+2,2*e+3];
+    for(let i=0;i<4;i++){F[d[i]]+=fe[i];for(let j=0;j<4;j++)K[d[i]*nd+d[j]]+=k[i][j]}}
+  const supN=G.S.map(x=>{let bi=0,bd=1e9;s.forEach((v,i)=>{const dd=Math.abs(v-x);if(dd<bd){bd=dd;bi=i}});return bi});
+  const A=Float64Array.from(K),b=Float64Array.from(F),bw=3;
+  supN.forEach(i=>{const r=2*i;for(let j=Math.max(0,r-bw);j<=Math.min(nd-1,r+bw);j++){A[r*nd+j]=0;A[j*nd+r]=0}A[r*nd+r]=1;b[r]=0});
+  for(let k=0;k<nd;k++){const pv=A[k*nd+k];for(let i=k+1;i<=Math.min(nd-1,k+bw);i++){const fct=A[i*nd+k]/pv;if(fct){for(let j=k;j<=Math.min(nd-1,k+bw);j++)A[i*nd+j]-=fct*A[k*nd+j];b[i]-=fct*b[k]}}}
+  const u=new Float64Array(nd);
+  for(let k=nd-1;k>=0;k--){let sm=b[k];for(let j=k+1;j<=Math.min(nd-1,k+bw);j++)sm-=A[k*nd+j]*u[j];u[k]=sm/A[k*nd+k]}
+  const R=supN.map(i=>{const r=2*i;let sm=-F[r];for(let j=Math.max(0,r-bw);j<=Math.min(nd-1,r+bw);j++)sm+=K[r*nd+j]*u[j];return sm});
+  const M=[],VL=[],VR=[],dfl=[];
+  for(let i=0;i<N;i++){const x=s[i];let sr=0,srl=0,sm=0;
+    G.S.forEach((xs,k)=>{if(xs<x-1e-9)srl+=R[k];if(xs<=x+1e-9){sr+=R[k];sm+=R[k]*(x-xs)}});
+    const ld=x-G.s0;M.push(sm-ld*ld/2);VR.push(sr-ld);VL.push(srl-ld);dfl.push(-u[2*i])}
+  uc={k:key,v:{s,N,M,VL,VR,d:dfl,R,supN,segN}};
+  return uc.v;
+}
+
+/* ---------- Einwirkungen ---------- */
+function snowSk(z,A){const t=Math.pow((A+140)/760,2);
+  if(z==='1'||z==='1a'){const v=Math.max(.65,.19+.91*t);return z==='1a'?1.25*v:v}
+  if(z==='2'||z==='2a'){const v=Math.max(.85,.25+1.91*t);return z==='2a'?1.25*v:v}
+  return Math.max(1.10,.31+2.91*t)}
+function mu1(al){return al<=30?0.8:al>=60?0:0.8*(60-al)/30}
+
+/* ---------- Berechnung ---------- */
+function evaluate(s,hOv){
+  const G=geom(s),U=unit(G),M=MAT[s.mat],GL=M.typ==='GL';
+  const b=Math.max(2,num(s.b)),h=Math.max(4,num(hOv||s.h)),bm=b*10,hm=h*10;
+  const A=bm*hm,W=bm*hm*hm/6,I=bm*hm*hm*hm/12;
+  const kh=GL?(hm<600?Math.min(Math.pow(600/hm,.1),1.1):1):(hm<150?Math.min(Math.pow(150/hm,.2),1.3):1);
+  const ksys=s.ksys?1.1:1,gM=1.3,kdef=s.nkl==1?0.6:0.8,betac=GL?0.1:0.2,kcr=(GL?2.5:2.0)/M.fv,kc90=GL?1.75:1.5,kn=GL?6.5:5;
+  const e=Math.max(0.1,num(s.e)),c=G.c,sn=G.sn;
+  // ständig
+  const gArea=s.gRows.reduce((a,r)=>a+num(r[1]),0);
+  const gSelf=s.self?M.rho*9.81e-3*(b/100)*(h/100):0;
+  const qG=gArea*e+gSelf;
+  // Schnee
+  const Ah=num(s.A),high=Ah>1000;
+  const sk=snowSk(s.snZone,Ah),mu=mu1(G.al),sS=mu*sk,qS=sS*e*c;
+  const psi0S=high?0.7:0.5,psi2S=high?0.2:0,kS=high?0.8:0.9;
+  // Wind
+  const site=(s.wSite==='kueste'&&QP[s.wZone].kueste)?'kueste':'binnen';
+  const qp=QP[s.wZone][site][s.hCls]||QP[s.wZone][site][0];
+  const cpeD=interp(CPA,CPE[s.wBer].D,G.al),cpeS=interp(CPA,CPE[s.wBer].S,G.al);
+  const wD=qp*cpeD,wS=qp*cpeS,qWD=wD*e,qWS=wS*e;
+  // Komponenten
+  const Gp=qG*c,Gl=qG*sn,Sp=qS*c,Sl=qS*sn;
+  const LC=[
+    {id:'LK 1',txt:'1,35·G',gG:1.35,gS:0,gW:0,gWs:0,k:0.6,kl:'ständig'},
+    {id:'LK 2',txt:'1,35·G + 1,50·S',gG:1.35,gS:1.5,gW:0,gWs:0,k:kS,kl:high?'mittel':'kurz'},
+    {id:'LK 3',txt:'1,35·G + 1,50·S + 0,90·W',gG:1.35,gS:1.5,gW:0.9,gWs:0,k:1.0,kl:'kurz/sehr kurz'},
+    {id:'LK 4',txt:'1,35·G + 1,50·W + '+f(1.5*psi0S)+'·S',gG:1.35,gS:1.5*psi0S,gW:1.5,gWs:0,k:1.0,kl:'kurz/sehr kurz'},
+    {id:'LK 5',txt:'1,00·G + 1,50·W<sub>Sog</sub>',gG:1.0,gS:0,gW:0,gWs:1.5,k:1.0,kl:'kurz/sehr kurz'}];
+  LC.forEach(L=>{L.qp=L.gG*Gp+L.gS*Sp+L.gW*qWD+L.gWs*qWS;L.ql=L.gG*Gl+L.gS*Sl});
+  const Ltot=G.s1-G.s0,sL=G.S[s.nSup]!=null?G.S[s.nSup]:G.S[0];
+  const N1=(x,above)=>above?-(G.s1-x):(x-G.s0);
+  const fmk=M.fm*kh*ksys,fc0k=M.fc0,ft0k=M.ft0*kh;
+  const ch=[];
+  // Biegung + Normalkraft je Bereich
+  G.segs.forEach((z,si)=>{const[i0,i1]=U.segN[si];const above=z.b>sL+1e-9;
+    const Lef=(z.typ==='krag'?2:1)*z.L;const lam=Lef*1000/(hm/Math.sqrt(12));const lr=lam/Math.PI*Math.sqrt(fc0k/M.E05);
+    const kk=0.5*(1+betac*(lr-0.3)+lr*lr);const kc=lr<=0.3?1:1/(kk+Math.sqrt(kk*kk-lr*lr));
+    let best={eta:-1};
+    LC.forEach(L=>{const fmd=L.k*fmk/gM,fc0d=L.k*fc0k/gM,ft0d=L.k*ft0k/gM;
+      for(let i=i0;i<=i1;i++){const Md=L.qp*U.M[i],Nd=L.ql*N1(U.s[i],above);
+        const sm=Math.abs(Md)*1e6/W,sc=Math.abs(Nd)*1e3/A;let eta,kind;
+        if(Nd<0){const e1=sc/(kc*fc0d)+sm/fmd,e2=Math.pow(sc/fc0d,2)+sm/fmd;eta=Math.max(e1,e2);kind=e1>=e2?'stab':'qs'}
+        else{eta=sc/ft0d+sm/fmd;kind='zug'}
+        if(eta>best.eta)best={eta,L,Md,Nd,sm,sc,fmd,fc0d,ft0d,kind,x:U.s[i]*c}}});
+    const b2=best;
+    const form=b2.Nd<0?`σ<sub>c</sub>/(k<sub>c</sub>·f<sub>c,0,d</sub>) + σ<sub>m</sub>/f<sub>m,d</sub> = ${f(b2.sc,2)}/(${f(kc,3)}·${f(b2.fc0d,1)}) + ${f(b2.sm,2)}/${f(b2.fmd,1)}`
+      :`σ<sub>t</sub>/f<sub>t,0,d</sub> + σ<sub>m</sub>/f<sub>m,d</sub> = ${f(b2.sc,2)}/${f(b2.ft0d,1)} + ${f(b2.sm,2)}/${f(b2.fmd,1)}`;
+    ch.push({grp:'Biegung mit Normalkraft',where:z.name,lk:b2.L.id,eta:b2.eta,form,
+      info:`M<sub>d</sub> = ${f(b2.Md)} kNm · N<sub>d</sub> = ${f(b2.Nd)} kN · x = ${f(b2.x)} m`+(b2.Nd<0?` · λ<sub>rel</sub> = ${f(lr,2)}`:'')});
+  });
+  // Schub + Querdruck je Auflager
+  const tv=Math.max(0,num(s.tv))*10,hef=Math.max(hm*0.3,hm-tv),aN=hef/hm,xN=num(s.bPf)*10/2;
+  const kv=tv<=0?1:Math.min(1,kn/(Math.sqrt(hm)*(Math.sqrt(aN*(1-aN))+0.8*xN/hm*Math.sqrt(1/aN-aN*aN))));
+  const lb=num(s.bPf)*10;
+  G.S.forEach((x,k)=>{const ni=U.supN[k];
+    const vU=Math.max(Math.abs(U.VL[ni]),Math.abs(U.VR[ni]));
+    let bs={eta:-1},bq={eta:-1};
+    const hasL=k>0||G.ue>0.03,hasR=k<G.n||G.ueF>0.03;
+    const lef=lb+(hasL?30:0)+(hasR?30:0);
+    LC.forEach(L=>{const fvd=L.k*M.fv/gM,Vd=Math.abs(L.qp)*vU,tau=1.5*Vd*1e3/(kcr*bm*hef),eta=tau/(kv*fvd);
+      if(eta>bs.eta)bs={eta,L,Vd,tau,fvd};
+      const Rd=L.qp*U.R[k];if(Rd>0){const sc=Rd*1e3/(bm*lef),fd=L.k*M.fc90/gM,et=sc/(kc90*fd);if(et>bq.eta)bq={eta:et,L,Rd,sc,fd}}});
+    ch.push({grp:'Schub',where:supName(k,G.n),lk:bs.L.id,eta:bs.eta,
+      form:`τ<sub>d</sub>/(k<sub>v</sub>·f<sub>v,d</sub>) = ${f(bs.tau,2)}/(${f(kv,3)}·${f(bs.fvd,2)})`,
+      info:`V<sub>d</sub> = ${f(bs.Vd)} kN · h<sub>ef</sub> = ${f(hef/10,1)} cm · k<sub>cr</sub> = ${f(kcr,2)}`});
+    if(bq.eta>=0)ch.push({grp:'Querdruck',where:supName(k,G.n),lk:bq.L.id,eta:bq.eta,
+      form:`σ<sub>c,90,d</sub>/(k<sub>c,90</sub>·f<sub>c,90,d</sub>) = ${f(bq.sc,2)}/(${f(kc90,2)}·${f(bq.fd,2)})`,
+      info:`F<sub>c,90,d</sub> = ${f(bq.Rd)} kN · l<sub>ef</sub> = ${f(lef/10,1)} cm`});
+  });
+  // Durchbiegung
+  const EI=M.E*1e3*I*1e-12;
+  const wDp=Math.max(0,qWD);
+  const cInst=Gp+Math.max(Sp+0.6*wDp,wDp+psi0S*Sp);
+  const cFin=Gp*(1+kdef)+Math.max(Sp*(1+psi2S*kdef)+wDp*0.6,wDp+Sp*(psi0S+psi2S*kdef));
+  const cNet=(Gp+psi2S*Sp)*(1+kdef);
+  const sls=[];
+  G.segs.forEach((z,si)=>{const[i0,i1]=U.segN[si];let dm=0;for(let i=i0;i<=i1;i++)dm=Math.max(dm,Math.abs(U.d[i]));
+    const kr=z.typ==='krag',Lmm=z.L*1000,d=dm/EI*1000;
+    [['w<sub>inst</sub>',cInst,kr?150:300],['w<sub>fin</sub>',cFin,kr?100:200],['w<sub>net,fin</sub>',cNet,kr?150:300]].forEach(([nm,co,lim])=>{
+      const w=co*d,wl=Lmm/lim;sls.push({where:z.name,nm,w,lim,wl,eta:w/wl,L:z.L,kr})})});
+  // Auflagerkräfte
+  const reac=G.S.map((x,k)=>{const R1=U.R[k],isL=k===s.nSup;
+    const comp=(pp,pl)=>{const Rp=pp*R1,Rl=isL?pl*Ltot:0;return{Av:Rp*c+Rl*sn,Ah:Rp*sn-Rl*c,Rp,Rl}};
+    const cs={g:comp(Gp,Gl),s:comp(Sp,Sl),wd:comp(qWD,0),ws:comp(qWS,0)};
+    const des=LC.map(L=>comp(L.qp,L.ql));
+    let mx=des[0],mn=des[0],imx=0,imn=0;des.forEach((d,i)=>{if(d.Av>mx.Av){mx=d;imx=i}if(d.Av<mn.Av){mn=d;imn=i}});
+    return{k,cs,mx,mn,lkmx:LC[imx].id,lkmn:LC[imn].id}});
+  const all=[...ch.map(x=>({eta:x.eta,txt:x.grp+', '+x.where})),...sls.map(x=>({eta:x.eta,txt:'Durchbiegung '+x.nm+', '+x.where}))];
+  let gov=all[0];all.forEach(a=>{if(a.eta>gov.eta)gov=a});
+  return{G,U,M,GL,b,h,bm,hm,A,W,I,kh,ksys,gM,kdef,kcr,kc90,kv,hef,tv,lb,e,gArea,gSelf,qG,sk,mu,sS,qS,high,psi0S,psi2S,
+    site,qp,cpeD,cpeS,wD,wS,qWD,qWS,Gp,Gl,Sp,Sl,LC,Ltot,sL,N1,ch,sls,reac,gov,EI,cInst,cFin,cNet};
+}
+
+/* ---------- Grafiken ---------- */
+function sysFig(R,s){
+  const G=R.G,t=Math.tan(G.a),Wd=720,mL=46,mR=70;
+  const Y0=G.X0*t,Y1=G.X1*t,Yf=G.Xs[G.n]*t;
+  const k=Math.min((Wd-mL-mR)/(G.X1-G.X0),210/Math.max(0.5,Y1-Y0));
+  const top=34,Hd=top+(Y1-Y0)*k+92;
+  const px=x=>mL+(x-G.X0)*k,py=y=>top+(Y1-y)*k;
+  let o=`<svg class="fig" viewBox="0 0 ${Wd} ${Hd.toFixed(0)}" role="img" aria-label="Statisches System des Sparrens">`;
+  const yb=py(0)+44;
+  o+=`<line x1="${px(G.X0)}" y1="${py(Y0)}" x2="${px(G.X1)}" y2="${py(Y1)}" stroke="var(--wood-edge)" stroke-width="10" stroke-linecap="butt"/>`;
+  o+=`<line x1="${px(G.X0)}" y1="${py(Y0)}" x2="${px(G.X1)}" y2="${py(Y1)}" stroke="var(--wood)" stroke-width="7"/>`;
+  // Lastpfeile schematisch
+  for(let i=0;i<=10;i++){const X=G.X0+(G.X1-G.X0)*(i/10),xx=px(X),yy=py(X*t)-8;
+    o+=`<line x1="${xx}" y1="${yy-20}" x2="${xx}" y2="${yy-3}" stroke="var(--muted)" stroke-width="1"/><path d="M${xx-3},${yy-7} L${xx},${yy-1} L${xx+3},${yy-7}" fill="none" stroke="var(--muted)" stroke-width="1"/>`}
+  const xm=px(G.X0+(G.X1-G.X0)*0.08),ym=py((G.X0+(G.X1-G.X0)*0.08)*t)-34;
+  o+=`<text x="${xm}" y="${ym}" class="mut">g + s</text>`;
+  // Auflager
+  G.Xs.forEach((X,i)=>{const x=px(X),y=py(X*t)+5,fix=i===s.nSup;
+    o+=`<rect x="${x-9}" y="${y}" width="18" height="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.3"/>`;
+    o+=`<path d="M${x-9},${y} L${x+9},${y+16} M${x+9},${y} L${x-9},${y+16}" stroke="var(--ink)" stroke-width=".7"/>`;
+    if(fix)o+=`<path d="M${x-16},${y-6} L${x-10},${y-1}" stroke="var(--bad)" stroke-width="2"/><circle cx="${x-17}" cy="${y-7}" r="2.4" fill="var(--bad)"/>`;
+    o+=`<text x="${x}" y="${y+30}" text-anchor="middle" font-weight="600">${supL(i)}</text>`});
+  // Maßkette
+  const tk=[G.X0,...G.Xs,G.X1].filter((v,i,a)=>i===0||v-a[i-1]>1e-4);
+  o+=`<line x1="${px(tk[0])}" y1="${yb}" x2="${px(tk[tk.length-1])}" y2="${yb}" stroke="var(--muted)" stroke-width=".8"/>`;
+  tk.forEach(X=>{o+=`<line x1="${px(X)}" y1="${yb-6}" x2="${px(X)}" y2="${yb+6}" stroke="var(--muted)" stroke-width=".8"/><line x1="${px(X)-4}" y1="${yb+4}" x2="${px(X)+4}" y2="${yb-4}" stroke="var(--ink)" stroke-width="1.2"/>`});
+  for(let i=1;i<tk.length;i++)o+=`<text x="${(px(tk[i-1])+px(tk[i]))/2}" y="${yb-6}" text-anchor="middle">${f(tk[i]-tk[i-1])}</text>`;
+  // Höhe First
+  const xr=px(G.X1)+30;
+  o+=`<line x1="${xr}" y1="${py(0)}" x2="${xr}" y2="${py(Yf)}" stroke="var(--muted)" stroke-width=".8"/>`;
+  [0,Yf].forEach(Y=>{o+=`<line x1="${xr-5}" y1="${py(Y)+4}" x2="${xr+5}" y2="${py(Y)-4}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${px(G.Xs[0])}" y1="${py(Y)}" x2="${xr+6}" y2="${py(Y)}" stroke="var(--line)" stroke-width=".6" stroke-dasharray="${Y?'3 3':'0'}"/>`});
+  o+=`<text x="${xr+8}" y="${(py(0)+py(Yf))/2+4}">${f(Yf)}</text>`;
+  // Winkel
+  const ax=px(0),ay=py(0),r=46;
+  o+=`<path d="M${ax+r},${ay} A${r},${r} 0 0 0 ${ax+r*Math.cos(G.a)},${ay-r*Math.sin(G.a)}" fill="none" stroke="var(--accent)" stroke-width="1.2"/>`;
+  o+=`<line x1="${ax}" y1="${ay}" x2="${ax+r+18}" y2="${ay}" stroke="var(--accent)" stroke-width=".8"/>`;
+  o+=`<text x="${ax+r+6}" y="${ay-r*Math.sin(G.a/2)+2}" class="acc">α = ${f(G.al,1)}°</text>`;
+  const mx=px((G.Xs[0]+G.Xs[G.n])/2),my=py(((G.Xs[0]+G.Xs[G.n])/2)*t);
+  o+=`<text x="${mx+14}" y="${my+26}" class="mut">${R.b}/${R.h} cm · ${s.mat}</text>`;
+  o+=`<text x="${mL-34}" y="${yb+20}" class="mut">Maße horizontal in m</text>`;
+  return o+'</svg>';
+}
+function crossFig(R){
+  const e=R.e*100,b=R.b,h=R.h,Wd=720;
+  const k=Math.min(560/(3.1*e),80/h);
+  const cx=Wd/2,y0=34,H=y0+h*k+66;
+  const xs=[-1,0,1].map(i=>cx+i*e*k);
+  let o=`<svg class="fig" viewBox="0 0 ${Wd} ${H.toFixed(0)}" role="img" aria-label="Schnitt quer zu den Sparren">`;
+  const xl=xs[0]-e*k*0.55,xr=xs[2]+e*k*0.55;
+  o+=`<rect x="${xl}" y="${y0-14}" width="${xr-xl}" height="5" fill="var(--muted)"/>`;
+  xs.forEach(x=>{o+=`<rect x="${x-Math.max(3,b*k*0.35)}" y="${y0-9}" width="${Math.max(6,b*k*0.7)}" height="9" fill="var(--wood)" stroke="var(--wood-edge)" stroke-width=".8"/>`});
+  o+=`<rect x="${xl}" y="${y0+h*k}" width="${xr-xl}" height="4" fill="var(--line)"/>`;
+  xs.forEach(x=>{o+=`<line x1="${x}" y1="${y0-22}" x2="${x}" y2="${y0+h*k+40}" stroke="var(--accent)" stroke-width=".7" stroke-dasharray="6 3 1 3"/>`;
+    o+=`<rect x="${x-b*k/2}" y="${y0}" width="${b*k}" height="${h*k}" fill="var(--wood)" stroke="var(--wood-edge)" stroke-width="1.3"/>`});
+  const yd=y0+h*k+28;
+  o+=`<line x1="${xs[0]}" y1="${yd}" x2="${xs[2]}" y2="${yd}" stroke="var(--muted)" stroke-width=".8"/>`;
+  xs.forEach(x=>{o+=`<line x1="${x-4}" y1="${yd+4}" x2="${x+4}" y2="${yd-4}" stroke="var(--ink)" stroke-width="1.3"/>`});
+  for(let i=0;i<2;i++)o+=`<text x="${(xs[i]+xs[i+1])/2}" y="${yd-6}" text-anchor="middle" font-weight="600">e = ${f(R.e)} m</text>`;
+  const xh=xs[2]+b*k/2+14;
+  o+=`<line x1="${xh}" y1="${y0}" x2="${xh}" y2="${y0+h*k}" stroke="var(--muted)" stroke-width=".8"/>`;
+  [y0,y0+h*k].forEach(y=>{o+=`<line x1="${xh-4}" y1="${y+4}" x2="${xh+4}" y2="${y-4}" stroke="var(--ink)" stroke-width="1.3"/>`});
+  o+=`<text x="${xh+7}" y="${y0+h*k/2+4}">h = ${f(h,1)}</text>`;
+  o+=`<text x="${xs[1]}" y="${y0+h*k/2+4}" text-anchor="middle" font-weight="600">${f(b,1)}/${f(h,1)}</text>`;
+  o+=`<text x="${xl}" y="${y0-20}" class="mut">Deckung · Lattung · Konterlattung</text>`;
+  o+=`<text x="${xl}" y="${H-6}" class="mut">Schnitt quer zu den Sparren · Maße in cm bzw. m</text>`;
+  return o+'</svg>';
+}
+function diag(X,Y,o){
+  const Wd=720,H=o.h||150,pL=48,pR=20,top=22,bot=22,xmin=X[0],xmax=X[X.length-1];
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(Wd-pL-pR);
+  const am=Math.max(1e-9,...Y.map(Math.abs)),mid=top+(H-top-bot)/2,amp=(H-top-bot)/2;
+  const py=v=>mid+(o.inv?1:-1)*v/am*amp;
+  let p=`M${px(X[0]).toFixed(1)},${mid}`;X.forEach((x,i)=>p+=` L${px(x).toFixed(1)},${py(Y[i]).toFixed(1)}`);p+=` L${px(X[X.length-1]).toFixed(1)},${mid} Z`;
+  let s=`<svg class="fig" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${o.t}">`;
+  (o.sup||[]).forEach(x=>s+=`<line x1="${px(x)}" y1="${top-8}" x2="${px(x)}" y2="${H-bot+8}" stroke="var(--line)" stroke-dasharray="3 3"/>`);
+  s+=`<path d="${p}" fill="${o.fill}" stroke="${o.stroke}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  s+=`<line x1="${pL}" y1="${mid}" x2="${Wd-pR}" y2="${mid}" stroke="var(--ink)" stroke-width="1"/>`;
+  let iM=0,im=0;Y.forEach((v,i)=>{if(v>Y[iM])iM=i;if(v<Y[im])im=i});
+  const lab=(i)=>{const v=Y[i];if(Math.abs(v)<am*0.02)return'';const x=Math.min(Wd-pR-30,Math.max(pL+30,px(X[i]))),y=py(v);
+    const below=(o.inv?v>0:v<0);return `<circle cx="${px(X[i])}" cy="${y}" r="2.6" fill="${o.stroke}"/><text x="${x}" y="${below?y+15:y-7}" text-anchor="middle" font-weight="600">${f(v,o.d??2)}</text>`};
+  s+=lab(iM);if(im!==iM)s+=lab(im);
+  s+=`<text x="6" y="${mid+4}" class="mut">${o.u}</text>`;
+  return s+'</svg>';
+}
+function etaH(e){const ok=e<=1+1e-9;return `<div class="eta ${ok?'ok':'bad'}"><span class="bar"><i style="width:${(Math.min(e,1.25)/1.25*100).toFixed(1)}%"></i><b></b></span><span class="v">${f(e,2)}</span></div>`}
+
+/* ---------- Ausgabe ---------- */
+function render(){
+  const R=evaluate(st),G=R.G,M=R.M,U=R.U;
+  const ok=R.gov.eta<=1+1e-9;
+  document.getElementById('hdrPos').textContent=(st.proj.pos||'')+(st.proj.bv?' · '+st.proj.bv:'');
+  const chip=document.getElementById('chip');chip.className='chip '+(ok?'ok':'bad');chip.textContent='η max = '+f(R.gov.eta);
+  // Eingabe-Infos
+  document.getElementById('c_g').innerHTML=`Σ g<sub>k</sub> = <b>${f(R.gArea)} kN/m²</b> Dachfläche`+(st.self?`<br>Eigengewicht Sparren = <b>${f(R.gSelf,3)} kN/m</b> (ρ = ${M.rho} kg/m³)`:'');
+  document.getElementById('c_s').innerHTML=`s<sub>k</sub> = <b>${f(R.sk)} kN/m²</b> · μ<sub>1</sub> = <b>${f(R.mu,2)}</b><br>s = μ<sub>1</sub>·s<sub>k</sub> = <b>${f(R.sS)} kN/m²</b> Grundfläche`+(R.high?'<br>A > 1000 m: KLED mittel':'');
+  document.getElementById('c_w').innerHTML=`q<sub>p</sub> = <b>${f(R.qp)} kN/m²</b>`+(st.wSite==='kueste'&&R.site!=='kueste'?' (WZ 1 nur Binnenland)':'')+`<br>c<sub>pe,10</sub> Druck <b>${f(R.cpeD)}</b> · Sog <b>${f(R.cpeS)}</b><br>w<sub>D</sub> = <b>${f(R.wD)}</b> · w<sub>S</sub> = <b>${f(R.wS)} kN/m²</b>`;
+
+  const X=U.s.map(x=>x*G.c);
+  const supX=G.Xs;
+  // gewählte LK für Schnittgrößen
+  let lkAuto=R.LC[0];R.LC.forEach(L=>{if(Math.abs(L.qp)/L.k>Math.abs(lkAuto.qp)/lkAuto.k)lkAuto=L});
+  const L=st.lkSel==='auto'?lkAuto:(R.LC.find(z=>z.id===st.lkSel)||lkAuto);
+  const Md=U.M.map(v=>v*L.qp);
+  const VX=[],VY=[];U.s.forEach((x,i)=>{VX.push(X[i]);VY.push(U.VL[i]*L.qp);if(Math.abs(U.VR[i]-U.VL[i])>1e-9){VX.push(X[i]);VY.push(U.VR[i]*L.qp)}});
+  const NX=[],NY=[];U.s.forEach((x,i)=>{const atL=Math.abs(x-R.sL)<1e-6;
+    if(atL){NX.push(X[i]);NY.push(L.ql*R.N1(x,false));NX.push(X[i]);NY.push(L.ql*R.N1(x,true))}else{NX.push(X[i]);NY.push(L.ql*R.N1(x,x>R.sL))}});
+  const wf=U.d.map(v=>R.cFin*v/R.EI*1000);
+
+  const lcRows=R.LC.map(z=>{const Ms=U.M.map(v=>v*z.qp);const Vs=Math.max(...U.VL.map(Math.abs),...U.VR.map(Math.abs))*Math.abs(z.qp);
+    let nmin=0;U.s.forEach(x=>{nmin=Math.min(nmin,z.ql*R.N1(x,x>R.sL+1e-9))});
+    return `<tr${z===L?' class="pick"':''}><td class="lk"><b>${z.id}</b></td><td class="f">${z.txt}</td><td>${z.kl}</td><td class="n">${f(z.k,1)}</td><td class="n">${f(z.qp,3)}</td><td class="n">${f(z.ql,3)}</td><td class="n">${f(Math.max(...Ms))}</td><td class="n">${f(Math.min(...Ms))}</td><td class="n">${f(Vs)}</td><td class="n">${f(nmin)}</td></tr>`}).join('');
+
+  const gRowsH=st.gRows.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${f(num(r[1]))}</td><td class="n">${f(num(r[1])*R.e,3)}</td></tr>`).join('');
+
+  const chRows=R.ch.map(x=>`<tr${x.eta>1?' class="bad"':''}><td><b>${x.grp}</b><br><span style="color:var(--muted);font-size:12px">${x.where}</span></td><td class="f">${x.form}<br>${x.info}</td><td class="lk">${x.lk}</td><td class="n">${etaH(x.eta)}</td></tr>`).join('');
+  const slsRows=R.sls.map(x=>`<tr${x.eta>1?' class="bad"':''}><td>${x.where}</td><td>${x.nm}</td><td class="n">${f(x.L)}</td><td class="n">${f(x.w,1)}</td><td class="n">l/${x.lim} = ${f(x.wl,1)}</td><td class="n">${etaH(x.eta)}</td></tr>`).join('');
+
+  const rc=R.reac.map(r=>{const nm=supName(r.k,G.n);const row=(lab,c)=>`<td class="n">${f(c.Av)}</td><td class="n">${f(c.Ah)}</td>`;
+    return `<tr><td><b>${nm}</b></td>${row('g',r.cs.g)}${row('s',r.cs.s)}${row('wd',r.cs.wd)}${row('ws',r.cs.ws)}</tr>`}).join('');
+  const rcPf=R.reac.map(r=>`<tr><td><b>${supName(r.k,G.n)}</b></td><td class="n">${f(r.cs.g.Av/R.e)}</td><td class="n">${f(r.cs.s.Av/R.e)}</td><td class="n">${f(r.cs.wd.Av/R.e)}</td><td class="n">${f(r.cs.ws.Av/R.e)}</td><td class="n">${f(r.mx.Av)} <span style="color:var(--muted)">${r.lkmx}</span></td><td class="n">${f(r.mn.Av)} <span style="color:var(--muted)">${r.lkmn}</span></td></tr>`).join('');
+
+  // Querschnittsvorschlag
+  const hs=[];for(let hh=12;hh<=32;hh+=2)hs.push(hh);
+  let first=null;
+  const opt=hs.map(hh=>{const r=evaluate(st,hh);if(first===null&&r.gov.eta<=1)first=hh;return{hh,r}});
+  const optRows=opt.map(({hh,r})=>`<tr${hh===first?' class="pick"':''}><td class="n">${R.b} / ${hh}</td><td class="n">${etaH(r.gov.eta)}</td><td>${r.gov.txt}</td></tr>`).join('');
+
+  // Hinweise
+  const notes=[];
+  if(R.tv>R.hm/4)notes.push(['w',`Kerventiefe t<sub>v</sub> = ${f(R.tv/10,1)} cm ist größer als h/4 = ${f(R.hm/40,1)} cm. Kerve flacher ausführen.`]);
+  if(num(st.alpha)<5||num(st.alpha)>75)notes.push(['w','Dachneigung auf 5° bis 75° begrenzt.']);
+  if(R.high)notes.push(['','Geländehöhe über 1000 m: Schnee mit KLED mittel, ψ<sub>0</sub> = 0,7 und ψ<sub>2</sub> = 0,2.']);
+  if(R.mu===0)notes.push(['','Dachneigung ≥ 60°: Formbeiwert μ<sub>1</sub> = 0, keine Schneelast.']);
+  notes.push(['',`Längskraft (Hangabtrieb) wird vollständig an Auflager ${supL(st.nSup)} abgetragen; oberhalb Druck, unterhalb Zug.`]);
+  notes.push(['','Knicklänge in Sparrenebene = Feldlänge (Kragarm 2·l). Seitliches Ausweichen und Kippen durch Lattung und Schalung verhindert, k<sub>crit</sub> = 1,0.']);
+  notes.push(['','Schnee und Wind voll auf allen Feldern, ohne Verwehung und feldweise Anordnung. Wind rechtwinklig zur Dachfläche, Anströmrichtung θ = 0°.']);
+  notes.push(['','Querdruck vereinfacht mit Auflagerkraft rechtwinklig zur Faser und Kontaktlänge = Pfettenbreite.']);
+
+  // kompakte Nachweisübersicht
+  const grpMax=(arr)=>arr.reduce((a,x)=>!a||x.eta>a.eta?x:a,null);
+  const ovItems=[
+    ['Biegung + Normalkraft',grpMax(R.ch.filter(x=>x.grp==='Biegung mit Normalkraft'))],
+    ['Schub (mit Kerve)',grpMax(R.ch.filter(x=>x.grp==='Schub'))],
+    ['Querdruck Auflager',grpMax(R.ch.filter(x=>x.grp==='Querdruck'))],
+    ['Durchbiegung',(()=>{const m=grpMax(R.sls);return m&&{eta:m.eta,where:m.where+' · '+m.nm,lk:''}})()]
+  ].filter(x=>x[1]);
+  const ovH=`<div class="ov"><h3>Nachweisübersicht</h3><table><tbody>${ovItems.map(([n,x])=>`<tr${x.eta>1?' class="bad"':''}><td>${n}<span class="wh">${x.where}${x.lk?' · '+x.lk:''}</span></td><td class="n">${etaH(x.eta)}</td></tr>`).join('')}
+    <tr class="tot"><td>${ok?'Nachweise erfüllt':'Nicht erfüllt'}</td><td class="n">${etaH(R.gov.eta)}</td></tr></tbody></table></div>`;
+
+  const p=st.proj;
+  document.getElementById('paper').innerHTML=`
+  <div class="tblock">
+    <div><small>Bauvorhaben</small><strong>${esc(p.bv||'–')}</strong></div>
+    <div><small>Position</small><strong>${esc(p.pos||'–')}</strong></div>
+    <div><small>Bearbeiter</small><strong>${esc(p.bearb||'–')}</strong></div>
+    <div><small>Datum</small><strong>${today()}</strong></div>
+    <div class="ttl"><strong>Sparren im Pfettendach</strong><span>Bemessung nach DIN EN 1995-1-1 mit NA · Lasten nach DIN EN 1991-1-1/-3/-4 mit NA</span></div>
+  </div>
+  <div class="verdict ${ok?'ok':'bad'}"><div class="big">η = ${f(R.gov.eta)}</div>
+    <div class="txt"><b>${ok?'Alle Nachweise erfüllt':'Nachweis nicht erfüllt'}</b>Maßgebend: ${R.gov.txt}${!ok&&first?` · Vorschlag: ${R.b}/${first} cm`:''}</div></div>
+
+  <section class="sec"><h2><span class="no">1</span>System<span class="rt">Durchlaufträger, ${G.n} Feld${G.n>1?'er':''}${G.ue>0?', Kragarm Traufe':''}${G.ueF>0?', Kragarm First':''}</span></h2>
+    <div class="sysgrid"><div>${sysFig(R,st)}<div style="margin-top:10px;border-top:1px solid var(--line2);padding-top:6px">${crossFig(R)}</div></div>${ovH}</div>
+    <div class="kv" style="margin-top:8px">
+      <div><span>Dachneigung α</span><b>${f(G.al,1)}°</b></div>
+      <div><span>Sparrenabstand e</span><b>${f(R.e)} m</b></div>
+      <div><span>Sparrenlänge gesamt</span><b>${f(R.Ltot)} m</b></div>
+      ${G.segs.map(z=>`<div><span>${z.name} (Achse)</span><b>${f(z.L)} m</b></div>`).join('')}
+    </div></section>
+
+  <section class="sec"><h2><span class="no">2</span>Querschnitt und Baustoff</h2>
+    <div class="kv">
+      <div><span>Querschnitt b / h</span><b>${f(R.b,1)} / ${f(R.h,1)} cm</b></div>
+      <div><span>Baustoff</span><b>${M.name}</b></div>
+      <div><span>A</span><b>${f(R.A/100,1)} cm²</b></div>
+      <div><span>W<sub>y</sub></span><b>${f(R.W/1000,0)} cm³</b></div>
+      <div><span>I<sub>y</sub></span><b>${f(R.I/1e4,0)} cm⁴</b></div>
+      <div><span>Nutzungsklasse</span><b>${st.nkl} · k<sub>def</sub> = ${f(R.kdef,1)}</b></div>
+      <div><span>f<sub>m,k</sub> / f<sub>c,0,k</sub> / f<sub>t,0,k</sub></span><b>${f(M.fm,1)} / ${f(M.fc0,1)} / ${f(M.ft0,1)}</b></div>
+      <div><span>f<sub>v,k</sub> / f<sub>c,90,k</sub></span><b>${f(M.fv,1)} / ${f(M.fc90,1)} N/mm²</b></div>
+      <div><span>E<sub>0,mean</sub> / E<sub>0,05</sub></span><b>${M.E} / ${M.E05} N/mm²</b></div>
+      <div><span>γ<sub>M</sub> · k<sub>h</sub> · k<sub>sys</sub></span><b>${f(R.gM,2)} · ${f(R.kh,3)} · ${f(R.ksys,1)}</b></div>
+      <div><span>Pfettenbreite · Kerve t<sub>v</sub></span><b>${f(R.lb/10,1)} · ${f(R.tv/10,1)} cm</b></div>
+      <div><span>k<sub>v</sub> (Kerve) · k<sub>c,90</sub></span><b>${f(R.kv,3)} · ${f(R.kc90,2)}</b></div>
+    </div></section>
+
+  <section class="sec"><h2><span class="no">3</span>Einwirkungen<span class="rt">charakteristisch</span></h2>
+    <h3>Ständige Lasten G</h3>
+    <div class="tw"><table><thead><tr><th>Aufbau</th><th class="n">kN/m² DF</th><th class="n">kN/m Sparren</th></tr></thead><tbody>${gRowsH}
+      ${st.self?`<tr><td>Eigengewicht Sparren ${R.b}/${R.h}</td><td class="n"></td><td class="n">${f(R.gSelf,3)}</td></tr>`:''}
+      <tr class="sum"><td>g<sub>k</sub></td><td class="n">${f(R.gArea)}</td><td class="n">${f(R.qG,3)}</td></tr></tbody></table></div>
+    <h3>Schnee S und Wind W</h3>
+    <div class="kv">
+      <div><span>Schneelastzone · A</span><b>${st.snZone} · ${f(num(st.A),0)} m</b></div>
+      <div><span>s<sub>k</sub> · μ<sub>1</sub></span><b>${f(R.sk)} kN/m² · ${f(R.mu,2)}</b></div>
+      <div><span>s = μ<sub>1</sub>·s<sub>k</sub> (Grundfläche)</span><b>${f(R.sS)} kN/m²</b></div>
+      <div><span>Windzone · Lage</span><b>WZ ${st.wZone} · ${R.site==='kueste'?'Küste':'Binnenland'}</b></div>
+      <div><span>q<sub>p</sub> · Bereich</span><b>${f(R.qp)} kN/m² · ${st.wBer}</b></div>
+      <div><span>c<sub>pe,10</sub> Druck / Sog</span><b>${f(R.cpeD)} / ${f(R.cpeS)}</b></div>
+    </div>
+    <h3>Linienlasten am Sparren</h3>
+    <div class="tw"><table><thead><tr><th>Lastfall</th><th>Ansatz</th><th class="n">q<sub>⊥</sub> kN/m</th><th class="n">q<sub>∥</sub> kN/m</th></tr></thead><tbody>
+      <tr><td>G ständig</td><td class="f">g<sub>k</sub>·cos α</td><td class="n">${f(R.Gp,3)}</td><td class="n">${f(R.Gl,3)}</td></tr>
+      <tr><td>S Schnee</td><td class="f">s·e·cos²α</td><td class="n">${f(R.Sp,3)}</td><td class="n">${f(R.Sl,3)}</td></tr>
+      <tr><td>W Wind Druck</td><td class="f">q<sub>p</sub>·c<sub>pe</sub>·e</td><td class="n">${f(R.qWD,3)}</td><td class="n">0,000</td></tr>
+      <tr><td>W Wind Sog</td><td class="f">q<sub>p</sub>·c<sub>pe</sub>·e</td><td class="n">${f(R.qWS,3)}</td><td class="n">0,000</td></tr>
+    </tbody></table></div>
+    <p class="formula" style="margin:6px 0 0">q<sub>⊥</sub> rechtwinklig zur Sparrenachse, q<sub>∥</sub> in Richtung Traufe, je m Sparrenlänge.</p>
+  </section>
+
+  <section class="sec"><h2><span class="no">4</span>Bemessungskombinationen und Schnittgrößen<span class="rt">GZT, kNm · kN</span></h2>
+    <div class="tw"><table><thead><tr><th>LK</th><th>Kombination</th><th>KLED</th><th class="n">k<sub>mod</sub></th><th class="n">q<sub>⊥,d</sub></th><th class="n">q<sub>∥,d</sub></th><th class="n">max M</th><th class="n">min M</th><th class="n">max |V|</th><th class="n">min N</th></tr></thead><tbody>${lcRows}</tbody></table></div>
+    <div style="margin-top:12px"><label class="lksel" for="lkSel">Verläufe für
+      <select id="lkSel"><option value="auto"${st.lkSel==='auto'?' selected':''}>maßgebend (${lkAuto.id})</option>${R.LC.map(z=>`<option value="${z.id}"${st.lkSel===z.id?' selected':''}>${z.id}</option>`).join('')}</select></label></div>
+    <div class="dg"><div class="dg-h"><span>Biegemoment M<sub>d</sub></span><span>${L.id}</span></div>${diag(X,Md,{u:'kNm',inv:true,fill:'var(--fill-m)',stroke:'var(--accent)',sup:supX,t:'Momentenlinie'})}</div>
+    <div class="dg"><div class="dg-h"><span>Querkraft V<sub>d</sub></span><span>${L.id}</span></div>${diag(VX,VY,{u:'kN',fill:'var(--fill-v)',stroke:'var(--ok)',sup:supX,t:'Querkraftlinie'})}</div>
+    <div class="dg"><div class="dg-h"><span>Normalkraft N<sub>d</sub></span><span>${L.id}</span></div>${diag(NX,NY,{u:'kN',fill:'var(--fill-n)',stroke:'var(--bad)',sup:supX,h:120,t:'Normalkraftlinie'})}</div>
+  </section>
+
+  <section class="sec"><h2><span class="no">5</span>Nachweise Tragfähigkeit<span class="rt">σ, τ, f in N/mm²</span></h2>
+    <div class="tw"><table><thead><tr><th>Nachweis</th><th>Berechnung</th><th>LK</th><th class="n">η</th></tr></thead><tbody>${chRows}</tbody></table></div>
+  </section>
+
+  <section class="sec"><h2><span class="no">6</span>Gebrauchstauglichkeit<span class="rt">Durchbiegung in mm</span></h2>
+    <div class="dg"><div class="dg-h"><span>Biegelinie w<sub>fin</sub></span><span>charakteristisch</span></div>${diag(X,wf,{u:'mm',inv:true,d:1,fill:'var(--fill-m)',stroke:'var(--accent)',sup:supX,h:120,t:'Biegelinie'})}</div>
+    <div class="tw" style="margin-top:8px"><table><thead><tr><th>Bereich</th><th>Wert</th><th class="n">l [m]</th><th class="n">w [mm]</th><th class="n">Grenzwert [mm]</th><th class="n">η</th></tr></thead><tbody>${slsRows}</tbody></table></div>
+    <p class="formula" style="margin:6px 0 0">E<sub>0,mean</sub>·I = ${f(R.EI,1)} kNm² · w<sub>fin</sub> = w<sub>G</sub>(1+k<sub>def</sub>) + w<sub>Q,1</sub>(1+ψ<sub>2</sub>k<sub>def</sub>) + w<sub>Q,i</sub>(ψ<sub>0</sub>+ψ<sub>2</sub>k<sub>def</sub>)</p>
+  </section>
+
+  <section class="sec"><h2><span class="no">7</span>Auflagerkräfte<span class="rt">auf die Pfette</span></h2>
+    <h3>Charakteristisch je Sparren [kN]</h3>
+    <div class="tw"><table><thead><tr><th rowspan="2">Auflager</th><th class="n" colspan="2">G</th><th class="n" colspan="2">S</th><th class="n" colspan="2">W Druck</th><th class="n" colspan="2">W Sog</th></tr>
+      <tr>${'<th class="n">A<sub>v</sub></th><th class="n">A<sub>h</sub></th>'.repeat(4)}</tr></thead><tbody>${rc}</tbody></table></div>
+    <h3>Je m Pfette [kN/m] und Bemessungswerte je Sparren [kN]</h3>
+    <div class="tw"><table><thead><tr><th>Auflager</th><th class="n">g<sub>v</sub></th><th class="n">s<sub>v</sub></th><th class="n">w<sub>v,D</sub></th><th class="n">w<sub>v,S</sub></th><th class="n">max A<sub>v,d</sub></th><th class="n">min A<sub>v,d</sub></th></tr></thead><tbody>${rcPf}</tbody></table></div>
+    <p class="formula" style="margin:6px 0 0">A<sub>v</sub> nach unten positiv · A<sub>h</sub> positiv in Richtung First · Werte je m Pfette = Wert je Sparren / e</p>
+  </section>
+
+  <section class="sec"><h2><span class="no">8</span>Querschnittsvorschlag<span class="rt">Breite ${R.b} cm, Höhe variiert</span></h2>
+    <div class="tw"><table><thead><tr><th class="n">b / h [cm]</th><th class="n">η max</th><th>maßgebend</th></tr></thead><tbody>${optRows}</tbody></table></div>
+    <p class="formula" style="margin:6px 0 0">${first?`Kleinste ausreichende Höhe bei b = ${R.b} cm: h = ${first} cm.`+(first!==R.h?` <button type="button" class="btn" id="applyH" data-h="${first}" style="margin-left:8px">${R.b}/${first} übernehmen</button>`:''):`Bei b = ${R.b} cm reicht keine Höhe bis 32 cm. Breite erhöhen oder Spannweite verkürzen.`}</p>
+  </section>
+
+  <section class="sec"><h2><span class="no">9</span>Annahmen und Hinweise</h2>
+    <ul class="notes">${notes.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul></section>
+  <div class="foot"><span>${esc(p.pos||'')} · ${M.name} ${R.b}/${R.h}</span><span>Statische Berechnung · Prüfung durch Tragwerksplaner erforderlich</span></div>`;
+  const ah=document.getElementById('applyH');if(ah)ah.addEventListener('click',()=>{st.h=+ah.dataset.h;fillStatic();save();render();toast('Querschnitt '+st.b+'/'+st.h+' cm übernommen')});
+  const sel=document.getElementById('lkSel');sel.addEventListener('change',()=>{st.lkSel=sel.value;save();render()});
+}
+
+/* ---------- Eingabe ---------- */
+function renderSpans(){
+  const n=st.nF;let h='';
+  for(let i=0;i<n;i++){const from=i===0?'Fußpfette':'Mittelpfette',to=i===n-1?'Firstpfette':'Mittelpfette';
+    h+=`<div class="row"><label for="i_l${i}">Feld ${i+1}: ${supL(i)}–${supL(i+1)} <small>${from} → ${to}, horizontal</small></label><div class="ctl"><input id="i_l${i}" data-k="l.${i}" data-num inputmode="decimal" value="${String(st.l[i]).replace('.',',')}"><span class="u">m</span></div></div>`}
+  document.getElementById('spans').innerHTML=h;
+  if(st.nSup>n)st.nSup=0;
+  document.getElementById('i_nSup').innerHTML=Array.from({length:n+1},(_,i)=>`<option value="${i}"${i==st.nSup?' selected':''}>${supName(i,n)}</option>`).join('');
+}
+function renderG(){
+  document.getElementById('grows').innerHTML=st.gRows.map((r,i)=>`<div class="grow">
+    <div class="ctl"><input id="i_gn${i}" data-k="gRows.${i}.0" type="text" value="${esc(r[0])}" aria-label="Schicht ${i+1} Bezeichnung"></div>
+    <div class="ctl n"><input id="i_gv${i}" data-k="gRows.${i}.1" data-num inputmode="decimal" value="${String(r[1]).replace('.',',')}" aria-label="Schicht ${i+1} Last in kN/m²"></div>
+    <button type="button" class="xbtn" data-del="${i}" aria-label="Schicht entfernen">×</button></div>`).join('');
+}
+function fillStatic(){
+  document.querySelectorAll('aside [data-k]').forEach(el=>{const v=getP(st,el.dataset.k);
+    if(el.type==='radio')el.checked=String(v)===el.value;
+    else if(el.type==='checkbox')el.checked=!!v;
+    else if(el.tagName==='SELECT')el.value=String(v);
+    else el.value=el.hasAttribute('data-num')?String(v).replace('.',','):v});
+}
+function onInput(ev){
+  const el=ev.target;if(!el.dataset||!el.dataset.k)return;
+  let v;if(el.type==='checkbox')v=el.checked;else if(el.type==='radio'){if(!el.checked)return;v=num(el.value)}
+  else v=el.hasAttribute('data-num')?num(el.value):el.value;
+  setP(st,el.dataset.k,v);
+  if(el.dataset.k==='nF')renderSpans();
+  save();render();
+}
+const aside=document.getElementById('inp');
+aside.addEventListener('input',onInput);
+aside.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='radio'||e.target.type==='checkbox')onInput(e)});
+aside.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){st.gRows.splice(+d.dataset.del,1);renderG();save();render()}});
+document.getElementById('addG').addEventListener('click',()=>{st.gRows.push(['Weitere Schicht',0]);renderG();save();render();const x=document.getElementById('i_gn'+(st.gRows.length-1));if(x)x.focus()});
+document.getElementById('reset').addEventListener('click',()=>{st=clone(DEF);renderSpans();renderG();fillStatic();save();render()});
+function setView(v){document.body.dataset.view=v;document.getElementById('tabInp').setAttribute('aria-pressed',v==='inp');document.getElementById('tabOut').setAttribute('aria-pressed',v==='out');try{sessionStorage.setItem(KEY+'-view',v)}catch(e){}}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{setView(b.dataset.view);window.scrollTo(0,0)}));
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+if(!framed)document.body.classList.add('standalone');
+let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,4200)}
+document.getElementById('autoBtn').addEventListener('click',()=>{
+  const bs=[num(st.b),...[6,8,10,12,14,16].filter(x=>x>num(st.b))];
+  let hit=null;
+  outer:for(const b of bs){for(let h=10;h<=32;h+=2){const r=evaluate(Object.assign({},st,{b}),h);if(r.gov.eta<=1){hit={b,h,r};break outer}}}
+  const c=document.getElementById('c_auto');c.hidden=false;
+  if(hit){st.b=hit.b;st.h=hit.h;fillStatic();save();render();
+    c.innerHTML=`Gewählt: <b>${hit.b}/${hit.h} cm</b> · η = <b>${f(hit.r.gov.eta)}</b><br>Höhen in 2-cm-Schritten, Breite ab ${bs[0]} cm`;toast('Automatisch bemessen: '+hit.b+'/'+hit.h+' cm')}
+  else c.innerHTML='Kein Querschnitt bis 16/32 cm ausreichend. Spannweite verkürzen oder Mittelpfette ergänzen.';
+});
+let dlP=Promise.resolve(null);try{if(window.claude&&window.claude.use)dlP=window.claude.use('downloads').catch(()=>null)}catch(e){}
+async function makePDF(ret){
+  if(!window.jspdf||!window.html2canvas){if(ret)throw new Error('PDF-Bibliothek des Programms nicht geladen – Internetverbindung prüfen');if(!framed){toast('Ohne Internet: Druckdialog, dort »Als PDF speichern« wählen.');try{window.print()}catch(e){}}else toast('PDF-Bibliothek nicht geladen. Bitte Seite neu laden.');return}
+  const busy=document.getElementById('busy');busy.hidden=false;
+  const root=document.documentElement,prevTheme=root.getAttribute('data-theme'),prevView=document.body.dataset.view;
+  root.setAttribute('data-theme','light');document.body.classList.add('pdfmode');document.body.dataset.view='out';
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  let pdf,fname;
+  try{
+    const paper=document.getElementById('paper'),pr=paper.getBoundingClientRect(),W=paper.offsetWidth,totalH=paper.offsetHeight;
+    const cands=new Set();
+    paper.querySelectorAll('section.sec,tr,.dg,.kv>div,h3,.verdict,.sysgrid,.foot,p,ul.notes li').forEach(el=>{if(el.closest('thead'))return;cands.add(Math.round(el.getBoundingClientRect().top-pr.top)-4)});
+    const cs=[...cands].filter(c=>c>0).sort((a,b)=>a-b);
+    const canvas=await html2canvas(paper,{scale:Math.min(2,Math.sqrt(12e6/(W*totalH))),backgroundColor:'#ffffff',logging:false,windowWidth:1280,onclone:doc=>{
+      doc.querySelectorAll('svg').forEach(svg=>{const bb=svg.getBoundingClientRect();svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
+        svg.querySelectorAll('*').forEach(n=>{const c=doc.defaultView.getComputedStyle(n);
+          ['fill','stroke'].forEach(a=>{const v=n.getAttribute(a);if((v&&v.indexOf('var(')>=0)||(n.tagName==='text'&&a==='fill'))n.setAttribute(a,c[a])});
+          if(n.tagName==='text'){n.setAttribute('font-family',c.fontFamily);n.setAttribute('font-size',c.fontSize);n.setAttribute('font-weight',c.fontWeight)}})})}});
+    const mL=12,mT=12,cw=186,mmpx=cw/W,pageH=Math.floor((297-mT-16)/mmpx),sc=canvas.width/W;
+    const pages=[];let start=0;
+    while(start<totalH-2){const lim=start+pageH;let end;
+      if(lim>=totalH)end=totalH;else{const ok=cs.filter(c=>c>start+pageH*0.35&&c<=lim);end=ok.length?ok[ok.length-1]:lim}
+      pages.push([start,end]);start=end}
+    pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+    const pos=(st.proj.pos||'Sparren').trim();
+    pages.forEach(([a,b],i)=>{if(i)pdf.addPage();
+      const c=document.createElement('canvas');c.width=canvas.width;c.height=Math.round((b-a)*sc);
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(canvas,0,-Math.round(a*sc));
+      pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',mL,mT,cw,(b-a)*mmpx);
+      pdf.setFontSize(8);pdf.setTextColor(110);
+      pdf.text((st.proj.bv?st.proj.bv+'  ·  ':'')+pos,mL,289);pdf.text('Seite '+(i+1)+' von '+pages.length,210-mL,289,{align:'right'})});
+    fname=('Statik '+pos).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').slice(0,80)+'.pdf';
+  }catch(err){if(ret)throw err;toast('PDF konnte nicht erstellt werden: '+(err&&err.message||err))}
+  finally{if(prevTheme)root.setAttribute('data-theme',prevTheme);else root.removeAttribute('data-theme');document.body.classList.remove('pdfmode');document.body.dataset.view=prevView;busy.hidden=true}
+  if(ret){if(!pdf)throw new Error('PDF wurde nicht erstellt');return new Blob([pdf.output('arraybuffer')],{type:'application/pdf'})}
+  if(!pdf)return;
+  if(pvHost){pvPost({type:'pv-download',name:fname,data:new Blob([pdf.output('arraybuffer')],{type:'application/pdf'})});return}
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename:fname,data:pdf.output('arraybuffer')});toast('PDF gespeichert')}
+    catch(e){toast(e&&e.code==='declined'?'Speichern abgebrochen':'PDF-Speichern hier nicht möglich. Nutze die heruntergeladene HTML-Datei.')}}
+  else if(framed)toast('PDF-Speichern ist in dieser Ansicht nicht verfügbar. Nutze die heruntergeladene HTML-Datei.');
+  else{pdf.save(fname);toast('PDF gespeichert: '+fname)}
+}
+document.getElementById('pdfBtn').addEventListener('click',()=>makePDF());
+
+/* Systembild für die Statik-Projektverwaltung (wird in der Positionsdatei als _vorschau mitgespeichert) */
+function svgVorschau(svgStr,host){
+  const root=document.documentElement,prev=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
+  const box=document.createElement('div');box.style.cssText='position:absolute;left:-10000px;top:0;width:760px';(host||document.body).appendChild(box);
+  try{box.innerHTML=svgStr;const svg=box.querySelector('svg');if(!svg)return null;
+    svg.querySelectorAll('*').forEach(n=>{const c=getComputedStyle(n);
+      ['fill','stroke'].forEach(a=>{const v=n.getAttribute(a);if((v&&v.indexOf('var(')>=0)||n.hasAttribute('class')||((n.tagName==='text'||n.tagName==='tspan')&&a==='fill'&&!v))n.setAttribute(a,c[a])});
+      const st=n.getAttribute('style');if(st&&st.indexOf('var(')>=0){n.style.fill=c.fill;n.style.stroke=c.stroke}
+      if(n.tagName==='text'){n.setAttribute('font-family',c.fontFamily);n.setAttribute('font-size',c.fontSize);n.setAttribute('font-weight',c.fontWeight)}});
+    svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.removeAttribute('class');svg.removeAttribute('role');
+    const vb=(svg.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);if(vb.length===4){svg.setAttribute('width',vb[2]);svg.setAttribute('height',vb[3])}
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }catch(e){return null}finally{box.remove();if(prev)root.setAttribute('data-theme',prev);else root.removeAttribute('data-theme')}
+}
+
+/* ---------- Verbindung zur Statik-Projektverwaltung (wenn das Programm dort gestartet wird) ---------- */
+let pvHost=false;
+function pvMerge(t,p){for(const k in p){if(p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k])){if(!t[k]||typeof t[k]!=='object')t[k]={};pvMerge(t[k],p[k])}else t[k]=p[k]}return t}
+function pvPost(m){try{window.parent.postMessage(m,'*')}catch(e){}}
+window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||typeof m!=='object')return;
+  if(m.type==='pv-load'){pvHost=true;if(m.data){try{loadData(JSON.parse(JSON.stringify(m.data)))}catch(err){console.error(err)}}else if(m.patch){try{loadData(pvMerge(JSON.parse(JSON.stringify(st)),m.patch))}catch(err){console.error(err)}}}});
+// Bericht für das Statikdokument der Projektverwaltung
+window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||m.type!=='pv-report')return;pvPost({type:'pv-report-start'});
+  setTimeout(()=>makePDF(true).then(pdf=>pvPost({type:'pv-report',pdf}),err=>pvPost({type:'pv-report',error:String(err&&err.message||err)})),200)});
+if(window.parent!==window){const pvReady=()=>setTimeout(()=>pvPost({type:'pv-ready'}),0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvReady);else pvReady();}
+/* ---------- Positionsdatei (für die Statik-Projektverwaltung) ---------- */
+async function saveJSON(){
+  const fname=('Pos_'+(st.proj.pos||'Sparren')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').slice(0,80)+'.sparren.json';
+  let pv=null;try{pv=svgVorschau(sysFig(evaluate(st),st),document.getElementById('paper'))}catch(e){}
+  if(pvHost){pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv})});toast('In der Position gespeichert');return}
+  const blob=new Blob([JSON.stringify(Object.assign({},st,{_vorschau:pv}),null,1)],{type:'application/json'});
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename:fname,data:blob});toast('Gespeichert: '+fname)}catch(e){toast(e&&e.code==='declined'?'Speichern abgebrochen':'Speichern hier nicht möglich.')}return}
+  if(!framed&&window.showSaveFilePicker){try{const h=await window.showSaveFilePicker({suggestedName:fname,types:[{description:'Sparren-Position',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('Gespeichert: '+h.name);return}catch(e){if(e&&e.name==='AbortError'){toast('Speichern abgebrochen');return}}}
+  if(framed){toast('Speichern ist in dieser Ansicht nicht verfügbar.');return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Gespeichert: '+fname)
+}
+function loadData(s){
+  if(!s||s.v!==1||!s.proj){toast('Das ist keine Datei der Sparrenstatik.');return false}
+  delete s._vorschau;st=Object.assign(clone(DEF),s);renderSpans();renderG();fillStatic();save();render();return true
+}
+const loadIn=document.getElementById('loadIn');
+document.getElementById('saveBtn').addEventListener('click',saveJSON);
+document.getElementById('loadBtn').addEventListener('click',()=>{loadIn.value='';loadIn.click()});
+loadIn.addEventListener('change',async()=>{const f=loadIn.files[0];if(!f)return;
+  try{if(loadData(JSON.parse(await f.text())))toast('Geladen: '+f.name)}catch(e){toast('Datei konnte nicht gelesen werden: '+e.message)}});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',async e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
+  try{if(loadData(JSON.parse(await f.text())))toast('Geladen: '+f.name)}catch(err){toast('Datei konnte nicht gelesen werden.')}});
+
+let v0='out';try{v0=sessionStorage.getItem(KEY+'-view')||'out'}catch(e){}
+setView(v0);
+renderSpans();renderG();fillStatic();render();
+})();
+</script>
+
+
+</body></html>
