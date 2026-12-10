@@ -1,0 +1,9 @@
+{
+  "stand": "2026-12-10",
+  "hinweis": "Sender-Korrekturen fuer die Anstoss-App. datum = Spieltag (JJJJ-MM-TT), heim/gast = Suchmuster fuer die Teamnamen.",
+  "spiele": [
+    {"datum": "2026-12-10", "heim": "leverkusen", "gast": "be(s|ş)ikta(s|ş)", "tv": "RTL · Sky"},
+    {"datum": "2026-12-10", "heim": "anderlecht", "gast": "hoffenheim", "tv": "RTL+ · Sky"},
+    {"datum": "2026-12-10", "heim": "freiburg", "gast": "panathinaikos", "tv": "RTL+ · Sky"}
+  ]
+}

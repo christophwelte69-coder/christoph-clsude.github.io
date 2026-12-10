@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=68;
+const BUILD_NR=69;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -876,6 +876,7 @@ async function refresh(manual){
   const tp = loadTennis().catch(e=>{tenErr=true;});
   const ep = loadEPL().catch(e=>{});
   const kp = loadKB(manual).catch(e=>{});
+  loadTVJ().then(()=>{ if(TVJ.length) render(); });
   const hp = loadEH().catch(e=>{});
   const op = loadOLS().catch(e=>{});
   const ttp = loadTT().then(()=>{ setTimeout(()=>loadTTR(false).catch(()=>{}),20000); }).catch(e=>{});
@@ -932,7 +933,15 @@ function status(m){
 // Feste Amazon-Auswahl (Dienstags-Topspiel); andere Dienstagsspiele um 21 Uhr laufen dann bei DAZN
 const PRIME_CL={"2026-09-08":[/dortmund|bvb/,/villarreal/],"2026-10-13":[/viking|stavanger/,/bayern/],"2026-11-03":[/atl/,/bayern/],"2026-11-24":[/arsenal/,/dortmund|bvb/],"2026-12-08":[/bayern/,/slavia|prag/],"2027-01-19":[/aston|villa/,/dortmund|bvb/]};
 // Sender: Faustregel nach Wettbewerb und Anstoßzeit (OpenLigaDB liefert keine TV-Daten)
+// Free-TV-Spiele bei RTL (Europa/Conference League, deutsche Teams); Spiele deutscher Teams zeigt außerdem Sky
+const RTL_FREE={"2026-09-16":/leverkusen/,"2026-10-15":/hoffenheim/,"2026-11-05":/leverkusen/,"2026-12-10":/leverkusen/};
+// Sender-Korrekturen, die die App bei jedem Aktualisieren frisch von GitHub holt (tv.json)
+let TVJ=[];
+async function loadTVJ(){ try{ const r=await fetch("tv.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const j=await r.json();
+  TVJ=(j.spiele||[]).map(x=>({d:x.datum,h:new RegExp(x.heim,"i"),a:new RegExp(x.gast,"i"),tv:x.tv})); try{localStorage.setItem("anstoss-tvj",JSON.stringify(j));}catch(e){} }catch(e){} }
+try{ const j=JSON.parse(localStorage.getItem("anstoss-tvj")||"null"); if(j) TVJ=(j.spiele||[]).map(x=>({d:x.datum,h:new RegExp(x.heim,"i"),a:new RegExp(x.gast,"i"),tv:x.tv})); }catch(e){}
 function tv(m){
+  if(TVJ.length&&m.t){ const k=dk(m.t), hn=m.h.key+" "+m.h.name, an=m.a.key+" "+m.a.name; const o=TVJ.find(x=>x.d===k&&x.h.test(hn)&&x.a.test(an)); if(o) return o.tv; }
   if(m.tvx) return m.tvx;
   const d=m.t.getDay(), h=hm(m.t);
   if(m.lg==="bl1"){ if(d===6&&h==="15:30") return "Sky · DAZN*"; if(d===0) return "DAZN"; return "Sky"; }
@@ -950,7 +959,12 @@ function tv(m){
     }
     return "DAZN";
   }
-  if(m.lg==="uel"||m.lg==="uecl") return "RTL+";
+  if(m.lg==="uel"||m.lg==="uecl"){
+    const de=k=>(D.bl1&&(D.bl1.table||[]).some(r=>r.teamName===k))||/leverkusen|hoffenheim|freiburg|stuttgart|frankfurt|mainz|wolfsburg|gladbach|union berlin|bremen|augsburg|köln|hamburg|heidenheim|st\. pauli/i.test(k);
+    if(!de(m.h.key)&&!de(m.a.key)) return "RTL+";
+    const k=dk(m.t), f=RTL_FREE[k], nm=(m.h.key+" "+m.a.key).toLowerCase();
+    return (f&&f.test(nm))?"RTL · Sky":"RTL+ · Sky";
+  }
   if(m.lg==="unl") return "DAZN";
   if(m.lg==="epl") return "Sky";
   if(m.lg==="esp"||m.lg==="ita"||m.lg==="fra") return "DAZN";
@@ -1533,7 +1547,7 @@ function openMatch(key){
   const ph=tablePos(m.h.key), pa=tablePos(m.a.key);
   h+=`<div class="sec"><span>Vergleich</span></div><div class="card"><div class="cmp"><div>${formHtml(fh)}</div><div class="c">Form</div><div>${formHtml(fa)}</div></div><div class="cmp"><div>${pct(fh)}</div><div class="c">Siege</div><div>${pct(fa)}</div></div>${ph.length||pa.length?`<div class="cmp"><div style="font-size:13px">${ph.join("<br>")||"–"}</div><div class="c">Tabelle</div><div style="font-size:13px">${pa.join("<br>")||"–"}</div></div>`:""}</div>`;
   h+=`<div class="sec"><span>Informationen</span></div><div class="card">
-   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)","RTL+":"RTL+ (einzelne Spiele auch bei RTL/Nitro oder Sky)","DAZN · Prime*":"DAZN oder Prime Video","Amazon":"Prime Video (Amazon, im Prime-Abo enthalten)","BFV.TV*":"BFV.TV / BR – nur ausgewählte Spiele","kein TV":"keine TV-Übertragung"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span>${/\*/.test(tv(m))?`<br><span style="color:var(--mut);font-size:12px">* ${m.lg==="ucl"?"Amazon hat das Dienstags-Topspiel für diesen Spieltag noch nicht festgelegt. Das Topspiel zeigt Prime Video, alle anderen DAZN.":m.lg==="bl1"?"Samstag 15:30: Einzelspiele bei Sky, Konferenz bei DAZN.":"Live gibt es nur ausgewählte Spiele."}</span>`:""}</span></div>`:""}
+   ${tv(m)?`<div class="info"><span class="i">📺</span><span>${({Magenta:"MagentaSport",Sprade:"SpradeTV (Stream)","RTL+":"RTL+ (Streaming)","RTL+ · Sky":"RTL+ und Sky (Spiele deutscher Teams)","RTL · Sky":"RTL (Free-TV), dazu Sky und RTL+","DAZN · Prime*":"DAZN oder Prime Video","Amazon":"Prime Video (Amazon, im Prime-Abo enthalten)","BFV.TV*":"BFV.TV / BR – nur ausgewählte Spiele","kein TV":"keine TV-Übertragung"})[tv(m)]||tv(m)} <span style="color:var(--mut);font-size:12px">(voraussichtlich)</span>${/\*/.test(tv(m))?`<br><span style="color:var(--mut);font-size:12px">* ${m.lg==="ucl"?"Amazon hat das Dienstags-Topspiel für diesen Spieltag noch nicht festgelegt. Das Topspiel zeigt Prime Video, alle anderen DAZN.":m.lg==="bl1"?"Samstag 15:30: Einzelspiele bei Sky, Konferenz bei DAZN.":"Live gibt es nur ausgewählte Spiele."}</span>`:""}</span></div>`:""}
    <div class="info"><span class="i">🗓</span><span>${dayLabel(dk(m.t),true)}${m.tbd?(m.fin?"":" · Uhrzeit noch offen"):", "+hm(m.t)+" Uhr"}</span></div>
    <div class="info"><span class="i">🏆</span><span>${LG[m.lg].n}, ${esc(m.md)}</span></div>
    ${m.loc?`<div class="info"><span class="i">📍</span><span>${esc(m.loc)}</span></div>`:""}${mxInfoL(m)}
