@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=71;
+const BUILD_NR=72;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1539,7 +1539,10 @@ async function loadLineup(m){
   const side=ha=>{ const r=(s.rosters||[]).find(x=>x.homeAway===ha); if(!r||!(r.roster||[]).length) return null;
     const pl=r.roster.map(p=>({n:(p.athlete&&(p.athlete.displayName||p.athlete.shortName))||"?",nr:p.jersey||"",pos:(p.position&&p.position.abbreviation)||"",st:!!p.starter,fp:+(p.formationPlace||99),inn:!!p.subbedIn,out:!!p.subbedOut,cap:!!p.captain}));
     return {f:r.formation||"",st:pl.filter(x=>x.st).sort((a,b)=>a.fp-b.fp),bn:pl.filter(x=>!x.st)}; };
-  const res={at:Date.now(),h:side("home"),a:side("away")}; res.done=status(m).s==="ft"&&res.h&&res.a; return LU_CACHE[key]=res;
+  const tkIc=(k,x)=>/goal/i.test(k)&&!/kick|attempt|no goal/i.test(k)?"⚽":/red card/i.test(k)?"🟥":/yellow/i.test(k)?"🟨":/substitution/i.test(k)?"🔁":/var/i.test(k)?"📺":/penalty/i.test(k)?"⚠️":/half|start|end|kickoff|full time/i.test(k+" "+x)?"⏱":"";
+  const com=(s.commentary||[]).map(c=>{ const k=(c.play&&c.play.type&&c.play.type.text)||""; return {t:(c.time&&c.time.displayValue)||"",x:c.text||"",i:tkIc(k,c.text||"")}; }).filter(c=>c.x);
+  const ke=(s.keyEvents||[]).map(e=>{ const k=(e.type&&e.type.text)||""; return {t:(e.clock&&e.clock.displayValue)||"",x:e.text||k,i:tkIc(k,e.text||"")}; }).filter(c=>c.x);
+  const res={at:Date.now(),h:side("home"),a:side("away"),tk:com.length?com:ke}; res.done=status(m).s==="ft"&&res.h&&res.a; return LU_CACHE[key]=res;
 }
 function luHtml(L,m){
   if(!L) return `<div class="empty" style="padding:14px">Lade Aufstellungen …</div>`;
@@ -1550,11 +1553,20 @@ function luHtml(L,m){
     return `<div style="flex:1;min-width:0"><div style="font-weight:700;padding:8px 10px 4px">${esc(nm(t))}${S.f?` <span style="font-weight:500;color:var(--mut)">${esc(S.f)}</span>`:""}</div>${S.st.map(row).join("")}${S.bn.length?`<div style="padding:8px 10px 2px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Bank</div>${S.bn.map(row).join("")}`:""}</div>`; };
   return `<div style="display:flex;gap:4px;padding:4px 0 8px">${col(L.h,m.h)}<div style="width:1px;background:var(--line)"></div>${col(L.a,m.a)}</div>`;
 }
+
+function tkHtml(L,m){
+  if(!L) return `<div class="empty" style="padding:14px">Lade Ticker …</div>`;
+  if(L.err||L.none) return `<div class="empty" style="padding:14px">${L.err?"Ticker konnte nicht geladen werden.":"Kein Ticker gefunden."}</div>`;
+  const T=(L.tk||[]).slice().reverse(); if(!T.length) return `<div class="empty" style="padding:14px">${status(m).s==="ns"?"Der Ticker startet mit dem Anpfiff.":"Noch keine Ticker-Einträge."}</div>`;
+  const row=c=>`<div style="display:flex;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.35"><span style="min-width:38px;font-weight:700;color:var(--mut)">${esc(c.t)}</span><span style="min-width:18px">${c.i}</span><span style="flex:1">${esc(c.x)}</span></div>`;
+  return T.slice(0,12).map(row).join("")+(T.length>12?`<details><summary style="padding:10px 12px;cursor:pointer;color:#e53935;font-weight:600">Alle ${T.length} Einträge anzeigen</summary>${T.slice(12).map(row).join("")}</details>`:"");
+}
 async function fillLineup(m,force){
   const key=m.lg+"|"+m.id; if(force) delete LU_CACHE[key];
   const el=()=>{ const e=document.getElementById("luBox"); return e&&e.dataset.k===key?e:null; };
   let L; try{ L=await loadLineup(m); }catch(e){ L={err:((e&&e.message)||"Fehler").slice(0,60),at:Date.now()}; delete LU_CACHE[key]; }
   const e=el(); if(e) e.innerHTML=luHtml(L,m);
+  const t=document.getElementById("tkBox"); if(t&&t.dataset.k===key){ t.innerHTML=tkHtml(L,m); t.parentElement.style.display=(L&&L.tk&&L.tk.length)||status(m).s==="live"?"":"none"; }
 }
 function openMatch(key){
   openId=key; const [lg,id]=key.split("|"); const m=all().find(x=>x.lg===lg&&String(x.id)===id); if(!m) return;
@@ -1572,6 +1584,7 @@ function openMatch(key){
     openSheet(h,true); notifWire(m); return;
   }
   h+=tickerBlock(m);
+  if(LU_SLUG[m.lg]&&st.s!=="abg"){ const LC=LU_CACHE[m.lg+"|"+m.id]; h+=`<div style="${LC&&LC.tk&&LC.tk.length||st.s==="live"?"":"display:none"}"><div class="sec"><span>${st.s==="live"?'<span class="live" style="margin-right:6px">LIVE</span>':""}Ticker</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN · englisch</span></div><div class="card" id="tkBox" data-k="${esc(m.lg+"|"+m.id)}">${tkHtml(LC,m)}</div></div>`; }
   if(LU_SLUG[m.lg]&&st.s!=="abg") h+=`<div class="sec"><span>Aufstellungen</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN</span></div><div class="card" id="luBox" data-k="${esc(m.lg+"|"+m.id)}">${luHtml(LU_CACHE[m.lg+"|"+m.id],m)}</div>`;
   const evStart=h.length;
   h+=`<div class="sec"><span>Tore</span></div><div class="card">`;
