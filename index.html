@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=72;
+const BUILD_NR=73;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1544,14 +1544,18 @@ async function loadLineup(m){
   const ke=(s.keyEvents||[]).map(e=>{ const k=(e.type&&e.type.text)||""; return {t:(e.clock&&e.clock.displayValue)||"",x:e.text||k,i:tkIc(k,e.text||"")}; }).filter(c=>c.x);
   const res={at:Date.now(),h:side("home"),a:side("away"),tk:com.length?com:ke}; res.done=status(m).s==="ft"&&res.h&&res.a; return LU_CACHE[key]=res;
 }
+const POS_DE={G:["TW","Torwart"],GK:["TW","Torwart"],RB:["RV","Rechter Verteidiger"],LB:["LV","Linker Verteidiger"],RWB:["RAV","Rechter Außenverteidiger (offensiv)"],LWB:["LAV","Linker Außenverteidiger (offensiv)"],CB:["IV","Innenverteidiger"],CD:["IV","Innenverteidiger"],"CD-R":["IV-R","Innenverteidiger rechts"],"CD-L":["IV-L","Innenverteidiger links"],"CB-R":["IV-R","Innenverteidiger rechts"],"CB-L":["IV-L","Innenverteidiger links"],SW:["LIB","Libero"],DM:["DM","Defensives Mittelfeld"],"DM-R":["DM-R","Defensives Mittelfeld rechts"],"DM-L":["DM-L","Defensives Mittelfeld links"],CM:["ZM","Zentrales Mittelfeld"],"CM-R":["ZM-R","Zentrales Mittelfeld rechts"],"CM-L":["ZM-L","Zentrales Mittelfeld links"],RM:["RM","Rechtes Mittelfeld"],LM:["LM","Linkes Mittelfeld"],AM:["OM","Offensives Mittelfeld"],"AM-R":["OM-R","Offensives Mittelfeld rechts"],"AM-L":["OM-L","Offensives Mittelfeld links"],RW:["RA","Rechtsaußen"],LW:["LA","Linksaußen"],RF:["RA","Rechtsaußen (Sturm)"],LF:["LA","Linksaußen (Sturm)"],F:["ST","Stürmer"],CF:["ST","Mittelstürmer"],"CF-R":["ST-R","Stürmer rechts"],"CF-L":["ST-L","Stürmer links"],ST:["ST","Stürmer"],D:["V","Verteidiger"],M:["M","Mittelfeld"]};
+const posDe=p=>p&&POS_DE[p]?POS_DE[p][0]:(p==="SUB"?"":p);
 function luHtml(L,m){
   if(!L) return `<div class="empty" style="padding:14px">Lade Aufstellungen …</div>`;
   if(L.err) return `<div class="empty" style="padding:14px">Aufstellungen konnten nicht geladen werden (${esc(L.err)}). <button class="chip" data-lu="1" style="margin-top:8px">Nochmal versuchen</button></div>`;
   if(L.none||(!L.h&&!L.a)) return `<div class="empty" style="padding:14px">${status(m).s==="ns"?"Die Aufstellungen werden meist etwa eine Stunde vor Anpfiff veröffentlicht.":esc(L.none||"Noch keine Aufstellungen veröffentlicht.")}</div>`;
   const col=(S,t)=>{ if(!S) return `<div style="flex:1;min-width:0"><div style="font-weight:700;padding:8px 10px">${esc(nm(t))}</div><div class="empty" style="padding:8px 10px">–</div></div>`;
-    const row=p=>`<div style="display:flex;gap:6px;align-items:baseline;padding:4px 10px;font-size:13.5px"><span style="min-width:20px;color:var(--mut);text-align:right">${esc(p.nr)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.n)}${p.cap?" (C)":""}</span>${p.out?'<span title="ausgewechselt" style="color:#e53935">▼</span>':""}${p.inn?'<span title="eingewechselt" style="color:#2e7d32">▲</span>':""}<span style="color:var(--mut);font-size:11.5px">${esc(p.pos)}</span></div>`;
+    const row=p=>`<div style="display:flex;gap:6px;align-items:baseline;padding:4px 10px;font-size:13.5px"><span style="min-width:20px;color:var(--mut);text-align:right">${esc(p.nr)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.n)}${p.cap?" (C)":""}</span>${p.out?'<span title="ausgewechselt" style="color:#e53935">▼</span>':""}${p.inn?'<span title="eingewechselt" style="color:#2e7d32">▲</span>':""}<span style="color:var(--mut);font-size:11.5px;min-width:30px;text-align:right">${esc(posDe(p.pos))}</span></div>`;
     return `<div style="flex:1;min-width:0"><div style="font-weight:700;padding:8px 10px 4px">${esc(nm(t))}${S.f?` <span style="font-weight:500;color:var(--mut)">${esc(S.f)}</span>`:""}</div>${S.st.map(row).join("")}${S.bn.length?`<div style="padding:8px 10px 2px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Bank</div>${S.bn.map(row).join("")}`:""}</div>`; };
-  return `<div style="display:flex;gap:4px;padding:4px 0 8px">${col(L.h,m.h)}<div style="width:1px;background:var(--line)"></div>${col(L.a,m.a)}</div>`;
+  const used=[...new Set([L.h,L.a].filter(Boolean).flatMap(S=>S.st.map(p=>p.pos)))].filter(p=>POS_DE[p]);
+  const seen=new Set(), leg=used.map(p=>POS_DE[p]).filter(x=>!seen.has(x[0])&&seen.add(x[0])).sort((a,b)=>"TW RV RAV IV IV-R IV-L LV LAV LIB DM DM-R DM-L ZM ZM-R ZM-L RM LM OM OM-R OM-L RA LA ST ST-R ST-L".split(" ").indexOf(a[0])-"TW RV RAV IV IV-R IV-L LV LAV LIB DM DM-R DM-L ZM ZM-R ZM-L RM LM OM OM-R OM-L RA LA ST ST-R ST-L".split(" ").indexOf(b[0]));
+  return `<div style="display:flex;gap:4px;padding:4px 0 8px">${col(L.h,m.h)}<div style="width:1px;background:var(--line)"></div>${col(L.a,m.a)}</div>`+(leg.length?`<div style="border-top:1px solid var(--line);padding:10px 12px;font-size:12.5px;color:var(--mut);line-height:1.6"><b style="color:inherit">Positionen:</b> ${leg.map(x=>`<b style="color:inherit">${x[0]}</b> ${x[1]}`).join(" · ")}<br><span style="color:#e53935">▼</span> ausgewechselt · <span style="color:#2e7d32">▲</span> eingewechselt · (C) Kapitän</div>`:"");
 }
 
 function tkHtml(L,m){
