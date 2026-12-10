@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=70;
+const BUILD_NR=71;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1519,6 +1519,43 @@ function tickerBlock(m){ const TD=m.lg==="ten"?TENL[m.h.key+"|"+m.a.key]:null; i
   return h; }
 function liveNowHtml(sp){ const L=all().filter(m=>status(m).s==="live"&&(!sp||sp==="all"||spOf(m.lg)===sp)); if(!L.length) return "";
   return `<div class="sec"><span><span class="live" style="margin-right:6px">LIVE</span>Jetzt live</span><span style="text-transform:none;letter-spacing:0;font-weight:500">${L.length} Spiel${L.length>1?"e":""}</span></div>`+L.map(m=>`<div class="card" style="margin-bottom:8px">${row(m,false,true)}${m.ev.length?`<div data-m="${m.lg}|${m.id}" style="cursor:pointer;padding:0 0 6px">${tickerHtml(m,3)}<div class="hint" style="padding:2px 12px 4px">Ganzen Ticker ansehen ›</div></div>`:""}</div>`).join(""); }
+
+/* ---------- Aufstellungen (ESPN, live beim Öffnen eines Spiels) ---------- */
+const LU_SLUG={...ESPN_SOC,bl1:"ger.1",bl2:"ger.2",bl3:"ger.3",dfb:"ger.dfb_pokal",unl:"uefa.nations"};
+const LU_CACHE={};
+const luN=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ß/g,"ss").replace(/\b(fc|sv|sc|tsg|vfb|vfl|1\.|ac|as|ssc|rc|cf|afc|bsc|rb|fk|sk|nk|ud|cd|club|de|del|la|1899|04|05|09|96|98|1860|int)\b/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>=3);
+const luHit=(a,b)=>{ const A=luN(a), B=luN(b); return A.some(x=>B.some(y=>x===y||(x.length>=4&&y.startsWith(x))||(y.length>=4&&x.startsWith(y))||(x.length>=5&&y.length>=5&&x.slice(0,5)===y.slice(0,5)))); };
+async function luGetJ(u){ try{ return await getJ(u,"ESPN Aufstellung",{direct:1,nocb:1}); }catch(e){ return await getJ(u,"ESPN Aufstellung"); } }
+async function loadLineup(m){
+  const key=m.lg+"|"+m.id; if(LU_CACHE[key]&&(LU_CACHE[key].done||Date.now()-LU_CACHE[key].at<6e4)) return LU_CACHE[key];
+  const slug=LU_SLUG[m.lg], ymd8=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+  const sb=await luGetJ(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${ymd8(m.t)}`);
+  const hn=m.h.key+" "+m.h.name, an=m.a.key+" "+m.a.name; let ev=null;
+  for(const e of sb.events||[]){ const c=(e.competitions||[])[0]; if(!c) continue; const H=c.competitors.find(x=>x.homeAway==="home"), A=c.competitors.find(x=>x.homeAway==="away"); if(!H||!A) continue;
+    const hs=H.team.displayName+" "+(H.team.shortDisplayName||"")+" "+(H.team.location||""), as=A.team.displayName+" "+(A.team.shortDisplayName||"")+" "+(A.team.location||"");
+    if(luHit(hn,hs)&&luHit(an,as)){ ev=e; break; } if(!ev&&(luHit(hn,hs)||luHit(an,as))) ev=e; }
+  if(!ev) return LU_CACHE[key]={at:Date.now(),none:"Spiel bei ESPN nicht gefunden."};
+  const s=await luGetJ(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/summary?event=${ev.id}`);
+  const side=ha=>{ const r=(s.rosters||[]).find(x=>x.homeAway===ha); if(!r||!(r.roster||[]).length) return null;
+    const pl=r.roster.map(p=>({n:(p.athlete&&(p.athlete.displayName||p.athlete.shortName))||"?",nr:p.jersey||"",pos:(p.position&&p.position.abbreviation)||"",st:!!p.starter,fp:+(p.formationPlace||99),inn:!!p.subbedIn,out:!!p.subbedOut,cap:!!p.captain}));
+    return {f:r.formation||"",st:pl.filter(x=>x.st).sort((a,b)=>a.fp-b.fp),bn:pl.filter(x=>!x.st)}; };
+  const res={at:Date.now(),h:side("home"),a:side("away")}; res.done=status(m).s==="ft"&&res.h&&res.a; return LU_CACHE[key]=res;
+}
+function luHtml(L,m){
+  if(!L) return `<div class="empty" style="padding:14px">Lade Aufstellungen …</div>`;
+  if(L.err) return `<div class="empty" style="padding:14px">Aufstellungen konnten nicht geladen werden (${esc(L.err)}). <button class="chip" data-lu="1" style="margin-top:8px">Nochmal versuchen</button></div>`;
+  if(L.none||(!L.h&&!L.a)) return `<div class="empty" style="padding:14px">${status(m).s==="ns"?"Die Aufstellungen werden meist etwa eine Stunde vor Anpfiff veröffentlicht.":esc(L.none||"Noch keine Aufstellungen veröffentlicht.")}</div>`;
+  const col=(S,t)=>{ if(!S) return `<div style="flex:1;min-width:0"><div style="font-weight:700;padding:8px 10px">${esc(nm(t))}</div><div class="empty" style="padding:8px 10px">–</div></div>`;
+    const row=p=>`<div style="display:flex;gap:6px;align-items:baseline;padding:4px 10px;font-size:13.5px"><span style="min-width:20px;color:var(--mut);text-align:right">${esc(p.nr)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.n)}${p.cap?" (C)":""}</span>${p.out?'<span title="ausgewechselt" style="color:#e53935">▼</span>':""}${p.inn?'<span title="eingewechselt" style="color:#2e7d32">▲</span>':""}<span style="color:var(--mut);font-size:11.5px">${esc(p.pos)}</span></div>`;
+    return `<div style="flex:1;min-width:0"><div style="font-weight:700;padding:8px 10px 4px">${esc(nm(t))}${S.f?` <span style="font-weight:500;color:var(--mut)">${esc(S.f)}</span>`:""}</div>${S.st.map(row).join("")}${S.bn.length?`<div style="padding:8px 10px 2px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Bank</div>${S.bn.map(row).join("")}`:""}</div>`; };
+  return `<div style="display:flex;gap:4px;padding:4px 0 8px">${col(L.h,m.h)}<div style="width:1px;background:var(--line)"></div>${col(L.a,m.a)}</div>`;
+}
+async function fillLineup(m,force){
+  const key=m.lg+"|"+m.id; if(force) delete LU_CACHE[key];
+  const el=()=>{ const e=document.getElementById("luBox"); return e&&e.dataset.k===key?e:null; };
+  let L; try{ L=await loadLineup(m); }catch(e){ L={err:((e&&e.message)||"Fehler").slice(0,60),at:Date.now()}; delete LU_CACHE[key]; }
+  const e=el(); if(e) e.innerHTML=luHtml(L,m);
+}
 function openMatch(key){
   openId=key; const [lg,id]=key.split("|"); const m=all().find(x=>x.lg===lg&&String(x.id)===id); if(!m) return;
   const st=status(m);
@@ -1535,6 +1572,7 @@ function openMatch(key){
     openSheet(h,true); notifWire(m); return;
   }
   h+=tickerBlock(m);
+  if(LU_SLUG[m.lg]&&st.s!=="abg") h+=`<div class="sec"><span>Aufstellungen</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN</span></div><div class="card" id="luBox" data-k="${esc(m.lg+"|"+m.id)}">${luHtml(LU_CACHE[m.lg+"|"+m.id],m)}</div>`;
   const evStart=h.length;
   h+=`<div class="sec"><span>Tore</span></div><div class="card">`;
   if(m.ev.length) m.ev.forEach(e=>{ const tag=e.pen?" (Elfm.)":e.og?" (ET)":"";
@@ -1553,6 +1591,7 @@ function openMatch(key){
    ${m.loc?`<div class="info"><span class="i">📍</span><span>${esc(m.loc)}</span></div>`:""}${mxInfoL(m)}
    ${["bl1","bl2","bl3","epl","esp","ita","fra","dfb","ucl","uel","uecl","unl","rlb","del","del2"].includes(m.lg)?`<a class="info" href="https://www.kicker.de/" target="_blank" rel="noopener"><span class="i">📰</span><span>Nachrichten bei kicker.de</span><span class="go">›</span></a>`:""}</div>`;
   openSheet(h,true); notifWire(m);
+  if(LU_SLUG[m.lg]&&st.s!=="abg") fillLineup(m);
 }
 const swStyle=c=>{ const [a,b]=c.split("|"); return b?`background:linear-gradient(90deg,${b} 0 30%,${a} 30%)`:`background:${a}`; };
 const PAL=["#ffd600|#111","#111|#ffd600|#ffd600","#e57373","#f48fb1","#ff7043","#ff9800","#ffeb3b","#cddc39","#8bc34a","#4caf50","#26a69a","#00bcd4","#42a5f5","#5c6bc0","#b39ddb","#90a4ae","#bcaaa4","#424242","#ffffff"];
@@ -1597,6 +1636,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.go){ const [lg,n]=t.dataset.go.split("|"); selLg=lg; sport=spOf(lg); if(n) selMd[lg]=+n; view="ligen"; scrollTo(0,0); render(); return; }
   if(t.dataset.team){ openTeam(t.dataset.team,t.dataset.tn); return; }
   if(t.dataset.theme){ P.theme=t.dataset.theme; save(); applyTheme(); render(); return; }
+  if(t.dataset.lu){ const e=document.getElementById("luBox"); if(e){ const [lg,id]=e.dataset.k.split("|"); const m=all().find(x=>x.lg===lg&&String(x.id)===id); if(m){ e.innerHTML=luHtml(null,m); fillLineup(m,true);} } return; }
   if(t.id==="ttRankBtn"){ openTTRank(); return; }
   if(t.dataset.ttrk!=null){ TTRK=t.dataset.ttrk; const el=document.getElementById("ttRank"); if(el) el.innerHTML=ttRankHtml(); return; }
   if(t.dataset.cgf!=null){ CGF=t.dataset.cgf||null; const el=document.getElementById("clubGames"); if(el) el.innerHTML=clubGamesHtml(el.dataset.k); return; }
