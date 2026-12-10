@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=73;
+const BUILD_NR=74;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1558,11 +1558,63 @@ function luHtml(L,m){
   return `<div style="display:flex;gap:4px;padding:4px 0 8px">${col(L.h,m.h)}<div style="width:1px;background:var(--line)"></div>${col(L.a,m.a)}</div>`+(leg.length?`<div style="border-top:1px solid var(--line);padding:10px 12px;font-size:12.5px;color:var(--mut);line-height:1.6"><b style="color:inherit">Positionen:</b> ${leg.map(x=>`<b style="color:inherit">${x[0]}</b> ${x[1]}`).join(" · ")}<br><span style="color:#e53935">▼</span> ausgewechselt · <span style="color:#2e7d32">▲</span> eingewechselt · (C) Kapitän</div>`:"");
 }
 
+/* ---------- Ticker ins Deutsche (ESPN/Opta-Textbausteine) ---------- */
+const TK_S=[
+ [/^Lineups are announced and players are warming up\.?$/i,"Die Aufstellungen sind da, die Spieler wärmen sich auf."],
+ [/^First Half begins\.?$/i,"Anpfiff der ersten Halbzeit."],
+ [/^First Half ends, (.+)\.$/i,"Halbzeit: $1."],
+ [/^Second Half begins (.+)\.$/i,"Anpfiff der zweiten Halbzeit: $1."],
+ [/^Second Half ends, (.+)\.$/i,"Ende der regulären Spielzeit: $1."],
+ [/^Match ends, (.+)\.$/i,"Abpfiff: $1."],
+ [/^First Half Extra Time begins (.+)\.$/i,"Beginn der Verlängerung: $1."],
+ [/^Penalty Shootout begins (.+)\.$/i,"Elfmeterschießen beginnt: $1."],
+ [/^Delay in match because of an injury (.+)\.$/i,"Spielunterbrechung wegen einer Verletzung: $1."],
+ [/^Delay in match\s*(.*)\.?$/i,"Spielunterbrechung $1"],
+ [/^Delay over\. They are ready to continue\.?$/i,"Weiter geht's."],
+ [/^Goal!\s*(.+?)\.\s*(.*)$/i,(m,a,b)=>"TOR! "+a+". "+tkPh(b)],
+ [/^Own Goal by (.+?),\s*(.+?)\.\s*(.*)$/i,(m,a,b,c)=>"Eigentor durch "+a+" ("+b+"). "+c],
+ [/^Attempt missed\.\s*(.*)$/i,(m,a)=>"Chance vergeben: "+tkPh(a)],
+ [/^Attempt saved\.\s*(.*)$/i,(m,a)=>"Schuss gehalten: "+tkPh(a)],
+ [/^Attempt blocked\.\s*(.*)$/i,(m,a)=>"Schuss geblockt: "+tkPh(a)],
+ [/^(.+?) hits the (left|right)? ?post with (.*)$/i,(m,a,s,b)=>a+" trifft den "+(s==="left"?"linken ":s==="right"?"rechten ":"")+"Pfosten – "+tkPh(b)],
+ [/^(.+?) hits the bar with (.*)$/i,(m,a,b)=>a+" trifft die Latte – "+tkPh(b)],
+ [/^Foul by (.+?)\.?$/i,"Foul von $1."],
+ [/^(.+?) wins a free kick (.*)\.?$/i,(m,a,b)=>a+" holt "+tkPh(b).trim().replace(/\.$/,"")+" einen Freistoß heraus."],
+ [/^Corner,\s*(.+?)\.\s*Conceded by (.+?)\.?$/i,"Ecke für $1. Verursacht von $2."],
+ [/^Offside,\s*(.+?)\.\s*(.+?) tries a through ball, but (.+?) is caught offside\.?$/i,"Abseits, $1. $2 versucht einen Steilpass, aber $3 steht im Abseits."],
+ [/^Offside,\s*(.+?)\.\s*(.+?) is caught offside\.?$/i,"Abseits, $1. $2 steht im Abseits."],
+ [/^Substitution,\s*(.+?)\.\s*(.+?) replaces (.+?)(?: because of an injury)?\.?$/i,(m,t,a,b)=>"Wechsel bei "+t+": "+a+" kommt für "+b+(/injury/i.test(m)?" (verletzt)":"")+"."],
+ [/^(.+?) is shown the yellow card(?: for (.*))?\.?$/i,(m,a,b)=>"Gelbe Karte für "+a+(b?" ("+tkWhy(b)+")":"")+"."],
+ [/^(.+?) is shown the red card(?: for (.*))?\.?$/i,(m,a,b)=>"Rote Karte für "+a+(b?" ("+tkWhy(b)+")":"")+"."],
+ [/^Second yellow card to (.+?)(?: for (.*))?\.?$/i,(m,a,b)=>"Gelb-Rote Karte für "+a+(b?" ("+tkWhy(b)+")":"")+"."],
+ [/^Hand ball by (.+?)\.?$/i,"Handspiel von $1."],
+ [/^Dangerous play by (.+?)\.?$/i,"Gefährliches Spiel von $1."],
+ [/^Penalty conceded by (.+?) after a foul in the penalty area\.?$/i,"Elfmeter verursacht von $1 nach einem Foul im Strafraum."],
+ [/^Penalty conceded by (.+?) with a hand ball in the penalty area\.?$/i,"Elfmeter verursacht von $1 durch Handspiel im Strafraum."],
+ [/^Penalty (.+?)\.\s*(.+?) draws a foul in the penalty area\.?$/i,"Elfmeter für $1! $2 wird im Strafraum gefoult."],
+ [/^Penalty missed!.*?(.+?) \((.+?)\)\s*(.*)$/i,(m,a,b,c)=>"Elfmeter verschossen! "+a+" ("+b+") "+tkPh(c)],
+ [/^Penalty saved!.*?(.+?) \((.+?)\)\s*(.*)$/i,(m,a,b,c)=>"Elfmeter gehalten! "+a+" ("+b+") "+tkPh(c)],
+ [/^VAR Decision:\s*(.+?)\.?$/i,(m,a)=>"VAR-Entscheidung: "+tkPh(a)],
+ [/^(.+?) \((.+?)\) is shown the yellow card\.?$/i,"Gelbe Karte für $1 ($2)."]];
+const TK_P=[
+ [/right footed shot/gi,"Rechtsschuss"],[/left footed shot/gi,"Linksschuss"],[/header/gi,"Kopfball"],[/shot with the right foot/gi,"Rechtsschuss"],[/shot with the left foot/gi,"Linksschuss"],
+ [/from the centre of the box/gi,"aus zentraler Position im Strafraum"],[/from outside the box/gi,"von außerhalb des Strafraums"],[/from the left side of the box/gi,"von der linken Strafraumseite"],[/from the right side of the box/gi,"von der rechten Strafraumseite"],
+ [/from very close range/gi,"aus kürzester Distanz"],[/from a difficult angle on the left/gi,"aus spitzem Winkel von links"],[/from a difficult angle on the right/gi,"aus spitzem Winkel von rechts"],[/from the left side of the six yard box/gi,"von der linken Seite des Fünfmeterraums"],[/from the right side of the six yard box/gi,"von der rechten Seite des Fünfmeterraums"],[/from the centre of the box/gi,"aus der Mitte des Strafraums"],[/from long range on the (left|right)/gi,(m,s)=>"aus der Distanz von "+(s==="left"?"links":"rechts")],[/from more than 35 yards/gi,"aus mehr als 30 Metern"],[/from a direct free kick/gi,"per direktem Freistoß"],[/from the penalty spot/gi,"vom Elfmeterpunkt"],
+ [/to the bottom left corner/gi,"ins linke untere Eck"],[/to the bottom right corner/gi,"ins rechte untere Eck"],[/to the top left corner/gi,"ins linke obere Eck"],[/to the top right corner/gi,"ins rechte obere Eck"],[/to the centre of the goal/gi,"in die Mitte des Tores"],[/to the high centre of the goal/gi,"hoch in die Mitte des Tores"],
+ [/is saved in the bottom left corner/gi,"wird im linken unteren Eck gehalten"],[/is saved in the bottom right corner/gi,"wird im rechten unteren Eck gehalten"],[/is saved in the top left corner/gi,"wird im linken oberen Eck gehalten"],[/is saved in the top right corner/gi,"wird im rechten oberen Eck gehalten"],[/is saved in the centre of the goal/gi,"wird in der Mitte des Tores gehalten"],
+ [/is blocked/gi,"wird geblockt"],[/is close, but misses to the left/gi,"geht knapp links vorbei"],[/is close, but misses to the right/gi,"geht knapp rechts vorbei"],[/is close, but misses the top left corner/gi,"geht knapp links oben vorbei"],[/is close, but misses the top right corner/gi,"geht knapp rechts oben vorbei"],[/is too high/gi,"geht zu hoch"],[/is high and wide to the left/gi,"geht hoch und links vorbei"],[/is high and wide to the right/gi,"geht hoch und rechts vorbei"],[/misses to the left/gi,"geht links vorbei"],[/misses to the right/gi,"geht rechts vorbei"],[/is just a bit too high/gi,"geht knapp drüber"],
+ [/Assisted by (.+?) with a cross/gi,"Vorlage: $1 mit einer Flanke"],[/Assisted by (.+?) with a headed pass/gi,"Vorlage: $1 per Kopf"],[/Assisted by (.+?) with a through ball/gi,"Vorlage: $1 mit einem Steilpass"],[/Assisted by (.+?) following a corner/gi,"Vorlage: $1 nach einer Ecke"],[/Assisted by (.+?) following a set piece situation/gi,"Vorlage: $1 nach einer Standardsituation"],[/Assisted by (.+?) following a fast break/gi,"Vorlage: $1 nach einem Konter"],[/Assisted by/gi,"Vorlage:"],
+ [/following a corner/gi,"nach einer Ecke"],[/following a set piece situation/gi,"nach einer Standardsituation"],[/following a fast break/gi,"nach einem Konter"],
+ [/in the defensive half/gi,"in der eigenen Hälfte"],[/in the attacking half/gi,"in der gegnerischen Hälfte"],[/on the left wing/gi,"auf dem linken Flügel"],[/on the right wing/gi,"auf dem rechten Flügel"],
+ [/Goal awarded/gi,"Tor gegeben"],[/Goal cancelled/gi,"Tor zurückgenommen"],[/No Goal/gi,"kein Tor"],[/Penalty awarded/gi,"Elfmeter gegeben"],[/No penalty/gi,"kein Elfmeter"],[/Red card/gi,"Rote Karte"]];
+const tkPh=s=>{ let x=String(s||""); for(const [r,t] of TK_P) x=x.replace(r,t); return x; };
+const tkWhy=s=>({"a bad foul":"grobes Foul","hand ball":"Handspiel","excessive celebration":"übertriebener Torjubel","time wasting":"Zeitspiel","dissent":"Meckern","simulation":"Schwalbe","violent conduct":"Tätlichkeit","a dangerous foul":"gefährliches Foul","unsportsmanlike conduct":"unsportliches Verhalten"})[String(s).trim().toLowerCase().replace(/\.$/,"")]||tkPh(s);
+function tkDe(x){ x=String(x||"").trim(); for(const [r,t] of TK_S){ if(r.test(x)) return x.replace(r,t); } return tkPh(x); }
 function tkHtml(L,m){
   if(!L) return `<div class="empty" style="padding:14px">Lade Ticker …</div>`;
   if(L.err||L.none) return `<div class="empty" style="padding:14px">${L.err?"Ticker konnte nicht geladen werden.":"Kein Ticker gefunden."}</div>`;
   const T=(L.tk||[]).slice().reverse(); if(!T.length) return `<div class="empty" style="padding:14px">${status(m).s==="ns"?"Der Ticker startet mit dem Anpfiff.":"Noch keine Ticker-Einträge."}</div>`;
-  const row=c=>`<div style="display:flex;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.35"><span style="min-width:38px;font-weight:700;color:var(--mut)">${esc(c.t)}</span><span style="min-width:18px">${c.i}</span><span style="flex:1">${esc(c.x)}</span></div>`;
+  const row=c=>`<div style="display:flex;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.35"><span style="min-width:38px;font-weight:700;color:var(--mut)">${esc(c.t)}</span><span style="min-width:18px">${c.i}</span><span style="flex:1">${esc(tkDe(c.x))}</span></div>`;
   return T.slice(0,12).map(row).join("")+(T.length>12?`<details><summary style="padding:10px 12px;cursor:pointer;color:#e53935;font-weight:600">Alle ${T.length} Einträge anzeigen</summary>${T.slice(12).map(row).join("")}</details>`:"");
 }
 async function fillLineup(m,force){
@@ -1588,7 +1640,7 @@ function openMatch(key){
     openSheet(h,true); notifWire(m); return;
   }
   h+=tickerBlock(m);
-  if(LU_SLUG[m.lg]&&st.s!=="abg"){ const LC=LU_CACHE[m.lg+"|"+m.id]; h+=`<div style="${LC&&LC.tk&&LC.tk.length||st.s==="live"?"":"display:none"}"><div class="sec"><span>${st.s==="live"?'<span class="live" style="margin-right:6px">LIVE</span>':""}Ticker</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN · englisch</span></div><div class="card" id="tkBox" data-k="${esc(m.lg+"|"+m.id)}">${tkHtml(LC,m)}</div></div>`; }
+  if(LU_SLUG[m.lg]&&st.s!=="abg"){ const LC=LU_CACHE[m.lg+"|"+m.id]; h+=`<div style="${LC&&LC.tk&&LC.tk.length||st.s==="live"?"":"display:none"}"><div class="sec"><span>${st.s==="live"?'<span class="live" style="margin-right:6px">LIVE</span>':""}Ticker</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN</span></div><div class="card" id="tkBox" data-k="${esc(m.lg+"|"+m.id)}">${tkHtml(LC,m)}</div></div>`; }
   if(LU_SLUG[m.lg]&&st.s!=="abg") h+=`<div class="sec"><span>Aufstellungen</span><span style="text-transform:none;letter-spacing:0;font-weight:500">ESPN</span></div><div class="card" id="luBox" data-k="${esc(m.lg+"|"+m.id)}">${luHtml(LU_CACHE[m.lg+"|"+m.id],m)}</div>`;
   const evStart=h.length;
   h+=`<div class="sec"><span>Tore</span></div><div class="card">`;
