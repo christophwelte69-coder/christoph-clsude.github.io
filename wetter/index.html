@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 97 -->
+<!-- Wetter-App Version 98 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v97.html · Version 97</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v98.html · Version 98</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 97</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 98</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -561,10 +561,10 @@ function drawLand(){
   ds.forEach((d,i)=>{const dd=dt(d.date),t=`${i===P?'Heute':WD[dd.getDay()]} ${dd.getDate()}.${dd.getMonth()+1}.`;g+=`<text x="${cx[i]}" y="11" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155" opacity=".75" style="paint-order:stroke;stroke:rgba(255,255,255,.7);stroke-width:2.5px">${t}</text>`});
   // per-day depth gauge + label
   if(P)g+=`<line x1="${(bt[P].offsetLeft-2.5).toFixed(1)}" x2="${(bt[P].offsetLeft-2.5).toFixed(1)}" y1="0" y2="${H}" stroke="#fff" stroke-dasharray="2 3" opacity=".8"/>`;
-  ds.forEach((d,i)=>{const v=sd[i],px=cx[i]+cw*0.33,b0=H-24,sc=0.55,ph=33;
-    for(let k=0;k<6;k++)g+=`<rect x="${(px-1.6).toFixed(1)}" y="${(b0-(k+1)*ph/6).toFixed(1)}" width="3.2" height="${(ph/6).toFixed(1)}" fill="${k%2?'#fff':'#dc2626'}"/>`;
+  ds.forEach((d,i)=>{const v=sd[i],px=cx[i]+cw*0.33,b0=H-24,ph=50,sc=ph/100;
+    for(let k=0;k<10;k++)g+=`<rect x="${(px-1.6).toFixed(1)}" y="${(b0-(k+1)*ph/10).toFixed(1)}" width="3.2" height="${(ph/10).toFixed(1)}" fill="${k%2?'#fff':'#dc2626'}"/>`;
     g+=`<circle cx="${px.toFixed(1)}" cy="${(b0-ph-1).toFixed(1)}" r="1.8" fill="#dc2626"/>`;
-    if(v>=0.5){const h=Math.min(ph+4,v*sc);g+=`<path d="M${(px-7).toFixed(1)} ${b0}Q${(px-5).toFixed(1)} ${(b0-h).toFixed(1)} ${px.toFixed(1)} ${(b0-h).toFixed(1)}Q${(px+5).toFixed(1)} ${(b0-h).toFixed(1)} ${(px+7).toFixed(1)} ${b0}Z" fill="#fff" stroke="#c7d7ee" stroke-width=".6"/>`}});
+    if(v>=0.5){const h=Math.min(ph+4,v*sc);g+=`<path d="M${(px-9).toFixed(1)} ${b0}Q${(px-8).toFixed(1)} ${(b0-h).toFixed(1)} ${px.toFixed(1)} ${(b0-h).toFixed(1)}Q${(px+8).toFixed(1)} ${(b0-h).toFixed(1)} ${(px+9).toFixed(1)} ${b0}Z" fill="#fff" stroke="#c7d7ee" stroke-width=".6"/>`}});
   ds.forEach((d,i)=>{const v=sd[i],x=cx[i];const txt=v>=0.5?`${Math.round(v)} cm`:'grün';
     g+=`<g><rect x="${x-19}" y="${H-19}" width="38" height="15" rx="7.5" fill="${v>=0.5?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)'}"/><text x="${x}" y="${H-8}" text-anchor="middle" font-size="10" font-weight="800" fill="${v>=0.5?'#1e40af':'#3f6b45'}">${txt}</text></g>`});
   f.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">${g}</svg>`}
@@ -1477,7 +1477,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v97.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 97`}
+{let fn='wetter_v98.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 98`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
