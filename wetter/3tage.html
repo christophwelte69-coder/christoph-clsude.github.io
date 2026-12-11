@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 93 -->
+<!-- Wetter-App Version 94 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v93.html · Version 93</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v94.html · Version 94</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 93</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 94</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -534,6 +534,20 @@ function drawLand(){
     <path d="M${x+4} ${y-18}L${x+9} ${y-14}M${x+3.5} ${y-18}L${x-2} ${y-15}" stroke="${c}" stroke-width="1.8" fill="none"/>
     <line x1="${x+9}" y1="${y-14}" x2="${x-1}" y2="${y+3}" stroke="#475569" stroke-width=".9"/><line x1="${x-2}" y1="${y-15}" x2="${x-13}" y2="${y+1}" stroke="#475569" stroke-width=".9"/>
     <circle cx="${x+6.3}" cy="${y-22}" r="2.6" fill="#f2c9a0"/><path d="M${x+3.6} ${y-22.6}Q${x+6.3} ${y-27} ${x+9} ${y-22.6}Z" fill="${c}"/></g>`};
+  const hiker=(x,y,k)=>{const c=['#ea580c','#0891b2','#7c3aed','#dc2626'][k%4];return `<g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M${x} ${y-11}L${x-4} ${y-5}L${x-6} ${y}M${x} ${y-11}L${x+3} ${y-5}L${x+5} ${y}" fill="none" stroke="#3f3f46" stroke-width="2.3"/>
+    <path d="M${x-6.5} ${y}h3M${x+4.5} ${y}h3" stroke="#57381f" stroke-width="2"/>
+    <rect x="${x-5.5}" y="${y-20}" width="4.5" height="7.5" rx="1.5" fill="#92400e"/>
+    <path d="M${x} ${y-11}L${x+1.5} ${y-19.5}" stroke="${c}" stroke-width="3.8"/>
+    <path d="M${x+1.5} ${y-18}L${x+6} ${y-13}" stroke="${c}" stroke-width="1.8" fill="none"/><line x1="${x+6.5}" y1="${y-16}" x2="${x+8.5}" y2="${y+0.5}" stroke="#78350f" stroke-width="1.1"/>
+    <circle cx="${x+2.6}" cy="${y-22.6}" r="2.6" fill="#f2c9a0"/><path d="M${x-.4} ${y-23}Q${x+2.6} ${y-27.4} ${x+5.6} ${y-23}Z" fill="#166534"/></g>`};
+  const cyclist=(x,y,k)=>{const c=['#2563eb','#db2777','#16a34a','#f59e0b'][k%4],r=4.6,yw=y-r;return `<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="${x-7}" cy="${yw}" r="${r}" stroke="#1f2937" stroke-width="1.3"/><circle cx="${x+7}" cy="${yw}" r="${r}" stroke="#1f2937" stroke-width="1.3"/>
+    <path d="M${x-7} ${yw}L${x-1} ${yw-6}L${x+5} ${yw-6}L${x+7} ${yw}M${x-1} ${yw-6}L${x+1} ${yw}L${x+5} ${yw-6}M${x+5} ${yw-6}L${x+4} ${yw-9}h2.5" stroke="${c}" stroke-width="1.4"/>
+    <path d="M${x-2} ${yw-7.5}L${x+1} ${yw}M${x-2} ${yw-7.5}L${x-1} ${yw-3}L${x+.5} ${yw+1}" stroke="#1e3a8a" stroke-width="2.2"/>
+    <path d="M${x-2} ${yw-7.5}L${x+3} ${yw-14}" stroke="${c}" stroke-width="3.4"/><path d="M${x+3} ${yw-13.5}L${x+5.5} ${yw-9}" stroke="${c}" stroke-width="1.6"/>
+    <circle cx="${x+4.6}" cy="${yw-16.4}" r="2.5" fill="#f2c9a0" stroke="none"/><path d="M${x+1.8} ${yw-16.6}Q${x+4.6} ${yw-21} ${x+7.4} ${yw-16.6}Z" fill="${c}" stroke="none"/></g>`};
+  ds.forEach((d,i)=>{if(sd[i]>=0.5)return;const x=cx[i]-cw*.12,y=yF(x)+6;g+=(i%2?cyclist(x,y,i):hiker(x,y,i))});
   ds.forEach((d,i)=>{if(sd[i]<8)return;const x=cx[i]-cw*.12,y=yF(x)-thk(dep(x))+7;let tr='';
     for(let xx=cx[i]-cw*.5;xx<x-12;xx+=5.5){const yy=yF(xx)-thk(dep(xx))+8,a=((xx/5.5)|0)%2?1:-1;tr+=`<line x1="${xx.toFixed(1)}" y1="${yy.toFixed(1)}" x2="${(xx+4.5).toFixed(1)}" y2="${(yy+a*2.6).toFixed(1)}" stroke="#7189b0" stroke-width="1.2" stroke-linecap="round"/>`}
     g+=tr+skier(x,y,i);
@@ -1456,7 +1470,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v93.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 93`}
+{let fn='wetter_widget_3tage_v94.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 94`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
