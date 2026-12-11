@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 90 -->
+<!-- Wetter-App Version 91 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,7 +47,8 @@ button,input{font:inherit;color:inherit}
 .we-sa .d6l{color:var(--sat)}.we-so .d6l{color:var(--so)}
 .d6t{white-space:nowrap}.d6t b{font-size:14px}.d6t{color:var(--mute)}.d6t b{color:var(--ink)}
 .d6s{color:light-dark(#b45309,#fbbf24);font-weight:700;white-space:nowrap;font-size:11px}.d6r{color:var(--rain);font-weight:700;white-space:nowrap;font-size:11px}.d6r em{font-style:normal;color:#db2777}
-.wmode #days6,.wmode #next24{display:none!important}
+.land .lds{overflow-x:auto;scrollbar-width:none}.land .lds::-webkit-scrollbar{display:none}.land{padding:0 0 6px;overflow:hidden}.land .sbh{margin-top:6px}
+.wmode #days6,.wmode #next24,.wmode #land{display:none!important}
 .n24{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 0 4px;margin-bottom:10px}
 .n24h{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:0 12px 4px;font-size:12px;color:var(--mute);font-weight:600}.n24h b{color:var(--ink);font-size:13px}
 .n24s{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:0 6px}
@@ -211,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v90.html · Version 90</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v91.html · Version 91</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -223,6 +224,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
   <div class="stick"><div id="pin" class="pin"></div><div class="tabs" id="tabs" role="tablist"></div></div>
   <div id="days6" class="days6"></div>
   <div id="snowbar" class="snowbar"></div>
+  <div id="land" class="snowbar land"></div>
   <div id="next24" class="n24"></div>
   <div id="hero"></div>
   <div id="view"><div class="status">Lade Wetterdaten …</div></div>
@@ -239,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 90</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 91</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -467,7 +469,68 @@ function renderSnowbar(){
   el.innerHTML=
     (tot<0.1&&!anyDepth?'<div class="sbe">Kein Neuschnee erwartet und keine Schneedecke.</div>':'')+'<div class="sbs" id="sbs"><div class="sbf" id="sbf"><svg></svg></div></div>'+`<div class="sbh"><b>Schnee &amp; Regen · nächste ${ds.length} Tage${PB()?` · links ${PB()} Tage Rückblick`:''}</b><span><i class="sbn"></i>Neuschnee cm (oben) · gesamt ${mm(tot)} cm</span><span><i class="sbr"></i>Regen mm · gesamt ${mm(ds.reduce((a,d)=>a+(d.rain||0),0))} mm</span><span><i class="sbd"></i>Schneedecke cm (unten) · heute ${sd0==null?'–':Math.round(sd0)+' cm'}</span><span><i class="sbl"></i>Schneefallgrenze m (Mitte)</span></div>`;
   const f=$('#sbf');if(f){sbRo.disconnect();sbRo.observe($('#sbs'));drawSnowbar();const sc=$('#sbs'),d6=$('#days6');sc.scrollLeft=d6.scrollLeft;sc.onscroll=()=>syncScroll(sc,d6)}}
-let syncLock=null;function syncScroll(a,b){if(syncLock&&syncLock!==a)return;syncLock=a;b.scrollLeft=a.scrollLeft;clearTimeout(syncScroll.t);syncScroll.t=setTimeout(()=>syncLock=null,120)}
+let syncLock=null;function syncScroll(a){if(syncLock&&syncLock!==a)return;syncLock=a;['#days6','#sbs','#lds'].forEach(q=>{const e=$(q);if(e&&e!==a)e.scrollLeft=a.scrollLeft});clearTimeout(syncScroll.t);syncScroll.t=setTimeout(()=>syncLock=null,120)}
+function renderLand(){
+  const el=$('#land');if(!el||!D.length)return;
+  el.innerHTML=`<div class="lds" id="lds"><div id="ldf" style="position:relative;height:150px;min-width:100%"></div></div><div class="sbh"><b>Schneelandschaft</b><span>so sieht es Tag für Tag aus · Schneehöhe am Ort</span></div>`;
+  const sc=$('#lds'),d6=$('#days6');drawLand();sc.scrollLeft=d6?d6.scrollLeft:0;sc.onscroll=()=>syncScroll(sc)}
+function drawLand(){
+  const f=$('#ldf');if(!f)return;const d6=$('#d6in'),bt=d6?[...d6.querySelectorAll('.d6')]:[];if(!bt.length)return;
+  const N=bt.length,P=PB(),ds=ALL().slice(0,N);f.style.width=d6.offsetWidth+'px';const W=d6.offsetWidth,H=150;if(!W)return;
+  const cx=bt.map(b=>b.offsetLeft+b.offsetWidth/2),cw=bt[0].offsetWidth;
+  const sd=ds.map(d=>Math.max(0,d.sd||0));
+  const dep=x=>{if(x<=cx[0])return sd[0];if(x>=cx[N-1])return sd[N-1];let i=0;while(cx[i+1]<x)i++;const t=(x-cx[i])/(cx[i+1]-cx[i]),s=t*t*(3-2*t);return sd[i]*(1-s)+sd[i+1]*s};
+  const cov=v=>Math.max(0,Math.min(1,(v-0.3)/5)),thk=v=>v<0.5?0:Math.min(30,2+v*0.75);
+  const rnd=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  const yB=x=>78+10*Math.sin(x/83+0.7)+6*Math.sin(x/31+2.1)+3*Math.sin(x/13),yF=x=>104+9*Math.sin(x/61+2.4)+5*Math.sin(x/23+0.3)+2*Math.sin(x/9.5);
+  const STEP=4,xs=[];for(let x=0;x<=W+STEP;x+=STEP)xs.push(Math.min(x,W));
+  const pathFill=(yf,off=0)=>`M0 ${H}`+xs.map(x=>`L${x} ${(yf(x)-off(x)).toFixed(1)}`).join('')+`L${W} ${H}Z`;
+  const DL=8.5;let g='<defs>';
+  // sky horizontal: colour by sunshine
+  g+=`<linearGradient id="lsky" x1="0" y1="0" x2="${W}" y2="0" gradientUnits="userSpaceOnUse">`+ds.map((d,i)=>{const s=Math.max(0,Math.min(1,(d.sh||0)/DL)),r=Math.round(176-60*s),gg=Math.round(190-10*s),b=Math.round(205+40*s);return `<stop offset="${(cx[i]/W).toFixed(4)}" stop-color="rgb(${r},${gg},${b})"/>`}).join('')+`</linearGradient>`;
+  g+=`<linearGradient id="lfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".75"/></linearGradient>`;
+  // snow coverage mask (horizontal)
+  g+=`<linearGradient id="lcov" x1="0" y1="0" x2="${W}" y2="0" gradientUnits="userSpaceOnUse">`+xs.filter((x,i)=>i%3===0).map(x=>{const c=cov(dep(x));return `<stop offset="${(x/W).toFixed(4)}" stop-color="#fff" stop-opacity="${c.toFixed(3)}"/>`}).join('')+`</linearGradient>`;
+  g+=`<mask id="lmask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#lcov)"/></mask>`;
+  g+=`<linearGradient id="lsnowB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#d6e3f5"/></linearGradient><linearGradient id="lsnowF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe8f6"/></linearGradient>`;
+  g+=`<linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f8f5a"/><stop offset="1" stop-color="#3f6b45"/></linearGradient><linearGradient id="lgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b86a"/><stop offset="1" stop-color="#5a8f4e"/></linearGradient></defs>`;
+  g+=`<rect width="${W}" height="${H}" fill="url(#lsky)"/><rect width="${W}" height="${H}" fill="url(#lfade)"/>`;
+  // distant mountains
+  const yM=x=>46+14*Math.sin(x/140+1)+9*Math.abs(Math.sin(x/47+.5))*-1+6*Math.sin(x/19);
+  g+=`<path d="${pathFill(yM,()=>0)}" fill="#8fa4bd" opacity=".55"/><path d="${pathFill(yM,()=>0)}" fill="#fff" opacity=".55" mask="url(#lmask)"/>`;
+  // weather in sky per day
+  ds.forEach((d,i)=>{const x=cx[i],s=(d.sh||0)/DL,sn=d.sn||0,rn=d.rain||0;
+    if(s>=0.35)g+=`<circle cx="${x+cw*0.22}" cy="18" r="7" fill="#fcd34d" opacity="${Math.min(1,.5+s).toFixed(2)}"/><circle cx="${x+cw*0.22}" cy="18" r="11" fill="#fde68a" opacity=".35"/>`;
+    if(s<0.6){const o=(0.9-s).toFixed(2),cc=sn>=0.5||rn>=1?'#94a3b8':'#e2e8f0';g+=`<g opacity="${o}"><ellipse cx="${x-6}" cy="20" rx="13" ry="6.5" fill="${cc}"/><ellipse cx="${x+5}" cy="16" rx="10" ry="7" fill="${cc}"/><ellipse cx="${x+12}" cy="21" rx="9" ry="5" fill="${cc}"/></g>`}
+    if(sn>=0.5){const n=Math.min(14,3+Math.round(sn*0.8));for(let k=0;k<n;k++){const px=x-cw*0.42+rnd(i*31+k)*cw*0.84,py=28+rnd(i*17+k*3)*48;g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(1.2+rnd(k+i)*1.1).toFixed(1)}" fill="#fff" stroke="#c7d2fe" stroke-width=".5"/>`}}
+    else if(rn>=1){const n=Math.min(12,2+Math.round(rn/2));for(let k=0;k<n;k++){const px=x-cw*0.42+rnd(i*29+k)*cw*0.84,py=28+rnd(i*13+k*5)*44;g+=`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(px-2).toFixed(1)}" y2="${(py+6).toFixed(1)}" stroke="#60a5fa" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>`}}});
+  // back hills + snow
+  g+=`<path d="${pathFill(yB,()=>0)}" fill="url(#lgB)"/>`;
+  g+=`<path d="${pathFill(yB,x=>thk(dep(x))*0.6)}" fill="url(#lsnowB)" mask="url(#lmask)"/>`;
+  // trees on back hill
+  const tree=(x,y,s,d)=>{const c=cov(d),cap=d>=1.5;let t=`<rect x="${(x-s*.12).toFixed(1)}" y="${(y-s*.35).toFixed(1)}" width="${(s*.24).toFixed(1)}" height="${(s*.4).toFixed(1)}" fill="#5b4636"/>`;
+    for(let k=0;k<3;k++){const yy=y-s*.3-k*s*.32,w=s*(.62-k*.15);t+=`<path d="M${(x-w).toFixed(1)} ${yy.toFixed(1)}L${x} ${(yy-s*.52).toFixed(1)}L${(x+w).toFixed(1)} ${yy.toFixed(1)}Z" fill="${k%2?'#2f5d3a':'#28513a'}"/>`;
+      if(cap)t+=`<path d="M${(x-w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}L${x} ${(yy-s*.52).toFixed(1)}L${(x+w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}Q${x} ${(yy-s*.12).toFixed(1)} ${(x-w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}Z" fill="#fff" opacity="${(.4+.6*c).toFixed(2)}"/>`}
+    return t};
+  for(let x=10,k=0;x<W;x+=22+rnd(k)*30,k++){if(rnd(k+99)<.45)continue;const y=yB(x)-thk(dep(x))*0.6+3;g+=tree(x,y,11+rnd(k+5)*5,dep(x))}
+  // front hill + snow
+  g+=`<path d="${pathFill(yF,()=>0)}" fill="url(#lgF)"/>`;
+  g+=`<path d="${pathFill(yF,x=>thk(dep(x)))}" fill="url(#lsnowF)" mask="url(#lmask)"/>`;
+  // houses + trees front
+  for(let x=30,k=0;x<W;x+=70+rnd(k+7)*90,k++){const d=dep(x),y=yF(x)-thk(d)+2;
+    if(rnd(k+3)<.5){const w=16,h=10,c=cov(d);g+=`<rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" fill="#f4e7d0" stroke="#a8916f" stroke-width=".6"/><rect x="${x-2}" y="${y-6}" width="4" height="6" fill="#7c5a3a"/><rect x="${x+3.5}" y="${y-8}" width="3.2" height="3" fill="#fde68a"/>`+
+      `<path d="M${x-w/2-2} ${y-h}L${x} ${y-h-8}L${x+w/2+2} ${y-h}Z" fill="#b45343"/>`+(d>=1?`<path d="M${x-w/2-2.5} ${y-h+.5}L${x} ${y-h-8.6}L${x+w/2+2.5} ${y-h+.5}L${x+w/2} ${y-h-1}L${x} ${y-h-6.8}L${x-w/2} ${y-h-1}Z" fill="#fff" opacity="${(.5+.5*c).toFixed(2)}"/><rect x="${x-w/2-2.5}" y="${y-h-1.5}" width="${w+5}" height="${Math.min(4,1+d*.12).toFixed(1)}" rx="1.5" fill="#fff" opacity="${(.5+.5*c).toFixed(2)}"/>`:'')}
+    else g+=tree(x,y+2,15+rnd(k)*5,d)+tree(x+11,y+3,12,d)}
+  // per-day depth gauge + label
+  if(P)g+=`<line x1="${(bt[P].offsetLeft-2.5).toFixed(1)}" x2="${(bt[P].offsetLeft-2.5).toFixed(1)}" y1="0" y2="${H}" stroke="#fff" stroke-dasharray="2 3" opacity=".8"/>`;
+  ds.forEach((d,i)=>{const v=sd[i],px=cx[i]+cw*0.33,b0=H-24,sc=0.55,ph=33;
+    for(let k=0;k<6;k++)g+=`<rect x="${(px-1.6).toFixed(1)}" y="${(b0-(k+1)*ph/6).toFixed(1)}" width="3.2" height="${(ph/6).toFixed(1)}" fill="${k%2?'#fff':'#dc2626'}"/>`;
+    g+=`<circle cx="${px.toFixed(1)}" cy="${(b0-ph-1).toFixed(1)}" r="1.8" fill="#dc2626"/>`;
+    if(v>=0.5){const h=Math.min(ph+4,v*sc);g+=`<path d="M${(px-7).toFixed(1)} ${b0}Q${(px-5).toFixed(1)} ${(b0-h).toFixed(1)} ${px.toFixed(1)} ${(b0-h).toFixed(1)}Q${(px+5).toFixed(1)} ${(b0-h).toFixed(1)} ${(px+7).toFixed(1)} ${b0}Z" fill="#fff" stroke="#c7d7ee" stroke-width=".6"/>`}});
+  ds.forEach((d,i)=>{const v=sd[i],x=cx[i];const txt=v>=0.5?`${Math.round(v)} cm`:'grün';
+    g+=`<g><rect x="${x-19}" y="${H-19}" width="38" height="15" rx="7.5" fill="${v>=0.5?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)'}"/><text x="${x}" y="${H-8}" text-anchor="middle" font-size="10" font-weight="800" fill="${v>=0.5?'#1e40af':'#3f6b45'}">${txt}</text></g>`});
+  f.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">${g}</svg>`}
+
 function drawSnowbar(){
   const f=$('#sbf');if(!f)return;const s=f.querySelector('svg'),d6=$('#d6in'),bt=d6?[...d6.querySelectorAll('.d6')]:[];
   const P=bt.length?PB():0,N=bt.length||Math.min(16,D.length),ds=bt.length?ALL().slice(0,N):D.slice(0,N);f.style.width=d6&&d6.offsetWidth?d6.offsetWidth+'px':'';
@@ -548,7 +611,7 @@ function renderDays6(){
   el.scrollLeft=sl;const b=sel!=null&&el.querySelector(`[data-d6="${sel}"]`);
   if(b&&(b.offsetLeft<el.scrollLeft||b.offsetLeft+b.offsetWidth>el.scrollLeft+el.clientWidth))el.scrollTo({left:Math.max(0,b.offsetLeft-el.clientWidth/2+b.offsetWidth/2),behavior:'smooth'});
   d6Ro.disconnect();d6Ro.observe($('#d6in'));drawDays6()}
-const d6Ro=new ResizeObserver(()=>{drawDays6();drawSnowbar()});
+const d6Ro=new ResizeObserver(()=>{drawDays6();drawSnowbar();drawLand()});
 function d6Curve(p){if(p.length<2)return'';let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
   s+=` C${(b[0]+(c[0]-a[0])/6).toFixed(1)},${(b[1]+(c[1]-a[1])/6).toFixed(1)} ${(c[0]-(d[0]-b[0])/6).toFixed(1)},${(c[1]-(d[1]-b[1])/6).toFixed(1)} ${c[0]},${c[1]}`}return s}
 function drawDays6(){
@@ -571,7 +634,7 @@ function drawDays6(){
     `<text x="${pm[i][0]}" y="${pm[i][1]+15}" text-anchor="middle" font-size="12.5" fill="#2563eb">${r0(d.tmin)}°</text>`});
   sv.setAttribute('width',W);sv.setAttribute('height',el.clientHeight);sv.setAttribute('viewBox',`0 0 ${W} ${el.clientHeight}`);sv.innerHTML=g}
 function renderHero(){
-  renderDays6();renderSnowbar();renderNext24();
+  renderDays6();renderSnowbar();renderLand();renderNext24();
   const c=data.current,d0=D[0],hNow=H[i0]||{};
   $('#pin').innerHTML=`<div><svg width="14" height="18" viewBox="0 0 14 18" style="vertical-align:-2px;margin-right:4px"><path d="M7 0a7 7 0 0 0-7 7c0 5 7 11 7 11s7-6 7-11a7 7 0 0 0-7-7z" fill="#ef4444"/><circle cx="7" cy="7" r="2.6" fill="#fff"/></svg><b>${esc(loc.name)}</b>${window.WMODE?'':`<button class="pstar ${isFav()||FIX.some(x=>near(x,loc))?'on':''}" id="star" title="${FIX.some(x=>near(x,loc))?'Fester Ort':isFav()?'Aus Favoriten entfernen':'Als Favorit speichern'}" aria-label="Favorit">${isFav()||FIX.some(x=>near(x,loc))?'★':'☆'}</button>`} <span class="pm">${r0(data.elevation)} m ü. NN${loc.admin?' · '+esc(loc.admin):''}</span></div><div class="pt">${nowIcon(30)}${r0(nowT())}°</div>`+(window.WMODE?`<div class="pbt"><span id="wstand"></span><button class="pbtn" id="pchg" aria-label="Ort ändern">Ort</button><button class="pbtn" id="prf" aria-label="Aktualisieren">↻</button></div>`:'');
   $('#pin').insertAdjacentHTML('beforeend','<div class="pday" id="pday"></div>');setPday();
@@ -1364,7 +1427,7 @@ $('#favs').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),x=e
   if(x){favs.splice(+x.dataset.x,1);store.set('wx_favs',favs);renderFavs();if(data)renderHero()}else if(f)setLoc(favs[+f.dataset.f]);else{const fx=e.target.closest('[data-fx]');if(fx)setLoc({...FIX[+fx.dataset.fx]})}});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setView(b.dataset.t,dayIdx)});
 $('#view').addEventListener('click',e=>{const tb=e.target.closest('[data-t]');if(tb){setView(tb.dataset.t);return}const nb=e.target.closest('[data-nav]');if(nb){goDay(dayIdx+ +nb.dataset.nav,+nb.dataset.nav);return}const b=e.target.closest('[data-d]');if(!b)return;const i=+b.dataset.d;setView(i<=2?'d'+i:'dx',i)});
-$('#days6').addEventListener('scroll',e=>{const sc=$('#sbs');if(sc)syncScroll($('#days6'),sc)});
+$('#days6').addEventListener('scroll',e=>syncScroll($('#days6')));
 $('#days6').addEventListener('click',e=>{const b=e.target.closest('[data-d6]');if(!b)return;const i=+b.dataset.d6;setView(i<-2||i>2?'dx':i<0?'dm'+(-i):'d'+i,i,true)});
 $('#hero').addEventListener('click',e=>{const nb=e.target.closest('[data-nav]');if(nb)goDay(dayIdx+ +nb.dataset.nav,+nb.dataset.nav)});
 let tx0=null,ty0=0;
@@ -1376,7 +1439,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v90.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 90`}
+{let fn='wetter_widget_3tage_v91.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 91`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
