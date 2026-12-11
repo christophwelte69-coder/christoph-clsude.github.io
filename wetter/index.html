@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 91 -->
+<!-- Wetter-App Version 92 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v91.html · Version 91</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v92.html · Version 92</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 91</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 92</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -507,19 +507,24 @@ function drawLand(){
   g+=`<path d="${pathFill(yB,()=>0)}" fill="url(#lgB)"/>`;
   g+=`<path d="${pathFill(yB,x=>thk(dep(x))*0.6)}" fill="url(#lsnowB)" mask="url(#lmask)"/>`;
   // trees on back hill
-  const tree=(x,y,s,d)=>{const c=cov(d),cap=d>=1.5;let t=`<rect x="${(x-s*.12).toFixed(1)}" y="${(y-s*.35).toFixed(1)}" width="${(s*.24).toFixed(1)}" height="${(s*.4).toFixed(1)}" fill="#5b4636"/>`;
-    for(let k=0;k<3;k++){const yy=y-s*.3-k*s*.32,w=s*(.62-k*.15);t+=`<path d="M${(x-w).toFixed(1)} ${yy.toFixed(1)}L${x} ${(yy-s*.52).toFixed(1)}L${(x+w).toFixed(1)} ${yy.toFixed(1)}Z" fill="${k%2?'#2f5d3a':'#28513a'}"/>`;
-      if(cap)t+=`<path d="M${(x-w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}L${x} ${(yy-s*.52).toFixed(1)}L${(x+w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}Q${x} ${(yy-s*.12).toFixed(1)} ${(x-w*.55).toFixed(1)} ${(yy-s*.2).toFixed(1)}Z" fill="#fff" opacity="${(.4+.6*c).toFixed(2)}"/>`}
+  const tree=(x,y,s,d)=>{const c=cov(d),sn=d>=1,k2=Math.min(1,d/40);let t=`<rect x="${(x-s*.12).toFixed(1)}" y="${(y-s*.35).toFixed(1)}" width="${(s*.24).toFixed(1)}" height="${(s*.4).toFixed(1)}" fill="#5b4636"/>`;
+    for(let k=0;k<3;k++){const yy=y-s*.3-k*s*.32,w=s*(.62-k*.15),top=yy-s*.52;t+=`<path d="M${(x-w).toFixed(1)} ${yy.toFixed(1)}L${x} ${top.toFixed(1)}L${(x+w).toFixed(1)} ${yy.toFixed(1)}Z" fill="${k%2?'#2f5d3a':'#28513a'}"/>`;
+      if(sn){const ch=s*(.14+.3*k2),cw2=w*(.5+.35*k2),by=yy-s*.06;t+=`<path d="M${(x-cw2).toFixed(1)} ${by.toFixed(1)}Q${(x-cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${x} ${(top-ch*.35).toFixed(1)}Q${(x+cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${(x+cw2).toFixed(1)} ${by.toFixed(1)}Q${x} ${(by-ch*.25).toFixed(1)} ${(x-cw2).toFixed(1)} ${by.toFixed(1)}Z" fill="#fff" opacity="${(.55+.45*c).toFixed(2)}"/>`}}
     return t};
-  for(let x=10,k=0;x<W;x+=22+rnd(k)*30,k++){if(rnd(k+99)<.45)continue;const y=yB(x)-thk(dep(x))*0.6+3;g+=tree(x,y,11+rnd(k+5)*5,dep(x))}
+  const house=(x,y,sz,d,k)=>{const w=16*sz,h=10*sz,rh=8*sz,c=cov(d),sl=Math.min(10*sz,1.2+d*.32*sz),wall=['#c9a27a','#e8d7b8','#b98b5e','#d6b48c'][k%4],roof=['#b45343','#8a4b35','#9f3f33','#6b4f3a'][k%4];
+    let t=`<rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" fill="${wall}" stroke="#6b4f3a" stroke-width=".8"/><rect x="${x-w/2}" y="${y}" width="${w}" height="1.6" fill="rgba(0,0,0,.18)"/><rect x="${x-2*sz}" y="${y-6*sz}" width="${4*sz}" height="${6*sz}" fill="#7c5a3a"/><rect x="${x+3.5*sz}" y="${y-8*sz}" width="${3.2*sz}" height="${3*sz}" fill="#fde68a"/><rect x="${x-6.5*sz}" y="${y-8*sz}" width="${3.2*sz}" height="${3*sz}" fill="#fde68a"/>`;
+    t+=`<rect x="${x+w*.22}" y="${y-h-rh*.95}" width="${2.4*sz}" height="${rh*.6}" fill="#7a4a3a"/><path d="M${x-w/2-2} ${y-h}L${x} ${y-h-rh}L${x+w/2+2} ${y-h}Z" fill="${roof}" stroke="#4a2f22" stroke-width=".5"/>`;
+    if(d>=1){const o=(.6+.4*c).toFixed(2),e=w/2+2.6;t+=`<path d="M${(x-e).toFixed(1)} ${(y-h+.6).toFixed(1)}Q${(x-e-1).toFixed(1)} ${(y-h-sl*.7).toFixed(1)} ${(x-e*.45).toFixed(1)} ${(y-h-rh*.55-sl).toFixed(1)}Q${x} ${(y-h-rh-sl*1.05).toFixed(1)} ${(x+e*.45).toFixed(1)} ${(y-h-rh*.55-sl).toFixed(1)}Q${(x+e+1).toFixed(1)} ${(y-h-sl*.7).toFixed(1)} ${(x+e).toFixed(1)} ${(y-h+.6).toFixed(1)}L${x} ${(y-h-rh+.5).toFixed(1)}Z" fill="#fff" stroke="#d3def0" stroke-width=".5" opacity="${o}"/>`;
+      if(d>=8)for(let j=-2;j<=2;j++)t+=`<path d="M${(x+j*w/5).toFixed(1)} ${(y-h+.5).toFixed(1)}l-.8 ${Math.min(4,d*.08).toFixed(1)}l1.6 0z" fill="#e0f2fe" opacity=".9"/>`}
+    return t};
+  for(let x=6,k=0;x<W;x+=12+rnd(k)*16,k++){const r=rnd(k+99);if(r<.18)continue;const y=yB(x)-thk(dep(x))*0.6+3;g+=r<.28?house(x,y+1,.7,dep(x),k):tree(x,y,10+rnd(k+5)*5,dep(x))}
   // front hill + snow
   g+=`<path d="${pathFill(yF,()=>0)}" fill="url(#lgF)"/>`;
   g+=`<path d="${pathFill(yF,x=>thk(dep(x)))}" fill="url(#lsnowF)" mask="url(#lmask)"/>`;
   // houses + trees front
-  for(let x=30,k=0;x<W;x+=70+rnd(k+7)*90,k++){const d=dep(x),y=yF(x)-thk(d)+2;
-    if(rnd(k+3)<.5){const w=16,h=10,c=cov(d);g+=`<rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" fill="#f4e7d0" stroke="#a8916f" stroke-width=".6"/><rect x="${x-2}" y="${y-6}" width="4" height="6" fill="#7c5a3a"/><rect x="${x+3.5}" y="${y-8}" width="3.2" height="3" fill="#fde68a"/>`+
-      `<path d="M${x-w/2-2} ${y-h}L${x} ${y-h-8}L${x+w/2+2} ${y-h}Z" fill="#b45343"/>`+(d>=1?`<path d="M${x-w/2-2.5} ${y-h+.5}L${x} ${y-h-8.6}L${x+w/2+2.5} ${y-h+.5}L${x+w/2} ${y-h-1}L${x} ${y-h-6.8}L${x-w/2} ${y-h-1}Z" fill="#fff" opacity="${(.5+.5*c).toFixed(2)}"/><rect x="${x-w/2-2.5}" y="${y-h-1.5}" width="${w+5}" height="${Math.min(4,1+d*.12).toFixed(1)}" rx="1.5" fill="#fff" opacity="${(.5+.5*c).toFixed(2)}"/>`:'')}
-    else g+=tree(x,y+2,15+rnd(k)*5,d)+tree(x+11,y+3,12,d)}
+  for(let x=14,k=0;x<W;x+=24+rnd(k+7)*26,k++){const d=dep(x),y=yF(x)-thk(d)+2,r=rnd(k+3);
+    if(k%2===0||r<.25)g+=house(x,y,1.05,d,k)+(rnd(k+11)<.5?tree(x+16,y+2,13,d):'');
+    else g+=tree(x,y+2,15+rnd(k)*5,d)+tree(x+10,y+3,12,d)+(r>.8?tree(x-9,y+3,11,d):'')}
   // per-day depth gauge + label
   if(P)g+=`<line x1="${(bt[P].offsetLeft-2.5).toFixed(1)}" x2="${(bt[P].offsetLeft-2.5).toFixed(1)}" y1="0" y2="${H}" stroke="#fff" stroke-dasharray="2 3" opacity=".8"/>`;
   ds.forEach((d,i)=>{const v=sd[i],px=cx[i]+cw*0.33,b0=H-24,sc=0.55,ph=33;
@@ -1438,7 +1443,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v91.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 91`}
+{let fn='wetter_v92.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 92`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
