@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 96 -->
+<!-- Wetter-App Version 97 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v96.html · Version 96</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_v97.html · Version 97</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 96</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 97</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -503,7 +503,7 @@ function drawLand(){
     <path d="M${x+1} ${y-7}L${x+4} ${y-10}" stroke="${['#facc15','#ef4444','#22d3ee'][k%3]}" stroke-width="2.8"/>
     <line x1="${x+4}" y1="${y-9}" x2="${x-4}" y2="${y-3}" stroke="#475569" stroke-width=".7"/>
     <circle cx="${x+5.4}" cy="${y-11.6}" r="1.9" fill="#f2c9a0"/><path d="M${x+3.4} ${y-11.8}Q${x+5.4} ${y-15} ${x+7.4} ${y-11.8}Z" fill="#111827"/></g>`;
-  ds.forEach((d,i)=>{if(sd[i]<20)return;let x=cx[i];for(let xx=cx[i]-cw*.4;xx<=cx[i]+cw*.4;xx+=2)if(yM(xx)<yM(x))x=xx;x+=4;const y=yM(x)+3;g+=`<path d="M${(x-14).toFixed(1)} ${(yM(x-14)+3).toFixed(1)}Q${(x-6).toFixed(1)} ${(y+5).toFixed(1)} ${(x-2).toFixed(1)} ${(y+1).toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width=".8" stroke-dasharray="2 1.5"/>`+alp(x,y,i)});
+  ds.forEach((d,i)=>{if(sd[i]<17.5)return;let x=cx[i];for(let xx=cx[i]-cw*.4;xx<=cx[i]+cw*.4;xx+=2)if(yM(xx)<yM(x))x=xx;x+=4;const y=yM(x)+3;g+=`<path d="M${(x-14).toFixed(1)} ${(yM(x-14)+3).toFixed(1)}Q${(x-6).toFixed(1)} ${(y+5).toFixed(1)} ${(x-2).toFixed(1)} ${(y+1).toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width=".8" stroke-dasharray="2 1.5"/>`+alp(x,y,i)});
   // weather in sky per day
   ds.forEach((d,i)=>{const x=cx[i],s=(d.sh||0)/DL,sn=d.sn||0,rn=d.rain||0;
     if(s>=0.35)g+=`<circle cx="${x+cw*0.22}" cy="18" r="7" fill="#fcd34d" opacity="${Math.min(1,.5+s).toFixed(2)}"/><circle cx="${x+cw*0.22}" cy="18" r="11" fill="#fde68a" opacity=".35"/>`;
@@ -1477,7 +1477,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_v96.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 96`}
+{let fn='wetter_v97.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 97`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
