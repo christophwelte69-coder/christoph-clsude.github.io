@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 99 -->
+<!-- Wetter-App Version 100 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -87,6 +87,13 @@ button,input{font:inherit;color:inherit}
 .hr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hrb{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.hrb.on,.hrs.on{background:var(--acc);color:#fff;border-color:var(--acc)}.hrs{height:32px;border-radius:999px;font-weight:700;font-size:13px}
 .hcr{align-items:center}.hvgl{font-size:12.5px;font-weight:700;color:var(--mute)}.hcb.on,#hcmp.on{background:#64748b;border-color:#64748b;color:#fff}.hk .hc{font-style:normal;font-size:11px;color:#64748b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcs{color:#64748b}.ht .cv{display:block;font-size:10.5px;color:#64748b;font-weight:600;opacity:.85}
 .pin>div:first-child{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d6{position:relative;overflow:hidden}.d6>*{position:relative}.d6>.d6f{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(96,165,250,.34),rgba(147,197,253,.14));border-top:1.5px solid rgba(96,165,250,.55);pointer-events:none}.d6f i{position:absolute;right:4px;top:-13px;font-style:normal;font-size:9.5px;font-weight:700;color:light-dark(#3b82f6,#93c5fd);opacity:.9;white-space:nowrap}.d6d{font-size:10.5px;font-weight:700;color:light-dark(#2563eb,#93c5fd);white-space:nowrap;height:13px;line-height:13px}
+.clb{flex:none;align-self:center;margin-left:6px;height:26px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:11px;font-weight:700;color:var(--mute);cursor:pointer}
+.clm{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:3000;display:flex;align-items:flex-end;justify-content:center}.clm[hidden]{display:none}
+.clc{background:var(--card);width:min(640px,100%);max-height:82vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.25)}@media(min-width:700px){.clm{align-items:center}.clc{border-radius:18px}}
+.clh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px}.clh button{border:0;background:var(--soft);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
+.cll{overflow:auto;padding:6px 16px 18px}.cle{display:grid;grid-template-columns:46px 76px 1fr;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}.cle.cur .clv{background:var(--acc);color:#fff}
+.clv{font-weight:800;font-size:12px;background:var(--soft);border-radius:6px;padding:1px 5px;text-align:center}.cld{color:var(--mute);font-size:11.5px;font-weight:600}.clt{line-height:1.35}
+@media(max-width:480px){.cle{grid-template-columns:46px 1fr}.cle .clt{grid-column:1/-1}}
 .pstar{border:0;background:none;cursor:pointer;font-size:21px;line-height:1;padding:0 4px;color:var(--mute);vertical-align:-2px}.pstar.on{color:#f59e0b}#hero{display:none!important}
 .chip.fix button{padding-right:12px}.hmode{border-bottom:1px solid var(--line);padding-bottom:8px}.hmode .hrb{height:34px;font-size:14px}#climch .hv{font-size:9.5px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:3px}#climch .ax{font-size:10px}.cmsg{font-size:12.5px;font-weight:700;color:var(--acc);min-height:4px}
 .hsub{font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:10px}
@@ -212,7 +219,8 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v99.html · Version 99</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_3tage_v100.html · Version 100</small></span><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
+    <div class="clm" id="clm" hidden><div class="clc"><div class="clh"><b>Chronologie der Versionen</b><button id="clx" aria-label="Schließen">✕</button></div><div class="cll" id="cll"></div></div></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +249,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 99</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 100</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='3tage'</script>
@@ -1480,7 +1488,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_3tage_v99.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 99`}
+{let fn='wetter_widget_3tage_v100.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 100`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
@@ -1492,6 +1500,9 @@ $('#upd').onclick=refresh;
 }
 </script>
 
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}const CHANGES=[[100, "11.12.2026", "Button „Versionen“: Chronologie aller HTML-Versionen"], [99, "11.12.2026", "Schnee auf Bäumen je nach Schneehöhe"], [98, "11.12.2026", "Schneepegel bis 1 m"], [97, "11.12.2026", "Alpinskifahrer ab 17,5 cm"], [96, "11.12.2026", "Datum in Schneelandschaft, Alpinskifahrer ab 20 cm, Tagesleiste springt auf heute"], [95, "11.12.2026", "Schneelandschaft direkt unter der Tagesleiste"], [94, "11.12.2026", "Wanderer und Radfahrer an grünen Tagen"], [93, "11.12.2026", "Langläufer mit Skating-Spur ab 8 cm Schnee"], [92, "11.12.2026", "Mehr Häuser und Bäume, Schneedicke auf Dächern und Bäumen"], [91, "11.12.2026", "Schneelandschaft unter der Schnee-/Regengrafik"], [90, "11.12.2026", "Schneedecke als Füllung in der Schnee-/Regengrafik"], [89, "09.12.2026", "Radar-Vorhersage in 10-Minuten-Schritten, Karte voll bedeckt"], [88, "09.12.2026", "Radarfilm mit +2 h Modellvorhersage, Wolken unter Radar dezenter"], [87, "09.12.2026", "Weicher Rand für Modellwolken und -niederschlag"], [86, "09.12.2026", "Radar-Modellgitter feiner, Karte immer voll bedeckt"], [85, "08.12.2026", "Stundenleiste mit gestrichelter Schneefallgrenze und Schneehöhenlinie, dezenter"], [84, "08.12.2026", "Stundenleiste ohne Nachladen beim Ziehen"], [83, "08.12.2026", "Kopfzeile der Stundenleiste einzeilig und stabil"], [82, "08.12.2026", "Jetzt-Markierung, Stundenleiste springt nicht mehr"], [81, "08.12.2026", "Schneehöhe klein neben Niederschlagsmenge"], [80, "08.12.2026", "Schneehöhe an der Füllungslinie beschriftet"], [79, "08.12.2026", "Hero-Karte raus, Stern oben, Schneehöhen-Füllung in Tagesleiste"], [78, "07.12.2026", "Oberjoch und Tannheimer Tal als feste Orte"], [77, "07.12.2026", "Schneefallgrenze-Kurve und Ortshöhe im Stundenverlauf"], [76, "07.12.2026", "Schneefallgrenze in der Stundenleiste"], [75, "07.12.2026", "Tag in Leiste wählen ohne Springen"], [74, "06.12.2026", "Stundenleiste nach rechts in die Vergangenheit ziehbar"], [73, "06.12.2026", "Langzeit-Rückblick seit 1950"], [72, "06.12.2026", "Schneehöhen-Begrenzung ohne Stunden-Toleranz"], [71, "06.12.2026", "Schneehöhe auf Plausibilität begrenzt"], [70, "06.12.2026", "Sprung zum Rückblick nach dem Laden"], [69, "06.12.2026", "Rückblick mit Jahresauswahl und Vergleichsjahr"], [68, "06.12.2026", "Werte an der Durchschnittstemperaturkurve"], [67, "06.12.2026", "Rückblick Wetterdaten mit Statistik"], [66, "06.12.2026", "Radar-Option glatte Modellwolken auf Satellitenkarte"], [65, "06.12.2026", "Rückblick 10 Tage in der Tagesleiste"], [64, "05.12.2026", "Stundenleiste folgt dem gewählten Tag"], [63, "05.12.2026", "Regen- und Schneemenge pro Stunde in 24-h-Leiste"], [62, "05.12.2026", "Schnee-/Regenleiste scrollt synchron mit Tagesleiste"], [61, "05.12.2026", "Tagesleiste bis 16 Tage wischbar"], [60, "05.12.2026", "Kompakte Stundenleiste nächste 24 Stunden"], [59, "05.12.2026", "Legende Schnee & Regen unter der Grafik"], [58, "05.12.2026", "Kompaktere Kopfzeile"], [57, "05.12.2026", "Temperaturkurve in 6-Tage-Leiste, Tag-Buttons entfernt"], [56, "05.12.2026", "6-Tage-Leiste unter dem Ort"], [55, "05.12.2026", "Regenmenge in der Schneeleiste"], [54, "05.12.2026", "Schneefallgrenze in der Schneeleiste"], [53, "05.12.2026", "Icon, Manifest und Widgets"], [0, "30.11.–05.12.2026", "Versionen 1–52: Grundgerüst mit Ortssuche und Favoriten; Heute/Morgen/Übermorgen, 7 und 16 Tage; Tageszeiten morgens/mittags/abends/nachts; Schneefallgrenze, Neuschnee, Schneehöhe, Regen- und Sonnenstunden; Wettersymbole mit Sonne/Wolken-Mischung; 24-h-Diagramm; Weitere Aussichten mit Wind, Tageshintergrund, Wochenend-Rahmen und Niederschlagslinien; Regenradar mit Karte, DWD/RainViewer, Satellitenwolken, ±48 h und Vorhersagetagen; Schnee rosa / Schneeregen orange; Webcams; Widgets; Stationsmessung gegen Hochnebel; Schneeleiste 10 Tage; Sofort-Aktualisierung beim Öffnen; Dateiname und Versionsnummer oben"]];
+document.querySelector('#clb').onclick=()=>{document.querySelector('#cll').innerHTML=CHANGES.map(([v,d,t])=>`<div class="cle${v===100?' cur':''}"><span class="clv">${v?'v'+v:'v1–52'}</span><span class="cld">${d}</span><span class="clt">${t.replace(/</g,'&lt;')}</span></div>`).join('');document.querySelector('#clm').hidden=false};
+document.querySelector('#clx').onclick=()=>document.querySelector('#clm').hidden=true;document.querySelector('#clm').onclick=e=>{if(e.target.id==='clm')document.querySelector('#clm').hidden=true};
+</script>
 </body>
 </html>
