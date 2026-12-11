@@ -205,7 +205,7 @@ html,body{overscroll-behavior-y:none}.sheet{overscroll-behavior:contain}
 </nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <script>
-const BUILD_NR=74;
+const BUILD_NR=75;
 /* ===== Anstoß LIVE – Daten von OpenLigaDB (api.openligadb.de, kostenlos, ohne Anmeldung) ===== */
 const API = "https://api.openligadb.de";
 const LG = {
@@ -1224,10 +1224,15 @@ function ttRankHtml(){
   const L=TTRK?all.filter(p=>p.c.has(TTRK)):all;
   let o=`<div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 2px">${[["","Alle"],...cats.map(c=>[c,c])].map(([c,n])=>`<button class="chip ${TTRK===c?"on":""}" data-ttrk="${c}">${n} <span style="opacity:.6">${c?all.filter(p=>p.c.has(c)).length:all.length}</span></button>`).join("")}</div>`;
   o+=`<div class="card">${L.map((p,i)=>`<button class="pl" data-pl="${esc(p.n)}" style="align-items:center"><span class="rg" style="min-width:30px;font-weight:700">${p.q==null?"–":L.findIndex(x=>x.q===p.q)+1+"."}</span><span class="nmp" style="flex:1;min-width:0">${hl(p.n)}<br><span style="font-size:12px;color:var(--mut)">${esc(p.t.join(" · "))}</span></span><span style="font-weight:800;font-size:17px;min-width:48px;text-align:right">${p.q??"–"}</span></button>`).join("")}</div>`;
+  const age=ttrAt?Math.floor((Date.now()-ttrAt)/864e5):null;
+  o+=`<div style="padding:10px 2px 0"><button class="chip" id="ttrNow" style="width:100%;padding:10px">↻ Punkte jetzt neu von click-TT holen</button>${age!=null&&age>=2?`<div class="hint" style="color:#e53935">Die Punkte sind ${age} Tage alt – click-TT war zuletzt nicht erreichbar.</div>`:""}${NETLOG["click-TT Q-TTR"]&&!NETLOG["click-TT Q-TTR"].ok?`<div class="hint">Letzter Versuch: ${esc(String(NETLOG["click-TT Q-TTR"].err||"").slice(0,120))}</div>`:""}</div>`;
   o+=`<div class="hint">Q-TTR laut click-TT${typeof ttrAt!=="undefined"&&ttrAt?" · Stand "+pad(new Date(ttrAt).getDate())+"."+pad(new Date(ttrAt).getMonth()+1)+". "+hm(new Date(ttrAt)):""}. Spieler, die in mehreren Mannschaften gemeldet sind, stehen nur einmal in der Liste. Tippe auf einen Namen für Details.</div>`;
   return o;
 }
-function openTTRank(){ openSheet(`<div style="padding:8px 6px 0"><div style="font-size:21px;font-weight:800">🏓 Rangliste Leuterschach</div><div class="hint" style="padding-left:0">Alle gemeldeten Spieler nach Q-TTR-Punkten</div></div><div id="ttRank">${ttRankHtml()}</div>`); }
+function openTTRank(){ if(!ttrAt||Date.now()-ttrAt>48*36e5) ttRankRefresh(); openSheet(`<div style="padding:8px 6px 0"><div style="font-size:21px;font-weight:800">🏓 Rangliste Leuterschach</div><div class="hint" style="padding-left:0">Alle gemeldeten Spieler nach Q-TTR-Punkten</div></div><div id="ttRank">${ttRankHtml()}</div>`); }
+async function ttRankRefresh(){ const b=document.getElementById("ttrNow"); if(b){ b.disabled=true; b.textContent="Hole Punkte von click-TT …"; }
+  const prev=ttrAt; try{ ttrAt=null; await loadTTR(true); }catch(e){} if(!ttrAt) ttrAt=prev;
+  const el=document.getElementById("ttRank"); if(el) el.innerHTML=ttRankHtml(); }
 function ttRankBtn(){ return `<button id="ttRankBtn" class="card" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;text-align:left;font:inherit;color:inherit;margin-bottom:10px"><span style="font-size:22px">🏓</span><span style="flex:1"><b>Rangliste Leuterschach</b><br><span style="font-size:13px;color:var(--mut)">Alle Spieler nach Q-TTR-Punkten</span></span><span style="color:var(--mut);font-size:20px">›</span></button>`; }
 function openPlayer(name){
   const hits=[]; for(const md in TT_ROSTER) for(const k in TT_ROSTER[md]) TT_ROSTER[md][k].forEach(p=>{ if(p[2]===name&&!hits.some(x=>x.k===k)) hits.push({md,k,p}); });
@@ -1706,6 +1711,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.team){ openTeam(t.dataset.team,t.dataset.tn); return; }
   if(t.dataset.theme){ P.theme=t.dataset.theme; save(); applyTheme(); render(); return; }
   if(t.dataset.lu){ const e=document.getElementById("luBox"); if(e){ const [lg,id]=e.dataset.k.split("|"); const m=all().find(x=>x.lg===lg&&String(x.id)===id); if(m){ e.innerHTML=luHtml(null,m); fillLineup(m,true);} } return; }
+  if(t.id==="ttrNow"){ ttRankRefresh(); return; }
   if(t.id==="ttRankBtn"){ openTTRank(); return; }
   if(t.dataset.ttrk!=null){ TTRK=t.dataset.ttrk; const el=document.getElementById("ttRank"); if(el) el.innerHTML=ttRankHtml(); return; }
   if(t.dataset.cgf!=null){ CGF=t.dataset.cgf||null; const el=document.getElementById("clubGames"); if(el) el.innerHTML=clubGamesHtml(el.dataset.k); return; }
