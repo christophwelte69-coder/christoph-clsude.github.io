@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<!-- Wetter-App Version 98 -->
+<!-- Wetter-App Version 99 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -212,7 +212,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v98.html · Version 98</small></span></div>
+    <div class="brand"><span id="logo"></span><span>Wetter<small id="ver" style="display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.2">wetter_widget_aussichten_v99.html · Version 99</small></span></div>
     <div class="search">
       <input id="q" type="search" placeholder="Ort suchen, z. B. Kaufbeuren, Bozen, Mailand …" autocomplete="off" aria-label="Ort suchen">
       <div class="res" id="res" hidden></div>
@@ -241,7 +241,7 @@ a.sw{text-decoration:none;font-size:13px!important;padding:6px 10px!important}
     <div class="rctl" id="rscaleM" hidden><span class="note">Regen</span><div class="mscale"></div><span class="note">Schneeregen</span><div class="mscale mx"></div><span class="note">Schnee</span><div class="mscale sn"></div><span class="note">hell = leicht, dunkel = stark</span></div>
     <p class="note" id="rnote">Radar: Deutscher Wetterdienst (in Deutschland), sonst RainViewer · ab +12 h und außerhalb des Radars: Wettermodell · Karte: © OpenStreetMap-Mitwirkende, OpenTopoMap, Esri · Kartenart oben rechts umschaltbar</p>
   </div>
-  <p class="note"><b>Wetter-App Version 98</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
+  <p class="note"><b>Wetter-App Version 99</b> · Wetterdaten: Open-Meteo (ICON/DWD, ECMWF u. a.). Schneefallgrenze ≈ Nullgradgrenze − 300 m (Faustregel). Ab etwa Tag 8 nimmt die Treffsicherheit deutlich ab.</p>
 </div>
 
 <script>window.WMODE='aussichten'</script>
@@ -515,9 +515,11 @@ function drawLand(){
   g+=`<path d="${pathFill(yB,()=>0)}" fill="url(#lgB)"/>`;
   g+=`<path d="${pathFill(yB,x=>thk(dep(x))*0.6)}" fill="url(#lsnowB)" mask="url(#lmask)"/>`;
   // trees on back hill
-  const tree=(x,y,s,d)=>{const c=cov(d),sn=d>=1,k2=Math.min(1,d/40);let t=`<rect x="${(x-s*.12).toFixed(1)}" y="${(y-s*.35).toFixed(1)}" width="${(s*.24).toFixed(1)}" height="${(s*.4).toFixed(1)}" fill="#5b4636"/>`;
+  const tree=(x,y,s,d)=>{const c=cov(d),sn=d>=1,k2=Math.min(1,d/50);let t=`<rect x="${(x-s*.12).toFixed(1)}" y="${(y-s*.35).toFixed(1)}" width="${(s*.24).toFixed(1)}" height="${(s*.4).toFixed(1)}" fill="#5b4636"/>`;
     for(let k=0;k<3;k++){const yy=y-s*.3-k*s*.32,w=s*(.62-k*.15),top=yy-s*.52;t+=`<path d="M${(x-w).toFixed(1)} ${yy.toFixed(1)}L${x} ${top.toFixed(1)}L${(x+w).toFixed(1)} ${yy.toFixed(1)}Z" fill="${k%2?'#2f5d3a':'#28513a'}"/>`;
-      if(sn){const ch=s*(.14+.3*k2),cw2=w*(.5+.35*k2),by=yy-s*.06;t+=`<path d="M${(x-cw2).toFixed(1)} ${by.toFixed(1)}Q${(x-cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${x} ${(top-ch*.35).toFixed(1)}Q${(x+cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${(x+cw2).toFixed(1)} ${by.toFixed(1)}Q${x} ${(by-ch*.25).toFixed(1)} ${(x-cw2).toFixed(1)} ${by.toFixed(1)}Z" fill="#fff" opacity="${(.55+.45*c).toFixed(2)}"/>`}}
+      if(sn&&(d>=5||k===2)){const ch=s*(.07+.6*k2),cw2=w*(.4+.75*k2),by=yy-s*.06+s*.04*k2;t+=`<path d="M${(x-cw2).toFixed(1)} ${by.toFixed(1)}Q${(x-cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${x} ${(top-ch*.35).toFixed(1)}Q${(x+cw2*.6).toFixed(1)} ${(by-ch).toFixed(1)} ${(x+cw2).toFixed(1)} ${by.toFixed(1)}Q${x} ${(by-ch*.25).toFixed(1)} ${(x-cw2).toFixed(1)} ${by.toFixed(1)}Z" fill="#fff" opacity="${(.55+.45*c).toFixed(2)}"/>`}}
+    if(d>=10)t+=`<ellipse cx="${x}" cy="${(y-s*.3-2*s*.32-s*.52).toFixed(1)}" rx="${(s*(.06+.14*k2)).toFixed(1)}" ry="${(s*(.05+.12*k2)).toFixed(1)}" fill="#fff"/>`;
+    if(d>=20)t+=`<ellipse cx="${x}" cy="${(y-s*.02).toFixed(1)}" rx="${(s*(.35+.4*k2)).toFixed(1)}" ry="${(s*(.08+.14*k2)).toFixed(1)}" fill="#fff" stroke="#d6e2f3" stroke-width=".5"/>`;
     return t};
   const house=(x,y,sz,d,k)=>{const w=16*sz,h=10*sz,rh=8*sz,c=cov(d),sl=Math.min(10*sz,1.2+d*.32*sz),wall=['#c9a27a','#e8d7b8','#b98b5e','#d6b48c'][k%4],roof=['#b45343','#8a4b35','#9f3f33','#6b4f3a'][k%4];
     let t=`<rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" fill="${wall}" stroke="#6b4f3a" stroke-width=".8"/><rect x="${x-w/2}" y="${y}" width="${w}" height="1.6" fill="rgba(0,0,0,.18)"/><rect x="${x-2*sz}" y="${y-6*sz}" width="${4*sz}" height="${6*sz}" fill="#7c5a3a"/><rect x="${x+3.5*sz}" y="${y-8*sz}" width="${3.2*sz}" height="${3*sz}" fill="#fde68a"/><rect x="${x-6.5*sz}" y="${y-8*sz}" width="${3.2*sz}" height="${3*sz}" fill="#fde68a"/>`;
@@ -1478,7 +1480,7 @@ $('#geo').onclick=()=>{if(!navigator.geolocation){alertMsg('Standort wird von di
   ()=>{$('#geo').textContent='⌖ Standort';alertMsg('Standort nicht freigegeben – bitte Ort über die Suche eingeben.')},{timeout:10000})};
 function alertMsg(t){const v=$('#view');v.insertAdjacentHTML('afterbegin',`<div class="card note">${esc(t)}</div>`)}
 $('#logo').innerHTML=icon(2,1,24);
-{let fn='wetter_widget_aussichten_v98.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 98`}
+{let fn='wetter_widget_aussichten_v99.html';try{const p=decodeURIComponent(location.pathname.split('/').pop()||'');if(/\.html?$/i.test(p))fn=p}catch(e){}$('#ver').textContent=`${fn} · Version 99`}
 load();
 let lastLoad=Date.now();
 const refresh=()=>{lastLoad=Date.now();camCache.t=0;load();if(view==='radar'&&map){rLoaded=0;dwdT=0;if(model)model.t=0;setRmode(rmode)}};
