@@ -1536,7 +1536,7 @@ async function generateDoc(p){if(genBusy)return;genBusy=true;let stop=false;cons
 
 /* ================= GitHub-Sicherung ================= */
 const GH_KEY='statik-github';
-let gh=(()=>{try{return Object.assign({owner:'christophwelte69-coder',repo:'statik-daten',branch:'main',path:'Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null},JSON.parse(localStorage.getItem(GH_KEY)||'{}'))}catch(e){return {owner:'christophwelte69-coder',repo:'statik-daten',branch:'main',path:'Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null}}})();
+let gh=(()=>{try{return Object.assign({owner:'christophwelte69-coder',repo:'christoph-clsude.github.io',branch:'main',path:'statik/daten/Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null},(o=>{if(o&&o.repo==='statik-daten'&&!o.token){delete o.repo;delete o.path}return o})(JSON.parse(localStorage.getItem(GH_KEY)||'{}')))}catch(e){return {owner:'christophwelte69-coder',repo:'christoph-clsude.github.io',branch:'main',path:'statik/daten/Statik-Sicherung.statikprojekt.json',token:'',auto:true,last:'',lastHash:'',priv:null}}})();
 let ghTimer=null,ghBusy=false,ghPending=false,ghState='';
 const ghOn=()=>!!(gh.token&&gh.owner&&gh.repo);
 const ghSave=()=>{try{localStorage.setItem(GH_KEY,JSON.stringify(gh))}catch(e){}};
@@ -1572,7 +1572,7 @@ function ghSchedule(ms=15000){if(!ghOn()||!gh.auto)return;clearTimeout(ghTimer);
 function ghSetupDlg(){
   modal({title:'GitHub-Sicherung einrichten',wide:true,body:`
     <p class="muted">Die Projektverwaltung schreibt alle Projekte, Positionen und Programme als Sicherungsdatei in ein GitHub-Repository. Jede Sicherung wird dort als eigener Stand aufbewahrt (Verlauf), ältere Stände bleiben abrufbar.</p>
-    <div class="note">Für echte Projektdaten ein <b>privates</b> Repository verwenden (auf github.com: „New repository“ → Name z. B. <b>statik-daten</b> → <b>Private</b>). In einem öffentlichen Repository kann jeder die Daten lesen.</div>
+    <div class="note">Vorgabe: dein Repository <b>christoph-clsude.github.io</b>, Datei <b>statik/daten/Statik-Sicherung.statikprojekt.json</b>. Das Repository ist öffentlich – die Projektdaten sind dort für jeden lesbar.</div>
     <div class="fgrid" style="margin-top:10px">
       <label class="fld"><span>GitHub-Benutzer</span><input name="owner" value="${esc(gh.owner)}" autocomplete="off"></label>
       <label class="fld"><span>Repository</span><input name="repo" value="${esc(gh.repo)}" autocomplete="off"></label>
@@ -1584,20 +1584,20 @@ function ghSetupDlg(){
     <label class="chk"><input type="checkbox" name="auto"${gh.auto?' checked':''}><span>Automatisch sichern: jede Änderung wird nach ca. 15 Sekunden auf GitHub gespeichert, beim Start wird der neuere Stand von GitHub übernommen.</span></label>`,
    actions:[...(gh.token?[{label:'Verbindung trennen',run:(f,close)=>{gh.token='';gh.lastHash='';ghSave();close();render();toast('GitHub-Verbindung getrennt')}}]:[]),{label:'Abbrechen'},
      {label:'Prüfen und speichern',cls:'pri',submit:true,run:async(f,close)=>{const E=f.elements;
-       const n={owner:E.owner.value.trim(),repo:E.repo.value.trim().replace(/\.git$/,''),branch:E.branch.value.trim()||'main',path:E.path.value.trim().replace(/^\/+/,'')||'Statik-Sicherung.statikprojekt.json',token:E.token.value.trim(),auto:E.auto.checked};
+       const n={owner:E.owner.value.trim(),repo:E.repo.value.trim().replace(/\.git$/,''),branch:E.branch.value.trim()||'main',path:E.path.value.trim().replace(/^\/+/,'')||'statik/daten/Statik-Sicherung.statikprojekt.json',token:E.token.value.trim(),auto:E.auto.checked};
        if(!n.owner||!n.repo||!n.token){toast('Benutzer, Repository und Token ausfüllen.');return}
        const old=Object.assign({},gh);Object.assign(gh,n);
        try{const r=await ghApi(`/repos/${gh.owner}/${gh.repo}`);const j=await r.json();gh.priv=!!j.private;if(!j.permissions||j.permissions.push===false)throw new Error('Der Token darf in dieses Repository nicht schreiben.')}
        catch(e){Object.assign(gh,old);toast('Verbindung fehlgeschlagen: '+e.message,8000);return}
        if(old.owner!==gh.owner||old.repo!==gh.repo||old.path!==gh.path||old.branch!==gh.branch)gh.lastHash='';
        ghSave();close();render();
-       toast(gh.priv?'GitHub verbunden (privates Repository).':'GitHub verbunden – Achtung: Das Repository ist ÖFFENTLICH, jeder kann die Daten lesen.',gh.priv?4000:9000);
+       toast('GitHub verbunden'+(gh.priv?' (privates Repository).':' (öffentliches Repository).'),4000);
        if(gh.auto){try{const d=await ghDownload();await importBackup(d)}catch(e){if(e.status!==404)console.warn(e)}
          try{const st=await ghUpload(true);if(st==='saved')toast('Erste Sicherung auf GitHub gespeichert.')}catch(e){toast('GitHub-Sicherung fehlgeschlagen: '+e.message,8000)}}}}]})}
 {const _rr=renderRibbon;renderRibbon=function(){_rr();if(settings.tab!=='ext')return;const ok=!!store,on=ghOn();
   $('#ribbon').insertAdjacentHTML('beforeend',rgroup('GitHub'+(on?(gh.auto?' · automatisch':''):''),[rb('ghSetup','i-github',on?'GitHub-Einstellungen':'GitHub einrichten'),rb('ghUp','i-cloud-up','Auf GitHub sichern',ok&&on),rb('ghDown','i-cloud-down','Von GitHub laden',ok&&on)]))}}
 {const _rs=renderStatus;renderStatus=function(){_rs();if(!ghOn())return;const t=gh.last?fmtDate(gh.last):'noch nie';
-  const st=$('#status');if(st)st.insertAdjacentHTML('beforeend',`<span>GitHub: <b>${ghState?esc(ghState):'gesichert '+esc(t)}</b>${gh.priv===false?' (öffentlich!)':''}</span>`)}}
+  const st=$('#status');if(st)st.insertAdjacentHTML('beforeend',`<span>GitHub: <b>${ghState?esc(ghState):'gesichert '+esc(t)}</b></span>`)}}
 {const _act=act;act=async function(a){
   if(a==='ghSetup'){ghSetupDlg();return}
   if(a==='ghUp'){try{const st=await ghUpload(true);toast(st==='saved'?'Auf GitHub gesichert: '+gh.owner+'/'+gh.repo+'/'+gh.path:'Sicherung läuft bereits …')}catch(e){toast('GitHub-Sicherung fehlgeschlagen: '+e.message,8000)}return}
@@ -1615,7 +1615,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_22.html';
+const PV_FILE='Statik-Projektverwaltung_23.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
