@@ -44,7 +44,7 @@ button.on{background:var(--acc2);border-color:var(--acc)}
 .primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;width:100%;min-height:46px}
 .primary:hover{filter:brightness(1.07)}
 .row{display:flex;gap:8px;align-items:center;margin:6px 0}
-.row label{flex:0 0 92px;color:var(--mute);font-size:13px}
+.row label{flex:0 0 84px;color:var(--mute);font-size:13px}
 .row input[type=range]{flex:1;accent-color:var(--acc);height:32px}
 .row input[type=number],.row select{flex:1;min-height:40px;font-size:16px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .val{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -58,6 +58,11 @@ button.on{background:var(--acc2);border-color:var(--acc)}
 .mlist{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .mlist button{text-align:left;display:flex;justify-content:space-between;gap:8px}
 .mlist button small{color:var(--mute)}
+.fine{flex:0 0 auto;display:flex;align-items:center;gap:3px}
+.fine .fb{min-height:36px;width:34px;padding:0;font-size:18px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fine .fn{width:62px;min-height:36px;padding:3px 5px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.fine .fu{font-size:12px;color:var(--mute);width:16px}
+.seg3{grid-template-columns:1fr 1fr 1fr!important}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0}
 .seg button{border:0;border-radius:0;min-height:38px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;z-index:9}
@@ -84,7 +89,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
  </div>
  <aside>
   <h1>3D-Foto-Viewer</h1>
-  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen</p>
+  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen · Version 2</p>
 
   <section>
    <h2>Modelle</h2>
@@ -96,10 +101,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
    <div id="mEdit">
     <div class="read" id="mRead"></div>
     <div class="row"><label for="mUnit">Einheit Datei</label><select id="mUnit"><option value="1">Meter</option><option value="0.01">Zentimeter</option><option value="0.001">Millimeter</option><option value="0.0254">Zoll</option></select></div>
-    <div class="row"><label for="mX">Seitlich</label><input type="range" id="mX" min="-5" max="5" step=".005"><span class="val" id="mXV"></span></div>
-    <div class="row"><label for="mZ">Vor / zurück</label><input type="range" id="mZ" min="-5" max="5" step=".005"><span class="val" id="mZV"></span></div>
-    <div class="row"><label for="mY">Höhe</label><input type="range" id="mY" min="-1" max="3" step=".005"><span class="val" id="mYV"></span></div>
-    <div class="row"><label for="mR">Drehung</label><input type="range" id="mR" min="-180" max="180" step=".5"><span class="val" id="mRV"></span></div>
+    <div class="row"><label>Feinschritt</label><div class="seg seg3" id="stepSeg" style="flex:1;margin:0"><button type="button" data-s="0.1">1 mm</button><button type="button" data-s="0.5">5 mm</button><button type="button" data-s="1">1 cm</button></div></div>
+    <div class="row"><label for="mX">Seitlich</label><input type="range" id="mX" min="-5" max="5" step=".001"><span class="fine"><button type="button" class="fb" data-t="mX" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mXN" data-t="mX" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mX" data-d="1" aria-label="mehr">+</button></span></div>
+    <div class="row"><label for="mZ">Vor / zurück</label><input type="range" id="mZ" min="-5" max="5" step=".001"><span class="fine"><button type="button" class="fb" data-t="mZ" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mZN" data-t="mZ" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mZ" data-d="1" aria-label="mehr">+</button></span></div>
+    <div class="row"><label for="mY">Höhe</label><input type="range" id="mY" min="-1" max="3" step=".001"><span class="fine"><button type="button" class="fb" data-t="mY" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mYN" data-t="mY" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mY" data-d="1" aria-label="mehr">+</button></span></div>
+    <div class="row"><label for="mR">Drehung</label><input type="range" id="mR" min="-180" max="180" step=".1"><span class="fine"><button type="button" class="fb" data-t="mR" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mRN" data-t="mR" aria-label="Wert in °"><span class="fu">°</span><button type="button" class="fb" data-t="mR" data-d="1" aria-label="mehr">+</button></span></div>
     <div class="row"><label for="mS">Größe</label><input type="range" id="mS" min="10" max="300" step="1"><span class="val" id="mSV"></span></div>
     <div class="grid" style="margin-top:6px"><button id="mFloor">Auf Boden</button><button id="mCenter">Zur Mitte</button><button id="mDel">Entfernen</button></div>
     <div class="checks"><label><input type="checkbox" id="mVis" checked>sichtbar</label></div>
@@ -278,8 +284,32 @@ function syncEdit(){if(!active)return;const p=active.pivot;
  $('mX').value=p.position.x;$('mZ').value=p.position.z;$('mY').value=p.position.y;$('mR').value=THREE.MathUtils.radToDeg(p.rotation.y);$('mS').value=active.scale*100;$('mUnit').value=String(active.unit);$('mVis').checked=p.visible;
  ['mX','mZ','mY','mR','mS'].forEach(id=>labM(id));
  const s=dimsOf(active);$('mRead').innerHTML=`Breite <b>${s.x.toFixed(1).replace('.',',')}</b> · Tiefe <b>${s.z.toFixed(1).replace('.',',')}</b> · Höhe <b>${s.y.toFixed(1).replace('.',',')}</b> cm`}
-function labM(id){const v=+$(id).value;$(id+'V').textContent=id==='mR'?v.toFixed(1).replace('.',',')+'°':id==='mS'?v.toFixed(0)+' %':fmtM(v)}
-['mX','mZ','mY','mR','mS'].forEach(id=>$(id).addEventListener('input',()=>{if(!active)return;showLive();const v=+$(id).value,p=active.pivot;
+function curM(id){const p=active.pivot;return id==='mX'?p.position.x:id==='mZ'?p.position.z:id==='mY'?p.position.y:id==='mR'?THREE.MathUtils.radToDeg(p.rotation.y):active.scale*100}
+function labM(id,v){if(v==null)v=active?curM(id):+$(id).value;
+ if(id==='mS'){$('mSV').textContent=v.toFixed(0)+' %';return}
+ const n=$(id+'N');if(document.activeElement!==n)n.value=(id==='mR'?v.toFixed(1):(v*100).toFixed(1)).replace('.',',')}
+function setM(id,v){if(!active)return;showLive();const p=active.pivot;
+ if(id==='mR'){v=((v+180)%360+360)%360-180;p.rotation.y=THREE.MathUtils.degToRad(v)}else if(id==='mX')p.position.x=v;else if(id==='mZ')p.position.z=v;else if(id==='mY')p.position.y=v;
+ $(id).value=v;labM(id,v);applyM(active)}
+/* Feinschritt: 1 mm / 5 mm / 1 cm (Drehung 0,1° / 0,5° / 1°) */
+let stepCm=0.1;try{const s=localStorage.getItem('viewerStep');if(s)stepCm=+s}catch(e){}
+function setStep(s){stepCm=s;try{localStorage.setItem('viewerStep',s)}catch(e){}document.querySelectorAll('#stepSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s))}
+$('stepSeg').onclick=e=>{const b=e.target.closest('button');if(b)setStep(+b.dataset.s)};setStep(stepCm);
+function nudge(id,dir){if(!active)return;const d=id==='mR'?stepCm:stepCm/100;let v=curM(id)+dir*d;
+ v=Math.round(v/d)*d;setM(id,v);if(id!=='mR')syncEdit()}
+const parseN=t=>parseFloat(String(t).replace(/\s/g,'').replace(',','.'));
+document.querySelectorAll('.fine .fn').forEach(n=>{const id=n.dataset.t;
+ const commit=()=>{const x=parseN(n.value);if(!isFinite(x)){labM(id);return}setM(id,id==='mR'?x:x/100)};
+ n.addEventListener('change',commit);
+ n.addEventListener('keydown',e=>{if(e.key==='Enter'){commit();n.blur()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();commit();nudge(id,e.key==='ArrowUp'?1:-1);n.value=(id==='mR'?curM(id).toFixed(1):(curM(id)*100).toFixed(1)).replace('.',',')}});
+ n.addEventListener('blur',()=>labM(id))});
+document.querySelectorAll('.fine .fb').forEach(b=>{const id=b.dataset.t,dir=+b.dataset.d;let t1=null,t2=null;
+ const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();stop();nudge(id,dir);t1=setTimeout(()=>{t2=setInterval(()=>nudge(id,dir),70)},420)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nudge(id,dir)}})});
+['mX','mZ','mY','mR'].forEach(id=>$(id).addEventListener('input',()=>setM(id,+$(id).value)));
+['mS'].forEach(id=>$(id).addEventListener('input',()=>{if(!active)return;showLive();const v=+$(id).value,p=active.pivot;
  if(id==='mX')p.position.x=v;if(id==='mZ')p.position.z=v;if(id==='mY')p.position.y=v;if(id==='mR')p.rotation.y=THREE.MathUtils.degToRad(v);if(id==='mS'){active.scale=v/100;syncEdit();renderList()}
  labM(id);applyM(active)}));
 $('mUnit').onchange=()=>{if(!active)return;active.unit=+$('mUnit').value;applyM(active);syncEdit();renderList();fitView()};
