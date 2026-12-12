@@ -58,11 +58,19 @@ button.on{background:var(--acc2);border-color:var(--acc)}
 .mlist{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .mlist button{text-align:left;display:flex;justify-content:space-between;gap:8px}
 .mlist button small{color:var(--mute)}
-.fine{flex:0 0 auto;display:flex;align-items:center;gap:3px}
-.fine .fb{min-height:36px;width:34px;padding:0;font-size:18px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.fine .fn{width:62px;min-height:36px;padding:3px 5px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.fine{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:3px}
+.row.sl{flex-wrap:wrap;row-gap:0;margin:10px 0 4px}
+.row.sl label{flex:1 1 auto;color:var(--ink);font-size:14px}
+.row.sl input[type=range]{order:3;flex:1 0 100%}
+aside input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:40px;cursor:pointer}
+aside input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+aside input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+aside input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+aside input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.fine .fb{min-height:30px;height:30px;width:30px;padding:0;font-size:16px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fine .fn{width:58px;min-height:30px;height:30px;padding:2px 5px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .fine .fu{font-size:12px;color:var(--mute);width:16px}
-.seg3{grid-template-columns:1fr 1fr 1fr!important}
+.seg3{grid-template-columns:repeat(4,1fr)!important}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:6px 0}
 .seg button{border:0;border-radius:0;min-height:38px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;z-index:9}
@@ -89,7 +97,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
  </div>
  <aside>
   <h1>3D-Foto-Viewer</h1>
-  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen · Version 2</p>
+  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen · Version 3</p>
 
   <section>
    <h2>Modelle</h2>
@@ -101,12 +109,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
    <div id="mEdit">
     <div class="read" id="mRead"></div>
     <div class="row"><label for="mUnit">Einheit Datei</label><select id="mUnit"><option value="1">Meter</option><option value="0.01">Zentimeter</option><option value="0.001">Millimeter</option><option value="0.0254">Zoll</option></select></div>
-    <div class="row"><label>Feinschritt</label><div class="seg seg3" id="stepSeg" style="flex:1;margin:0"><button type="button" data-s="0.1">1 mm</button><button type="button" data-s="0.5">5 mm</button><button type="button" data-s="1">1 cm</button></div></div>
-    <div class="row"><label for="mX">Seitlich</label><input type="range" id="mX" min="-5" max="5" step=".001"><span class="fine"><button type="button" class="fb" data-t="mX" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mXN" data-t="mX" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mX" data-d="1" aria-label="mehr">+</button></span></div>
-    <div class="row"><label for="mZ">Vor / zurück</label><input type="range" id="mZ" min="-5" max="5" step=".001"><span class="fine"><button type="button" class="fb" data-t="mZ" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mZN" data-t="mZ" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mZ" data-d="1" aria-label="mehr">+</button></span></div>
-    <div class="row"><label for="mY">Höhe</label><input type="range" id="mY" min="-1" max="3" step=".001"><span class="fine"><button type="button" class="fb" data-t="mY" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mYN" data-t="mY" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mY" data-d="1" aria-label="mehr">+</button></span></div>
-    <div class="row"><label for="mR">Drehung</label><input type="range" id="mR" min="-180" max="180" step=".1"><span class="fine"><button type="button" class="fb" data-t="mR" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mRN" data-t="mR" aria-label="Wert in °"><span class="fu">°</span><button type="button" class="fb" data-t="mR" data-d="1" aria-label="mehr">+</button></span></div>
-    <div class="row"><label for="mS">Größe</label><input type="range" id="mS" min="10" max="300" step="1"><span class="val" id="mSV"></span></div>
+    <div class="row"><label>Feinschritt</label><div class="seg seg3" id="stepSeg" style="flex:1;margin:0"><button type="button" data-s="0.1">1 mm</button><button type="button" data-s="0.5">5 mm</button><button type="button" data-s="1">1 cm</button><button type="button" data-s="10">10 cm</button></div></div>
+    <div class="row sl"><label for="mX">Seitlich</label><span class="fine"><button type="button" class="fb" data-t="mX" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mXN" data-t="mX" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mX" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mX" min="-5" max="5" step=".001"></div>
+    <div class="row sl"><label for="mZ">Vor / zurück</label><span class="fine"><button type="button" class="fb" data-t="mZ" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mZN" data-t="mZ" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mZ" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mZ" min="-5" max="5" step=".001"></div>
+    <div class="row sl"><label for="mY">Höhe</label><span class="fine"><button type="button" class="fb" data-t="mY" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mYN" data-t="mY" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mY" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mY" min="-1" max="3" step=".001"></div>
+    <div class="row sl"><label for="mR">Drehung</label><span class="fine"><button type="button" class="fb" data-t="mR" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mRN" data-t="mR" aria-label="Wert in °"><span class="fu">°</span><button type="button" class="fb" data-t="mR" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mR" min="-180" max="180" step=".1"></div>
+    <div class="row sl"><label for="mS">Größe</label><span class="fine"><button type="button" class="fb" data-t="mS" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mSN" data-t="mS" aria-label="Wert in %"><span class="fu">%</span><button type="button" class="fb" data-t="mS" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mS" min="10" max="300" step=".1"></div>
     <div class="grid" style="margin-top:6px"><button id="mFloor">Auf Boden</button><button id="mCenter">Zur Mitte</button><button id="mDel">Entfernen</button></div>
     <div class="checks"><label><input type="checkbox" id="mVis" checked>sichtbar</label></div>
    </div>
@@ -285,31 +293,31 @@ function syncEdit(){if(!active)return;const p=active.pivot;
  ['mX','mZ','mY','mR','mS'].forEach(id=>labM(id));
  const s=dimsOf(active);$('mRead').innerHTML=`Breite <b>${s.x.toFixed(1).replace('.',',')}</b> · Tiefe <b>${s.z.toFixed(1).replace('.',',')}</b> · Höhe <b>${s.y.toFixed(1).replace('.',',')}</b> cm`}
 function curM(id){const p=active.pivot;return id==='mX'?p.position.x:id==='mZ'?p.position.z:id==='mY'?p.position.y:id==='mR'?THREE.MathUtils.radToDeg(p.rotation.y):active.scale*100}
-function labM(id,v){if(v==null)v=active?curM(id):+$(id).value;
- if(id==='mS'){$('mSV').textContent=v.toFixed(0)+' %';return}
- const n=$(id+'N');if(document.activeElement!==n)n.value=(id==='mR'?v.toFixed(1):(v*100).toFixed(1)).replace('.',',')}
+const shown=(id,v)=>(id==='mR'||id==='mS'?v.toFixed(1):(v*100).toFixed(1)).replace('.',',');
+function labM(id,v){if(v==null)v=active?curM(id):+$(id).value;const n=$(id+'N');if(document.activeElement!==n)n.value=shown(id,v)}
 function setM(id,v){if(!active)return;showLive();const p=active.pivot;
+ if(id==='mS'){v=Math.max(1,v);active.scale=v/100;$(id).value=v;labM(id,v);applyM(active);syncEdit();renderList();return}
  if(id==='mR'){v=((v+180)%360+360)%360-180;p.rotation.y=THREE.MathUtils.degToRad(v)}else if(id==='mX')p.position.x=v;else if(id==='mZ')p.position.z=v;else if(id==='mY')p.position.y=v;
  $(id).value=v;labM(id,v);applyM(active)}
-/* Feinschritt: 1 mm / 5 mm / 1 cm (Drehung 0,1° / 0,5° / 1°) */
+/* Feinschritt: 1 mm / 5 mm / 1 cm / 10 cm (Drehung und Größe: 0,1 / 0,5 / 1 / 10 ° bzw. %) */
 let stepCm=0.1;try{const s=localStorage.getItem('viewerStep');if(s)stepCm=+s}catch(e){}
 function setStep(s){stepCm=s;try{localStorage.setItem('viewerStep',s)}catch(e){}document.querySelectorAll('#stepSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===s))}
 $('stepSeg').onclick=e=>{const b=e.target.closest('button');if(b)setStep(+b.dataset.s)};setStep(stepCm);
-function nudge(id,dir){if(!active)return;const d=id==='mR'?stepCm:stepCm/100;let v=curM(id)+dir*d;
+function nudge(id,dir){if(!active)return;const d=(id==='mR'||id==='mS')?stepCm:stepCm/100;let v=curM(id)+dir*d;
  v=Math.round(v/d)*d;setM(id,v);if(id!=='mR')syncEdit()}
 const parseN=t=>parseFloat(String(t).replace(/\s/g,'').replace(',','.'));
 document.querySelectorAll('.fine .fn').forEach(n=>{const id=n.dataset.t;
- const commit=()=>{const x=parseN(n.value);if(!isFinite(x)){labM(id);return}setM(id,id==='mR'?x:x/100)};
+ const commit=()=>{const x=parseN(n.value);if(!isFinite(x)){labM(id);return}setM(id,(id==='mR'||id==='mS')?x:x/100)};
  n.addEventListener('change',commit);
- n.addEventListener('keydown',e=>{if(e.key==='Enter'){commit();n.blur()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();commit();nudge(id,e.key==='ArrowUp'?1:-1);n.value=(id==='mR'?curM(id).toFixed(1):(curM(id)*100).toFixed(1)).replace('.',',')}});
+ n.addEventListener('keydown',e=>{if(e.key==='Enter'){commit();n.blur()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();commit();nudge(id,e.key==='ArrowUp'?1:-1);n.value=shown(id,curM(id))}});
  n.addEventListener('blur',()=>labM(id))});
 document.querySelectorAll('.fine .fb').forEach(b=>{const id=b.dataset.t,dir=+b.dataset.d;let t1=null,t2=null;
  const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null};
  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();nudge(id,dir);t1=setTimeout(()=>{t2=setInterval(()=>nudge(id,dir),70)},420)});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nudge(id,dir)}})});
-['mX','mZ','mY','mR'].forEach(id=>$(id).addEventListener('input',()=>setM(id,+$(id).value)));
-['mS'].forEach(id=>$(id).addEventListener('input',()=>{if(!active)return;showLive();const v=+$(id).value,p=active.pivot;
+['mX','mZ','mY','mR','mS'].forEach(id=>$(id).addEventListener('input',()=>setM(id,+$(id).value)));
+[].forEach(id=>$(id).addEventListener('input',()=>{if(!active)return;showLive();const v=+$(id).value,p=active.pivot;
  if(id==='mX')p.position.x=v;if(id==='mZ')p.position.z=v;if(id==='mY')p.position.y=v;if(id==='mR')p.rotation.y=THREE.MathUtils.degToRad(v);if(id==='mS'){active.scale=v/100;syncEdit();renderList()}
  labM(id);applyM(active)}));
 $('mUnit').onchange=()=>{if(!active)return;active.unit=+$('mUnit').value;applyM(active);syncEdit();renderList();fitView()};
