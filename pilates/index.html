@@ -209,7 +209,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=6;
+const APP_VERSION=7;
 const APP_FILE='Pilates-Verwaltung_'+APP_VERSION+'.html';
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
@@ -694,19 +694,65 @@ function csvKurs(id){const k=kursById(id);const {ts,ids}=matrixData(id);
   dl(`Kurs_${k.name.replace(/[^\wäöüÄÖÜß-]+/g,'_')}.csv`,csv(rows),'text/csv;charset=utf-8')}
 
 /* ================== Teilnehmer ================== */
-let tnQ='';
-function vTn(){
-  const ps=posten();const st=attStats(()=>true);
-  const list=S.teilnehmer.filter(p=>!tnQ||(tnName(p)+' '+(p.email||'')+' '+(p.tel||'')).toLowerCase().includes(tnQ.toLowerCase())).sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de'));
-  return `<div class="head"><div><h1>Teilnehmer</h1><div class="sub">${S.teilnehmer.length} Personen</div></div>
-   <div class="row"><input type="search" class="search" placeholder="Suchen …" value="${esc(tnQ)}" oninput="tnQ=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('.search');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)">
-   <button class="btn" onclick="mailAll()">✉️ An alle</button><button class="btn" onclick="openBulk()">📋 Liste einfügen</button><button class="btn" onclick="openBulk(true)">📷 Foto</button><button class="btn pri" onclick="pushModal(()=>mTnForm())">＋ Person</button></div></div>
-  <div class="card">${list.map(p=>{const ks=S.einschreibungen.filter(e=>e.tnId===p.id&&e.status!=='abgemeldet').map(e=>({e,k:kursById(e.kursId)})).filter(x=>x.k);
-    const off=sum(ps.filter(x=>x.e.tnId===p.id&&x.offen>0),'offen');const q=st.per[p.id];
-    return `<div class="trow" onclick="pushModal(()=>mTnDetail('${p.id}'))"><div class="avatar" style="background:${avColor(p.id)}">${initials(p)}</div>
-     <div class="tinfo"><b>${esc(tnName(p))}</b><div class="row" style="gap:5px;margin-top:3px">${ks.map(x=>`<span class="pill" style="background:${x.k.farbe}22;color:${x.k.farbe}">${esc(x.k.name)}${x.e.status==='warteliste'?' (WL)':''}</span>`).join('')||'<span class="muted small">kein Kurs</span>'}</div></div>
-     <div style="text-align:right">${q?`<div class="small">${pct(q.da/q.total)} da</div>`:''}${off>0?`<span class="pill warn">${eur(off)} offen</span>`:''}</div></div>`}).join('')||'<div class="empty">Keine Personen gefunden</div>'}</div>`;
+let tnQ='',tnKurs='',tnSort='name',tnGroup=false;
+function tnRow(p,ctx){
+  const ks=S.einschreibungen.filter(e=>e.tnId===p.id&&e.status!=='abgemeldet').map(e=>({e,k:kursById(e.kursId)})).filter(x=>x.k);
+  return `<div class="trow" onclick="pushModal(()=>mTnDetail('${p.id}'))"><div class="avatar" style="background:${avColor(p.id)}">${initials(p)}</div>
+   <div class="tinfo"><b>${esc(tnName(p))}</b><div class="row" style="gap:5px;margin-top:3px">${ks.map(x=>`<span class="pill" style="background:${x.k.farbe}22;color:${x.k.farbe}">${esc(x.k.name)}${x.e.status==='warteliste'?' (WL)':''}</span>`).join('')||'<span class="muted small">kein Kurs</span>'}</div></div>
+   <div style="text-align:right;white-space:nowrap">${ctx.q?`<div class="small">${pct(ctx.q.da/ctx.q.total)} da <span class="tiny muted">(${ctx.q.da}/${ctx.q.total})</span></div>`:''}${ctx.off>0.004?`<span class="pill warn">${eur(ctx.off)} offen</span>`:(ctx.soll>0?'<span class="pill ok">bezahlt</span>':'')}</div></div>`;
 }
+function tnStats(kursId){ // Kennzahlen je Person, optional auf einen Kurs begrenzt
+  const ps=posten().filter(x=>!kursId||x.e.kursId===kursId);
+  const st=attStats(t=>!kursId||t.kursId===kursId).per;
+  return id=>{const mine=ps.filter(x=>x.e.tnId===id);return{q:st[id],off:sum(mine.filter(x=>x.offen>0),'offen'),soll:sum(mine,'soll'),ist:sum(mine,'ist')}};
+}
+function vTn(){
+  const k=tnKurs&&tnKurs!=='_none'?kursById(tnKurs):null;if(tnKurs&&tnKurs!=='_none'&&!k)tnKurs='';
+  let list=S.teilnehmer.filter(p=>!tnQ||(tnName(p)+' '+(p.email||'')+' '+(p.tel||'')).toLowerCase().includes(tnQ.toLowerCase()));
+  if(k)list=list.filter(p=>S.einschreibungen.some(e=>e.kursId===k.id&&e.tnId===p.id&&e.status!=='abgemeldet'));
+  if(tnKurs==='_none')list=list.filter(p=>!S.einschreibungen.some(e=>e.tnId===p.id&&e.status!=='abgemeldet'));
+  const ctxOf=tnStats(k?k.id:'');const ctx={};list.forEach(p=>ctx[p.id]=ctxOf(p.id));
+  const byName=(a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de');
+  const qv=p=>ctx[p.id].q?ctx[p.id].q.da/ctx[p.id].q.total:-1;
+  list.sort(tnSort==='quote'?(a,b)=>qv(a)-qv(b)||byName(a,b):tnSort==='quoteDesc'?(a,b)=>qv(b)-qv(a)||byName(a,b):tnSort==='offen'?(a,b)=>ctx[b.id].off-ctx[a.id].off||byName(a,b):byName);
+  // Auswertung
+  const n=list.length,withQ=list.filter(p=>ctx[p.id].q);
+  const da=sum(withQ,p=>ctx[p.id].q.da),tot=sum(withQ,p=>ctx[p.id].q.total);
+  const offSum=sum(list,p=>ctx[p.id].off),offN=list.filter(p=>ctx[p.id].off>0.004).length,ist=sum(list,p=>ctx[p.id].ist),soll=sum(list,p=>ctx[p.id].soll);
+  const wl=k?S.einschreibungen.filter(e=>e.kursId===k.id&&e.status==='warteliste').length:0;
+  const low=withQ.filter(p=>ctx[p.id].q.total>=3&&ctx[p.id].q.da/ctx[p.id].q.total<.6).length;
+  const sel=`<select style="width:auto;max-width:100%" onchange="tnKurs=this.value;render()"><option value="">Alle Teilnehmer</option>${S.kurse.filter(x=>x.aktiv||x.id===tnKurs).map(x=>`<option value="${x.id}" ${tnKurs===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="_none" ${tnKurs==='_none'?'selected':''}>Ohne Kurs</option></select>`;
+  const sortSel=`<select style="width:auto" onchange="tnSort=this.value;render()">${[['name','Sortieren: Name'],['quoteDesc','Anwesenheit ↓'],['quote','Anwesenheit ↑ (selten da)'],['offen','Offener Betrag']].map(([v,l])=>`<option value="${v}" ${tnSort===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  let body;
+  if(tnGroup&&!tnKurs){
+    const groups=S.kurse.filter(x=>x.aktiv).map(x=>({k:x,ps:list.filter(p=>S.einschreibungen.some(e=>e.kursId===x.id&&e.tnId===p.id&&e.status!=='abgemeldet'))}));
+    const none=list.filter(p=>!S.einschreibungen.some(e=>e.tnId===p.id&&e.status!=='abgemeldet'));
+    body=groups.filter(g=>g.ps.length).map(g=>`<div class="card" style="margin-bottom:14px"><div class="spread"><h2 style="margin:0"><span class="dot" style="background:${g.k.farbe}"></span> ${esc(g.k.name)}</h2><span class="pill">${g.ps.length}</span></div>${g.ps.map(p=>tnRow(p,ctxOf(p.id))).join('')}</div>`).join('')
+      +(none.length?`<div class="card"><div class="spread"><h2 style="margin:0">Ohne Kurs</h2><span class="pill">${none.length}</span></div>${none.map(p=>tnRow(p,ctx[p.id])).join('')}</div>`:'');
+    body=body||'<div class="card empty">Keine Personen gefunden</div>';
+  } else body=`<div class="card">${list.map(p=>tnRow(p,ctx[p.id])).join('')||'<div class="empty">Keine Personen gefunden</div>'}</div>`;
+  return `<div class="head"><div><h1>Teilnehmer</h1><div class="sub">${k?esc(k.name):tnKurs==='_none'?'Ohne Kurs':S.teilnehmer.length+' Personen'}</div></div>
+   <div class="row"><input type="search" class="search" placeholder="Suchen …" value="${esc(tnQ)}" oninput="tnQ=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('.search');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)">
+   <button class="btn" onclick="mailList()">✉️ An Auswahl</button><button class="btn" onclick="openBulk()">📋 Liste einfügen</button><button class="btn" onclick="openBulk(true)">📷 Foto</button><button class="btn pri" onclick="pushModal(()=>mTnForm(null,tnKurs&&tnKurs!=='_none'?tnKurs:''))">＋ Person</button></div></div>
+  <div class="row" style="margin-bottom:14px">${sel}${sortSel}${!tnKurs?`<label class="check" style="margin:0 6px"><input type="checkbox" ${tnGroup?'checked':''} onchange="tnGroup=this.checked;render()"> nach Kurs gruppiert</label>`:''}
+   <button class="btn sm" onclick="printTnList()">🖨 Drucken</button><button class="btn sm" onclick="csvTnList()">⬇ CSV</button></div>
+  <div class="grid kpis">
+   <div class="card kpi"><div class="l">Personen</div><div class="v">${n}</div><div class="s">${k?`von ${k.max} Plätzen${wl?' · '+wl+' Warteliste':''}`:'in der Auswahl'}</div></div>
+   <div class="card kpi"><div class="l">Ø Anwesenheit</div><div class="v">${tot?pct(da/tot):'–'}</div><div class="s">${tot?da+' von '+tot+' Besuchen':'noch keine Termine'}</div></div>
+   <div class="card kpi"><div class="l">Selten da</div><div class="v" style="color:${low?'var(--gold)':'inherit'}">${low}</div><div class="s">unter 60 % (ab 3 Terminen)</div></div>
+   <div class="card kpi"><div class="l">Bezahlt</div><div class="v">${eur(ist)}</div><div class="s">von ${eur(soll)} Soll</div></div>
+   <div class="card kpi"><div class="l">Noch offen</div><div class="v" style="color:${offSum>0?'var(--warn)':'inherit'}">${eur(offSum)}</div><div class="s">${offN} Personen</div></div>
+  </div>
+  ${body}`;
+}
+function tnListCurrent(){const k=tnKurs&&tnKurs!=='_none'?tnKurs:'';const ctxOf=tnStats(k);
+  return S.teilnehmer.filter(p=>(!tnQ||tnName(p).toLowerCase().includes(tnQ.toLowerCase()))&&(!k||S.einschreibungen.some(e=>e.kursId===k&&e.tnId===p.id&&e.status!=='abgemeldet'))&&(tnKurs!=='_none'||!S.einschreibungen.some(e=>e.tnId===p.id&&e.status!=='abgemeldet')))
+   .sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de')).map(p=>({p,c:ctxOf(p.id)}))}
+function tnListTitle(){const k=kursById(tnKurs);return k?k.name:tnKurs==='_none'?'Ohne Kurs':'Alle Teilnehmer'}
+function mailList(){mailTo(tnListCurrent().map(x=>x.p.email),tnListTitle(),`Hallo zusammen,\n\n\nLiebe Grüße\n${S.settings.inhaber||''}`)}
+function printTnList(){const l=tnListCurrent();
+  printHTML('Teilnehmer – '+tnListTitle(),`<table><tr><th>#</th><th>Name</th><th>Telefon</th><th>E-Mail</th><th class="r">Anwesenheit</th><th class="r">Bezahlt</th><th class="r">Offen</th></tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(tnName(x.p))}</td><td>${esc(x.p.tel||'')}</td><td>${esc(x.p.email||'')}</td><td class="r">${x.c.q?pct(x.c.q.da/x.c.q.total)+' ('+x.c.q.da+'/'+x.c.q.total+')':'–'}</td><td class="r">${eur(x.c.ist)}</td><td class="r">${x.c.off>0.004?eur(x.c.off):'–'}</td></tr>`).join('')}</table>`)}
+function csvTnList(){dl('Teilnehmer_'+tnListTitle().replace(/[^\wäöüÄÖÜß-]+/g,'_')+'.csv',csv([['Vorname','Nachname','E-Mail','Telefon','Anwesend','Termine','Quote','Bezahlt €','Offen €'],...tnListCurrent().map(x=>[x.p.vorname,x.p.nachname,x.p.email,x.p.tel,x.c.q?x.c.q.da:'',x.c.q?x.c.q.total:'',x.c.q?Math.round(x.c.q.da/x.c.q.total*100)+' %':'',cnum(x.c.ist),cnum(Math.max(0,x.c.off))])]),'text/csv;charset=utf-8')}
 function mailAll(){mailTo(S.teilnehmer.map(p=>p.email),'Pilates',`Hallo zusammen,\n\n\nLiebe Grüße\n${S.settings.inhaber||''}`)}
 function mTnForm(id,kursId){
   const p=id?tnById(id):{vorname:'',nachname:'',email:'',tel:'',notiz:'',seit:TODAY};
