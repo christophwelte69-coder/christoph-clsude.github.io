@@ -145,6 +145,15 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 .welcome{max-width:620px;margin:6vh auto;text-align:center;padding:36px}
 .welcome .big{font-size:46px}
 #printArea{display:none}
+.ocrbox{background:#f6f1e9;border-radius:14px;padding:14px;margin-top:14px}
+.ocrprev{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.ocrprev img{max-width:110px;max-height:160px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.ocrrow{display:grid;grid-template-columns:26px 1fr 1fr 38px;gap:6px;align-items:center;padding:4px 0}
+.ocrrow input[type=text]{padding:7px 8px}
+.ocrrow .sw{border:1px solid var(--line);background:#fff;border-radius:8px;height:36px;cursor:pointer}
+.ocrrow.off input[type=text]{opacity:.45}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #c9c2b5;border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
 #verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:10px;z-index:40;background:rgba(47,59,51,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 9px;border-radius:99px;pointer-events:none;text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #verBadge b{font-weight:600}
 .installbar{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3f5e46,#6b8f71);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:18px;box-shadow:0 6px 18px rgba(40,60,45,.18)}
@@ -200,7 +209,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=5;
+const APP_VERSION=6;
 const APP_FILE='Pilates-Verwaltung_'+APP_VERSION+'.html';
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
@@ -691,7 +700,7 @@ function vTn(){
   const list=S.teilnehmer.filter(p=>!tnQ||(tnName(p)+' '+(p.email||'')+' '+(p.tel||'')).toLowerCase().includes(tnQ.toLowerCase())).sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de'));
   return `<div class="head"><div><h1>Teilnehmer</h1><div class="sub">${S.teilnehmer.length} Personen</div></div>
    <div class="row"><input type="search" class="search" placeholder="Suchen …" value="${esc(tnQ)}" oninput="tnQ=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('.search');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)">
-   <button class="btn" onclick="mailAll()">✉️ An alle</button><button class="btn" onclick="pushModal(()=>mBulk())">📋 Liste einfügen</button><button class="btn pri" onclick="pushModal(()=>mTnForm())">＋ Person</button></div></div>
+   <button class="btn" onclick="mailAll()">✉️ An alle</button><button class="btn" onclick="openBulk()">📋 Liste einfügen</button><button class="btn" onclick="openBulk(true)">📷 Foto</button><button class="btn pri" onclick="pushModal(()=>mTnForm())">＋ Person</button></div></div>
   <div class="card">${list.map(p=>{const ks=S.einschreibungen.filter(e=>e.tnId===p.id&&e.status!=='abgemeldet').map(e=>({e,k:kursById(e.kursId)})).filter(x=>x.k);
     const off=sum(ps.filter(x=>x.e.tnId===p.id&&x.offen>0),'offen');const q=st.per[p.id];
     return `<div class="trow" onclick="pushModal(()=>mTnDetail('${p.id}'))"><div class="avatar" style="background:${avColor(p.id)}">${initials(p)}</div>
@@ -768,19 +777,97 @@ function bulkAdd(list,kursId){
     if(kursId&&!S.einschreibungen.some(e=>e.kursId===kursId&&e.tnId===p.id)){enroll(kursId,p.id);ein++}});
   save();return{neu,ein};
 }
+let ocr={img:null,rot:0,rows:[],busy:false,msg:'',prev:'',tx:null};let ocrWorker=null;
+function openBulk(photo,pre){ocr={img:null,rot:0,rows:[],busy:false,msg:'',prev:'',tx:null};pushModal(()=>mBulk(pre));if(photo)setTimeout(()=>document.getElementById('ocrFile')?.click(),80)}
 function mBulk(pre){
   pre=pre||{};
-  return `<div class="mhead"><h2>📋 Teilnehmer-Liste einfügen</h2><div class="muted small">Ein Name pro Zeile, „Vorname Nachname“ oder „Nachname, Vorname“. Vorhandene Personen werden nicht doppelt angelegt.</div></div>
-  <textarea id="bulkTx" style="height:220px">${esc((pre.names||[]).map(o=>o.vorname+' '+o.nachname).join('\n'))}</textarea>
-  <label class="f" style="margin-top:12px">In Kurs einschreiben<select id="bulkK"><option value="">– nur Personen anlegen –</option>${S.kurse.map(k=>`<option value="${k.id}" ${pre.kursId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
-  <div class="row"><button class="btn pri" onclick="doBulk()">Übernehmen</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`;
+  if(ocr.tx==null)ocr.tx=(pre.names||[]).map(o=>o.vorname+' '+o.nachname).join('\n');
+  if(pre.kursId&&ocr.kurs==null)ocr.kurs=pre.kursId;
+  return `<div class="mhead"><h2>📋 Teilnehmer-Liste einfügen</h2><div class="muted small">Per Foto/Screenshot (z. B. WhatsApp-Gruppe) oder als Text, ein Name pro Zeile. Vorhandene Personen werden nicht doppelt angelegt.</div></div>
+  <div class="ocrbox"><div class="spread"><b>📷 Aus Foto erkennen</b><label class="btn sm pri">Foto / Screenshot wählen<input id="ocrFile" type="file" accept="image/*" style="display:none" onchange="ocrPick(this)"></label></div>
+   ${ocr.img?`<div class="ocrprev"><img src="${ocr.prev}" alt=""><div style="flex:1"><div id="ocrMsg" class="small">${ocr.busy?'<span class="spin"></span>':''}${esc(ocr.msg)}</div>
+     ${ocr.busy?'':`<div class="row" style="margin-top:8px"><button class="btn sm" onclick="ocrRotate()">↻ Drehen & neu erkennen</button></div>`}</div></div>`:`<div class="muted small" style="margin-top:6px">Tipp: Am besten einen Screenshot der Teilnehmerliste nehmen – ein Foto vom Bildschirm geht auch.</div>`}
+   ${ocr.rows.length?`<div style="margin-top:10px"><div class="ocrrow tiny muted"><span></span><span>Vorname</span><span>Nachname</span><span></span></div>
+     ${ocr.rows.map((r,i)=>`<div class="ocrrow ${r.on?'':'off'}"><input type="checkbox" ${r.on?'checked':''} onchange="ocr.rows[${i}].on=this.checked;drawModal()" style="width:20px;height:20px;accent-color:var(--accent)">
+       <input type="text" value="${esc(r.vorname)}" oninput="ocr.rows[${i}].vorname=this.value"><input type="text" value="${esc(r.nachname)}" oninput="ocr.rows[${i}].nachname=this.value">
+       <button class="sw" title="Vor- und Nachname tauschen" onclick="const r=ocr.rows[${i}];[r.vorname,r.nachname]=[r.nachname,r.vorname];drawModal()">⇄</button></div>
+       ${findTn(r.vorname,r.nachname)?`<div class="tiny muted" style="margin:-2px 0 4px 32px">bereits vorhanden – wird nur eingeschrieben</div>`:''}`).join('')}</div>`:''}
+  </div>
+  <label class="f" style="margin-top:14px">Weitere Namen als Text (optional)<textarea id="bulkTx" style="height:110px" oninput="ocr.tx=this.value" placeholder="Vorname Nachname">${esc(ocr.tx||'')}</textarea></label>
+  <label class="f">In Kurs einschreiben<select id="bulkK" onchange="ocr.kurs=this.value"><option value="">– nur Personen anlegen –</option>${S.kurse.map(k=>`<option value="${k.id}" ${ocr.kurs===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
+  <div class="row"><button class="btn pri" onclick="doBulk()" ${ocr.busy?'disabled':''}>Übernehmen</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`;
 }
 function doBulk(){
-  const list=document.getElementById('bulkTx').value.split(/\n/).map(splitName).filter(Boolean);
-  if(!list.length)return toast('Bitte Namen eingeben');
+  const list=[...ocr.rows.filter(r=>r.on&&(r.vorname.trim()||r.nachname.trim())).map(r=>({vorname:r.vorname.trim(),nachname:r.nachname.trim()})),
+    ...document.getElementById('bulkTx').value.split(/\n/).map(splitName).filter(Boolean)];
+  if(!list.length)return toast('Keine Namen ausgewählt');
   const r=bulkAdd(list,document.getElementById('bulkK').value);
   modalStack.length=0;drawModal();go('tn');toast(`${r.neu} Personen neu angelegt · ${r.ein} eingeschrieben`);
 }
+/* ---- Texterkennung (Tesseract.js, läuft im Browser) ---- */
+const OCR_CFG=window.OCR_CFG||{src:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',opts:{}};
+const VN_W=new Set('anna andrea angelika anja anke annette antje astrid barbara beate bettina bianca birgit brigitte carina carmen carola caroline cathy christa christiane christina christine claudia conni cornelia dagmar daniela diana doris elena elisabeth elke ella emma erika eszter eva franziska frieda gabi gabriele gerda gertrud gisela hanna hannah heidi heike helga helene ines ingrid irene iris isabel jana jasmin jennifer johanna julia jutta karin katharina kathrin katja kerstin kim klara kristina lara laura lea lena lisa luise manuela margit maria marianne marion marlene martina melanie michaela miriam monika nadine natalie nicole nina nora patricia petra pia ramona regina renate rita rosa rosi ruth sabine sabrina sandra sarah sara silke silvia simone sonja stefanie steffi stephanie susanne susi svenja tanja theresa tina ulrike ursula uschi ute vanessa vera verena veronika viktoria waltraud yvonne bernadette roswitha resi vroni burgi annemarie hildegard irmgard lucia magdalena mathilde agnes alexandra alina amelie anita annika berta christel daria edith emilia evi greta hedwig judith karolina katrin kornelia larissa leonie lilli lina lotte marta martha maya mia mona nathalie olga paula rebecca rebekka romy selina sophie sofia tabea tamara theresia valentina wilma zoe'
+.split(' '));
+const VORNAMEN=new Set(('anna andrea angelika anja anke annette antje astrid barbara beate bettina bianca birgit brigitte carina carmen carola caroline cathy christa christiane christina christine claudia conni cornelia dagmar daniela diana doris elena elisabeth elke ella emma erika eszter eva franziska frieda gabi gabriele gerda gertrud gisela hanna hannah heidi heike helga helene ines ingrid irene iris isabel jana jasmin jennifer johanna julia jutta karin katharina kathrin katja kerstin kim klara kristina lara laura lea lena lisa luise manuela margit maria marianne marion marlene martina melanie michaela miriam monika nadine natalie nicole nina nora patricia petra pia ramona regina renate rita rosa rosi ruth sabine sabrina sandra sarah sara silke silvia simone sonja stefanie steffi stephanie susanne susi svenja tanja theresa tina ulrike ursula uschi ute vanessa vera verena veronika viktoria waltraud yvonne bernadette roswitha resi vroni burgi annemarie hildegard irmgard lucia magdalena mathilde agnes alexandra alina amelie anita annika berta christel daria edith emilia evi greta hedwig judith karolina katrin kornelia larissa leonie lilli lina lotte marta martha maya mia mona nathalie olga paula rebecca rebekka romy selina sophie sofia tabea tamara theresia valentina wilma zoe'
++' blanca alexander andreas anton armin benedikt bernd bernhard christian christoph daniel david dieter dominik elias emil erich ernst felix florian frank franz fritz georg gerhard günter hans harald heinz helmut herbert hubert jakob jan joachim johann johannes jonas josef jürgen karl klaus konrad kurt leon lorenz ludwig lukas manfred marc marco markus martin matthias max maximilian michael moritz nathanael niclas niklas norbert oliver otto patrick paul peter philipp rainer ralf reinhard richard robert roland rudolf sebastian simon stefan stephan thomas tim timo tobias uwe valentin walter werner wolfgang xaver').split(' '));
+function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('Texterkennung konnte nicht geladen werden'));document.head.appendChild(sc)})}
+function ocrPick(input){const f=input.files&&input.files[0];if(!f)return;const im=new Image();
+  im.onload=()=>{ocr.img=im;ocr.box=ocrBox(im);ocr.rot=0;ocr.rows=[];ocr.prev=ocrCanvas(0,320).toDataURL('image/jpeg',.7);runOcr()};
+  im.onerror=()=>toast('Bild konnte nicht geöffnet werden');im.src=URL.createObjectURL(f)}
+function ocrBox(im){ // hellen Bildschirmbereich im Foto finden und ausschneiden
+  const s0=400/Math.max(im.naturalWidth,im.naturalHeight),W=Math.max(1,Math.round(im.naturalWidth*s0)),H=Math.max(1,Math.round(im.naturalHeight*s0));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,rc=new Array(H).fill(0),cc=new Array(W).fill(0);
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const k=(y*W+i)*4;if(.3*d[k]+.59*d[k+1]+.11*d[k+2]>170){rc[y]++;cc[i]++}}
+  let y0=-1,y1=-1,x0=-1,x1=-1;
+  for(let y=0;y<H;y++)if(rc[y]>W*.25){if(y0<0)y0=y;y1=y}
+  for(let i=0;i<W;i++)if(cc[i]>H*.25){if(x0<0)x0=i;x1=i}
+  if(y0<0||x0<0||(x1-x0)<W*.2||(y1-y0)<H*.2)return{sx:0,sy:0,sw:im.naturalWidth,sh:im.naturalHeight};
+  return{sx:x0/s0,sy:y0/s0,sw:(x1-x0+1)/s0,sh:(y1-y0+1)/s0};
+}
+function ocrCanvas(rot,max){const im=ocr.img,b=ocr.box||{sx:0,sy:0,sw:im.naturalWidth,sh:im.naturalHeight};
+  let sc=max?Math.min(1,max/Math.max(b.sw,b.sh)):Math.min(3,1400/Math.min(b.sw,b.sh));
+  const w=Math.round(b.sw*sc),h=Math.round(b.sh*sc),r=((rot%360)+360)%360;
+  const c=document.createElement('canvas');c.width=r%180?h:w;c.height=r%180?w:h;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/180);
+  try{x.filter='grayscale(1)'}catch(e){}x.drawImage(im,b.sx,b.sy,b.sw,b.sh,-w/2,-h/2,w,h);return c}
+function setOcrMsg(m){ocr.msg=m;const el=document.getElementById('ocrMsg');if(el)el.innerHTML=(ocr.busy?'<span class="spin"></span>':'')+esc(m)}
+function parseOcr(text){
+  const out=[],seen=new Set(),stop=/^(Suchen|Verfügbar|Gruppe|Gruppeninfo|Kontakte|Teilnehmer|Teilnehmerin|Admin|Gruppenadmin|Info|Status|Chats|Anrufe|Medien|Links|Doks|Du|Sie|Ich|Online|Zuletzt|Heute|Gestern|Hinzufügen|Einladen|Nachricht|Mitglieder)$/i;
+  text.split('\n').forEach(line=>{
+    const t=line.replace(/[^\p{L}\s'-]/gu,' ').replace(/\s+/g,' ').trim();if(!t)return;
+    const ws=t.split(' ').filter(w=>w.length>=2&&/^\p{Lu}[\p{Ll}'-]+$/u.test(w));
+    if(ws.length<2||ws.length>4||ws.some(w=>stop.test(w)))return;
+    let [a,b]=ws;const al=a.toLowerCase(),bl=b.toLowerCase();
+    let v=a,n=b;if((VORNAMEN.has(bl)&&!VORNAMEN.has(al))||(VN_W.has(bl)&&!VN_W.has(al)&&VORNAMEN.has(al))){v=b;n=a}
+    else if(ws.length>2&&!VORNAMEN.has(al)&&!VORNAMEN.has(bl)){const i=ws.findIndex(w=>VORNAMEN.has(w.toLowerCase()));if(i>1){v=ws[i];n=a}}
+    const key=(v+' '+n).toLowerCase();if(seen.has(key))return;seen.add(key);
+    out.push({vorname:v,nachname:n,on:true});
+  });
+  return out;
+}
+async function runOcr(){
+  ocr.busy=true;ocr.rows=[];ocr.msg='Texterkennung wird geladen …';drawModal();
+  try{
+    await loadScript(OCR_CFG.src);
+    if(!ocrWorker)ocrWorker=await Tesseract.createWorker('deu',1,Object.assign({logger:m=>{if(m.status==='recognizing text')setOcrMsg('Erkenne Namen … '+Math.round(m.progress*100)+' %');else if(/load/.test(m.status||''))setOcrMsg('Texterkennung wird geladen …')}},OCR_CFG.opts));
+    try{await ocrWorker.setParameters({tessedit_pageseg_mode:'4'})}catch(e){}
+    const tryRot=async r=>{const {data}=await ocrWorker.recognize(ocrCanvas(r));const names=parseOcr(data.text||'');return{r,conf:data.confidence||0,names}};
+    let best=await tryRot(ocr.rot);
+    if(best.names.length<3||best.conf<55){
+      for(const d of [90,270,180]){setOcrMsg('Probiere gedrehtes Bild …');const t=await tryRot(ocr.rot+d);
+        if(t.names.length>best.names.length||(t.names.length===best.names.length&&t.conf>best.conf))best=t;
+        if(best.names.length>=3&&best.conf>=60)break}}
+    ocr.rot=best.r;ocr.prev=ocrCanvas(best.r,320).toDataURL('image/jpeg',.7);ocr.rows=best.names;
+    ocr.msg=best.names.length?`${best.names.length} Namen erkannt – bitte kurz prüfen. Mit ⇄ Vor- und Nachname tauschen, Haken entfernen zum Weglassen.`:'Keine Namen erkannt. Bitte drehen oder ein schärferes Foto / einen Screenshot verwenden.';
+  }catch(e){ocr.msg='Fehler: '+(e&&e.message||e)+'. Für die Texterkennung ist eine Internetverbindung nötig.'}
+  ocr.busy=false;if(modalStack.length)drawModal();
+}
+function ocrRotate(){if(!ocr.img||ocr.busy)return;ocr.rot=(ocr.rot+90)%360;ocr.prev=ocrCanvas(ocr.rot,320).toDataURL('image/jpeg',.7);runOcrFixed()}
+async function runOcrFixed(){if(!ocrWorker)return runOcr();ocr.busy=true;ocr.rows=[];ocr.msg='Erkenne Namen …';drawModal();
+  try{await loadScript(OCR_CFG.src);const {data}=await ocrWorker.recognize(ocrCanvas(ocr.rot));ocr.rows=parseOcr(data.text||'');
+    ocr.msg=ocr.rows.length?`${ocr.rows.length} Namen erkannt – bitte kurz prüfen.`:'Keine Namen erkannt.'}catch(e){ocr.msg='Fehler: '+(e&&e.message||e)}
+  ocr.busy=false;drawModal()}
 function handleImportLink(){
   const h=location.hash;if(!h.startsWith('#import='))return;
   let d;try{d=JSON.parse(decodeURIComponent(escape(atob(h.slice(8).replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){toast('Import-Link ungültig');return}
@@ -791,7 +878,7 @@ function handleImportLink(){
     cur='tn';render();pushModal(()=>`<div class="mhead"><h2>✅ Teilnehmer übernommen</h2></div><p>${neu} Personen neu angelegt, ${ein} Einschreibungen.</p><ul class="steps">${txt.join('')}</ul><p class="muted small">Für die späteren Blöcke (Apr–Jul, Sep–Dez): Kurs öffnen → „Alle Teilnehmer aus anderem Kurs übernehmen“.</p><button class="btn pri" onclick="closeAll()">OK</button>`);return}
   const k=S.kurse.find(x=>x.name===d.kurs);
   cur='tn';render();
-  pushModal(()=>mBulk({names:d.n.map(x=>({vorname:x[0],nachname:x[1]})),kursId:k?k.id:''}));
+  openBulk(false,{names:d.n.map(x=>({vorname:x[0],nachname:x[1]})),kursId:k?k.id:''});
 }
 
 /* ================== Finanzen ================== */
