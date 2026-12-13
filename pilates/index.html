@@ -197,7 +197,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=3;
+const APP_VERSION=4;
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -687,7 +687,7 @@ function vTn(){
   const list=S.teilnehmer.filter(p=>!tnQ||(tnName(p)+' '+(p.email||'')+' '+(p.tel||'')).toLowerCase().includes(tnQ.toLowerCase())).sort((a,b)=>(a.nachname+a.vorname).localeCompare(b.nachname+b.vorname,'de'));
   return `<div class="head"><div><h1>Teilnehmer</h1><div class="sub">${S.teilnehmer.length} Personen</div></div>
    <div class="row"><input type="search" class="search" placeholder="Suchen …" value="${esc(tnQ)}" oninput="tnQ=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const s=document.querySelector('.search');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)">
-   <button class="btn" onclick="mailAll()">✉️ An alle</button><button class="btn pri" onclick="pushModal(()=>mTnForm())">＋ Person</button></div></div>
+   <button class="btn" onclick="mailAll()">✉️ An alle</button><button class="btn" onclick="pushModal(()=>mBulk())">📋 Liste einfügen</button><button class="btn pri" onclick="pushModal(()=>mTnForm())">＋ Person</button></div></div>
   <div class="card">${list.map(p=>{const ks=S.einschreibungen.filter(e=>e.tnId===p.id&&e.status!=='abgemeldet').map(e=>({e,k:kursById(e.kursId)})).filter(x=>x.k);
     const off=sum(ps.filter(x=>x.e.tnId===p.id&&x.offen>0),'offen');const q=st.per[p.id];
     return `<div class="trow" onclick="pushModal(()=>mTnDetail('${p.id}'))"><div class="avatar" style="background:${avColor(p.id)}">${initials(p)}</div>
@@ -748,6 +748,47 @@ function remind(eid){const e=S.einschreibungen.find(x=>x.id===eid);const p=tnByI
   if(!p.email)return toast('Keine E-Mail-Adresse hinterlegt');
   const s=S.settings;
   location.href='mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent('Kursgebühr '+k.name)+'&body='+encodeURIComponent(`Hallo ${p.vorname},\n\nkleine Erinnerung: Für den Kurs „${k.name}“ ist noch ein Betrag von ${eur(off)} offen${k.faellig?' (fällig bis '+fmtD(k.faellig)+')':''}.\n\nDu kannst ihn bar mitbringen${s.paypal?', per PayPal an '+s.paypal+' senden':''}${s.iban?' oder überweisen:\n'+s.inhaber+'\nIBAN: '+s.iban+(s.bank?'\n'+s.bank:'')+'\nVerwendungszweck: '+k.name+' – '+tnName(p):''}.\n\nVielen Dank und liebe Grüße\n${s.inhaber||''}`)}
+
+/* ---- Liste einfügen ---- */
+function splitName(line){
+  line=line.replace(/[^\p{L}\p{M}\s'.-]/gu,'').replace(/\s+/g,' ').trim();if(!line)return null;
+  if(line.includes(',')){const [n,v]=line.split(',').map(x=>x.trim());return{vorname:v||'',nachname:n||''}}
+  const parts=line.split(' ');if(parts.length===1)return{vorname:parts[0],nachname:''};
+  return{vorname:parts.slice(0,-1).join(' '),nachname:parts[parts.length-1]};
+}
+function findTn(v,n){const a=(v+' '+n).toLowerCase().trim(),b=(n+' '+v).toLowerCase().trim();return S.teilnehmer.find(p=>{const x=tnName(p).toLowerCase();return x===a||x===b})}
+function bulkAdd(list,kursId){
+  let neu=0,ein=0;
+  list.forEach(o=>{if(!o||!(o.vorname||o.nachname))return;let p=findTn(o.vorname,o.nachname);
+    if(!p){p={id:uid(),vorname:o.vorname,nachname:o.nachname,email:o.email||'',tel:o.tel||'',notiz:o.notiz||'',seit:TODAY};S.teilnehmer.push(p);neu++}
+    if(kursId&&!S.einschreibungen.some(e=>e.kursId===kursId&&e.tnId===p.id)){enroll(kursId,p.id);ein++}});
+  save();return{neu,ein};
+}
+function mBulk(pre){
+  pre=pre||{};
+  return `<div class="mhead"><h2>📋 Teilnehmer-Liste einfügen</h2><div class="muted small">Ein Name pro Zeile, „Vorname Nachname“ oder „Nachname, Vorname“. Vorhandene Personen werden nicht doppelt angelegt.</div></div>
+  <textarea id="bulkTx" style="height:220px">${esc((pre.names||[]).map(o=>o.vorname+' '+o.nachname).join('\n'))}</textarea>
+  <label class="f" style="margin-top:12px">In Kurs einschreiben<select id="bulkK"><option value="">– nur Personen anlegen –</option>${S.kurse.map(k=>`<option value="${k.id}" ${pre.kursId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
+  <div class="row"><button class="btn pri" onclick="doBulk()">Übernehmen</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`;
+}
+function doBulk(){
+  const list=document.getElementById('bulkTx').value.split(/\n/).map(splitName).filter(Boolean);
+  if(!list.length)return toast('Bitte Namen eingeben');
+  const r=bulkAdd(list,document.getElementById('bulkK').value);
+  modalStack.length=0;drawModal();go('tn');toast(`${r.neu} Personen neu angelegt · ${r.ein} eingeschrieben`);
+}
+function handleImportLink(){
+  const h=location.hash;if(!h.startsWith('#import='))return;
+  let d;try{d=JSON.parse(decodeURIComponent(escape(atob(h.slice(8).replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){toast('Import-Link ungültig');return}
+  history.replaceState(null,'',location.pathname+'#tn');cur='tn';
+  if(d.plan2027&&!S.settings.plan2027)importPlan2027();
+  if(d.g){let neu=0,ein=0;const txt=[];
+    d.g.forEach(g=>{const k=S.kurse.find(x=>x.name===g.kurs);const r=bulkAdd(g.n.map(x=>({vorname:x[0],nachname:x[1]})),k?k.id:'');neu+=r.neu;ein+=r.ein;txt.push(`<li><b>${esc(g.kurs)}</b>: ${g.n.length} Personen</li>`)});
+    cur='tn';render();pushModal(()=>`<div class="mhead"><h2>✅ Teilnehmer übernommen</h2></div><p>${neu} Personen neu angelegt, ${ein} Einschreibungen.</p><ul class="steps">${txt.join('')}</ul><p class="muted small">Für die späteren Blöcke (Apr–Jul, Sep–Dez): Kurs öffnen → „Alle Teilnehmer aus anderem Kurs übernehmen“.</p><button class="btn pri" onclick="closeAll()">OK</button>`);return}
+  const k=S.kurse.find(x=>x.name===d.kurs);
+  cur='tn';render();
+  pushModal(()=>mBulk({names:d.n.map(x=>({vorname:x[0],nachname:x[1]})),kursId:k?k.id:''}));
+}
 
 /* ================== Finanzen ================== */
 let finY=TODAY.slice(0,4);
@@ -1009,6 +1050,7 @@ function loadDemo(){
 }
 
 render();
+handleImportLink();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
