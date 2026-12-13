@@ -37,6 +37,8 @@ h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:
 <style>
 #verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:40;display:flex;align-items:center;gap:6px;background:rgba(110,24,50,.88);color:#fff;font-size:11px;line-height:1.2;padding:4px 5px 4px 10px;border-radius:99px;backdrop-filter:blur(6px)}
 #verBadge b{font-weight:800}
+@media(max-width:380px){#verBadge span{max-width:120px}}
+#verBadge button.inst{background:#ffd9e4}
 #verBadge button{border:0;background:#fff;color:#8e1f42;font-size:11px;font-weight:800;border-radius:99px;padding:4px 9px}
 header.top{background:linear-gradient(160deg,#b8325a 0%,#d9577c 55%,#ec8aa5 100%);color:#fff;padding:calc(44px + env(safe-area-inset-top)) 0 26px;border-radius:0 0 34px 34px;position:relative;overflow:hidden}
 header.top .wrap{position:relative;z-index:1}
@@ -199,9 +201,10 @@ ol.steps{padding-left:20px}ol.steps li{margin:6px 0}
 <script>
 {
 /* ================= Version ================= */
-const APP_VERSION=1;
+const APP_VERSION=2;
 const APP_FILE='Tagescheck_'+APP_VERSION+'.html';
 const VERSIONEN=[
+ [2,'13.12.2026','Knopf „Installieren“ oben neben „Versionen“ – App mit Herz-Icon direkt aufs Handy, Tablet oder den PC; mit Anleitung für iPhone und Android'],
  [1,'13.12.2026','Erste Version für Christiane: tägliches Abhaken aller Punkte (mit Morgens/Mittags/Abends), Gewicht, Befinden und Notiz; Statistik mit Herz-Kalender, Tagesverlauf, Gewichtskurve, Punkte-Ranking, Tageszeiten und Wochentagen; Liste bearbeiten; Backup; App installieren']
 ];
 const APP_URL='https://christophwelte69-coder.github.io/christoph-clsude.github.io/tagescheck/';
@@ -501,7 +504,7 @@ const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigat
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isAndroid=()=>/Android/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;render()});
-window.addEventListener('appinstalled',()=>{deferredPrompt=null;render();toast('App wurde installiert ♥')});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;render();badge();toast('App wurde installiert ♥')});
 function installBar(){
   if(isStandalone()||installHidden||location.protocol!=='https:')return '';
   return `<div class="installbar"><img src="icon-192.png" alt=""><div class="tx"><b>Als App aufs Handy</b><span>Mit Herz-Icon auf dem Startbildschirm</span></div><button class="btn" id="inst">Installieren</button><button class="x" id="instX" aria-label="Ausblenden">×</button></div>`;
@@ -509,7 +512,8 @@ function installBar(){
 async function installApp(){
   if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;render();return}
   let body;
-  if(isIOS())body=`<ol class="steps"><li>Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>„Hinzufügen“</b> tippen.</li></ol>`;
+  if(location.protocol!=='https:')body=`<p>Diese Datei ist gerade lokal geöffnet. Installieren geht nur über die Online-Adresse:</p><p><a class="btn pri" href="${APP_URL}" style="display:inline-block;text-decoration:none">Online-Version öffnen</a></p><p class="small muted">Dort dann nochmal auf „Installieren“ tippen.</p>`;
+  else if(isIOS())body=`<ol class="steps"><li>Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>„Hinzufügen“</b> tippen.</li></ol>`;
   else if(isAndroid())body=`<ol class="steps"><li>Seite direkt in <b>Chrome</b> öffnen (nicht aus WhatsApp heraus).</li><li>Oben rechts auf <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li></ol><p class="small muted">Samsung Internet: unten ☰ → „Seite hinzufügen zu“ → „Startbildschirm“.</p>`;
   else body=`<ol class="steps"><li>In <b>Chrome</b> oder <b>Edge</b> öffnen.</li><li>In der Adressleiste auf das Installieren-Symbol klicken.</li></ol>`;
   modal(`<h2>App installieren</h2>${body}<p class="small muted">Adresse: ${APP_URL}</p>`);
@@ -558,7 +562,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=t
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['heute','statistik','liste'].includes(h)&&h!==view){view=h;render()}});
 
 /* Versionsanzeige oben rechts */
-document.getElementById('verBadge').innerHTML=`<span><b>Version ${APP_VERSION}</b> · ${APP_FILE}</span><button id="versB">Versionen</button>`;
+function badge(){document.getElementById('verBadge').innerHTML=`<span><b>Version ${APP_VERSION}</b> · ${APP_FILE}</span><button id="versB">Versionen</button>${isStandalone()?'':'<button id="inst" class="inst">📲 Installieren</button>'}`}
+badge();
 /* Ein paar Schneeflocken im Kopf – es ist ja Winter */
 {const m=new Date().getMonth();if(m===11||m<=1){document.getElementById('snow').innerHTML=Array.from({length:14},()=>`<i style="left:${Math.random()*100}%;font-size:${8+Math.random()*10}px;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*10}s">❄</i>`).join('')}}
 
