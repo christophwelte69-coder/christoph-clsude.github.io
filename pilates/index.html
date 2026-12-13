@@ -145,6 +145,8 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 .welcome{max-width:620px;margin:6vh auto;text-align:center;padding:36px}
 .welcome .big{font-size:46px}
 #printArea{display:none}
+#verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:10px;z-index:40;background:rgba(47,59,51,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 9px;border-radius:99px;pointer-events:none;text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#verBadge b{font-weight:600}
 .installbar{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3f5e46,#6b8f71);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:18px;box-shadow:0 6px 18px rgba(40,60,45,.18)}
 .installbar img{width:44px;height:44px;border-radius:11px;flex-shrink:0}
 .installbar .tx{flex:1;min-width:0;line-height:1.3}.installbar .tx b{display:block;font-size:15px}.installbar .tx span{font-size:12.5px;opacity:.85}
@@ -158,7 +160,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
   .brand,.navfoot{display:none}
   .navbtn{flex-direction:column;gap:1px;font-size:10.5px;padding:6px 8px;min-width:62px;align-items:center;flex:1}
   .navbtn .ic{font-size:19px}
-  main{padding:20px 14px 110px}
+  main{padding:34px 14px 110px}
   h1{font-size:25px}
   .fgrid{grid-template-columns:1fr}
   #modal{padding:0;align-items:flex-start}
@@ -192,12 +194,14 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
   <main id="main"></main>
 </div>
 <div id="modal" onclick="if(event.target===this)closeAll()"><div id="sheet"></div></div>
+<div id="verBadge"></div>
 <div id="toast"></div>
 <div id="printArea"></div>
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=4;
+const APP_VERSION=5;
+const APP_FILE='Pilates-Verwaltung_'+APP_VERSION+'.html';
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -962,7 +966,7 @@ function vSettings(){const s=S.settings;
   </div></div>`;
 }
 async function downloadApp(){
-  const name='Pilates-Verwaltung_'+APP_VERSION+'.html';
+  const name=APP_FILE;
   try{if(location.protocol.startsWith('http')){const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(r.ok){dl(name,await r.text(),'text/html');return}}}catch(e){}
   dl(name,'<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace(/<div id="printArea">[\s\S]*?<\/div>/,'<div id="printArea"></div>'),'text/html');
 }
@@ -1049,6 +1053,7 @@ function loadDemo(){
   st.settings.demo=true;S=st;save();modalStack.length=0;drawModal();go('dash');toast('Beispieldaten geladen');
 }
 
+document.getElementById('verBadge').innerHTML='<b>Version '+APP_VERSION+'</b> · '+APP_FILE;
 render();
 handleImportLink();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
