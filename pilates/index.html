@@ -197,7 +197,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=2;
+const APP_VERSION=3;
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -224,7 +224,7 @@ const sum=(arr,f)=>arr.reduce((a,x)=>a+(+(typeof f==='function'?f(x):x[f])||0),0
 const r2=n=>Math.round(n*100)/100;
 
 function blank(){return{
-  settings:{studio:'Pilates mit Christiane',inhaber:'Christiane',email:'',tel:'',iban:'',bank:'',lastBackup:''},
+  settings:{studio:'Pilates mit Christiane',inhaber:'Christiane',email:'',tel:'',iban:'',bank:'',paypal:'',lastBackup:''},
   kurse:[],teilnehmer:[],einschreibungen:[],termine:[],
   geraete:[['Matte',20,true],['Pilates-Ring',12,true],['Overball (Soft-Ball)',12,true],['Theraband',15,true],['Faszienrolle',10,true],['Kurzhanteln 1 kg (Paar)',10,true],['Pilates-Stab',8,true],['Balance-Kissen',8,true]].map(([name,bestand,proPerson])=>({id:uid(),name,bestand,proPerson,notiz:''})),
   zahlungen:[],ausgaben:[]}}
@@ -412,7 +412,7 @@ function tRow(t){
    <div style="text-align:right">${badge}</div></div>`;
 }
 function vDash(){
-  if(!S.kurse.length&&!S.teilnehmer.length)return welcome();
+  if(!S.kurse.length&&!S.teilnehmer.length)return planCard()+welcome();
   const y=TODAY.slice(0,4);
   const next=S.termine.filter(t=>t.status!=='abgesagt'&&t.datum>=TODAY).sort(byDT);
   const ein=sum(S.zahlungen.filter(z=>z.datum.startsWith(y)),'betrag');
@@ -426,6 +426,7 @@ function vDash(){
   const lb=S.settings.lastBackup;const backupOld=!lb||lb<addDays(TODAY,-30);
   return `<div class="head"><div><h1>${gruss}${S.settings.inhaber?', '+esc(S.settings.inhaber):''}</h1><div class="sub">${WTL[new Date().getDay()]}, ${new Date().toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})}</div></div>
    <div class="row"><button class="btn" onclick="pushModal(()=>mZahlung({}))">＋ Zahlung</button><button class="btn pri" onclick="pushModal(()=>mTerminNeu())">＋ Termin</button></div></div>
+  ${planCard()}
   ${backupOld?`<div class="note">💾 ${lb?'Dein letztes Backup ist älter als 30 Tage.':'Du hast noch kein Backup gespeichert.'} Die Daten liegen nur in diesem Browser – <a href="#" onclick="exportJSON();return false">jetzt Backup speichern</a>.</div>`:''}
   <div class="grid kpis">
    <div class="card kpi" style="cursor:pointer" onclick="${n?`pushModal(()=>mTermin('${n.id}'))`:"go('termine')"}"><div class="l">Nächster Termin</div><div class="v">${n?(n.datum===TODAY?'Heute':fmtDs(n.datum)):'–'}</div><div class="s">${n?esc(n.zeit)+' Uhr · '+esc(nk?.name||''):'keiner geplant'}</div></div>
@@ -567,7 +568,7 @@ function vKurse(){
      <div class="spread small" style="margin:12px 0 5px"><span>${en} von ${k.max} Plätzen${wl?` · <span class="pill gold">${wl} Warteliste</span>`:''}</span><b>${eur(k.preis)} ${k.modell==='termin'?'/ Stunde':'/ Kurs'}</b></div>
      <div class="bar"><i style="width:${Math.min(100,en/(k.max||1)*100)}%;background:${k.farbe}"></i></div>
      <div class="stats3"><div><b>${dn}/${ts.length}</b><span>Termine</span></div><div><b>${pct(q)}</b><span>Anwesenheit</span></div><div><b style="color:${off>0?'var(--warn)':'inherit'}">${eur(off)}</b><span>offen</span></div></div>
-     <div class="muted small" style="margin-top:10px">${nx?'Nächster Termin: '+fmtD(nx.datum):'Keine weiteren Termine'} · Einnahmen ${eur(ein)}</div>
+     <div class="muted small" style="margin-top:10px">${nx?'Nächster Termin: '+fmtD(nx.datum):'Keine weiteren Termine'} · Einnahmen ${eur(ein)}${k.faellig?' · Zahlung bis '+fmtDs(k.faellig):''}</div>
     </div><div class="kfoot"><button class="btn sm pri" onclick="pushModal(()=>mKursDetail('${k.id}'))">Öffnen</button><button class="btn sm" onclick="pushModal(()=>mKursForm('${k.id}'))">Bearbeiten</button><button class="btn sm" onclick="mailKurs('${k.id}')">✉️ E-Mail an alle</button></div></div>`}).join('')}
   </div>${ks.length?'':'<div class="card empty">Noch keine Kurse. Lege deinen ersten Kurs an.</div>'}`;
 }
@@ -585,6 +586,7 @@ function mKursForm(id){
    <label class="f">Abrechnung<select name="modell"><option value="block" ${k.modell==='block'?'selected':''}>Kursgebühr (gesamt)</option><option value="termin" ${k.modell==='termin'?'selected':''}>pro besuchter Stunde</option></select></label>
    <label class="f">Preis in €<input type="number" step="0.01" name="preis" value="${k.preis}"></label>
    <label class="f">${id?'Kursbeginn':'Erster Termin ab'}<input type="date" name="start" value="${k.start||''}"></label>
+   <label class="f">Zahlung fällig bis<input type="date" name="faellig" value="${k.faellig||''}"></label>
    ${id?'':`<label class="f">Anzahl Termine<input type="number" name="anzahl" value="${k.anzahl}"></label>`}
    <div class="f full">Farbe<div class="swatches">${COLORS.map(c=>`<label><input type="radio" name="farbe" value="${c}" ${k.farbe===c?'checked':''}><span style="background:${c}"></span></label>`).join('')}</div></div>
    ${id?`<label class="check full"><input type="checkbox" name="aktiv" ${k.aktiv?'checked':''}> Kurs ist aktiv</label>`:`<label class="check full"><input type="checkbox" name="gen" checked> Termine automatisch wöchentlich anlegen</label>`}
@@ -594,7 +596,7 @@ function mKursForm(id){
 }
 function saveKurs(id){
   const f=fd('#kf');if(!f.name.trim())return toast('Bitte Kursnamen eingeben');
-  const data={name:f.name.trim(),beschreibung:f.beschreibung,tag:+f.tag,zeit:f.zeit,dauer:+f.dauer||60,ort:f.ort,max:+f.max||0,modell:f.modell,preis:+f.preis||0,start:f.start,farbe:f.farbe||COLORS[0]};
+  const data={name:f.name.trim(),beschreibung:f.beschreibung,tag:+f.tag,zeit:f.zeit,dauer:+f.dauer||60,ort:f.ort,max:+f.max||0,modell:f.modell,preis:+f.preis||0,start:f.start,faellig:f.faellig,farbe:f.farbe||COLORS[0]};
   if(id){Object.assign(kursById(id),data,{aktiv:!!f.aktiv});save();closeModal();toast('Kurs gespeichert');return}
   const k=Object.assign({id:uid(),aktiv:true,anzahl:+f.anzahl||10},data);S.kurse.push(k);
   let n=0;if(f.gen)n=genTermine(S,k,k.start,k.anzahl);
@@ -633,6 +635,7 @@ function mKursDetail(id){
    </table></div>${ens.length?'':'<div class="empty small">Noch niemand eingeschrieben.</div>'}
    <div class="row" style="margin-top:10px"><select id="enSel" style="flex:1;min-width:160px"><option value="">Teilnehmer einschreiben …</option>${others.map(p=>`<option value="${p.id}">${esc(tnName(p))}</option>`).join('')}</select>
     <button class="btn sm pri" onclick="enroll('${id}')">Einschreiben</button><button class="btn sm" onclick="pushModal(()=>mTnForm(null,'${id}'))">＋ Neue Person</button></div>
+   ${S.kurse.filter(x=>x.id!==id&&S.einschreibungen.some(e=>e.kursId===x.id&&e.status==='aktiv')).length?`<div class="row" style="margin-top:8px"><select id="cpSel" style="flex:1;min-width:160px"><option value="">Alle Teilnehmer aus anderem Kurs übernehmen …</option>${S.kurse.filter(x=>x.id!==id&&S.einschreibungen.some(e=>e.kursId===x.id&&e.status==='aktiv')).map(x=>`<option value="${x.id}">${esc(x.name)} (${S.einschreibungen.filter(e=>e.kursId===x.id&&e.status==='aktiv').length})</option>`).join('')}</select><button class="btn sm" onclick="copyTn('${id}')">Übernehmen</button></div>`:''}
   </div>
 
   <div class="section"><div class="spread"><h3 style="margin:0">Termine (${ts.length})</h3></div>
@@ -649,6 +652,8 @@ function enroll(kursId,tnIdArg){
   S.einschreibungen.push({id:uid(),kursId,tnId:v,status,datum:begun?TODAY:(k.start||TODAY),preis:''});
   if(!tnIdArg){refresh();toast(status==='warteliste'?'Kurs voll – auf Warteliste gesetzt':'Eingeschrieben')}
 }
+function copyTn(id){const src=document.getElementById('cpSel').value;if(!src)return;let n=0;
+  S.einschreibungen.filter(e=>e.kursId===src&&e.status==='aktiv').forEach(e=>{if(!S.einschreibungen.some(x=>x.kursId===id&&x.tnId===e.tnId)){enroll(id,e.tnId);n++}});refresh();toast(n+' Teilnehmer übernommen')}
 function genMore(id){const n=+document.getElementById('genN').value||0,d=document.getElementById('genD').value;const c=genTermine(S,kursById(id),d,n);refresh();toast(c+' Termine angelegt')}
 function mailKurs(id){const k=kursById(id);const em=S.einschreibungen.filter(e=>e.kursId===id&&e.status==='aktiv').map(e=>tnById(e.tnId)?.email);
   const nx=S.termine.filter(t=>t.kursId===id&&t.datum>=TODAY&&t.status!=='abgesagt').sort(byDT).slice(0,6);
@@ -742,7 +747,7 @@ function mTnDetail(id){
 function remind(eid){const e=S.einschreibungen.find(x=>x.id===eid);const p=tnById(e.tnId),k=kursById(e.kursId);const off=r2(sollE(e)-istE(e));
   if(!p.email)return toast('Keine E-Mail-Adresse hinterlegt');
   const s=S.settings;
-  location.href='mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent('Kursgebühr '+k.name)+'&body='+encodeURIComponent(`Hallo ${p.vorname},\n\nkleine Erinnerung: Für den Kurs „${k.name}“ ist noch ein Betrag von ${eur(off)} offen.\n${s.iban?`\nBitte überweise ihn an:\n${s.inhaber}\nIBAN: ${s.iban}${s.bank?'\n'+s.bank:''}\nVerwendungszweck: ${k.name} – ${tnName(p)}\n`:'\nDu kannst ihn gerne in der nächsten Stunde bar mitbringen.\n'}\nVielen Dank und liebe Grüße\n${s.inhaber||''}`)}
+  location.href='mailto:'+encodeURIComponent(p.email)+'?subject='+encodeURIComponent('Kursgebühr '+k.name)+'&body='+encodeURIComponent(`Hallo ${p.vorname},\n\nkleine Erinnerung: Für den Kurs „${k.name}“ ist noch ein Betrag von ${eur(off)} offen${k.faellig?' (fällig bis '+fmtD(k.faellig)+')':''}.\n\nDu kannst ihn bar mitbringen${s.paypal?', per PayPal an '+s.paypal+' senden':''}${s.iban?' oder überweisen:\n'+s.inhaber+'\nIBAN: '+s.iban+(s.bank?'\n'+s.bank:'')+'\nVerwendungszweck: '+k.name+' – '+tnName(p):''}.\n\nVielen Dank und liebe Grüße\n${s.inhaber||''}`)}
 
 /* ================== Finanzen ================== */
 let finY=TODAY.slice(0,4);
@@ -768,7 +773,7 @@ function vFinanzen(){
   <div class="card" style="margin-bottom:16px"><h2>Monatsübersicht ${finY}</h2>${vbars(MON,[{name:'Einnahmen',color:'#6b8f71',values:mE},{name:'Ausgaben',color:'#c9826b',values:mA}],{money:true})}</div>
   <div class="card" style="margin-bottom:16px"><div class="spread"><h2>Offene Posten</h2><div class="row"><button class="btn sm" onclick="printOffen()">🖨 Drucken</button></div></div>
    <div class="tblwrap"><table><tr><th>Name</th><th>Kurs</th><th class="r">Soll</th><th class="r">Bezahlt</th><th class="r">Offen</th><th></th></tr>
-   ${off.map(p=>`<tr><td><b style="cursor:pointer" onclick="pushModal(()=>mTnDetail('${p.e.tnId}'))">${esc(tnNameId(p.e.tnId))}</b></td><td>${esc(kursById(p.e.kursId).name)}</td><td class="r">${eur(p.soll)}</td><td class="r">${eur(p.ist)}</td><td class="r"><b style="color:var(--warn)">${eur(p.offen)}</b></td>
+   ${off.map(p=>`<tr><td><b style="cursor:pointer" onclick="pushModal(()=>mTnDetail('${p.e.tnId}'))">${esc(tnNameId(p.e.tnId))}</b></td><td>${esc(kursById(p.e.kursId).name)}${kursById(p.e.kursId).faellig?`<div class="tiny ${kursById(p.e.kursId).faellig<TODAY?'c-f':'muted'}">fällig ${fmtDs(kursById(p.e.kursId).faellig)}</div>`:''}</td><td class="r">${eur(p.soll)}</td><td class="r">${eur(p.ist)}</td><td class="r"><b style="color:var(--warn)">${eur(p.offen)}</b></td>
     <td class="r" style="white-space:nowrap"><button class="btn sm pri" onclick="quickPay('${p.e.id}')">✓ bezahlt</button> <button class="btn sm" onclick="pushModal(()=>mZahlung({tnId:'${p.e.tnId}',kursId:'${p.e.kursId}'}))">Teilbetrag</button> <button class="btn sm" onclick="remind('${p.e.id}')">✉️</button></td></tr>`).join('')}
    </table></div>${off.length?'':'<div class="empty">Keine offenen Beträge 🎉</div>'}</div>
   <div class="grid two" style="margin-bottom:16px">
@@ -901,7 +906,8 @@ function vSettings(){const s=S.settings;
    <label class="f">Eigene E-Mail<input type="email" name="email" value="${esc(s.email)}"></label>
    <label class="f">Telefon<input type="tel" name="tel" value="${esc(s.tel)}"></label>
    <label class="f">IBAN (für Zahlungserinnerungen)<input type="text" name="iban" value="${esc(s.iban)}"></label>
-   <label class="f full">Bank<input type="text" name="bank" value="${esc(s.bank)}"></label>
+   <label class="f">Bank / BIC<input type="text" name="bank" value="${esc(s.bank)}"></label>
+   <label class="f">PayPal-Adresse<input type="email" name="paypal" value="${esc(s.paypal||'')}"></label>
   </div><button class="btn pri" onclick="Object.assign(S.settings,fd('#sf'));save();render();toast('Gespeichert')">Speichern</button></div>
   <div class="grid" style="align-content:start">
    <div class="card"><h2>Backup</h2><p class="muted small">Alle Daten liegen nur in diesem Browser auf diesem Gerät. Speichere regelmäßig ein Backup – damit kannst du die Daten auch auf ein anderes Gerät übertragen.${s.lastBackup?' Letztes Backup: '+fmtD(s.lastBackup)+'.':''}</p>
@@ -927,10 +933,41 @@ function csvAtt(){const rows=[['Datum','Uhrzeit','Kurs','Thema','Name','Status']
   S.termine.filter(done).sort(byDT).forEach(t=>tnsOf(t).forEach(i=>rows.push([fmtDs(t.datum)+t.datum.slice(0,4),t.zeit,kursById(t.kursId)?.name||'',t.thema,tnNameId(i),t.teilnahme[i]?ST[t.teilnahme[i]].l:'nicht erfasst'])));
   dl('Anwesenheiten.csv',csv(rows),'text/csv;charset=utf-8')}
 
+/* ================== Kursplan 2027 ================== */
+const PLAN2027=[
+ {name:'Montag Pilates · Jan–Mär 2027',tag:1,zeit:'18:35',preis:72,faellig:'2027-01-10',farbe:COLORS[0],d:['2027-01-11','2027-01-18','2027-01-25','2027-02-01','2027-02-15','2027-02-22','2027-03-01','2027-03-08','2027-03-15']},
+ {name:'Donnerstag Pilates · Jan–Mär 2027',tag:4,zeit:'19:30',preis:72,faellig:'2027-01-10',farbe:COLORS[1],d:['2027-01-14','2027-01-21','2027-01-28','2027-02-04','2027-02-18','2027-02-25','2027-03-04','2027-03-11','2027-03-18']},
+ {name:'Montag Pilates · Apr–Jul 2027',tag:1,zeit:'18:35',preis:120,faellig:'2027-04-04',farbe:COLORS[0],d:['2027-04-05','2027-04-12','2027-04-19','2027-04-26','2027-05-03','2027-05-10','2027-05-31','2027-06-07','2027-06-14','2027-06-21','2027-06-28','2027-07-05','2027-07-12','2027-07-19','2027-07-26']},
+ {name:'Donnerstag Pilates · Apr–Jul 2027',tag:4,zeit:'19:30',preis:120,faellig:'2027-04-04',farbe:COLORS[1],d:['2027-04-08','2027-04-15','2027-04-22','2027-04-29','2027-05-04','2027-05-13','2027-06-03','2027-06-10','2027-06-17','2027-06-24','2027-07-01','2027-07-08','2027-07-15','2027-07-22','2027-07-29']},
+ {name:'Montag Pilates · Sep–Dez 2027',tag:1,zeit:'18:35',preis:112,faellig:'2027-09-30',farbe:COLORS[0],d:['2027-09-13','2027-09-20','2027-09-27','2027-10-04','2027-10-11','2027-10-18','2027-10-25','2027-11-08','2027-11-15','2027-11-22','2027-11-29','2027-12-06','2027-12-13','2027-12-20']},
+ {name:'Donnerstag Pilates · Sep–Dez 2027',tag:4,zeit:'19:30',preis:112,faellig:'2027-09-30',farbe:COLORS[1],d:['2027-09-16','2027-09-23','2027-09-30','2027-10-07','2027-10-14','2027-10-21','2027-10-28','2027-11-11','2027-11-18','2027-11-25','2027-12-02','2027-12-09','2027-12-16','2027-12-21']}];
+function planCard(){
+  if(S.settings.plan2027)return '';
+  return `<div class="card" style="margin-bottom:16px;border-color:#cfdccf;background:#f3f7f2"><div class="spread"><div><h2 style="margin:0 0 4px">📅 Kursplan 2027 übernehmen</h2>
+   <div class="muted small">Montags 18:35–19:35 und Donnerstags 19:30–20:30 · drei Blöcke (Jan–Mär 9 Std. = 72 €, Apr–Jul 15 Std. = 120 €, Sep–Dez 14 Std. = 112 €) · 76 Termine, Ferien schon ausgelassen</div></div>
+   <button class="btn pri" onclick="importPlan2027()">Übernehmen</button></div></div>`;
+}
+function importPlan2027(){
+  const go2=()=>{
+    let n=0,kn=0;
+    PLAN2027.forEach(p=>{
+      if(S.kurse.some(k=>k.name===p.name))return;
+      const k={id:uid(),name:p.name,beschreibung:'Pilates, 60 Min. · 8 € pro Stunde ('+p.d.length+' Std.)',tag:p.tag,zeit:p.zeit,dauer:60,ort:'',max:12,preis:p.preis,modell:'block',anzahl:p.d.length,start:p.d[0],faellig:p.faellig,farbe:p.farbe,aktiv:true};
+      S.kurse.push(k);kn++;
+      p.d.forEach(d=>{S.termine.push({id:uid(),kursId:k.id,datum:d,zeit:p.zeit,dauer:60,ort:'',status:'geplant',thema:'',notiz:s2d(d).getDay()!==p.tag?'Ausnahme: '+WTL[s2d(d).getDay()]+' statt '+WTL[p.tag]:'',geraeteGeplant:[],geraeteVerwendet:[],teilnahme:{},gaeste:[]});n++});
+    });
+    S.settings.plan2027=true;save();go('kurse');toast(kn+' Kurse mit '+n+' Terminen angelegt');
+  };
+  if(S.settings.demo){
+    if(confirm('Es sind noch Beispieldaten vorhanden. Sollen diese vorher gelöscht werden? (Empfohlen)')){const st=S.settings;S=blank();S.settings=st;delete S.settings.demo}
+  }
+  go2();
+}
+
 /* ================== Beispieldaten ================== */
 function loadDemo(){
   let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
-  const st=blank();st.settings=Object.assign(st.settings,S.settings||{});
+  const st=blank();st.settings=Object.assign(st.settings,S.settings||{});delete st.settings.plan2027;
   const names=[['Anna','Berger'],['Birgit','Schmid'],['Claudia','Huber'],['Doris','Wagner'],['Eva','Maier'],['Franziska','Bauer'],['Gabi','Fischer'],['Heike','Weber'],['Ines','Koch'],['Julia','Richter'],['Karin','Wolf'],['Lena','Schröder'],['Monika','Neumann'],['Nina','Braun'],['Petra','Zimmermann'],['Sabine','Hartmann'],['Theresa','Krüger']];
   st.teilnehmer=names.map(([v,n],i)=>({id:uid(),vorname:v,nachname:n,email:(v+'.'+n).toLowerCase().replace(/ö/g,'oe').replace(/ü/g,'ue')+'@beispiel.de',tel:'0171 '+(1000000+Math.floor(rnd()*8999999)),notiz:i===3?'Knie empfindlich – Alternativen anbieten':'',seit:'2026-'+pad2(1+(i%9))+'-'+pad2(5+i)}));
   const T=st.teilnehmer;
@@ -968,7 +1005,7 @@ function loadDemo(){
   st.ausgaben.push({id:uid(),datum:'2026-10-14',kategorie:'Geräte & Material',betrag:89.9,notiz:'12 Overbälle'});
   st.ausgaben.push({id:uid(),datum:'2026-11-08',kategorie:'Fortbildung',betrag:240,notiz:'Workshop Pilates & Rücken'});
   st.ausgaben.push({id:uid(),datum:'2026-10-02',kategorie:'Versicherung',betrag:68,notiz:'Haftpflicht Übungsleiter'});
-  S=st;save();modalStack.length=0;drawModal();go('dash');toast('Beispieldaten geladen');
+  st.settings.demo=true;S=st;save();modalStack.length=0;drawModal();go('dash');toast('Beispieldaten geladen');
 }
 
 render();
