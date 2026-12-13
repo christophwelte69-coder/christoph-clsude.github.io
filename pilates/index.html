@@ -154,8 +154,12 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 .ocrrow.off input[type=text]{opacity:.45}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #c9c2b5;border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
-#verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:10px;z-index:40;background:rgba(47,59,51,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 9px;border-radius:99px;pointer-events:none;text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:10px;z-index:40;display:flex;align-items:center;gap:6px;background:rgba(47,59,51,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 9px;border-radius:99px;text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #verBadge b{font-weight:600}
+#verBadge button{border:0;background:#fff;color:#2f3b33;font-size:11px;font-weight:600;border-radius:99px;padding:3px 9px;cursor:pointer}
+.vlist .vi{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid #f0eae0}
+.vlist .vn{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;color:var(--accent-d);min-width:34px}
+.vlist .cur{background:var(--accent-soft);border-radius:10px;padding:10px;border:0}
 .installbar{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3f5e46,#6b8f71);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:18px;box-shadow:0 6px 18px rgba(40,60,45,.18)}
 .installbar img{width:44px;height:44px;border-radius:11px;flex-shrink:0}
 .installbar .tx{flex:1;min-width:0;line-height:1.3}.installbar .tx b{display:block;font-size:15px}.installbar .tx span{font-size:12.5px;opacity:.85}
@@ -209,7 +213,16 @@ label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;col
 
 <script>
 /* ================== Grundlagen ================== */
-const APP_VERSION=7;
+const APP_VERSION=8;
+const VERSIONEN=[
+ [8,'13.12.2026','Button „📜 Versionen“: Chronologie aller Versionen'],
+ [7,'13.12.2026','Teilnehmer: Auswahl nach Kurs, „Ohne Kurs“, nach Kurs gruppiert; Auswertung (Anwesenheit, selten da, bezahlt/offen); Sortierung; E-Mail/Druck/CSV der Auswahl'],
+ [6,'13.12.2026','Teilnehmer per Foto/Screenshot erkennen (Texterkennung), direkt einem Kurs zuordnen'],
+ [5,'13.12.2026','Version und Dateiname oben rechts'],
+ [4,'13.12.2026','Teilnehmer-Liste einfügen, Import-Link für Montags- und Donnerstagsgruppe'],
+ [3,'13.12.2026','Kursplan 2027 (Mo/Do, drei Blöcke), Zahlungsfrist je Kurs, Teilnehmer aus anderem Kurs übernehmen, PayPal in Zahlungserinnerung'],
+ [2,'13.12.2026','Knopf „App installieren“ mit Anleitung für Android und iPhone'],
+ [1,'13.12.2026','Erste Version: Kurse, Termine, Anwesenheit, Teilnehmer, Geräte, Finanzen, Statistik, Backup; App-Icon']];
 const APP_FILE='Pilates-Verwaltung_'+APP_VERSION+'.html';
 const KEY='pilates-verwaltung-v1';
 const COLORS=['#6b8f71','#c9826b','#7d8fb3','#b48bb0','#c79a3b','#5f9ea0','#a0705a'];
@@ -403,6 +416,12 @@ function mInstallHelp(){
   else{body=`<ol class="steps"><li>In <b>Chrome</b> oder <b>Edge</b> öffnen.</li><li>Rechts in der Adressleiste auf das Installieren-Symbol (Bildschirm mit Pfeil) klicken – oder Menü ⋮ → „Speichern und teilen“ → „Installieren“.</li></ol>`}
   return `<div class="mhead"><h2>📲 App installieren</h2></div>${body}
   <div class="section small muted">Adresse der App:<br><a href="${APP_URL}">${APP_URL}</a></div>`;
+}
+
+function mVersionen(){
+  return `<div class="mhead"><h2>📜 Chronologie der Versionen</h2><div class="muted small">Aktuell: Version ${APP_VERSION} · ${APP_FILE}</div></div>
+  <div class="vlist">${VERSIONEN.map(([n,d,t])=>`<div class="vi ${n===APP_VERSION?'cur':''}"><div class="vn">${n}</div><div><div class="small"><b>Pilates-Verwaltung_${n}.html</b> · <span class="muted">${d}</span>${n===APP_VERSION?' <span class="pill ok">aktuell</span>':''}</div><div style="margin-top:2px">${esc(t)}</div>
+   ${location.protocol==='https:'&&n!==APP_VERSION?`<a class="tiny" href="Pilates-Verwaltung_${n}.html" target="_blank">Diese Version öffnen ↗</a>`:''}</div></div>`).join('')}</div>`;
 }
 
 /* ================== Übersicht ================== */
@@ -1186,7 +1205,7 @@ function loadDemo(){
   st.settings.demo=true;S=st;save();modalStack.length=0;drawModal();go('dash');toast('Beispieldaten geladen');
 }
 
-document.getElementById('verBadge').innerHTML='<b>Version '+APP_VERSION+'</b> · '+APP_FILE;
+document.getElementById('verBadge').innerHTML='<span><b>Version '+APP_VERSION+'</b> · '+APP_FILE+'</span><button onclick="pushModal(mVersionen)" title="Chronologie der Versionen">📜 Versionen</button>';
 render();
 handleImportLink();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
