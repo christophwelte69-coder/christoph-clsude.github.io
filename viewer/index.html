@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D-Foto-Viewer</title>
+<meta name="theme-color" content="#1b1d1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3D-Viewer">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAMv0lEQVR4nN2b+28c13XHP+fOzD64pCSKIkUudylKiiyZEm1JtmVZiWyocZ24RSukgJu0QN3+B0FQoP0h/qFoU7Q/NEB/SBGgBfoIitSNYzs2nNh1Y1m2okSxY0umJNN62SaXpCjxJb72Mbszpz/M7vJN7VIkVftLDnb37rkz533PPbMj3B6yp/PgQUGOA0eN0KKQAGIVzF1PTAMpVQYF3lbhpe6u996/3SRZ7ruOfQefQuRvQO9ZXV7XBwKXEH3mYtfZ5wFdgmYh9u17YKeH/0NEDq05l+uDM74U/vhSV9cn879YoIC99z/wJc/X5wWa1o299cGIEf7wYtf7J2YPzlHA7r33HzNi/gdw1p299YGrwhMfnT/7VmmgrIDd9923XXzr10DjXWNvfTBiqRy+ePH9qwCmOCjGN8+CNga54nN9NHji/6BkfAvg3n33f11Vvnk3zbLOSG5pajk/PDTYbQDxVf76rttl3Q//OwCye9+BB1H/3bttkrsBTzloo/7xxUuEzz9s5Ljt+3xJlqsH1xENm+tJJFppS7SWX52Qw3f/8Z+4Pnhj1a+n6FEb0dZVP/MSEBGaGreQSLSSTMRJJhJlYZOJODU1NYvO+7Snl+99/1/WgCFabVFaVvu8dXV17NzRzs4d7bTGW0i0xmltbaF9WxvRaHTJeTlPGc/BZE4ZzyqbwsKOzYZtyeQSlfwdQmm1Fa2tdp5lWbQ0b6W1tShcPF4Wcvv2dqLh8JJzXU+ZyCmTOZhwlcmcMplXbmWUdD7wEoqLdGNNoIBkMo6uTaKqtSulrK/fxLf/4s/ZvXsnLc3NWJa1JO18Iccyyq0sTLg+eW+ukKX8Iwi2VSpNBRGYzgffJZMJRATV1VeCXaliHz/2GF/+rUfLn0tCjmVhLKNMukWBcz55PxCylFsXE1IQiv/UmVvsD/8CmwIX8o8w4m9FAEXIeUo0EqFh82aGh0fWQAEVamBkdCx4TSuvXMlT8AMrLSvkLEszj7b03hKf36v5AXUSnL/dvsxzmW+SlwgCTLlCOArJRJzh4eFVFD2AqbRySvX1AWBbAiI4Ftgm+Gxbgm1k4Xszi8bMHp95v9EaLwsPEJIMTfb1Mk26EBgomUysSUVoU2FcpXpSqCq1DjiWBLPnWHWhtedaXmZ5yYzHZKknzQZqmACggMOUNGNLQJ8pBISJ1jiV8loNKk6CmVyO4eERGhu3sCEkpAszwtxOyMVoZhRn8bb3NHvNSQSfy3oEz9RiF2myxeu0JRKrJfMc2NXoNJXqo7FxCxujBndaiwIE3821vCyI+eVoptnKu3y9TGsbShTkPAAl2da6JgthxSEA0NPXz8GD+9kQgrHM0kLOTojL08iCBGkZaAjlGXUdFHD9YD3Ylkzc3RAA6OvrB6AuJNiWLirAwpVhHs0y+aHBcWnKXiKUepeWhvu5WdPBqBel4EMsFqO+vp6xsbGFjN0B7GoqrN5UCoBYCGwjCwSggthfjKbG9ol7PUQGfklhepgCCn2n2BrtorH5EfL+TmxjkUzGGR0bXT3pAVPNmtHbG3hAzJ6/tBWXOyMYozz7wl/SdfGni9AIjhGMeJy7+DLp6QHaQ0PsGH0V55OXKUwPB3s0VRTFT4+hH/+MbPdLeJPXufeeXau+DlYVAr2poBaIOkUPWMTap878kImJEc785kUGh65w/PFvISVaAFHeOfs8W2SCXelfYQ/0MuW6hKMhBAlqfi36pQZcuqOfMjLWy9OP78B4X+HHr7yJ67qr4gHWpoYtf1UpsZt3+cZTXyNWE2UoK6gIlghGBMsIk5NDvH7yX8s1+61bNxkau8qu9oM4toNlhJupX3Cg1uVgeIpwZhRTbMum0xncTBY355J33WCvIQRmUlD1MbkxDmyv5eFDDzKehd7+wTveJFn1mytXAMCXjz1Gc/NWxvNCwTeBAkygiB+98vdMT0/MnNwyYOXo6e/iC4k9NOQusTPTzYbsIOrli7IpRgyhkIMTcgiFQ1jGIpPNkcvmyOVc3OIhlkHUo96e5oudCXbf28mVnmEmJqdWrICK9wIl9KZS7L+/k5gNmcJMpj/34QmGR/rn0EZrIoScMIfbttE28gbRzA3UV9LpNF6+gALGEsLRaLE/r6iCWEJNTWRhOCiBd6li5Sc41AId3/oqJ86P8m/PvUYmk61aARXvBWb2BAMARGYlQl+zvHn6v+fo0rItQuEQD7fuYLfjE3XHUd8HVSLRCLG6GLG6GOFwmPTUNBPjk0yMT+Jmc0ES1IC2JHCQGItjlMZ9YmaaPU0OXz360Er3AtVprLc3WAqjxawuAj/66fdw87l51g8HS6D6pM+9Sl/LHmpatrPZG0e9XDlPiAixWLQcDvlcnsnxCVTBti0i0UhwwqLgRXcA49AzajHc8zGT195DNjyyoq7RikIAIGQU2xI+7f+Qq59cmENjWYH1S1DPx+29QC51mcyuB9lYv4VobmjGurMEsx2bWqcWVMnnC0xPTBGuiWAZUwwRYTQXI9U3ymT3KfLZ9KwrV6+Bqj2gp6eogKIHPPez7y84RTQ20xKzbQf1fQQo5DOMd50kv6mJ5EO/g+2Pk58cnLfsFeMcxbYtrNqa8pgd20LqJnx8+mWyt4bmXFNVV+YB1c4Zn5hkfHyCjRs38Opb/8Hk9DiWZRENR6mrraNp01aOHXyUpo0NNNc3YE+NcO7D16C4KliWITc1Qvfr/86m5B4S9z1KYfwampuaaXnN8wpxInjONi6+c4rUhV8tztjK5K8+BCgWRJ0bO/jK/of5s2PHiUUiS9LmUNQPXL1UNVkiWCGb9PUrXEh9RGvnMRraOskOXcQvLo+gIBbUbeda91Wunf4HfM+7DWfrEAIU80Dnvg6+0NJeEb36Pm6+gO8roZCNmdU8CduGga43GL58hs0djxGrDaHTA2TYxNWPRxnu+mfcWbXFktdgRfJXtxkqoZQHKoWq4tgWCuTcQrCOG4PjBJ1lx7bITk8x/MFr3NrQxPSmTvrfeZ3MvLpi2WsU/6pFVXuBEq5cu7bo+I0bQ6T6+uhN9dHbm6InlaIjuYUOf4axkB0I7fk+6UxQ8jp2oAw376HjNxmd/pT0cN9KWKsaKwqBn//8JH/7d98lHHboTfWTKgqcyS6sxDb//jHurfXLPcQSDBB2LAqeTyaTJxJ2sI2gvo+v4FfJl+o6hkDBK/Cf//VsxZypKtlcAREIOVa5gQpgGcE4NulMnmjEnjWtWr7WMQSqhfpK2LFAIed6oIoxgmPP3F0KOxaZbJ5IKOjSrUH3a1FU1RNcEVTxfb/80bGChpjn+2QyLpZlsIMuKI5t8H0fVR+/Wr78lWmt6kKoWugS7mxECIWCHJDN5QmH7DI9K5BlhSlg7UPA832MFcKbt1kqwRJBjCGbnauEajzADkXwVtgYWfMQePmNXxN64giHtrpYI1eCbe48SDE03HwBxzIUd8K3hYihbvt9pAqbeP3Nd1cUAtLatn1d0k1T4xb+5MnD3BO6Tn6kd1nam7EObpw9sSxN3dZtpBt285NTFxi4g5/PSGtb+zrl2wD7997D147soWnyPIXM5KI0Q3X7GHx/cQWEYnXY2x7k9NVRfvPBhTv+zcCKCqE7wbkLlznffY3fPrKfJ/buInTzPH5hbodXfV2QAyzbJtZ+gO5xm/998TSFQmFV+JHW5Np6gKri+x6+55eXuJLVNtTV8Y0nj/BQk4c/fLkcw0O1HQyeO1k+R218FyPhBD9+4wxjY7cCxkUQMRhjMJbBmLkFVqWQeNu2CZS6VZN4FvKuW7TU8jpuTyZ4+slDbNde3FuDQQicO0ls81a85k5ePN3FtU+Wzxsg2LaNEwrdhm4OJiSe2HYJWPUnQlSVbDZTcWYWEY4eOsDvPpDECUUZGhnj1KUbnH73g8rjXIRIJFqNJ3wk8UTbCeBYpTOqgapSKBTwvELQFKkA4XCIQwc6eefseXK5yu7+iBEsy8a27WrD4IQNnNI1UgAi2I6D7TjlVrf6xRa3Kr765dJPi6851+XtM+8FzaPS3eVZd1mNmGL8C2KCPDBb6GoSmsJbEo9vO6ii76268J8BGKz9AkhLa1s36O67zdA6o/t6f6rDFHsJz6zyXef/9wei32ZWj0aa48lfAofvqk3WCQqnbwykjgJqymO+9UegQ3ffNmt+jKjFn5YdYbZmmpsTj6nhdaCqauIzBNeoPH79eupUaWDBotkUj39RVF7gc/jgpChPDQ72vzl70MynujkwcBq/cBhliXtQn0mcFvUenC88t3t4uqkl8QeCfkdhz9rytzZQ6BbkmZvX+15YiqaiurExHj8gPseBowLx4uPzVT9oscaYEuhTGADeVkteGurvP3e7Sf8HhzTH/4gG/QIAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +85,19 @@ aside input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:5
 .modal p{color:#fff;margin:0;font-size:14px;text-align:center}
 .modal button{background:#fff;color:#111}
 .err{color:#c0392b;font-size:13px;margin:4px 0 0;min-height:0}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ver{display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.3}
+.clb{min-height:36px;font-size:13px;white-space:nowrap;padding:4px 10px}
+.verchip{position:absolute;right:12px;top:12px;border:0;min-height:0;cursor:pointer;font-size:12px}
+.clm{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.clm[hidden]{display:none}
+.clc{background:var(--panel);color:var(--ink);border-radius:10px;max-width:560px;width:100%;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.clh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.clh button{min-height:36px;width:40px}
+.cll{overflow-y:auto;padding:6px 14px 14px}
+.cle{display:grid;grid-template-columns:42px 84px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cle.cur .clv{color:var(--acc)}
+.clv{font-weight:600}.cld{color:var(--mute);font-variant-numeric:tabular-nums}
 details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;display:flex;align-items:center}
 @media(max-width:760px){
  .app{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}
@@ -92,12 +112,13 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
   <div class="frame" id="frame"><img id="photo" alt="Hintergrundfoto"><canvas id="c3"></canvas><canvas id="fg"></canvas><canvas id="mask"></canvas></div>
   <canvas id="acc"></canvas>
   <div class="hud"><span class="chip" id="hudModel">–</span><span class="chip" id="hudMode">3D-Ansicht</span></div>
+  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_4.html · v4</button>
   <div class="prog" id="prog"><i></i></div>
   <div class="drop">Modell oder Foto hier ablegen</div>
  </div>
  <aside>
-  <h1>3D-Foto-Viewer</h1>
-  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen · Version 3</p>
+  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_4.html · Version 4</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
+  <p class="sub">Modelle laden, ansehen und in ein Foto einpassen</p>
 
   <section>
    <h2>Modelle</h2>
@@ -171,6 +192,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
   <p class="note">Vorgeladen: Bücherregal Eiche massiv 50 × 30 × 141,5 cm und das Eckfoto aus dem Wohnzimmer. Beides lässt sich entfernen oder durch eigene Dateien ersetzen.</p>
  </aside>
 </div>
+<div class="clm" id="clm" hidden><div class="clc"><div class="clh"><b>Chronologie der Versionen</b><button id="clx" aria-label="Schließen">✕</button></div><div class="cll" id="cll"></div></div></div>
 <div class="modal" id="modal"><img id="mImg" alt="Gespeichertes Bild"><p id="mTxt">Bild lange drücken oder Rechtsklick → „Bild speichern“.</p><button id="mClose">Schließen</button></div>
 
 <script>/**
@@ -512,6 +534,15 @@ mkC.addEventListener('pointerdown',e=>{if(!brush)return;drawing=true;last=null;m
 mkC.addEventListener('pointermove',e=>{if(drawing)stroke(pt(e))});
 for(const ev of['pointerup','pointercancel'])mkC.addEventListener(ev,()=>{drawing=false;last=null});
 mkC.style.touchAction='none';
+
+/* ---------------- Versionen ---------------- */
+const CHANGES=[[4,"14.12.2026","App-Icon und Installation auf dem Startbildschirm (auch offline nutzbar); Dateiname und Versionsnummer oben rechts; Knopf „Versionen“ mit Chronologie"],
+ [3,"12.12.2026","Große Schieber in eigener Zeile, kompakte −/+-Felder, Feinschritt 10 cm, Größe mit −/+ und Eingabe in %"],
+ [2,"12.12.2026","Feinverstellung für Seitlich, Vor/zurück, Höhe und Drehung: Zahlenfeld mit −/+ und Feinschritt 1 mm / 5 mm / 1 cm"],
+ [1,"12.12.2026","Erste Fassung: 3D-Modelle laden (GLB/GLTF, OBJ, STL, PLY, FBX, 3MF, DAE), in Fotos einpassen, Licht, fotorealistisch rendern und speichern; Bücherregal Eiche und Wohnzimmerfotos vorgeladen"]];
+function showVers(){$('cll').innerHTML=CHANGES.map(([v,d,t])=>`<div class="cle${v===CHANGES[0][0]?' cur':''}"><span class="clv">v${v}</span><span class="cld">${d}</span><span class="clt">${t.replace(/</g,'&lt;')}</span></div>`).join('');$('clm').hidden=false}
+$('clb').onclick=showVers;$('verchip').onclick=showVers;$('clx').onclick=()=>$('clm').hidden=true;$('clm').onclick=e=>{if(e.target.id==='clm')$('clm').hidden=true};
+if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 
 /* ---------------- Start: Regal + Beispielfotos ---------------- */
 $('presets').innerHTML=EMBED_PHOTOS.map((p,i)=>`<button data-p="${i}">${p.name}</button>`).join('');
