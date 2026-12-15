@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spiele Olympiaden</title>
+<meta name="theme-color" content="#2f7d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Olympiaden">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--ac:#2f7d4f;--bd:#dcd8cf;--win:#e3f3e8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a18;--card:#222623;--tx:#eeeee8;--mu:#a2a59f;--ac:#5fc088;--bd:#3a3f3b;--win:#1f3a2a}}
+:root[data-theme="dark"]{--bg:#171a18;--card:#222623;--tx:#eeeee8;--mu:#a2a59f;--ac:#5fc088;--bd:#3a3f3b;--win:#1f3a2a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+.w{max-width:520px;margin:0 auto}
+h1{font-size:1.5rem;margin:8px 0 14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:0 0 auto;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:.95rem;font-weight:600}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs button.plus{font-size:1.2rem;padding:8px 16px;color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 4px;text-align:center}
+th{font-weight:600;color:var(--mu);font-size:.85rem}
+td:first-child,th:first-child{text-align:left}
+td.rl{color:var(--mu);font-size:.9rem;white-space:nowrap}
+input{width:100%;box-sizing:border-box;font-size:1.2rem;text-align:center;padding:10px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+input.n{font-size:.9rem;font-weight:600;padding:8px 2px}
+input.g{text-align:left;font-size:1rem;padding:10px;margin-bottom:10px}
+tr.sum td{border-top:2px solid var(--bd);font-size:1.5rem;font-weight:700;padding-top:12px}
+tr.sum td:first-child{font-size:.9rem;font-weight:600}
+.res{margin-top:14px;padding:14px;border-radius:14px;text-align:center;font-size:1.15rem;font-weight:600;background:var(--win)}
+.mode{margin-top:14px;display:flex;gap:8px}
+.mode button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:.9rem}
+.mode button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.addp{width:100%;margin-top:12px;padding:11px;border-radius:10px;border:1px dashed var(--ac);background:none;color:var(--ac);font-size:.95rem;font-weight:600}
+.hint{margin:10px 2px 0;color:var(--mu);font-size:.85rem;text-align:center}
+.lk{border:0;background:none;padding:0;color:var(--tx);font-size:1rem;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--bd)}
+.gm{color:var(--mu);font-size:.78rem}
+.pl{font-size:1.4rem;font-weight:700}
+.sc{color:var(--mu);font-size:.78rem}
+tr.gr td{border-top:1px solid var(--bd)}
+tr.tot td{border-top:2px solid var(--bd);font-size:1.6rem;font-weight:700;padding-top:12px}
+tr.tot td:first-child{font-size:.9rem;font-weight:600}
+.oly{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.oly select{flex:1;min-width:150px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:.95rem}
+.oly button{padding:10px 12px;border-radius:10px;border:1px dashed var(--ac);background:none;color:var(--ac);font-weight:600;font-size:.9rem;white-space:nowrap}
+input.ot{text-align:left;font-size:1.4rem;font-weight:700;border:0;background:none;padding:8px 0;margin-bottom:6px}
+.rk td{border-top:1px solid var(--bd);padding:10px 4px}
+.rk tr.first td{background:var(--win)}
+.rk td.tt{font-size:1.25rem;font-weight:700}
+.rk td.nm{text-align:left;font-weight:600}
+.rk th:nth-child(2){text-align:left}
+table.bt{border-collapse:collapse;width:100%}
+table.bt th,table.bt td{border:1px solid var(--bd);padding:7px 8px;vertical-align:top;text-align:center}
+table.bt th{background:var(--bg);color:var(--tx);font-size:.85rem}
+table.bt td:first-child,table.bt th:first-child{text-align:left}
+table.bt tr:nth-child(even) td{background:rgba(127,127,127,.07)}
+#verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:8px;z-index:40;display:flex;align-items:center;gap:6px;background:rgba(30,70,45,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 5px 4px 10px;border-radius:99px;backdrop-filter:blur(6px);max-width:calc(100vw - 16px)}
+#verBadge span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#verBadge b{font-weight:800}
+#verBadge button{border:0;background:#fff;color:#1e4a2d;font-size:11px;font-weight:800;border-radius:99px;padding:4px 9px;white-space:nowrap;flex:0 0 auto}
+#verBadge button.inst{background:#ffe9a8}
+body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.modal .box{background:var(--card);color:var(--tx);border-radius:18px;padding:18px;width:100%;max-width:560px;max-height:85vh;overflow:auto}
+.modal h2{margin:0 0 8px;font-size:1.2rem}
+.modal .btn{border:0;background:var(--ac);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;font-size:.95rem}
+.vlist .vi{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--bd)}
+.vlist .vn{width:36px;height:36px;border-radius:50%;background:var(--win);color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800}
+.vlist .cur .vn{background:var(--ac);color:#fff}
+.vlist a{color:var(--ac);font-weight:700;font-size:13px}
+.modal ol{padding-left:20px;line-height:1.5}
+.small{font-size:.85rem}.muted{color:var(--mu)}
+</style>
+</head>
+<body>
+<div id="verBadge"></div>
+<div class="w">
+<div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
+<div id="ostat" class="hint" style="margin:2px 0 6px"></div>
+<input class="ot" id="oname" placeholder="Name der Olympiade">
+<input type="month" id="odate" aria-label="Datum der Olympiade" style="width:auto;font-size:.9rem;padding:6px 8px;margin-bottom:8px;text-align:left">
+<label style="display:flex;align-items:center;gap:10px;margin:2px 0 8px"><input type="checkbox" id="ocount" style="width:22px;height:22px;flex:0 0 auto"><span>Zählt zur Gesamtwertung</span></label>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><button id="odel" style="border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;font-size:.85rem">Olympiade löschen</button><span id="odelm" class="hint" style="margin:0"></span></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+</div>
+<script>
+var KEY='kartenspiele-v3';
+var KEY4='kartenspiele-v4';
+var R=null;
+var GN=null;
+var SEEDS=[{"id":"spielolympiade-08-2026","oname":"Spielolympiade 08/2026","names":["Ta","Christiane","Christoph","Ni","Na"],"guest":[false,false,false,false,true],"games":[{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["1","4","","","","-20"],["4","","4","4","","-12"],["","","2","","",""],["3","4","2","4","8","-8"],["","","","","",""]]},{"name":"Schwimmen","hi":false,"date":"","r":[["4"],["2"],["2"],["1"],[""]]},{"name":"SkyGo","hi":false,"date":"","r":[["31","39"],["47","14"],["65","42"],["21","59"],["",""]]},{"name":"Rommé","hi":false,"date":"","r":[["16","10","100"],["","4","39"],["60","22","100"],["40","",""],["","",""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","","","","8","-12"],["8","","","","",""],["","1","","8","","-8"],["","7","8","","","-20"],["","","","","",""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["1.142857143","8","4","4","8",""],["1.142857143","","","4","","-8"],["1.142857143","","","","",""],["4.571428571","","2","","","-12"],["","","2","","","-20"]]},{"name":"SkyGo","hi":false,"date":"","r":[["4"],["1"],["2"],["2"],[""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","","","4","","-5"],["4.571428571","8","","","","-8"],["1.142857143","","","","8","-11"],["2.285714286","","","","",""],["","","8","4","","-16"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","0.888888889","","","","-11"],["1.142857143","","2","8","","-5"],["5.714285714","","2","","",""],["1.142857143","4.444444444","","","8","-16"],["","2.666666667","4","","","-8"]]},{"name":"Mäxle","hi":false,"date":"","r":[["1"],["4"],["2"],["3"],["1"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["4"],["1"],["3"],[""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["1.142857143","1","","","","-5"],["2.285714286","5","2","8","","-16"],["1.142857143","2","4","","",""],["","","","","","-11"],["3.428571429","","2","","8","-8"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["3"],["4"],["1"],[""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","","8","","","-8"],["2.285714286","4","","","","-11"],["1.142857143","4","","","8","-5"],["1.142857143","","","","","-16"],["3.428571429","","","8","",""]]},{"name":"Mäxle","hi":false,"date":"","r":[["1"],["2"],["4"],["3"],["3"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["1"],["3"],["4"],[""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","","2","","","-16"],["4.571428571","","","","",""],["2.285714286","","","","8","-5"],["1.142857143","2","","","","-11"],["","6","6","8","","-8"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["1","","","","","-8"],["1","","4","4","8","-20"],["","7","","4","",""],["6","1","","","","-12"],["","","","","",""]]},{"name":"Mäxle","hi":false,"date":"","r":[["1"],["2"],["2"],["4"],[""]]},{"name":"Memory","hi":true,"date":"","r":[["5"],["1"],["1"],["5"],[""]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"date":"2026-08"},{"id":"spielolympiade-05-2026","oname":"Spielolympiade 05/2026","names":["Ta","Christiane","Christoph","Ni"],"guest":[false,false,false,false],"games":[{"name":"SkyGo","hi":false,"date":"","r":[["32","34","36"],["11","25","50"],["30","10","17"],["","",""]]},{"name":"Rommé","hi":false,"date":"","r":[["3"],["1"],["2"],["4"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["3"],["4"],["1"],["2"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["2"],["1"],["4"],["3"]]},{"name":"Memory","hi":true,"date":"","r":[["5"],["1"],["1"],["5"]]},{"name":"Rommé","hi":false,"date":"","r":[["23","4","3","32"],["","34","100","18"],["27","56","17","27"],["36","","",""]]},{"name":"Memory","hi":true,"date":"","r":[["16"],["2"],["4"],["7"]]},{"name":"Rommé","hi":false,"date":"","r":[["","16","","5"],["100","","23","17"],["4","16","2",""],["41","100","14","19"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["1","","","","",""],["2","","","4","","-8"],["5","8","","4","8","-12"],["","","8","","","-20"]]},{"name":"Rommé","hi":false,"date":"","r":[["9","72","30","100"],["18","200","8","100"],["19","","200","15"],["","116","",""]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["3","1","4","","","-12"],["2","3","2","4","8","-20"],["3","4","2","4","","-8"],["0","","","","",""]]},{"name":"Rommé","hi":false,"date":"","r":[["200","2","100",""],["56","","","56"],["88","11","19","58"],["","33","19","152"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["2","","","8","","-20"],["1","5","2","","","-8"],["3","3","","","8","-12"],["2","","6","","",""]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"date":"2026-05"},{"id":"spielolympiade-08-2025","oname":"Spielolympiade 08/2025","names":["Ni","Na","Christiane","Christoph"],"guest":[false,false,false,false],"games":[{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["40","50","20","","","-84"],["20","","","80","80","-126"],["10","","40","","","-210"],["20","40","20","","",""]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-20","40","10","10","-140","10","-100","10","-60"],["20","-40","10","-10","-140","-10","-100","-10","20"],["-20","40","10","10","140","-10","-100","10","20"],["20","-40","-30","-10","140","10","300","-10","20"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["10","10","10","10","-40","90","-50","10","50"],["-10","-10","-10","10","-40","-90","-50","-10","-50"],["-10","10","10","10","40","90","-50","-10","50"],["10","-10","-10","-30","40","-90","150","10","-50"]]},{"name":"6-Tage-Rennen","hi":true,"date":"","r":[["-10","-40","-60","-40","","120"],["-30","","-20","","","200"],["-20","-40","","-40","-80",""],["-20","","","","","80"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["3"],["4"],["1"],["2"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-40","10","20","-20"],["-40","10","20","20"],["40","-10","-60","-20"],["40","-10","20","20"]]},{"name":"6-Tage-Rennen","hi":true,"date":"","r":[["-60","-20","","-80","",""],["-10","-50","","","","200"],["-10","","-80","","-80","120"],["","-10","","","","80"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-40","-10","40","-20"],["-40","-10","-120","20"],["40","10","40","-20"],["40","10","40","20"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["10","-600","-20","-200","-20","-20","40","-20"],["10","200","20","600","20","20","40","20"],["-10","200","-20","-200","-20","-20","-120","20"],["-10","200","20","-200","20","20","40","-20"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["10","-40","-20","-10"],["-10","-40","20","10"],["-10","40","-20","-10"],["10","40","20","10"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-10","-20","600","20","-50","-10","-20","-10"],["10","20","-200","20","-50","10","20","10"],["10","20","-200","-60","-50","-10","-20","10"],["-10","-20","-200","20","150","10","20","-10"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["20","-40","-40","-60","10","-40","-300","-400"],["-20","40","40","-60","10","-40","100","-400"],["20","-40","-40","60","-10","40","100","-400"],["-20","40","40","60","-10","40","100","1200"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["40","20","10","40"],["-40","-20","-10","40"],["-40","-20","-10","-120"],["40","20","10","40"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["1"],["3"],["4"]]},{"name":"6-Tage-Rennen","hi":true,"date":"","r":[["-10","-10","","-40","","200"],["-70","-30","-60","","","120"],["","-40","-20","-40","",""],["","","","","-80","80"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-50","50","40","40"],["50","-150","-40","-40"],["50","50","-40","-40"],["-50","50","40","40"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["150","-10","-10","-20","40","10","-20","-40"],["-50","-10","10","-20","40","10","-20","-40"],["-50","10","-10","20","-120","10","20","40"],["-50","10","10","20","40","-30","20","40"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["40","20","-10","10","50","20","20","20"],["-40","20","-10","10","-150","-20","20","-20"],["-40","-20","10","-10","50","-20","20","20"],["40","-20","10","-10","50","20","-60","-20"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"date":"2025-08"},{"id":"spielolympiade-11-2025","oname":"Spielolympiade 11/2025","names":["Ni","Christiane","Christoph"],"guest":[false,false,false],"games":[{"name":"Schafkopf","hi":true,"date":"","r":[["60","60","-20","10","40"],["-120","-30","10","10","-80"],["60","-30","10","-20","40"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["-30","-20","20","45","80","-60","40","-60"],["-30","10","-40","45","80","30","-80","120"],["60","10","20","-90","-160","30","40","-60"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["60","10","-20","-60","-60","80","20","30","-10"],["-30","10","10","-60","-60","80","-10","30","-10"],["-30","-20","10","120","120","-160","-10","-60","20"]]},{"name":"Schafkopf","hi":true,"date":"","r":[["20","-30","20","60"],["-10","-30","-10","-30"],["-10","60","-10","-30"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"date":"2025-11"},{"id":"spielolympiade-08-2026-b","oname":"Spielolympiade 08/2026 (2)","names":["Christiane","Christoph"],"guest":[false,false],"games":[{"name":"Skyjo","hi":false,"date":"","r":[["61","33","35"],["3","",""]]},{"name":"Rommé","hi":false,"date":"","r":[["","4","100","5"],["62","","",""]]},{"name":"Qwixx","hi":false,"date":"","r":[["1"],["2"]]},{"name":"Skyjo","hi":false,"date":"","r":[["12","30","58","25"],["44","60","22","21"]]},{"name":"Rommé","hi":false,"date":"","r":[["","","100",""],["20","4","","78"]]},{"name":"Qwixx","hi":false,"date":"","r":[["2"],["1"]]},{"name":"Skyjo","hi":false,"date":"","r":[["19","23","18","36"],["27","8","30","41"]]},{"name":"Rommé","hi":false,"date":"","r":[["","","30",""],["11","4","","3"]]},{"name":"Qwixx","hi":false,"date":"","r":[["2"],["1"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"date":"2026-08"},{"id":"spielolympiade-08-2026-c","oname":"Spielolympiade 08/2026 (3)","date":"2026-08","names":["Christiane","Christoph","Ni"],"guest":[false,false,false],"games":[{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["1"],["3"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["6","","","4","8","-12"],["1","2","8","","","-8"],["1","6","","4","","-20"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["6","2","2.666666667","","8","-12"],["1","","5.333333333","8","","-20"],["1","6","","","","-8"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["3"],["2"],["1"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["5","7","","","","-8"],["2","","2.666666667","","","-20"],["1","1","5.333333333","8","8","-12"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["5","","5.333333333","4","8","-20"],["2","","2.666666667","","","-12"],["1","8","","4","","-8"]]},{"name":"Schwimmen","hi":false,"date":"","r":[["2"],["3"],["1"]]},{"name":"6-Tage-Rennen","hi":false,"date":"","r":[["","6","5.333333333","","","-20"],["3","","","8","","-12"],["5","2","2.666666667","","8","-8"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"}},{"id":"urlaubsolympiade-06-2025-gardasee","oname":"Urlaubsolympiade 06 2025 Gardasee","date":"2025-06","names":["Timo","Ni","Christiane","Christoph"],"guest":[false,false,false,false],"games":[{"name":"Qwixx","hi":false,"fixed":true,"date":"","r":[["3"],["2"],["1"],[""]]},{"name":"66 Vierer","hi":false,"fixed":true,"date":"","r":[["2"],[""],["2"],[""]]},{"name":"66 Vierer","hi":false,"fixed":true,"date":"","r":[["2"],[""],[""],["2"]]},{"name":"Catan","hi":false,"fixed":true,"date":"","r":[["1"],["2"],[""],["3"]]},{"name":"66 Vierer","hi":false,"fixed":true,"date":"","r":[["2"],["2"],[""],[""]]},{"name":"66 Vierer","hi":false,"fixed":true,"date":"","r":[["2"],["2"],[""],[""]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["1"],[""],["2"],["3"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],[""],["1"],["2"]]},{"name":"Catan","hi":false,"fixed":true,"date":"","r":[["3"],["1"],[""],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["1"],["1"],["2"],["3"]]},{"name":"66 Vierer","hi":false,"fixed":true,"date":"","r":[["2"],["2"],[""],[""]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["3"],["1"],[""],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],[""],["1"],["3"]]},{"name":"Catan","hi":false,"fixed":true,"date":"","r":[["3"],["2"],["2"],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],["3"],[""],["1"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["1"],["2"],[""],["3"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["3"],["2"],[""],["1"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],["2"],["1"],["3"]]},{"name":"Skyjo","hi":false,"fixed":true,"date":"","r":[["2"],["2"],["1"],["3"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[[""],["1"],["2"],["3"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],["3"],["1"],["3"]]},{"name":"Skyjo","hi":false,"fixed":true,"date":"","r":[["2"],[""],["1"],["3"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["3"],["1"],[""],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["1"],["3"],[""],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["3"],["1"],[""],["2"]]},{"name":"Schafkopf","hi":false,"fixed":true,"date":"","r":[["2"],["1"],[""],["3"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"},"avg":true},{"id":"urlaub-08-2024","oname":"Spiele Urlaub 08/2024","date":"2024-08","names":["Ta","Christiane","Christoph","Ni","Na"],"guest":[false,false,false,false,false],"games":[{"name":"Push","hi":true,"date":"","r":[["44","68","22"],["76","39","68"],["58","54","58"],["62","73","55"],["","",""]]},{"name":"Push","hi":true,"date":"2024-08-25","r":[["45","66","44"],["39","42","67"],["52","52","48"],["48","42","19"],["47","62","27"]]},{"name":"Ligretto","hi":true,"date":"","r":[["8","22","1","17","14"],["13","8","2","2","14"],["-6","10","16","11","18"],["","","","",""],["-6","0","5","5","10"]]},{"name":"Ligretto","hi":true,"date":"2024-08-30","r":[["13","18","9"],["","",""],["17","-4","15"],["","0","-7"],["3","4","-10"]]},{"name":"UNO","hi":false,"date":"","r":[["10","4","77","0","33"],["1","46","14","6","0"],["0","3","0","53","26"],["12","5","46","77","171"],["35","0","42","8","17"]]},{"name":"UNO","hi":false,"date":"2024-08-30","r":[["46","28","","40","17"],["","91","3","","2"],["12","","24","28",""],["32","21","5","37","22"],["19","32","23","17","29"]]},{"name":"UNO","hi":false,"date":"2024-08-31","r":[["34","10"],["24","3"],["28","3"],["",""],["",""]]},{"name":"Rommé","hi":false,"date":"","r":[["0","6","2"],["28","3","19"],["15","0","0"],["","",""],["","",""]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"}},{"id":"66-olympiade-best-of-7-11-2026","oname":"66-Olympiade (best of 7)","date":"2026-11","skipIfName":true,"names":["Christoph","Ni"],"games":[{"name":"1.Satz","hi":true,"date":"2026-11-10","r":[["1","3","0","0","0","0"],["0","0","1","3","1","2"]]},{"name":"2.Satz","hi":true,"date":"2026-11-11","r":[["0","3","0","3","3"],["1","0","1","0","0"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"}},{"id":"lana-10-2026","oname":"Spiele-Olympiade-Lana 10/2026","date":"2026-10","skipIfName":true,"names":["Christiane","Christoph"],"games":[{"name":"Rommé","hi":false,"date":"2026-10-27","r":[["153"],["35"]]},{"name":"Kniffel extrem","hi":true,"date":"2026-10-27","r":[["578"],["574"]]},{"name":"Rommé","hi":false,"date":"2026-10-28","r":[["118"],["0"]]},{"name":"Kniffel extrem","hi":true,"date":"2026-10-28","r":[["446"],["541"]]},{"name":"Rommé","hi":false,"date":"2026-10-29","r":[["0"],["52"]]},{"name":"Kniffel extrem","hi":true,"date":"2026-10-29","r":[["555"],["538"]]},{"name":"Rommé","hi":false,"date":"2026-10-30","r":[["23"],["10"]]},{"name":"Kniffel extrem","hi":true,"date":"2026-10-30","r":[["558"],["480"]]},{"name":"Quixx","hi":true,"date":"2026-10-30","r":[["78"],["88"]]}],"active":"sum","bonus":{"on":false,"pct":70,"who":"ahead"}}];
+var S={names:['Spieler 1','Spieler 2'],games:[],active:'sum'};
+function $(id){return document.getElementById(id)}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function blank(){return ['','','']}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fd(s){if(!s)return '';var p=s.split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:s}
+function label(i){
+  var g=S.games[i],base=((g.name||'Spiel').trim())||'Spiel',k=base.toLowerCase(),idx=0,cnt=0;
+  S.games.forEach(function(h,j){
+    var n=(((h.name||'Spiel').trim())||'Spiel').toLowerCase();
+    if(n===k){cnt++;if(j<=i)idx++}
+  });
+  return cnt>1?base+' '+idx:base;
+}
+function newGame(name){
+  var r=S.names.map(blank);
+  return {name:name||('Spiel '+(S.games.length+1)),hi:true,date:today(),r:r};
+}
+function pad(a){a=(a||[]).map(function(x){return x==null?'':String(x)});while(a.length<3)a.push('');return a}
+function norm(){
+  S.games.forEach(function(g){
+    if(g.date===undefined)g.date=today();
+    g.r=(g.r||[]).map(pad);
+    while(g.r.length<S.names.length)g.r.push(blank());
+    var L=Math.max.apply(null,g.r.map(function(a){return a.length}));
+    g.r=g.r.map(function(a){while(a.length<L)a.push('');return a});
+  });
+}
+function save(){try{if(R)localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}}
+function load(){
+  var ok=false;
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){
+      var d=JSON.parse(raw);
+      if(d&&Array.isArray(d.games)){
+        if(Array.isArray(d.names)&&d.names.length>=2)S.names=d.names;
+        S.games=d.games.map(function(g){return {name:g.name,hi:g.hi!==false,date:g.date||'',r:g.r||[]}});
+        S.active=d.active;
+        ok=true;
+      }
+    }
+  }catch(e){}
+  if(!ok){
+    try{
+      var o=JSON.parse(localStorage.getItem('romme-zu-zweit')||'null');
+      if(o){
+        if(o.n0)S.names[0]=o.n0;
+        if(o.n1)S.names[1]=o.n1;
+        (o.games||[]).forEach(function(g){
+          var r=(g.r&&g.r.length===2)?[pad(g.r[0]),pad(g.r[1])]:[pad([g.s[0]]),pad([g.s[1]])];
+          S.games.push({name:g.name||'Spiel',hi:g.hi!==false,r:r});
+        });
+        var v=o.v||[];
+        if(v.some(function(x){return x!==''})&&!(o.cur>=0)){
+          var r=[['','',''],['','','']];
+          v.forEach(function(x,i){if(i<6)r[i%2][Math.floor(i/2)]=x});
+          S.games.push({name:o.gname||'Spiel',hi:o.hi!==false,r:r});
+        }
+      }
+    }catch(e){}
+  }
+  if(!S.games.length)S.games.push(newGame('Rommé'));
+  norm();
+  if(S.active!=='sum'&&!(typeof S.active==='number'&&S.games[S.active]))S.active='sum';
+  save();
+}
+function iv(x){var v=parseFloat(String(x).replace(',','.'));return isNaN(v)?0:v}
+function gsum(g,p){return Math.round(g.r[p].reduce(function(a,x){return a+iv(x)},0)*100)/100}
+function played(g){return g.r.some(function(row){return row.some(function(x){return x!==''})})}
+function places(s,hi){
+  return s.map(function(x){return 1+s.filter(function(y){return hi?y>x:y<x}).length});
+}
+function nm(k){return S.names[k]||('Spieler '+(k+1))}
+function bon(){if(!S.bonus)S.bonus={on:false,pct:70,who:'ahead'};return S.bonus}
+function partOf(g){return S.names.map(function(_,p){return !!(g.r[p]&&g.r[p].some(function(x){return x!==''}))})}
+function isGuest(k){return !!(S.guest&&S.guest[k])}
+function nPart(g){return partOf(g).filter(Boolean).length}
+function maxN(){var m=0;S.games.forEach(function(g){if(played(g)){var n=nPart(g);if(n>m)m=n}});return m}
+function gfac(g){
+  if(GN!==null){var n0=nPart(g);return(GN&&n0)?n0/GN:1}
+  if(!S.korr)return 1;
+  var N=maxN(),n=nPart(g);return(N&&n)?n/N:1;
+}
+function globalN(list){
+  var keep=S,m=0;
+  list.forEach(function(o){S=o;var x=maxN();if(x>m)m=x});
+  S=keep;return m;
+}
+function placesG(g){
+  var s=S.names.map(function(_,p){return gsum(g,p)}),pt=partOf(g);
+  if(g.fixed)return s.map(function(x,k){return pt[k]?x:null});
+  return s.map(function(x,k){
+    if(!pt[k])return null;
+    var c=0;
+    s.forEach(function(y,j){
+      if(j===k||!pt[j])return;
+      if(!isGuest(k)&&isGuest(j))return;
+      if(g.hi?y>x:y<x)c++;
+    });
+    return c+1;
+  });
+}
+function regIdx(g){
+  var pt=partOf(g),idx=[];
+  S.names.forEach(function(_,k){if(pt[k]&&!isGuest(k))idx.push(k)});
+  return idx;
+}
+function bonusesG(g){
+  var s=S.names.map(function(_,p){return gsum(g,p)}),idx=regIdx(g);
+  var sub=bonuses(idx.map(function(k){return s[k]}),g.hi),out=S.names.map(function(){return 0});
+  idx.forEach(function(k,i){out[k]=sub[i]});
+  return out;
+}
+function bonusHitsG(g){
+  var s=S.names.map(function(_,p){return gsum(g,p)}),idx=regIdx(g);
+  return bonusHits(idx.map(function(k){return s[k]}),g.hi).map(function(h){
+    h.na=idx.filter(function(k){return s[k]===h.a}).map(nm).join(' & ');
+    h.nb=idx.filter(function(k){return s[k]===h.b}).map(nm).join(' & ');
+    return h;
+  });
+}
+function bonusHits(s,hi,cfg){
+  var b=cfg||bon(),res=[];
+  if(!b.on)return res;
+  var pct=parseFloat(b.pct);if(isNaN(pct))pct=70;
+  var tot=s.reduce(function(a,x){return a+Math.abs(x)},0);
+  if(!tot)return res;
+  var lv=[];
+  s.forEach(function(x){if(lv.indexOf(x)<0)lv.push(x)});
+  lv.sort(function(a,c){return hi?c-a:a-c});
+  for(var i=0;i+1<lv.length;i++){
+    var gap=Math.abs(lv[i]-lv[i+1]),share=gap/tot*100;
+    if(share>pct)res.push({a:lv[i],b:lv[i+1],gap:gap,share:share,tot:tot});
+  }
+  return res;
+}
+function fmtn(x){return String(Math.round(x*10)/10).replace('.',',')}
+function bonuses(s,hi,cfg){
+  var b=cfg||bon(),out=s.map(function(){return 0});
+  if(!b.on)return out;
+  var pct=parseFloat(b.pct);if(isNaN(pct))pct=70;
+  var tot=s.reduce(function(a,x){return a+Math.abs(x)},0);
+  if(!tot)return out;
+  var lv=[];
+  s.forEach(function(x){if(lv.indexOf(x)<0)lv.push(x)});
+  lv.sort(function(a,c){return hi?c-a:a-c});
+  for(var i=0;i+1<lv.length;i++){
+    var gap=Math.abs(lv[i]-lv[i+1]);
+    if(gap/tot*100>pct){
+      s.forEach(function(x,p){
+        var idx=lv.indexOf(x);
+        if(b.who==='behind'){if(idx>i)out[p]=1}
+        else{if(idx<=i)out[p]=-1}
+      });
+    }
+  }
+  return out;
+}
+var RM=null;
+function pCount(k){var n=0;S.games.forEach(function(g){if(g.r[k]&&g.r[k].some(function(x){return x!==''}))n++});return n}
+function removePlayer(k){
+  if(S.names.length<=2){RM={k:-1,msg:'Mindestens 2 Spieler bleiben.'};render();return}
+  var n=pCount(k);
+  if(n>0&&!(RM&&RM.k===k&&RM.ok)){RM={k:k,ok:true,msg:nm(k)+' hat Punkte in '+n+' Spiel(en). Nochmal auf Entfernen tippen, um alles von '+nm(k)+' endgültig zu löschen.'};render();return}
+  S.names.splice(k,1);
+  if(S.guest)S.guest.splice(k,1);
+  S.games.forEach(function(g){g.r.splice(k,1)});
+  RM=null;save();render();
+}
+function rmBtn(k){
+  var b=el('button','','Entfernen');
+  b.style.cssText='border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:4px 10px;font-size:.8rem;margin-left:auto';
+  b.setAttribute('aria-label',nm(k)+' entfernen');
+  b.onclick=function(){removePlayer(k)};
+  return b;
+}
+function addPlayer(){
+  S.names.push('Spieler '+(S.names.length+1));
+  norm();save();render();
+}
+function tab(label,on,fn){var b=el('button','',label);if(on)b.className='on';b.onclick=fn;return b}
+function renderTabs(){
+  var t=$('tabs');t.innerHTML='';
+  t.appendChild(tab('Zusammenfassung',S.active==='sum',function(){S.active='sum';save();render()}));
+  S.games.forEach(function(g,i){
+    t.appendChild(tab(label(i),S.active===i,function(){S.active=i;save();render()}));
+  });
+  var p=tab('+',false,function(){S.games.push(newGame());S.active=S.games.length-1;save();render()});
+  p.classList.add('plus');p.setAttribute('aria-label','Neues Spiel hinzufügen');
+  t.appendChild(p);
+}
+function addBtn(){
+  var b=el('button','addp','+ Spieler hinzufügen');
+  b.onclick=addPlayer;return b;
+}
+function renderGame(g){
+  var v=$('view');v.innerHTML='';
+  var np=S.names.length;
+  var gi=el('input','g');gi.value=g.name;gi.placeholder='Name des Spiels';
+  gi.style.flex='1 1 50%';
+  gi.oninput=function(){g.name=gi.value;save();renderTabs()};
+  var di=el('input','g');di.type='date';di.value=g.date||'';
+  di.style.flex='1 1 42%';di.style.minWidth='0';
+  di.oninput=function(){g.date=di.value;save()};
+  var hd=el('div');hd.style.display='flex';hd.style.gap='8px';
+  hd.appendChild(gi);hd.appendChild(di);
+  v.appendChild(hd);
+  var card=el('div','card'),tb=el('table');
+  tb.style.minWidth=(64+np*84)+'px';
+  var h=el('tr');h.appendChild(el('th'));
+  S.names.forEach(function(_,k){
+    var th=el('th'),ni=el('input','n');ni.value=S.names[k];
+    ni.oninput=function(){S.names[k]=ni.value;save();upd()};
+    th.appendChild(ni);
+    if(np>2){var rb2=el('button','','Entfernen');rb2.style.cssText='border:0;background:none;color:var(--mu);font-size:.72rem;padding:2px';rb2.onclick=function(){removePlayer(k)};th.appendChild(rb2)}
+    h.appendChild(th);
+  });
+  tb.appendChild(h);
+  for(var r=0;r<g.r[0].length;r++){
+    (function(r){
+      var tr=el('tr');tr.appendChild(el('td','rl','Runde '+(r+1)));
+      S.names.forEach(function(_,p){
+        var td=el('td'),i=el('input');i.type='number';i.step='any';i.value=g.r[p][r];
+        i.oninput=function(){g.r[p][r]=i.value;save();upd()};
+        td.appendChild(i);tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    })(r);
+  }
+  var sr=el('tr','sum');sr.appendChild(el('td','','Summe'));
+  var cells=S.names.map(function(){var c=el('td','','0');sr.appendChild(c);return c});
+  tb.appendChild(sr);card.appendChild(tb);v.appendChild(card);
+  var rb=el('div','mode');
+  var ar=el('button','','+ Runde hinzufügen');
+  ar.onclick=function(){g.r.forEach(function(a){a.push('')});save();render()};
+  var dr=el('button','','− Leere Runde entfernen');
+  var rh=el('div','hint','');
+  dr.onclick=function(){
+    var L=g.r[0].length;
+    if(L<=1){rh.textContent='Mindestens eine Runde bleibt stehen.';return}
+    var empty=g.r.every(function(a){return a[L-1]===''});
+    if(!empty){rh.textContent='Die letzte Runde hat schon Punkte und bleibt erhalten.';return}
+    g.r.forEach(function(a){a.pop()});save();render();
+  };
+  rb.appendChild(ar);rb.appendChild(dr);
+  v.appendChild(rb);v.appendChild(rh);
+  var res=el('div','res');v.appendChild(res);
+  var m=el('div','mode'),bh=el('button','','Meiste Punkte gewinnt'),bl=el('button','','Wenigste Punkte gewinnt');
+  m.appendChild(bh);m.appendChild(bl);v.appendChild(m);
+  var fl=el('label');fl.style.display='flex';fl.style.alignItems='center';fl.style.gap='10px';fl.style.marginTop='12px';
+  var fc=el('input');fc.type='checkbox';fc.checked=!!g.fixed;fc.style.width='22px';fc.style.height='22px';fc.style.flex='0 0 auto';
+  fc.onchange=function(){g.fixed=fc.checked;save();upd()};
+  fl.appendChild(fc);fl.appendChild(el('span','','Eingetragene Werte sind direkt die Platzpunkte (keine Berechnung)'));
+  v.appendChild(fl);
+  v.appendChild(addBtn());
+  var rc=el('div','card');rc.style.marginTop='12px';
+  var rt=el('div','','Spieler entfernen');rt.style.fontWeight='600';rc.appendChild(rt);
+  rc.appendChild(el('div','gm','Entfernt den Spieler aus der ganzen Olympiade (alle Spiele).'));
+  S.names.forEach(function(_,k){
+    var row=el('div');row.style.cssText='display:flex;align-items:center;gap:10px;margin-top:8px';
+    row.appendChild(el('span','',nm(k)));row.appendChild(rmBtn(k));rc.appendChild(row);
+  });
+  if(RM&&RM.msg){var rm2=el('div','hint',RM.msg);rm2.style.color='var(--tx)';rc.appendChild(rm2)}
+  v.appendChild(rc);
+  v.appendChild(el('div','hint','Dieses Spiel bleibt als eigener Reiter erhalten.'));
+  bh.onclick=function(){g.hi=true;save();upd()};
+  bl.onclick=function(){g.hi=false;save();upd()};
+  function upd(){
+    var s=S.names.map(function(_,p){return gsum(g,p)});
+    s.forEach(function(x,p){cells[p].textContent=x});
+    bh.className=g.hi?'on':'';bl.className=g.hi?'':'on';
+    var pt=partOf(g),np2=pt.filter(Boolean).length,any=np2>0,done=true,L=g.r[0].length;
+    for(var q=0;q<L;q++){
+      var c=0;g.r.forEach(function(row,p){if(pt[p]&&row[q]!=='')c++});
+      if(c<np2)done=false;
+    }
+    if(!any){res.textContent='Trag die Punkte ein';return}
+    var pl=placesG(g),best=[],cnt=0;
+    pl.forEach(function(x,i){if(x!==null){cnt++;if(x===1)best.push(i)}});
+    if(!best.length){res.textContent='Platzpunkte direkt eingetragen';return}
+    if(best.length===cnt){res.textContent=done?'🤝 Unentschieden!':'Zwischenstand: Gleichstand';return}
+    var who=best.map(nm).join(' & ');
+    res.textContent=(done?'🏆 ':'Zwischenstand: ')+who+(done?(best.length>1?' gewinnen!':' gewinnt!'):(best.length>1?' liegen vorn':' liegt vorn'));
+  }
+  upd();
+}
+function renderSum(){
+  var v=$('view');v.innerHTML='';
+  var np=S.names.length;
+  var card=el('div','card'),tb=el('table');
+  tb.style.minWidth=(100+np*74)+'px';
+  var th=el('thead'),h=el('tr');
+  h.appendChild(el('th','','Spiel'));
+  S.names.forEach(function(_,k){h.appendChild(el('th','',nm(k)))});
+  th.appendChild(h);tb.appendChild(th);
+  var body=el('tbody'),tot=S.names.map(function(){return 0}),cnt=S.names.map(function(){return 0}),ws=S.names.map(function(){return 0}),n=0;
+  var mv=function(k){return S.avg?(ws[k]?r2(tot[k]/ws[k]):Infinity):r2(tot[k])};
+  S.games.forEach(function(g,i){
+    var tr=el('tr','gr'),c=el('td');
+    var b=el('button','lk',label(i));
+    b.onclick=function(){S.active=i;save();render()};
+    c.appendChild(b);
+    c.appendChild(el('div','gm',(g.date?fd(g.date)+' · ':'')+(g.fixed?'Platzpunkte direkt eingetragen':(g.hi?'meiste Punkte gewinnt':'wenigste Punkte gewinnt'))));
+    tr.appendChild(c);
+    if(!played(g)){
+      S.names.forEach(function(){var e=el('td');e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc','offen'));tr.appendChild(e)});
+    }else{
+      var s=S.names.map(function(_,p){return gsum(g,p)}),pl=placesG(g),bo=bonusesG(g),gf=gfac(g);
+      n++;
+      S.names.forEach(function(_,k){
+        var e=el('td');
+        if(pl[k]===null){e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc','nicht dabei'));tr.appendChild(e);return}
+        tot[k]+=(pl[k]+bo[k])*gf;cnt[k]++;ws[k]+=gf;
+        e.appendChild(el('div','pl',String(pl[k]+bo[k])));
+        e.appendChild(el('div','sc',s[k]+' Pkt.'+(bo[k]?' · Bonus '+(bo[k]>0?'+':'−')+Math.abs(bo[k]):'')+(gf!==1?' · Faktor '+f2(gf):'')));
+        var rl=g.r[k].filter(function(x){return x!==''}).join(' · ');
+        if(rl)e.appendChild(el('div','sc',rl));
+        tr.appendChild(e);
+      });
+    }
+    body.appendChild(tr);
+  });
+  var t=el('tr','tot');
+  t.appendChild(el('td','','Gesamt'));
+  tot.forEach(function(x){t.appendChild(el('td','',f2(x)))});
+  body.appendChild(t);
+  if(S.avg&&n){
+    var ta=el('tr','tot');
+    ta.appendChild(el('td','','Ø pro Spiel'));
+    tot.forEach(function(x,k){ta.appendChild(el('td','',ws[k]?f2(x/ws[k]):'-'))});
+    body.appendChild(ta);
+  }
+  tb.appendChild(body);card.appendChild(tb);v.appendChild(card);
+  var res=el('div','res');
+  if(!n)res.textContent='Noch keine Punkte eingetragen';
+  else{
+    var reg=[];
+    S.names.forEach(function(_,k){if(!isGuest(k))reg.push(k)});
+    var mn=Math.min.apply(null,reg.map(mv)),lead=reg.filter(function(k){return mv(k)===mn});
+    if(lead.length===reg.length)res.textContent='Gleichstand in der Gesamtwertung';
+    else res.textContent='🏆 '+lead.map(nm).join(' & ')+(lead.length>1?' führen':' führt')+' die Gesamtwertung an';
+  }
+  v.appendChild(res);
+  if(n>0){
+    var base=S.names.map(function(){return 0}),bsum=base.slice(),wins=base.slice();
+    S.games.forEach(function(g){
+      if(!played(g))return;
+      var pl2=placesG(g),bo3=bonusesG(g),gf2=gfac(g);
+      pl2.forEach(function(x,k){if(x===null)return;base[k]+=x*gf2;bsum[k]+=bo3[k]*gf2;if(x===1)wins[k]++});
+    });
+    var showB=!!bon().on;
+    var regs=[],gst=[];
+    S.names.forEach(function(_,k){if(isGuest(k))gst.push(k);else regs.push(k)});
+    var allTied=regs.every(function(k){return mv(k)===mv(regs[0])});
+    var ord=regs.slice().sort(function(a,c){return mv(a)-mv(c)||a-c}).concat(gst);
+    var rc=el('div','card');rc.style.marginTop='14px';
+    var rt=el('div','','Gesamtwertung');rt.style.fontWeight='700';rt.style.fontSize='1.1rem';rt.style.marginBottom='6px';
+    rc.appendChild(rt);
+    var rtb=el('table','rk');
+    var rh=el('tr');
+    ['Platz','Spieler','Siege','Platzpunkte'].concat(showB?['Bonus']:[]).concat(S.avg?['Spiele','Gesamt','Ø pro Spiel']:['Gesamt']).forEach(function(t){rh.appendChild(el('th','',t))});
+    rtb.appendChild(rh);
+    ord.forEach(function(k){
+      var gs=isGuest(k);
+      var rank=1+regs.filter(function(j){return mv(j)<mv(k)}).length;
+      var medal=(!gs&&!allTied&&rank<=3)?['🥇','🥈','🥉'][rank-1]:'';
+      var tr=el('tr',(!gs&&!allTied&&rank===1)?'first':'');
+      var c1=el('td','',gs?'Gast':(medal||(rank+'.')));c1.style.fontSize=gs?'.8rem':'1.2rem';
+      tr.appendChild(c1);
+      tr.appendChild(el('td','nm',nm(k)));
+      tr.appendChild(el('td','',String(wins[k])));
+      tr.appendChild(el('td','',f2(base[k])));
+      if(showB)tr.appendChild(el('td','',bsum[k]?((bsum[k]>0?'+':'−')+f2(Math.abs(bsum[k]))):'0'));
+      if(S.avg){
+        tr.appendChild(el('td','',String(cnt[k])));
+        tr.appendChild(el('td','',f2(tot[k])));
+        tr.appendChild(el('td','tt',ws[k]?f2(tot[k]/ws[k]):'-'));
+      }else tr.appendChild(el('td','tt',f2(tot[k])));
+      rtb.appendChild(tr);
+    });
+    rc.appendChild(rtb);
+    v.appendChild(rc);
+  }
+  v.appendChild(addBtn());
+  var ac=el('div','card');ac.style.marginTop='12px';
+  var alb=el('label');alb.style.display='flex';alb.style.alignItems='center';alb.style.gap='10px';
+  var acb=el('input');acb.type='checkbox';acb.checked=!!S.avg;
+  acb.style.width='22px';acb.style.height='22px';acb.style.flex='0 0 auto';
+  acb.onchange=function(){S.avg=acb.checked;save();render()};
+  alb.appendChild(acb);alb.appendChild(el('span','','Gesamtwertung nach Punkte-Schnitt pro Spiel'));
+  ac.appendChild(alb);
+  ac.appendChild(el('div','gm','Sinnvoll, wenn nicht immer alle Spieler mitgespielt haben. Dann entscheidet der Durchschnitt der Platzpunkte pro gespieltem Spiel statt der Gesamtsumme.'));
+  var klb=el('label');klb.style.display='flex';klb.style.alignItems='center';klb.style.gap='10px';klb.style.marginTop='14px';
+  var kcb=el('input');kcb.type='checkbox';kcb.checked=!!S.korr;
+  kcb.style.width='22px';kcb.style.height='22px';kcb.style.flex='0 0 auto';
+  kcb.onchange=function(){S.korr=kcb.checked;save();render()};
+  klb.appendChild(kcb);klb.appendChild(el('span','','Korrekturfaktor für die Spielerzahl'));
+  ac.appendChild(klb);
+  ac.appendChild(el('div','gm','Jedes Spiel zählt linear nach Spielerzahl: Faktor = Spieler im Spiel ÷ höchste Spielerzahl der Olympiade. Bei höchstens 4 Spielern zählt ein Spiel mit 2 Spielern also nur halb (Faktor 0,5), eines mit 4 Spielern voll. Im Schnitt werden die Spiele entsprechend gewichtet.'));
+  v.appendChild(ac);
+  var gc=el('div','card');gc.style.marginTop='12px';
+  var gt=el('div','','Spieler und Gäste');gt.style.fontWeight='600';
+  gc.appendChild(gt);
+  gc.appendChild(el('div','gm','Ein Gast verändert die Platzierung der anderen nicht und steht nicht in der Gesamtwertung.'));
+  S.names.forEach(function(_,k){
+    var lb=el('label');lb.style.display='flex';lb.style.alignItems='center';lb.style.gap='10px';lb.style.marginTop='8px';
+    var gcb=el('input');gcb.type='checkbox';gcb.checked=isGuest(k);
+    gcb.style.width='22px';gcb.style.height='22px';gcb.style.flex='0 0 auto';
+    gcb.onchange=function(){if(!S.guest)S.guest=[];S.guest[k]=gcb.checked;save();render()};
+    lb.appendChild(gcb);lb.appendChild(el('span','',nm(k)+' ist Gast'));lb.appendChild(rmBtn(k));
+    gc.appendChild(lb);
+  });
+  if(RM&&RM.msg){var rmm=el('div','hint',RM.msg);rmm.style.color='var(--tx)';gc.appendChild(rmm)}
+  v.appendChild(gc);
+  var bb=bon();
+  var bc=el('div','card');bc.style.marginTop='12px';
+  var brow=el('label');brow.style.display='flex';brow.style.alignItems='center';brow.style.gap='10px';
+  var cb=el('input');cb.type='checkbox';cb.checked=!!bb.on;
+  cb.style.width='22px';cb.style.height='22px';cb.style.flex='0 0 auto';
+  brow.appendChild(cb);brow.appendChild(el('span','','Bonusregel bei großem Abstand'));
+  bc.appendChild(brow);
+  var bo2=el('div');bo2.style.display=bb.on?'block':'none';bo2.style.marginTop='10px';
+  bo2.appendChild(el('div','gm','Wenn der Abstand zwischen zwei benachbarten Plätzen größer ist als diese Prozent der Gesamtpunkte des Spiels (höchstens 1 Bonuspunkt pro Spieler und Spiel):'));
+  var prow=el('div');prow.style.display='flex';prow.style.alignItems='center';prow.style.gap='8px';prow.style.margin='8px 0';
+  var pi=el('input');pi.type='number';pi.min='0';pi.max='100';pi.step='1';pi.value=String(bb.pct);pi.style.width='90px';
+  prow.appendChild(pi);prow.appendChild(el('span','','%'));
+  bo2.appendChild(prow);
+  var ws=el('select');
+  [['ahead','Alle vor dem Abstand bekommen −1 Punkt (Bonus)'],['behind','Alle hinter dem Abstand bekommen +1 Punkt']].forEach(function(o){
+    var op=el('option','',o[1]);op.value=o[0];ws.appendChild(op);
+  });
+  ws.value=bb.who==='behind'?'behind':'ahead';
+  ws.style.width='100%';ws.style.padding='10px';ws.style.borderRadius='10px';ws.style.border='1px solid var(--bd)';
+  ws.style.background='var(--card)';ws.style.color='var(--tx)';ws.style.fontSize='.95rem';
+  bo2.appendChild(ws);
+  bc.appendChild(bo2);
+  cb.onchange=function(){bb.on=cb.checked;save();render()};
+  pi.onchange=function(){var x=parseFloat(pi.value);bb.pct=isNaN(x)?70:x;save();render()};
+  ws.onchange=function(){bb.who=ws.value;save();render()};
+  v.appendChild(bc);
+  if(bb.on){
+    var lc=el('div','card');lc.style.marginTop='12px';
+    var lt=el('div','','So kamen die Bonuspunkte zustande');lt.style.fontWeight='600';
+    lc.appendChild(lt);
+    var found=false;
+    S.games.forEach(function(g,i){
+      if(!played(g))return;
+      var hits=bonusHitsG(g);
+      if(!hits.length)return;
+      found=true;
+      var bo=bonusesG(g);
+      var blk=el('div');blk.style.marginTop='12px';
+      var bt=el('div','',label(i)+(g.date?' · '+fd(g.date):''));bt.style.fontWeight='600';
+      blk.appendChild(bt);
+      hits.forEach(function(h){
+        var na=h.na;
+        var nb=h.nb;
+        blk.appendChild(el('div','gm','Abstand '+na+' ('+h.a+' Pkt.) zu '+nb+' ('+h.b+' Pkt.): '+h.gap+' von '+h.tot+' Gesamtpunkten = '+fmtn(h.share)+' %'));
+      });
+      var who=S.names.map(function(_,p){return bo[p]?nm(p)+' ('+(bo[p]>0?'+':'−')+Math.abs(bo[p])+')':''}).filter(Boolean).join(', ');
+      var bw=el('div','','→ Bonus: '+who);bw.style.marginTop='4px';
+      blk.appendChild(bw);
+      lc.appendChild(blk);
+    });
+    if(!found){var nf=el('div','gm','Bisher wurde kein Bonuspunkt vergeben.');nf.style.marginTop='6px';lc.appendChild(nf)}
+    v.appendChild(lc);
+  }
+  v.appendChild(el('div','hint','Platz 1 = 1 Punkt, Platz 2 = 2 Punkte und so weiter. Wer die wenigsten Punkte hat, führt.'));
+}
+function bonA(){if(!R.bonusAll)R.bonusAll={on:false,pct:70,who:'ahead'};return R.bonusAll}
+function bonusCard(v,cfg,intro){
+  var bc=el('div','card');bc.style.marginTop='12px';
+  var brow=el('label');brow.style.display='flex';brow.style.alignItems='center';brow.style.gap='10px';
+  var cb=el('input');cb.type='checkbox';cb.checked=!!cfg.on;
+  cb.style.width='22px';cb.style.height='22px';cb.style.flex='0 0 auto';
+  brow.appendChild(cb);brow.appendChild(el('span','','Bonusregel bei großem Abstand'));
+  bc.appendChild(brow);
+  var bo2=el('div');bo2.style.display=cfg.on?'block':'none';bo2.style.marginTop='10px';
+  bo2.appendChild(el('div','gm',intro));
+  var prow=el('div');prow.style.display='flex';prow.style.alignItems='center';prow.style.gap='8px';prow.style.margin='8px 0';
+  var pi=el('input');pi.type='number';pi.min='0';pi.max='100';pi.step='any';pi.value=String(cfg.pct);pi.style.width='90px';
+  prow.appendChild(pi);prow.appendChild(el('span','','%'));
+  bo2.appendChild(prow);
+  var ws=el('select');
+  [['ahead','Alle vor dem Abstand bekommen −1 Punkt (Bonus)'],['behind','Alle hinter dem Abstand bekommen +1 Punkt']].forEach(function(o){
+    var op=el('option','',o[1]);op.value=o[0];ws.appendChild(op);
+  });
+  ws.value=cfg.who==='behind'?'behind':'ahead';
+  ws.style.width='100%';ws.style.padding='10px';ws.style.borderRadius='10px';ws.style.border='1px solid var(--bd)';
+  ws.style.background='var(--card)';ws.style.color='var(--tx)';ws.style.fontSize='.95rem';
+  bo2.appendChild(ws);
+  bc.appendChild(bo2);
+  cb.onchange=function(){cfg.on=cb.checked;save();render()};
+  pi.onchange=function(){var x=parseFloat(pi.value);cfg.pct=isNaN(x)?70:x;save();render()};
+  ws.onchange=function(){cfg.who=ws.value;save();render()};
+  v.appendChild(bc);
+}
+function okey(o){
+  var d=o.date||'';
+  if(!d){var m='';(o.games||[]).forEach(function(g){if(g.date&&(!m||g.date<m))m=g.date});d=m}
+  return d.slice(0,7)||'9999-99';
+}
+function fdm(o){var k=okey(o);return k==='9999-99'?'':k.slice(5,7)+'/'+k.slice(0,4)}
+function byDate(all){
+  return R.olys.map(function(o,i){return {o:o,i:i}}).filter(function(t){return all||!t.o.skip}).sort(function(a,b){
+    var x=okey(a.o),y=okey(b.o);
+    return x<y?-1:x>y?1:a.i-b.i;
+  }).map(function(t){return t.o});
+}
+function olyWinners(o,flt){
+  var d=olyData(o,flt),regs=[];
+  d.names.forEach(function(_,k){if(!d.guest[k]&&d.cnt[k]>0)regs.push(k)});
+  if(!regs.length)return [];
+  var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+  var mn=Math.min.apply(null,regs.map(mv));
+  var w=regs.filter(function(k){return mv(k)===mn});
+  if(w.length===regs.length&&regs.length>1)return [];
+  return w.map(function(k){return (d.names[k]||'').trim().toLowerCase()});
+}
+function olyMedals(o,flt){
+  var d=olyData(o,flt),regs=[],n=0;
+  d.names.forEach(function(_,k){if(d.cnt[k]>0)n++;if(!d.guest[k]&&d.cnt[k]>0)regs.push(k)});
+  var res={n:n,list:[]};
+  if(regs.length<2)return res;
+  var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+  if(regs.every(function(k){return mv(k)===mv(regs[0])}))return res;
+  regs.forEach(function(k){
+    var rank=1+regs.filter(function(j){return mv(j)<mv(k)}).length;
+    res.list.push({key:(d.names[k]||'').trim().toLowerCase(),name:d.names[k],rank:rank});
+  });
+  return res;
+}
+function medalData(list,flt){
+  var infos=list.map(function(o){return olyMedals(o,flt)});
+  var nmax=0;
+  infos.forEach(function(x){if(x.n>nmax)nmax=x.n});
+  var cols=Math.max(3,nmax);
+  var m={},order=[];
+  infos.forEach(function(x){
+    var val=(fPl()&&nmax)?x.n/nmax:1;
+    x.list.forEach(function(e){
+      var r=m[e.key];
+      if(!r){r=m[e.key]={name:e.name,p:[],oly:0};for(var i=0;i<cols;i++)r.p.push(0);order.push(e.key)}
+      r.oly++;
+      if(e.rank>=1&&e.rank<=cols)r.p[e.rank-1]+=val;
+    });
+  });
+  var rows=order.map(function(k){var r=m[k];r.tot=r.p[0]+r.p[1]+r.p[2];r.mp=3*r.p[0]+2*r.p[1]+r.p[2];return r});
+  var mcmp=function(a,b){if(wm()==='medals'){var d0=r2(b.mp)-r2(a.mp);if(d0)return d0}for(var i=0;i<cols;i++){var d=r2(b.p[i])-r2(a.p[i]);if(d)return d}return 0};
+  rows.sort(function(a,b){return mcmp(a,b)||a.name.localeCompare(b.name)});
+  rows.forEach(function(r){r.rank=1+rows.filter(function(x){return mcmp(x,r)<0}).length});
+  return {rows:rows,nmax:nmax,cols:cols,byKey:m};
+}
+function placeTable(list,flt){
+  var infos=list.map(function(o){return {o:o,m:olyMedals(o,flt)}});
+  var nmax=0;
+  infos.forEach(function(x){if(x.m.n>nmax)nmax=x.m.n});
+  var cols=Math.max(3,nmax);
+  var rows=infos.map(function(x){
+    var val=(fPl()&&nmax)?x.m.n/nmax:1;
+    var pl=[];
+    for(var i=0;i<cols;i++)pl.push([]);
+    x.m.list.forEach(function(e){if(e.rank>=1&&e.rank<=cols)pl[e.rank-1].push(e.name)});
+    return {name:x.o.oname||'Olympiade',dm:fdm(x.o),n:x.m.n,pts:val,places:pl};
+  });
+  return {rows:rows,cols:cols,nmax:nmax};
+}
+function olyN(o,flt){
+  var d=olyData(o,flt),n=0;
+  d.names.forEach(function(_,k){if(d.cnt[k]>0)n++});
+  return n;
+}
+function maxPlayers(list,flt){
+  var m=0;
+  list.forEach(function(o){var n=olyN(o,flt);if(n>m)m=n});
+  return m;
+}
+function addOlyWins(tot,sorted,flt){
+  var nmax=fWins()?maxPlayers(sorted,flt):0;
+  sorted.forEach(function(o){
+    var val=(fWins()&&nmax)?olyN(o,flt)/nmax:1;
+    olyWinners(o,flt).forEach(function(key){if(tot[key])tot[key].owins=(tot[key].owins||0)+val});
+  });
+}
+var WNAME={avg:'Durchschnittspunkte',wins:'Anzahl der Siege',medals:'Medaillenpunkte'};
+var WHINT={avg:'Wer den niedrigsten Schnitt der Platzpunkte pro Spiel hat, führt (inklusive Bonus).',
+  wins:'Es zählen die Siege der Olympiaden; bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.',
+  medals:'Gold 3, Silber 2, Bronze 1 Punkt; bei Gleichstand entscheiden die Siege der Olympiaden, dann der Durchschnitt.'};
+function wm(){return (R&&(R.wmode==='wins'||R.wmode==='medals'))?R.wmode:'avg'}
+function fAvg(){return wm()==='avg'&&!!R.korr}
+function fWins(){return wm()==='wins'&&!!R.korr}
+function fMed(){return wm()==='medals'&&!!R.korr}
+function factorOn(){return fAvg()||fWins()||fMed()}
+function fPl(){return fWins()||fMed()}
+function bonEff(){return wm()==='avg'?bonA():{on:false,pct:70,who:'ahead'}}
+function rkCmp(a,b){
+  var m=wm();
+  if(m==='wins'){
+    var A=a.pv||[],B=b.pv||[],n=Math.max(A.length,B.length);
+    for(var i=0;i<n;i++){var d=r2(B[i]||0)-r2(A[i]||0);if(d)return d}
+    return 0;
+  }
+  if(m==='medals')return (r2(b.mp||0)-r2(a.mp||0))||(r2(b.owins||0)-r2(a.owins||0))||(r2(a.avg)-r2(b.avg));
+  return r2(a.avg)-r2(b.avg);
+}
+function r2(x){return Math.round(x*100)/100}
+function f2(x){return String(r2(x)).replace('.',',')}
+function oStats(o,flt,gn){
+  var keep=S;S=o;GN=(gn==null?null:gn);
+  var m={};
+  o.games.forEach(function(g){
+    if(!played(g)||(flt&&!flt(g)))return;
+    var pl=placesG(g),bo=bonusesG(g),gf=gfac(g);
+    S.names.forEach(function(n,k){
+      if(pl[k]===null)return;
+      var key=(n||'').trim().toLowerCase();
+      var e=m[key]||(m[key]={name:n,games:0,pts:0,wins:0,ws:0});
+      e.games++;e.pts+=(pl[k]+bo[k])*gf;e.ws+=gf;if(pl[k]===1)e.wins++;
+    });
+  });
+  S=keep;GN=null;
+  return m;
+}
+var PAL=[[47,125,79],[217,83,79],[59,130,246],[245,158,11],[139,92,246],[20,184,166],[236,72,153],[100,116,139]];
+function palCss(i){var c=PAL[i%PAL.length];return 'rgb('+c[0]+','+c[1]+','+c[2]+')'}
+function chartData(sorted,mode,flt){
+  var labels=[],cnt={};
+  sorted.forEach(function(o,i){
+    var l=fdm(o)||('#'+(i+1));
+    cnt[l]=(cnt[l]||0)+1;
+    labels.push({l:l,full:o.oname||'Olympiade'});
+  });
+  var seen={};
+  labels.forEach(function(x){if(cnt[x.l]>1){seen[x.l]=(seen[x.l]||0)+1;x.l=x.l+' ('+seen[x.l]+')'}});
+  var series={},order=[],maxRank=0;
+  var add=function(key,name,idx,rank){
+    var s=series[key];
+    if(!s){s=series[key]={name:name,pts:sorted.map(function(){return null})};order.push(key)}
+    s.pts[idx]=rank;
+    if(rank>maxRank)maxRank=rank;
+  };
+  if(mode==='cum'){
+    for(var k=1;k<=sorted.length;k++){
+      var od=overallData(flt,sorted.slice(0,k));
+      od.rows.forEach(function(e){
+        var rank=1+od.rows.filter(function(x){return rkCmp(x,e)<0}).length;
+        add(e.key,e.name,k-1,rank);
+      });
+    }
+  }else{
+    sorted.forEach(function(o,i){
+      olyMedals(o,flt).list.forEach(function(e){add(e.key,e.name,i,e.rank)});
+    });
+  }
+  var keep=[];
+  labels.forEach(function(_,i){if(order.some(function(k){return series[k].pts[i]!==null}))keep.push(i)});
+  labels=keep.map(function(i){return labels[i]});
+  order.forEach(function(k){series[k].pts=keep.map(function(i){return series[k].pts[i]})});
+  return {labels:labels,series:series,order:order,maxRank:maxRank};
+}
+function buildChart(data){
+  var NS='http://www.w3.org/2000/svg';
+  var mk=function(tag,attrs){
+    var e=document.createElementNS(NS,tag);
+    Object.keys(attrs||{}).forEach(function(k){e.setAttribute(k,String(attrs[k]))});
+    return e;
+  };
+  var n=data.labels.length,maxR=Math.max(1,data.maxRank);
+  var padL=34,padR=16,padT=16,padB=58,colW=62,rowH=maxR>1?38:0;
+  var W=padL+padR+Math.max(1,n-1)*colW+24,H=padT+padB+(maxR-1)*rowH+8;
+  var gx=function(i){return n>1?padL+12+i*colW:padL+12};
+  var gy=function(r){return padT+(r-1)*rowH};
+  var svg=mk('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img'});
+  svg.style.display='block';svg.style.minWidth=W+'px';
+  for(var r=1;r<=maxR;r++){
+    svg.appendChild(mk('line',{x1:padL,y1:gy(r),x2:W-padR,y2:gy(r),stroke:'var(--bd)','stroke-width':1}));
+    var tl=mk('text',{x:padL-8,y:gy(r)+4,'text-anchor':'end','font-size':11,fill:'var(--mu)'});
+    tl.textContent=r+'.';svg.appendChild(tl);
+  }
+  data.labels.forEach(function(lb,i){
+    var x=gx(i),y=gy(maxR)+20;
+    var t=mk('text',{x:x,y:y,'text-anchor':'end','font-size':10,fill:'var(--mu)',transform:'rotate(-35 '+x+' '+y+')'});
+    t.textContent=lb.l;
+    var tt=mk('title',{});tt.textContent=lb.full;t.appendChild(tt);
+    svg.appendChild(t);
+  });
+  data.order.forEach(function(key,si){
+    var s=data.series[key],col=palCss(si),d='',pts=[];
+    s.pts.forEach(function(rk,i){
+      if(rk===null)return;
+      pts.push({x:gx(i)+((si%5)-2)*2.5,y:gy(rk),rk:rk,i:i});
+    });
+    pts.forEach(function(p,j){d+=(j?' L ':'M ')+p.x+' '+p.y});
+    if(pts.length>1)svg.appendChild(mk('path',{d:d,fill:'none',stroke:col,'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    pts.forEach(function(p){
+      var c=mk('circle',{cx:p.x,cy:p.y,r:4.5,fill:col,stroke:'var(--card)','stroke-width':1.5});
+      var tt=mk('title',{});tt.textContent=s.name+' – '+data.labels[p.i].full+': Platz '+p.rk;
+      c.appendChild(tt);svg.appendChild(c);
+    });
+  });
+  return svg;
+}
+function pdfChartHeight(data){
+  var rowH=28,ch=Math.max(40,(Math.max(1,data.maxRank)-1)*rowH+24);
+  return ch+30+Math.ceil(data.order.length/4)*12+8;
+}
+function drawPdfChart(doc,x,y,w,data){
+  var n=data.labels.length,maxR=Math.max(1,data.maxRank);
+  var rowH=maxR>1?28:0,x0=x+28,cw=w-40;
+  var gx=function(i){return n>1?x0+i*cw/(n-1):x0+cw/2};
+  var gy=function(r){return y+8+(r-1)*rowH};
+  doc.setLineWidth(0.4);
+  for(var r=1;r<=maxR;r++){
+    doc.setDrawColor(215,215,210);
+    doc.line(x0-8,gy(r),x0+cw+8,gy(r));
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(110,110,110);
+    doc.text(r+'.',x,gy(r)+2.5);
+  }
+  var yb=gy(maxR)+14;
+  data.labels.forEach(function(lb,i){
+    doc.setFontSize(6);doc.setTextColor(90,90,90);
+    doc.text(pdfT(lb.l),gx(i),yb,{align:'center'});
+  });
+  data.order.forEach(function(key,si){
+    var s=data.series[key],c=PAL[si%PAL.length],prev=null;
+    doc.setDrawColor(c[0],c[1],c[2]);doc.setLineWidth(1.4);
+    s.pts.forEach(function(rk,i){
+      if(rk===null)return;
+      var px=gx(i)+((si%5)-2)*1.6,py=gy(rk);
+      if(prev)doc.line(prev[0],prev[1],px,py);
+      prev=[px,py];
+    });
+    doc.setFillColor(c[0],c[1],c[2]);
+    s.pts.forEach(function(rk,i){
+      if(rk===null)return;
+      doc.circle(gx(i)+((si%5)-2)*1.6,gy(rk),2.2,'F');
+    });
+  });
+  var ly=yb+18;
+  data.order.forEach(function(key,si){
+    var c=PAL[si%PAL.length],col=si%4,row=Math.floor(si/4);
+    var px=x+col*(w/4),py=ly+row*12;
+    doc.setFillColor(c[0],c[1],c[2]);
+    doc.circle(px+3,py-2.5,2.5,'F');
+    doc.setFontSize(7.5);doc.setTextColor(40,40,40);
+    doc.text(pdfT(data.series[key].name),px+9,py);
+  });
+}
+function renderAll(){
+  var v=$('view');v.innerHTML='';
+  var wmode=wm();
+  var tot={},order=[],per=[];
+  var sorted=byDate();
+  var gnum=fAvg()?globalN(sorted):null;
+  sorted.forEach(function(o){
+    var m=oStats(o,null,gnum);per.push(m);
+    Object.keys(m).forEach(function(key){
+      var e=tot[key];
+      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0};order.push(key)}
+      e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+    });
+  });
+  addOlyWins(tot,sorted,null);
+  var rows=order.map(function(k){var e=tot[k];e.key=k;e.avg=e.ws?e.pts/e.ws:0;return e}).filter(function(e){return e.games>0});
+  var mdA=medalData(sorted,null);
+  rows.forEach(function(e){var r=mdA.byKey[e.key];e.mp=r?r.mp:0;e.pv=r?r.p:[]});
+  var cmp=function(a,b){return rkCmp(a,b)||a.name.localeCompare(b.name)};
+  rows.sort(cmp);
+  var cfg=bonEff(),avs=rows.map(function(e){return r2(e.avg)});
+  var bob=bonuses(avs,false,cfg),bhits=bonusHits(avs,false,cfg);
+  var hitInfo=bhits.map(function(h){
+    return {h:h,
+      na:rows.filter(function(e,i){return avs[i]===h.a}).map(function(e){return e.name}).join(' & '),
+      nb:rows.filter(function(e,i){return avs[i]===h.b}).map(function(e){return e.name}).join(' & ')};
+  });
+  rows.forEach(function(e,i){e.pts0=e.pts;e.bonus=bob[i];e.pts+=e.bonus;e.avg=e.ws?e.pts/e.ws:0});
+  var bwho=rows.filter(function(e){return e.bonus!==0}).map(function(e){return e.name+' ('+(e.bonus>0?'+':'−')+Math.abs(e.bonus)+')'}).join(', ');
+  rows.sort(cmp);
+  var res=el('div','res');
+  if(!rows.length){
+    res.textContent='Noch keine Punkte in den Olympiaden';v.appendChild(res);return;
+  }
+  var allTied=rows.every(function(e){return rkCmp(e,rows[0])===0});
+  var lead=rows.filter(function(e){return rkCmp(e,rows[0])===0});
+  res.textContent=allTied?'Gleichstand über alle Olympiaden':'🏆 '+lead.map(function(e){return e.name}).join(' & ')+(lead.length>1?' führen':' führt')+' über alle Olympiaden';
+  v.appendChild(res);
+  var rc=el('div','card');rc.style.marginTop='14px';
+  var rt=el('div','','Gesamtwertung aller Olympiaden');rt.style.fontWeight='700';rt.style.fontSize='1.1rem';
+  rc.appendChild(rt);
+  var rsub=el('div','gm','Wertung: '+WNAME[wmode]+(factorOn()?' (mit Korrekturfaktor für die Spielerzahl)':''));rsub.style.marginBottom='6px';
+  rc.appendChild(rsub);
+  var tb=el('table','rk');
+  var rh=el('tr');
+  var heads=['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
+  if(cfg.on)heads.push('Bonus');
+  heads.push('Ø pro Spiel');
+  heads.forEach(function(t){rh.appendChild(el('th','',t))});
+  tb.appendChild(rh);
+  rows.forEach(function(e){
+    var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
+    var medal=(!allTied&&rank<=3)?['🥇','🥈','🥉'][rank-1]:'';
+    var tr=el('tr',(!allTied&&rank===1)?'first':'');
+    var c1=el('td','',medal||(rank+'.'));c1.style.fontSize='1.2rem';
+    tr.appendChild(c1);
+    tr.appendChild(el('td','nm',e.name));
+    tr.appendChild(el('td','',String(e.oly)));
+    tr.appendChild(el('td','',String(e.games)));
+    tr.appendChild(el('td','',String(e.wins)));
+    tr.appendChild(el('td',wmode==='wins'?'tt':'',f2(e.owins||0)));
+    tr.appendChild(el('td',wmode==='medals'?'tt':'',f2(e.mp||0)));
+    tr.appendChild(el('td','',f2(e.pts0)));
+    if(cfg.on)tr.appendChild(el('td','',e.bonus?((e.bonus>0?'+':'−')+Math.abs(e.bonus)):'0'));
+    tr.appendChild(el('td',wmode==='avg'?'tt':'',f2(e.avg)));
+    tb.appendChild(tr);
+  });
+  rc.appendChild(tb);v.appendChild(rc);
+
+  var md=medalData(sorted,null);
+  var mc=el('div','card');mc.style.marginTop='12px';
+  var mt=el('div','','Medaillenspiegel');mt.style.fontWeight='700';mt.style.fontSize='1.1rem';mt.style.marginBottom='6px';
+  mc.appendChild(mt);
+  if(!md.rows.length){
+    mc.appendChild(el('div','gm','Noch keine Olympiade mit Platzierungen.'));
+  }else{
+    var mtb=el('table','rk');
+    var mh=el('tr');
+    ['Platz','Spieler','🥇 Gold','🥈 Silber','🥉 Bronze'].concat((function(){var a=[];for(var i=4;i<=md.cols;i++)a.push(i+'.');return a})()).concat(['Medaillen','Medaillenpunkte']).forEach(function(t){mh.appendChild(el('th','',t))});
+    mtb.appendChild(mh);
+    var fm=function(x){return r2(x)?f2(x):'–'};
+    md.rows.forEach(function(r){
+      var tr=el('tr',(r.rank===1&&r.tot>0)?'first':'');
+      tr.appendChild(el('td','',r.rank+'.'));
+      tr.appendChild(el('td','nm',r.name));
+      r.p.forEach(function(x){tr.appendChild(el('td','',fm(x)))});
+      tr.appendChild(el('td','',fm(r.tot)));
+      tr.appendChild(el('td','tt',fm(r.mp)));
+      mtb.appendChild(tr);
+    });
+    mc.appendChild(mtb);
+  }
+  mc.appendChild(el('div','gm','Medaillenpunkte: Gold 3, Silber 2, Bronze 1. '+(wmode==='medals'?'Sortiert wird nach Medaillenpunkten, dann nach Gold, Silber, Bronze und den weiteren Plätzen. ':'Sortiert wird nach Gold, dann Silber, Bronze und den weiteren Plätzen. ')+(fMed()?'Alle Plätze sind nach Spielerzahl gewichtet (Spieler der Olympiade ÷ höchste Spielerzahl, aktuell '+md.nmax+'). ':'')+'Gäste werden nicht platziert. Bei Gleichstand bekommen alle Gleichplatzierten denselben Platz.'));
+  v.appendChild(mc);
+
+  var wc=el('div','card');wc.style.marginTop='12px';
+  var wt=el('div','','Wertung der Gesamtwertung');wt.style.fontWeight='700';wt.style.fontSize='1.1rem';
+  wc.appendChild(wt);
+  var opts=[
+    {k:'avg',t:'Durchschnittspunkte',d:'Wer den niedrigsten Schnitt der Platzpunkte pro Spiel hat, führt.'},
+    {k:'wins',t:'Anzahl der Siege',d:'Wer die meisten Siege der Olympiaden hat, führt. Bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.'},
+    {k:'medals',t:'Medaillenpunkte',d:'Gold 3, Silber 2, Bronze 1 Punkt. Wer die meisten Punkte hat, führt. Bei Gleichstand entscheiden die Siege der Olympiaden, dann der Durchschnitt.'}
+  ];
+  opts.forEach(function(op,idx){
+    var blk=el('div');blk.style.marginTop='14px';
+    var rl=el('label');rl.style.display='flex';rl.style.alignItems='center';rl.style.gap='10px';
+    var rb=el('input');rb.type='radio';rb.name='wmode';rb.checked=(wmode===op.k);
+    rb.style.width='22px';rb.style.height='22px';rb.style.flex='0 0 auto';
+    rb.onchange=function(){R.wmode=op.k;save();render()};
+    var rs=el('span','',op.t);rs.style.fontWeight='600';
+    rl.appendChild(rb);rl.appendChild(rs);
+    blk.appendChild(rl);
+    blk.appendChild(el('div','gm',op.d));
+    wc.appendChild(blk);
+  });
+  var kbox=el('div');kbox.style.marginTop='16px';kbox.style.borderTop='1px solid var(--bd)';kbox.style.paddingTop='14px';
+  var kl=el('label');kl.style.display='flex';kl.style.alignItems='center';kl.style.gap='10px';
+  var kb=el('input');kb.type='checkbox';kb.checked=!!R.korr;
+  kb.style.width='22px';kb.style.height='22px';kb.style.flex='0 0 auto';
+  kb.onchange=function(){R.korr=kb.checked;save();render()};
+  var ks=el('span','','Korrekturfaktor für die Anzahl der Spieler');ks.style.fontWeight='600';
+  kl.appendChild(kb);kl.appendChild(ks);
+  kbox.appendChild(kl);
+  kbox.appendChild(el('div','gm','Gilt für die gewählte Wertung. Durchschnittspunkte: Jedes Spiel zählt Spieler im Spiel ÷ höchste Spielerzahl in einem Spiel (aktuell '+globalN(sorted)+'), der Schnitt wird entsprechend gewichtet. Anzahl der Siege und Medaillenpunkte: Jeder Platz zählt Spieler der Olympiade ÷ höchste Spielerzahl in einer Olympiade (aktuell '+maxPlayers(sorted,null)+').'));
+  wc.appendChild(kbox);
+  v.appendChild(wc);
+
+  var pc=el('div','card');pc.style.marginTop='12px';
+  var pt=el('div','','Nach Olympiade (nach Datum sortiert)');pt.style.fontWeight='600';pt.style.marginBottom='6px';
+  pc.appendChild(pt);
+  var tb2=el('table','bt');
+  tb2.style.minWidth=(90+R.olys.length*90)+'px';
+  var h2=el('tr');h2.appendChild(el('th','','Spieler'));
+  sorted.forEach(function(o,i){h2.appendChild(el('th','',(o.oname||('Olympiade '+(i+1)))+(fdm(o)&&(o.oname||'').indexOf(fdm(o))<0?' · '+fdm(o):'')))});
+  tb2.appendChild(h2);
+  rows.forEach(function(e){
+    var tr=el('tr');
+    var c0=el('td','',e.name);c0.style.fontWeight='600';tr.appendChild(c0);
+    per.forEach(function(m){
+      var x=m[e.key],td=el('td');
+      if(!x){td.appendChild(el('div','sc','–'))}
+      else{
+        td.appendChild(el('div','pl',f2(x.pts)));
+        td.appendChild(el('div','sc',x.games+' Spiele · Ø '+f2(x.pts/x.ws)));
+      }
+      tr.appendChild(td);
+    });
+    tb2.appendChild(tr);
+  });
+  pc.appendChild(tb2);v.appendChild(pc);
+
+
+  var plt=placeTable(sorted,null);
+  var plc=el('div','card');plc.style.marginTop='12px';
+  var pltt=el('div','','Platzierungen je Olympiade (nach Datum)');pltt.style.fontWeight='700';pltt.style.fontSize='1.1rem';pltt.style.marginBottom='6px';
+  plc.appendChild(pltt);
+  var plb=el('table','bt');plb.style.minWidth=(120+plt.cols*100)+'px';
+  var plh=el('tr');
+  plh.appendChild(el('th','','Olympiade'));
+  for(var pn=1;pn<=plt.cols;pn++)plh.appendChild(el('th','',(pn===1?'🥇 ':pn===2?'🥈 ':pn===3?'🥉 ':'')+pn+'.'));
+  plb.appendChild(plh);
+  plt.rows.forEach(function(r){
+    var tr=el('tr');
+    var c0=el('td');c0.style.borderTop='1px solid var(--bd)';
+    var nn=el('div','',r.name);nn.style.fontWeight='600';
+    c0.appendChild(nn);
+    c0.appendChild(el('div','gm',(r.dm&&r.name.indexOf(r.dm)<0?r.dm+' · ':'')+r.n+' Spieler'));
+    tr.appendChild(c0);
+    r.places.forEach(function(a){
+      var td=el('td');td.style.borderTop='1px solid var(--bd)';
+      if(a.length){
+        var nt=el('div','',a.join(' & '));nt.style.fontWeight='600';
+        td.appendChild(nt);
+      }else td.appendChild(el('div','sc','–'));
+      tr.appendChild(td);
+    });
+    plb.appendChild(tr);
+  });
+  plc.appendChild(plb);
+  v.appendChild(plc);
+
+  var cdm=R.chartMode==='cum'?'cum':'oly';
+  var cc=el('div','card');cc.style.marginTop='12px';
+  var cct=el('div','','Platzierung im Zeitverlauf');cct.style.fontWeight='700';cct.style.fontSize='1.1rem';
+  cc.appendChild(cct);
+  var cm=el('div','mode');cm.style.marginTop='8px';
+  [['oly','Platz je Olympiade'],['cum','Gesamtplatz im Verlauf']].forEach(function(x){
+    var b=el('button',cdm===x[0]?'on':'',x[1]);
+    b.onclick=function(){R.chartMode=x[0];save();render()};
+    cm.appendChild(b);
+  });
+  cc.appendChild(cm);
+  var cdat=chartData(sorted,cdm,null);
+  if(!cdat.order.length||cdat.maxRank<1){
+    cc.appendChild(el('div','gm','Noch keine Platzierungen.'));
+  }else{
+    var cw=el('div');cw.style.overflowX='auto';cw.style.marginTop='10px';
+    cw.appendChild(buildChart(cdat));
+    cc.appendChild(cw);
+    var lg=el('div');lg.style.display='flex';lg.style.flexWrap='wrap';lg.style.gap='6px 14px';lg.style.marginTop='8px';
+    cdat.order.forEach(function(key,si){
+      var it=el('div');it.style.display='flex';it.style.alignItems='center';it.style.gap='6px';it.style.fontSize='.85rem';
+      var dot=el('span');dot.style.display='inline-block';dot.style.width='10px';dot.style.height='10px';dot.style.borderRadius='50%';dot.style.background=palCss(si);
+      it.appendChild(dot);it.appendChild(el('span','',cdat.series[key].name));
+      lg.appendChild(it);
+    });
+    cc.appendChild(lg);
+  }
+  cc.appendChild(el('div','gm',cdm==='oly'?'Platz 1 steht oben. Gezeigt wird der Platz jedes Spielers in der jeweiligen Olympiade, nach Datum sortiert. Gäste werden nicht platziert.':'Platz 1 steht oben. Gezeigt wird der Platz in der Gesamtwertung (nach der gewählten Wertung), wenn nur die Olympiaden bis zu diesem Zeitpunkt zählen.'));
+  v.appendChild(cc);
+
+  var ic=el('div','card');ic.style.marginTop='12px';
+  var it=el('div','','Berücksichtigte Olympiaden');it.style.fontWeight='700';it.style.fontSize='1.1rem';it.style.marginBottom='6px';
+  ic.appendChild(it);
+  byDate(true).forEach(function(o,i){
+    var d=olyData(o,null),pg=d.games.filter(function(g){return g.played}).length,np=0,nr=0;
+    d.names.forEach(function(_,k){if(d.cnt[k]>0){np++;if(!d.guest[k])nr++}});
+    var mm=olyMedals(o,null),st;
+    if(!pg)st='keine Ergebnisse eingetragen';
+    else if(nr<2)st='nur ein gewerteter Spieler, keine Platzierung';
+    else if(!mm.list.length)st='Gleichstand aller Spieler, keine Platzierung';
+    else st='gewertet';
+    if(o.skip)st='zählt nicht zur Gesamtwertung';
+    var row=el('div');row.style.display='flex';row.style.justifyContent='space-between';row.style.gap='10px';row.style.padding='8px 0';
+    if(i>0)row.style.borderTop='1px solid var(--bd)';
+    var l=el('div');
+    var ln=el('div','',o.oname||('Olympiade '+(i+1)));ln.style.fontWeight='600';
+    l.appendChild(ln);
+    l.appendChild(el('div','gm',(fdm(o)?fdm(o)+' · ':'')+pg+' Spiele mit Punkten · '+np+' Spieler'));
+    var r=el('div','gm',st);r.style.textAlign='right';
+    if(st!=='gewertet')r.style.color='var(--tx)';
+    if(o.skip)row.style.opacity='.6';
+    row.appendChild(l);row.appendChild(r);
+    ic.appendChild(row);
+  });
+  v.appendChild(ic);
+
+  if(wmode==='avg'){
+    bonusCard(v,cfg,'Wenn der Abstand zwischen zwei benachbarten Plätzen (im Durchschnitt pro Spiel) größer ist als diese Prozent der Summe aller Durchschnitte (höchstens 1 Bonuspunkt pro Spieler):');
+    if(cfg.on){
+      var lc=el('div','card');lc.style.marginTop='12px';
+      var lt=el('div','','So kamen die Bonuspunkte zustande');lt.style.fontWeight='600';
+      lc.appendChild(lt);
+      if(!hitInfo.length){var nf=el('div','gm','Bisher wurde kein Bonuspunkt vergeben.');nf.style.marginTop='6px';lc.appendChild(nf)}
+      else{
+        hitInfo.forEach(function(x){
+          var ln=el('div','gm','Abstand '+x.na+' (Ø '+f2(x.h.a)+') zu '+x.nb+' (Ø '+f2(x.h.b)+'): '+f2(x.h.gap)+' von '+f2(x.h.tot)+' = '+fmtn(x.h.share)+' %');
+          ln.style.marginTop='8px';lc.appendChild(ln);
+        });
+        var bw=el('div','','→ Bonus: '+bwho);bw.style.marginTop='6px';lc.appendChild(bw);
+      }
+      v.appendChild(lc);
+    }
+  }
+  var hints={avg:'Gerechnet wird mit den Platzpunkten (inklusive Bonus). Weil nicht alle gleich viele Spiele haben, entscheidet der Durchschnitt pro Spiel: Wer den niedrigsten hat, führt.',
+    wins:'Es zählen die Siege der Olympiaden. Bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.',
+    medals:'Es zählen die Medaillenpunkte (Gold 3, Silber 2, Bronze 1). Bei Gleichstand entscheiden die Siege der Olympiaden, dann der niedrigste Durchschnitt pro Spiel.'};
+  v.appendChild(el('div','hint',hints[wmode]+' Die Spieler werden über ihren Namen zugeordnet, Gäste zählen mit.'));
+}
+function gkey(n){return ((n||'Spiel').trim()||'Spiel').toLowerCase()}
+function pdfT(x){
+  return String(x==null?'':x).replace(/\u2212/g,'-').replace(/[\u2013\u2014]/g,'-').replace(/\u2192/g,'->').replace(/\u03a3/g,'Summe').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/[ \t]+/g,' ').trim();
+}
+function sgn(n){return n?((n>0?'+':'\u2212')+f2(Math.abs(n))):'0'}
+function olyData(o,flt){
+  var keep=S;S=o;
+  var n=o.names.length;
+  var d={name:o.oname||'Olympiade',dm:fdm(o),names:o.names.map(function(x,k){return nm(k)}),guest:o.names.map(function(_,k){return isGuest(k)}),bon:!!bon().on,games:[]};
+  var base=[],bs=[],wins=[],cnt=[],ws=[];
+  for(var k=0;k<n;k++){base.push(0);bs.push(0);wins.push(0);cnt.push(0);ws.push(0)}
+  o.games.forEach(function(g,i){
+    var lab=label(i);
+    if(flt&&!flt(g))return;
+    var pl=placesG(g),bo=bonusesG(g),gf=gfac(g);
+    var gd={label:lab,date:g.date||'',hi:g.hi,fixed:!!g.fixed,f:gf,played:played(g),pl:pl,bo:bo,
+      s:o.names.map(function(_,p){return gsum(g,p)}),r:g.r.map(function(a){return a.slice()}),hits:bonusHitsG(g)};
+    d.games.push(gd);
+    if(gd.played)pl.forEach(function(x,k2){if(x===null)return;base[k2]+=x*gf;bs[k2]+=bo[k2]*gf;cnt[k2]++;ws[k2]+=gf;if(x===1)wins[k2]++});
+  });
+  d.base=base;d.bs=bs;d.wins=wins;d.cnt=cnt;d.ws=ws;d.avg=!!o.avg;
+  d.tot=base.map(function(x,k2){return x+bs[k2]});
+  S=keep;
+  return d;
+}
+function overallData(flt,list){
+  var sorted=byDate().filter(function(o){return list.indexOf(o)>=0});
+  var gnum=fAvg()?globalN(sorted):null;
+  var tot={},order=[],per=[];
+  sorted.forEach(function(o){
+    var m=oStats(o,flt,gnum);per.push(m);
+    Object.keys(m).forEach(function(key){
+      var e=tot[key];
+      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0};order.push(key)}
+      e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+    });
+  });
+  addOlyWins(tot,sorted,typeof flt==='undefined'?null:flt);
+  var rows=order.map(function(k){var e=tot[k];e.key=k;e.avg=e.ws?e.pts/e.ws:0;return e}).filter(function(e){return e.games>0});
+  var mdA=medalData(sorted,typeof flt==='undefined'?null:flt);
+  rows.forEach(function(e){var r=mdA.byKey[e.key];e.mp=r?r.mp:0;e.pv=r?r.p:[]});
+  var cmp=function(a,b){return rkCmp(a,b)||a.name.localeCompare(b.name)};
+  rows.sort(cmp);
+  var cfg=bonEff(),avs=rows.map(function(e){return r2(e.avg)});
+  var bob=bonuses(avs,false,cfg),bhits=bonusHits(avs,false,cfg);
+  var hitInfo=bhits.map(function(h){
+    return {h:h,
+      na:rows.filter(function(e,i){return avs[i]===h.a}).map(function(e){return e.name}).join(' & '),
+      nb:rows.filter(function(e,i){return avs[i]===h.b}).map(function(e){return e.name}).join(' & ')};
+  });
+  rows.forEach(function(e,i){e.pts0=e.pts;e.bonus=bob[i];e.pts+=e.bonus;e.avg=e.ws?e.pts/e.ws:0});
+  var bwho=rows.filter(function(e){return e.bonus!==0}).map(function(e){return e.name+' ('+sgn(e.bonus)+')'}).join(', ');
+  rows.sort(cmp);
+  return {rows:rows,per:per,sorted:sorted,hitInfo:hitInfo,bwho:bwho,cfg:cfg};
+}
+async function makePdf(sel,msg){
+  var all=sel.scope==='all';
+  var list=all?R.olys.slice():[R.olys[sel.scope]];
+  var modes=['avg','wins','medals'].filter(function(m){return sel.w&&sel.w[m]});
+  if(!list.length||!list[0]){msg('Bitte eine Olympiade auswählen.');return}
+  if(all&&!modes.length){msg('Bitte mindestens eine Gesamtwertung auswählen.');return}
+  if(!(window.jspdf&&window.jspdf.jsPDF)){msg('Die PDF-Bibliothek konnte nicht geladen werden. Bitte die Seite neu laden.');return}
+  var dl=null;
+  try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}
+  msg('PDF wird erstellt ...');
+  var keepMode=R.wmode;
+  try{
+    var doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+    var W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+    var y=48;
+    var need=function(h){if(y+h>H-50){doc.addPage();y=48}};
+    var head=function(t,size){
+      need(size+30);
+      doc.setFont('helvetica','bold');doc.setFontSize(size);doc.setTextColor(30,30,30);
+      doc.text(pdfT(t),40,y);y+=size+8;
+    };
+    var note=function(t){
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,100,100);
+      var lines=doc.splitTextToSize(pdfT(t),W-80);
+      need(lines.length*10+6);
+      doc.text(lines,40,y);y+=lines.length*10+4;
+    };
+    var table=function(h,body,opts){
+      need(70);
+      var o2={startY:y,head:[h.map(pdfT)],body:body.map(function(r){return r.map(pdfT)}),theme:'grid',
+        styles:{fontSize:8,cellPadding:3,font:'helvetica',textColor:[30,30,30]},
+        headStyles:{fillColor:[47,125,79],textColor:[255,255,255]},margin:{left:40,right:40}};
+      if(opts)Object.keys(opts).forEach(function(k){o2[k]=opts[k]});
+      doc.autoTable(o2);
+      y=doc.lastAutoTable.finalY+14;
+    };
+    var today=new Date();
+    var ds=String(today.getDate()).padStart(2,'0')+'.'+String(today.getMonth()+1).padStart(2,'0')+'.'+today.getFullYear();
+    head('Spiele Olympiaden',20);
+    note('Erstellt am '+ds);
+    y+=6;
+    var green=function(c){c.cell.styles.fillColor=[227,243,232]};
+    if(!all){
+      var d=olyData(list[0],null);
+      head(d.name+((d.dm&&d.name.indexOf(d.dm)<0)?' ('+d.dm+')':''),15);
+      if(!d.games.length){note('Keine Spiele in dieser Olympiade.')}
+      else{
+        var regs=[],gst=[];
+        d.names.forEach(function(_,k){if(d.guest[k])gst.push(k);else regs.push(k)});
+        var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+        var allTied=!regs.length||regs.every(function(k){return mv(k)===mv(regs[0])});
+        var ord=regs.slice().sort(function(a,c){return mv(a)-mv(c)||a-c}).concat(gst);
+        var rows=ord.map(function(k){
+          var rank=1+regs.filter(function(j){return mv(j)<mv(k)}).length;
+          var r=[d.guest[k]?'Gast':rank+'.',d.names[k],String(d.wins[k]),f2(d.base[k])];
+          if(d.bon)r.push(sgn(d.bs[k]));
+          if(d.avg){r.push(String(d.cnt[k]));r.push(f2(d.tot[k]));r.push(d.ws[k]?f2(d.tot[k]/d.ws[k]):'-')}
+          else r.push(f2(d.tot[k]));
+          return r;
+        });
+        head('Gesamtwertung',11);
+        table(['Platz','Spieler','Siege','Platzpunkte'].concat(d.bon?['Bonus']:[]).concat(d.avg?['Spiele','Gesamt','Ø pro Spiel']:['Gesamt']),rows,{
+          didParseCell:function(c){if(c.section==='body'&&c.row.index===0&&!allTied&&regs.length)green(c)}});
+        if(gst.length)note('Gast: '+gst.map(function(k){return d.names[k]}).join(', ')+' (nicht in der Wertung platziert, verändert die Platzierung der anderen nicht).');
+        var rows2=d.games.map(function(g){
+          var row=[g.label+(g.date?'\n'+fd(g.date):'')+'\n'+(g.fixed?'Platzpunkte direkt eingetragen':(g.hi?'meiste Punkte gewinnt':'wenigste Punkte gewinnt'))];
+          d.names.forEach(function(_,k){
+            if(!g.played){row.push('-');return}
+            if(g.pl[k]===null){row.push('nicht dabei');return}
+            row.push(String(g.pl[k]+g.bo[k])+'\n'+f2(g.s[k])+' Pkt.'+(g.bo[k]?' (Bonus '+sgn(g.bo[k])+')':'')+(g.f!==1?' (Faktor '+f2(g.f)+')':''));
+          });
+          return row;
+        });
+        head('Übersicht der Spiele',11);
+        table(['Spiel'].concat(d.names),rows2,{columnStyles:{0:{cellWidth:120}}});
+        if(d.bon){
+          var any=false;
+          d.games.forEach(function(g){
+            if(!g.hits.length)return;
+            if(!any){head('Bonuspunkte',11);any=true}
+            head(g.label+(g.date?' ('+fd(g.date)+')':''),9);
+            g.hits.forEach(function(h){
+              note('Abstand '+h.na+' ('+f2(h.a)+' Pkt.) zu '+h.nb+' ('+f2(h.b)+' Pkt.): '+f2(h.gap)+' von '+f2(h.tot)+' Gesamtpunkten = '+fmtn(h.share)+' %');
+            });
+            note('-> Bonus: '+d.names.map(function(nn,k){return g.bo[k]?nn+' ('+sgn(g.bo[k])+')':''}).filter(Boolean).join(', '));
+          });
+        }
+      }
+    }else{
+      list=byDate();
+      modes.forEach(function(m){
+        R.wmode=m;
+        var od=overallData(null,list),cfg=od.cfg;
+        y+=4;
+        head('Gesamtwertung: '+WNAME[m],15);
+        note(WHINT[m]+' Die Spieler werden über ihren Namen zugeordnet.');
+        if(fAvg())note('Korrekturfaktor: Jedes Spiel zählt mit Spieler im Spiel geteilt durch die höchste Spielerzahl in einem Spiel (aktuell '+globalN(od.sorted)+').');
+        if(fWins())note('Korrekturfaktor: Jeder Platz zählt mit Spieler der Olympiade geteilt durch die höchste Spielerzahl in einer Olympiade (aktuell '+maxPlayers(list,null)+').');
+        if(fMed())note('Korrekturfaktor: Jeder Platz zählt mit Spieler der Olympiade geteilt durch die höchste Spielerzahl in einer Olympiade (aktuell '+maxPlayers(list,null)+').');
+        if(!od.rows.length){note('Keine Punkte vorhanden.');return}
+        var tied=od.rows.every(function(e){return rkCmp(e,od.rows[0])===0});
+        var orows=od.rows.map(function(e){
+          var rank=1+od.rows.filter(function(x){return rkCmp(x,e)<0}).length;
+          var r=[rank+'.',e.name,String(e.oly),String(e.games),String(e.wins),f2(e.owins||0),f2(e.mp||0),f2(e.pts0)];
+          if(cfg.on)r.push(sgn(e.bonus));
+          r.push(f2(e.avg));
+          return r;
+        });
+        table(['Platz','Spieler','Olympiaden','Spiele','Spielsiege',(fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden'),(fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte'),'Punkte'].concat(cfg.on?['Bonus']:[]).concat(['Ø pro Spiel']),orows,{
+          didParseCell:function(c){if(c.section==='body'&&c.row.index===0&&!tied)green(c)}});
+        if(cfg.on){
+          head('Bonuspunkte',11);
+          if(!od.hitInfo.length)note('Bisher wurde kein Bonuspunkt vergeben.');
+          else{
+            od.hitInfo.forEach(function(x){
+              note('Abstand '+x.na+' (Ø '+f2(x.h.a)+') zu '+x.nb+' (Ø '+f2(x.h.b)+'): '+f2(x.h.gap)+' von '+f2(x.h.tot)+' = '+fmtn(x.h.share)+' %');
+            });
+            note('-> Bonus: '+od.bwho);
+          }
+        }
+      });
+      R.wmode=modes.indexOf('medals')>=0?'medals':modes[0];
+      var od2=overallData(null,list);
+      var mdp=medalData(list,null);
+      y+=4;
+      head('Medaillenspiegel',15);
+      note('Medaillenpunkte: Gold 3, Silber 2, Bronze 1.'+(fPl()?' Alle Plätze sind nach Spielerzahl gewichtet (aktuell '+mdp.nmax+').':''));
+      var fmp=function(x){return r2(x)?f2(x):'-'};
+      if(!mdp.rows.length)note('Noch keine Olympiade mit Platzierungen.');
+      else table(['Platz','Spieler','Gold','Silber','Bronze'].concat((function(){var a=[];for(var i=4;i<=mdp.cols;i++)a.push(i+'.');return a})()).concat(['Medaillen','Medaillenpunkte']),mdp.rows.map(function(r){return [r.rank+'.',r.name].concat(r.p.map(fmp)).concat([fmp(r.tot),fmp(r.mp)])}),{
+        didParseCell:function(c){if(c.section==='body'&&c.row.index===0&&mdp.rows[0].tot>0)green(c)}});
+      var ptb=placeTable(list,null);
+      head('Platzierungen je Olympiade',11);
+      var ph=['Olympiade'];
+      for(var px=1;px<=ptb.cols;px++)ph.push(px+'.');
+      table(ph,ptb.rows.map(function(r){
+        return [r.name+((r.dm&&r.name.indexOf(r.dm)<0)?' ('+r.dm+')':'')+'\n'+r.n+' Spieler'].concat(r.places.map(function(a){return a.length?a.join(' & '):'-'}));
+      }),{styles:{fontSize:7,cellPadding:3,font:'helvetica',textColor:[30,30,30]},columnStyles:{0:{cellWidth:100}}});
+      try{
+        var cdp=chartData(od2.sorted,R.chartMode==='cum'?'cum':'oly',null);
+        if(cdp.order.length&&cdp.maxRank>=1){
+          head('Platzierung im Zeitverlauf ('+(R.chartMode==='cum'?'Gesamtplatz nach jeder Olympiade':'Platz in der jeweiligen Olympiade')+')',11);
+          var chh=pdfChartHeight(cdp);
+          need(chh);
+          drawPdfChart(doc,40,y,W-80,cdp);
+          y+=chh;
+        }
+      }catch(e){note('Die Grafik konnte nicht erstellt werden.')}
+      head('Nach Olympiade',11);
+      var hd=['Spieler'].concat(od2.sorted.map(function(o,i){return (o.oname||('Olympiade '+(i+1)))+((fdm(o)&&(o.oname||'').indexOf(fdm(o))<0)?' ('+fdm(o)+')':'')}));
+      var prow=od2.rows.map(function(e){
+        return [e.name].concat(od2.per.map(function(m){
+          var x=m[e.key];
+          return x?(f2(x.pts)+'\n'+x.games+' Spiele, '+'Ø '+f2(x.pts/x.ws)):'-';
+        }));
+      });
+      table(hd,prow,{styles:{fontSize:7,cellPadding:3,font:'helvetica',textColor:[30,30,30]}});
+    }
+    var pages=doc.getNumberOfPages();
+    for(var p=1;p<=pages;p++){
+      doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);
+      doc.text('Seite '+p+' von '+pages,W-40,H-24,{align:'right'});
+    }
+    var fn='Spiele_Olympiaden_'+today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0')+'.pdf';
+    var buf=doc.output('arraybuffer');
+    var blob=new Blob([buf],{type:'application/pdf'});
+    msg('PDF fertig: '+pages+' Seiten, '+Math.round(blob.size/1024)+' KB. Speichern ...');
+    if(dl)await dl.save({filename:fn,data:blob});else dlBlob(fn,blob);
+    msg('PDF gespeichert ('+pages+' Seiten, '+Math.round(blob.size/1024)+' KB).');
+  }catch(e){
+    if(e&&e.code==='declined')msg('Abgebrochen.');
+    else msg('Das PDF konnte nicht erstellt werden: '+((e&&e.message)||e));
+  }finally{R.wmode=keepMode}
+}
+var PS=null;
+function openPdf(){
+  PS={scope:R.all?'all':R.cur,w:{avg:false,wins:false,medals:false}};
+  PS.w[wm()]=true;
+  drawPdf();
+}
+function closePdf(){var ov=$('pdfov');if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);PS=null}
+function drawPdf(){
+  var ov=$('pdfov');
+  if(!ov||!ov.parentNode){
+    ov=el('div');ov.id='pdfov';
+    ov.style.position='fixed';ov.style.left='0';ov.style.top='0';ov.style.right='0';ov.style.bottom='0';
+    ov.style.background='rgba(0,0,0,.5)';ov.style.zIndex='100';ov.style.overflowY='auto';
+    ov.style.padding='calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))';
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML='';
+  var card=el('div','card');card.style.maxWidth='520px';card.style.margin='0 auto';card.style.overflow='visible';
+  var top=el('div');top.style.display='flex';top.style.alignItems='center';top.style.justifyContent='space-between';
+  var tt=el('div','','PDF-Ausgabe');tt.style.fontWeight='700';tt.style.fontSize='1.2rem';
+  var cl=el('button','','×');cl.style.border='0';cl.style.background='none';cl.style.color='var(--mu)';cl.style.fontSize='1.6rem';cl.setAttribute('aria-label','Schließen');
+  cl.onclick=closePdf;
+  top.appendChild(tt);top.appendChild(cl);card.appendChild(top);
+  var sec=function(title){var h=el('div','',title);h.style.fontWeight='600';h.style.marginTop='16px';card.appendChild(h)};
+  var opt=function(type,label,checked,fn){
+    var lb=el('label');lb.style.display='flex';lb.style.alignItems='center';lb.style.gap='10px';lb.style.margin='8px 0';
+    var c=el('input');c.type=type;if(type==='radio')c.name='pdfscope';c.checked=!!checked;
+    c.style.width='22px';c.style.height='22px';c.style.flex='0 0 auto';
+    c.onchange=function(){fn(c.checked)};
+    lb.appendChild(c);lb.appendChild(el('span','',label));
+    card.appendChild(lb);
+  };
+  sec('Olympiade');
+  opt('radio','Alle Olympiaden (Gesamtwertung)',PS.scope==='all',function(v){if(v){PS.scope='all';drawPdf()}});
+  byDate(true).forEach(function(o){
+    var i=R.olys.indexOf(o),dm=fdm(o);
+    opt('radio',(o.oname||('Olympiade '+(i+1)))+((dm&&(o.oname||'').indexOf(dm)<0)?' ('+dm+')':''),PS.scope===i,function(v){if(v){PS.scope=i;drawPdf()}});
+  });
+  if(PS.scope==='all'){
+    sec('Gesamtwertungen');
+    card.appendChild(el('div','gm','Jede gewählte Wertung kommt als eigene Rangliste ins PDF. Dazu gibt es den Medaillenspiegel, die Platzierungen je Olympiade und die Grafik.'));
+    ['avg','wins','medals'].forEach(function(m){
+      opt('checkbox',WNAME[m],PS.w[m],function(v){PS.w[m]=v});
+    });
+  }
+  var st=el('div','hint','');
+  var go=el('button','','PDF erstellen');
+  go.style.width='100%';go.style.marginTop='16px';go.style.padding='13px';go.style.border='0';go.style.borderRadius='12px';
+  go.style.background='var(--ac)';go.style.color='#fff';go.style.fontSize='1rem';go.style.fontWeight='600';
+  go.onclick=function(){makePdf({scope:PS.scope,w:PS.w},function(t){st.textContent=t})};
+  card.appendChild(go);card.appendChild(st);
+  ov.appendChild(card);
+}
+function dlBlob(fn,blob){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+function backupToDb(){
+  var st=$('ostat');
+  try{
+    var d=new Date(),p=function(n){return (n<10?'0':'')+n};
+    var tag=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+    dlBlob('Spiele-Olympiaden-Backup-'+tag+'.json',new Blob([JSON.stringify(R)],{type:'application/json'}));
+    st.textContent='Sicherung heruntergeladen ('+R.olys.length+' Olympiaden). Mit „Laden" lässt sie sich wieder einspielen.';
+  }catch(e){st.textContent='Das Sichern ist fehlgeschlagen: '+((e&&e.message)||e)}
+}
+function loadBackup(file){
+  var st=$('ostat'),r=new FileReader();
+  r.onload=function(){
+    try{
+      var x=JSON.parse(r.result);
+      if(!x||!Array.isArray(x.olys)||!x.olys.length)throw 0;
+      if(!confirm('Sicherung laden? Alle Olympiaden auf diesem Gerät werden durch die Sicherung ersetzt.'))return;
+      R=x;if(!Array.isArray(R.seeded))R.seeded=[];
+      R.olys.forEach(fix);
+      if(!(R.cur>=0&&R.cur<R.olys.length))R.cur=0;
+      S=R.olys[R.cur];R.all=false;save();render();
+      st.textContent='Sicherung geladen ('+R.olys.length+' Olympiaden).';
+    }catch(e){st.textContent='Das ist keine gültige Sicherung.'}
+  };
+  r.readAsText(file);
+}
+function render(){
+  renderOly();
+  if(R.all){
+    $('tabs').innerHTML='';$('oname').style.display='none';$('odate').style.display='none';
+    renderAll();return;
+  }
+  $('oname').style.display='';$('odate').style.display='';
+  renderTabs();
+  if(S.active==='sum')renderSum();else renderGame(S.games[S.active]);
+}
+function fix(o){
+  S=o;
+  if(!Array.isArray(o.names)||o.names.length<2)o.names=['Spieler 1','Spieler 2'];
+  if(!Array.isArray(o.games))o.games=[];
+  if(!o.games.length)o.games.push(newGame('Rommé'));
+  norm();
+  if(o.active!=='sum'&&!(typeof o.active==='number'&&o.games[o.active]))o.active='sum';
+  if(!o.oname)o.oname='Olympiade';
+}
+function loadAll(){
+  var ok=false;
+  try{
+    var raw=localStorage.getItem(KEY4);
+    if(raw){
+      var d=JSON.parse(raw);
+      if(d&&Array.isArray(d.olys)&&d.olys.length){R=d;ok=true}
+    }
+  }catch(e){}
+  if(ok){
+    R.olys.forEach(fix);
+    if(!(R.cur>=0&&R.cur<R.olys.length))R.cur=0;
+    S=R.olys[R.cur];
+  }else{
+    load();
+    S.oname='Spiele-Olympiade-Urlaub';
+    R={olys:[S],cur:0};
+  }
+  if(!Array.isArray(R.seeded))R.seeded=[];
+  var added=null;
+  SEEDS.forEach(function(sd){
+    if(R.seeded.indexOf(sd.id)>=0)return;
+    if(sd.skipIfName&&R.olys.some(function(o){return (o.oname||'').trim()===sd.oname})){R.seeded.push(sd.id);return}
+    var o=JSON.parse(JSON.stringify(sd));
+    R.olys.push(o);R.seeded.push(sd.id);
+    fix(o);added=o;
+  });
+  R.olys.forEach(function(o){
+    if(o.id==='spielolympiade-08-2026'&&Array.isArray(o.names)){
+      if(o.names[1]==='Ma')o.names[1]='Christiane';
+      if(o.names[2]==='Pa')o.names[2]='Christoph';
+    }
+    if(o.id==='urlaubsolympiade-06-2025-gardasee'&&Array.isArray(o.names)&&o.names[1]==='Nici')o.names[1]='Ni';
+    if(o.id==='urlaubsolympiade-06-2025-gardasee'&&o.avg===undefined)o.avg=true;
+  });
+  R.olys.forEach(function(o){
+    if(!o.date&&o.id)SEEDS.forEach(function(sd){if(sd.id===o.id&&sd.date)o.date=sd.date});
+  });
+  if(!R.cl2){
+    R.cl2=true;
+    var k2=R.olys.filter(function(o){return o.id!=='66-olympiade-1-11-2026'});
+    if(k2.length&&k2.length<R.olys.length){var c2=R.olys[R.cur];R.olys=k2;R.cur=Math.max(0,k2.indexOf(c2))}
+  }
+  if(!R.cl1){
+    R.cl1=true;
+    var cur0=R.olys[R.cur];
+    var keepL=R.olys.filter(function(o){
+      if(o.id||(o.oname||'').trim()!=='Spiele-Olympiade-Urlaub')return true;
+      return (o.games||[]).some(function(g){return (g.r||[]).some(function(row){return row.some(function(x){return x!==''})})});
+    });
+    if(keepL.length&&keepL.length<R.olys.length){
+      R.olys=keepL;
+      R.cur=Math.max(0,keepL.indexOf(cur0));
+    }
+  }
+  if(R.korr===undefined)R.korr=!!(R.korrAll||R.owRel||R.medRel);
+  if(!R.wmode)R.wmode=R.medPts?'medals':(R.rankWins?'wins':'avg');
+  if(added){R.all=false;R.cur=R.olys.indexOf(added);S=added}else{S=R.olys[R.cur]}
+  save();
+}
+function setOly(i){R.all=false;R.cur=i;S=R.olys[i];save();render()}
+function newOly(){
+  var o={oname:'Olympiade '+(R.olys.length+1),names:S.names.slice(),games:[],active:'sum'};
+  R.olys.push(o);S=o;
+  S.games.push(newGame());
+  R.cur=R.olys.length-1;
+  R.all=false;
+  save();render();
+}
+function renderOly(){
+  var s=$('osel');s.innerHTML='';
+  R.olys.forEach(function(o,i){
+    var op=el('option','',(o.oname||('Olympiade '+(i+1)))+(o.skip?' (nicht in Gesamt)':''));op.value=String(i);s.appendChild(op);
+  });
+  var al=el('option','','Σ Alle Olympiaden (Gesamt)');al.value='all';s.appendChild(al);
+  s.value=R.all?'all':String(R.cur);
+  $('oname').value=S.oname||'';
+  $('odate').value=S.date||'';
+  $('ocount').checked=!S.skip;
+  $('odelm').textContent='';DEL=false;
+}
+$('osel').onchange=function(){if(this.value==='all'){R.all=true;save();render()}else setOly(+this.value)};
+$('onew').onclick=newOly;
+$('opdf').onclick=openPdf;
+$('obak').onclick=backupToDb;
+$('oload').onclick=function(){$('ofile').click()};
+$('ofile').onchange=function(){if(this.files[0])loadBackup(this.files[0]);this.value=''};
+$('oname').oninput=function(){
+  S.oname=this.value;save();
+  var op=$('osel').options[R.cur];
+  if(op)op.textContent=S.oname||('Olympiade '+(R.cur+1));
+};
+$('odate').oninput=function(){S.date=this.value;save()};
+var DEL=false;
+$('ocount').onchange=function(){S.skip=!this.checked;save();render()};
+$('odel').onclick=function(){
+  var m=$('odelm');
+  if(!DEL){DEL=true;m.textContent='„'+(S.oname||'Olympiade')+'" mit allen Spielen endgültig löschen? Nochmal auf „Olympiade löschen" tippen.';return}
+  DEL=false;
+  var i=R.olys.indexOf(S);
+  R.olys.splice(i,1);
+  if(!R.olys.length){R.olys.push({oname:'Olympiade 1',names:['Spieler 1','Spieler 2'],games:[],active:'sum'});fix(R.olys[0]);R.olys[0].games.push(newGame())}
+  R.cur=Math.min(i,R.olys.length-1);R.all=false;S=R.olys[R.cur];
+  save();render();
+};
+loadAll();
+render();
+
+/* ===== Version, Chronologie, Installieren ===== */
+var APP_VERSION=1;
+var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
+var VERSIONEN=[
+ [1,'15.12.2026','Erste Version auf GitHub mit App-Icon zum Installieren, Versionsanzeige und Chronologie. Enthält: mehrere Olympiaden mit Spielen, Runden und Gästen, Platzpunkte und Bonusregel, drei Gesamtwertungen (Schnitt, Siege, Medaillen) mit Korrekturfaktor, Medaillenspiegel, Platzierungen und Verlaufsgrafik, Spieler und Olympiaden entfernen, Olympiaden aus der Gesamtwertung herausnehmen, PDF-Ausgabe, Sichern und Laden als Datei. Festeingebaut sind die Olympiaden 08/2024 bis 11/2026 inklusive 66-Olympiade (best of 7)']
+];
+var APP_URL='https://christophwelte69-coder.github.io/christoph-clsude.github.io/olympiaden/';
+function modal(html){
+  var m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="box">'+html+'<div style="margin-top:14px;text-align:right"><button class="btn" data-close>Schließen</button></div></div>';
+  m.addEventListener('click',function(e){if(e.target===m||(e.target.closest&&e.target.closest('[data-close]')))m.remove()});
+  document.body.appendChild(m);return m;
+}
+function mVersionen(){
+  var h='<h2>Chronologie der Versionen</h2><p class="muted small" style="margin-top:0">Aktuell: Version '+APP_VERSION+' · '+APP_FILE+'</p><div class="vlist">';
+  VERSIONEN.slice().reverse().forEach(function(v){
+    var n=v[0],f='Spiele-Olympiaden_'+n+'.html';
+    h+='<div class="vi'+(n===APP_VERSION?' cur':'')+'"><div class="vn">'+n+'</div><div><b>'+f+'</b> · <span class="muted small">'+v[1]+'</span>'+(n===APP_VERSION?' · <b style="color:var(--ac)">aktuell</b>':'')+'<div class="small">'+v[2]+'</div>'+((location.protocol==='https:'&&n!==APP_VERSION)?'<a href="'+f+'">Diese Version öffnen</a>':'')+'</div></div>';
+  });
+  modal(h+'</div>');
+}
+var deferredPrompt=null;
+function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function isAndroid(){return /Android/i.test(navigator.userAgent)}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e});
+window.addEventListener('appinstalled',function(){deferredPrompt=null;badge()});
+async function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;return}
+  var body;
+  if(location.protocol!=='https:')body='<p>Diese Datei ist gerade lokal geöffnet. Installieren geht nur über die Online-Adresse:</p><p><a class="btn" href="'+APP_URL+'" style="display:inline-block;text-decoration:none">Online-Version öffnen</a></p><p class="small muted">Dort dann nochmal auf „Installieren" tippen.</p>';
+  else if(isIOS())body='<ol><li>Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> tippen.</li><li><b>„Zum Home-Bildschirm"</b> wählen und <b>„Hinzufügen"</b> tippen.</li></ol>';
+  else if(isAndroid())body='<ol><li>Seite direkt in <b>Chrome</b> öffnen.</li><li>Oben rechts auf <b>⋮</b> tippen.</li><li><b>„App installieren"</b> bzw. <b>„Zum Startbildschirm hinzufügen"</b> wählen.</li></ol>';
+  else body='<ol><li>In <b>Chrome</b> oder <b>Edge</b> öffnen.</li><li>In der Adressleiste auf das Installieren-Symbol klicken.</li></ol>';
+  modal('<h2>App installieren</h2>'+body+'<p class="small muted">Adresse: '+APP_URL+'</p>');
+}
+function badge(){
+  var b=$('verBadge');
+  b.innerHTML='<span><b>Version '+APP_VERSION+'</b> · '+APP_FILE+'</span><button id="versB">Versionen</button>'+(isStandalone()?'':'<button id="instB" class="inst">📲 Installieren</button>');
+  $('versB').onclick=mVersionen;
+  var ib=$('instB');if(ib)ib.onclick=installApp;
+}
+badge();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
