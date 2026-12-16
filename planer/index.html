@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=3">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -165,8 +165,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'3', file:'planer-03.html'};
+const APP = {version:'4', file:'planer-04.html'};
 const VERSIONS = [
+  {v:'4', date:'16.12.2026', text:'Woche 51: Korrekturen nach deinen Angaben (Joare, 644HJ MSV Kostenaufstellung Brunnengründung, DIM/TOM, Tante Leni, HTML nicht-lineare Feder-Rahmenecke, File-Giebel-Tool, M. Putz, KNA/HEB, Homeoffice).'},
   {v:'3', date:'16.12.2026', text:'Woche 51 nach schärferem Foto neu gelesen und korrigiert (Aufgaben, Termine, Notizen). Selbst geänderte Einträge bleiben unberührt.'},
   {v:'2', date:'16.12.2026', text:'App-Icon (Planer-Seite mit Häkchen und Lesebändchen), installierbar über „Zum Startbildschirm hinzufügen“, funktioniert auch offline. Veröffentlicht auf der GitHub-Seite unter planer/.'},
   {v:'1', date:'16.12.2026', text:'Erste Version: Doppelseiten-Ansicht wie der Papierplaner (Wo, Prio A/B/C, Sonntage, Mo–Sa mit Stundenlinien, Notizen, Spruch), Abhaken, automatischer Übertrag offener Aufgaben in die nächste Woche, Listen (nach Prio, Projekt-Nr., Termine, Suche), Jahresübersicht, Foto-Ablage je Woche, Auslesen der Fotos per KI oder JSON, Sichern/Laden. Woche 51 aus dem Papierplaner vorbefüllt.'}
@@ -252,6 +253,16 @@ let S = load();
   [["2026-12-14", "10", "10:30 h A. Rutz (?)", {"t": "10:30 h U. Putz (?)"}], ["2026-12-14", "12", "Bü (?)", {"t": "12 h"}], ["2026-12-15", "10", "Telko 6644/FSV … AS (?)", {"t": "Telko 6644/5 MSV – AS", "done": true}], ["2026-12-15", "11", "Mtg Passau / HEB (?)", {"t": "11 h MA/KVA/HEB (?)"}], ["2026-12-15", "14", "14:00 Mtg (?)", {"t": "14 h JAX (?)"}], ["2026-12-15", "15", "15:00 Jahresabschluss / WEC", {"t": "15:00 TOM/ST/KNA/WEC (?)"}], ["2026-12-15", "16", "16:15 Kommunion (?)", {"t": "17:15 Hausmann", "done": true}], ["2026-12-15", "17", "Abschlussbesprechung … (?)", {"t": "17:15 Hausmann … (?)"}], ["2026-12-16", "7", "HO (?)", {"t": "HO"}], ["2026-12-17", "11", "Mtg GEV", {"t": "11 h ↓ GEV"}], ["2026-12-17", "12", "12:30 (?)", {"t": "bis 11:30 (?)"}], ["2026-12-18", "9", "9:15 (?)", {"t": "9:15 ↓"}], ["2026-12-18", "10", "Jahresausklang ✶ Statik (?)", {"t": "Jahresausklang Statik 🚗 (?)"}], ["2026-12-18", "13", "… Weihnachtsmarkt (?)", {"t": "Hörmann Weihnachtsmarkt"}]].forEach(([d,h,o,n])=>{ const s = S.days[d]?.slots?.[h]; if(s && s.t===o) Object.assign(s,n); });
   const d14 = S.days['2026-12-14']; if(d14 && d14.slots && !d14.slots[11]) d14.slots[11] = {t:'↓',c:'',done:false};
   S.fixW51 = true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 2 Woche 51 nach Angaben von Christoph */
+(function fixW51b(){
+  if(S.fixW51b) return;
+  const T=[["JoBE → Stopp WI ↔ ST (?)", "Joare → Stopp WI ↔ ST"], ["6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "644HJ MSV → Kostenaufstellung Brunnengründung"], ["4417/TOM → Bachelorarbeit", "DIM/TOM → Bachelorarbeit"]], L=[["2026-12-14", "10", "10:30 h U. Putz (?)", "10:30 h M. Putz"], ["2026-12-15", "10", "Telko 6644/5 MSV – AS", "Telko 644HJ MSV – AS"], ["2026-12-15", "11", "11 h MA/KVA/HEB (?)", "11 h KNA/HEB"], ["2026-12-16", "7", "HO", "Homeoffice"]], N=[["– Tante Lou (?)", "– Tante Leni"], ["– ATL → nicht lineare Feder Rahmenecke", "– HTML → nicht-lineare Feder-Rahmenecke"], ["→ Giebeltool „einfach“ (?)", "→ File-Giebel-Tool „einfach“"]];
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ const m=T.find(([o])=>o===t.text); if(m) t.text=m[1]; }));
+  L.forEach(([d,h,o,n])=>{ const x=S.days[d]?.slots?.[h]; if(x && x.t===o) x.t=n; });
+  const W=S.weeks['2026-W51']; if(W && W.notes) N.forEach(([o,n])=>{ W.notes=W.notes.replace(o,n); });
+  S.fixW51b=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
