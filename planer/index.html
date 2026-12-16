@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=5">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
-<link rel="manifest" href="manifest.webmanifest?v=5">
+<link rel="icon" type="image/png" href="icon-192.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -165,8 +165,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'5', file:'planer-05.html'};
+const APP = {version:'6', file:'planer-06.html'};
 const VERSIONS = [
+  {v:'6', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KEV (statt KIV).'},
   {v:'5', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KIV bis 11:30 Uhr.'},
   {v:'4', date:'16.12.2026', text:'Woche 51: Korrekturen nach deinen Angaben (Joare, 644HJ MSV Kostenaufstellung Brunnengründung, DIM/TOM, Tante Leni, HTML nicht-lineare Feder-Rahmenecke, File-Giebel-Tool, M. Putz, KNA/HEB, Homeoffice).'},
   {v:'3', date:'16.12.2026', text:'Woche 51 nach schärferem Foto neu gelesen und korrigiert (Aufgaben, Termine, Notizen). Selbst geänderte Einträge bleiben unberührt.'},
@@ -272,6 +273,14 @@ let S = load();
   const d=S.days['2026-12-17']?.slots;
   if(d){ if(d[11] && d[11].t==='11 h ↓ GEV') d[11].t='11 h KIV ↓'; if(d[12] && d[12].t==='bis 11:30 (?)') d[12].t='bis 11:30'; }
   S.fixW51c=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 4 Woche 51: KEV statt KIV */
+(function fixW51d(){
+  if(S.fixW51d) return;
+  const d=S.days['2026-12-17']?.slots;
+  if(d && d[11] && d[11].t==='11 h KIV ↓') d[11].t='11 h KEV ↓';
+  S.fixW51d=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
