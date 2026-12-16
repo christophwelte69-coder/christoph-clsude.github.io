@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=4">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="icon" type="image/png" href="icon-192.png?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="manifest" href="manifest.webmanifest?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -165,8 +165,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'4', file:'planer-04.html'};
+const APP = {version:'5', file:'planer-05.html'};
 const VERSIONS = [
+  {v:'5', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KIV bis 11:30 Uhr.'},
   {v:'4', date:'16.12.2026', text:'Woche 51: Korrekturen nach deinen Angaben (Joare, 644HJ MSV Kostenaufstellung Brunnengründung, DIM/TOM, Tante Leni, HTML nicht-lineare Feder-Rahmenecke, File-Giebel-Tool, M. Putz, KNA/HEB, Homeoffice).'},
   {v:'3', date:'16.12.2026', text:'Woche 51 nach schärferem Foto neu gelesen und korrigiert (Aufgaben, Termine, Notizen). Selbst geänderte Einträge bleiben unberührt.'},
   {v:'2', date:'16.12.2026', text:'App-Icon (Planer-Seite mit Häkchen und Lesebändchen), installierbar über „Zum Startbildschirm hinzufügen“, funktioniert auch offline. Veröffentlicht auf der GitHub-Seite unter planer/.'},
@@ -263,6 +264,14 @@ let S = load();
   L.forEach(([d,h,o,n])=>{ const x=S.days[d]?.slots?.[h]; if(x && x.t===o) x.t=n; });
   const W=S.weeks['2026-W51']; if(W && W.notes) N.forEach(([o,n])=>{ W.notes=W.notes.replace(o,n); });
   S.fixW51b=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 3 Woche 51: Do 11 Uhr KIV */
+(function fixW51c(){
+  if(S.fixW51c) return;
+  const d=S.days['2026-12-17']?.slots;
+  if(d){ if(d[11] && d[11].t==='11 h ↓ GEV') d[11].t='11 h KIV ↓'; if(d[12] && d[12].t==='bis 11:30 (?)') d[12].t='bis 11:30'; }
+  S.fixW51c=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
