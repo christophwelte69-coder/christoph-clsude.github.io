@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=2">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -165,8 +165,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'2', file:'planer-02.html'};
+const APP = {version:'3', file:'planer-03.html'};
 const VERSIONS = [
+  {v:'3', date:'16.12.2026', text:'Woche 51 nach schärferem Foto neu gelesen und korrigiert (Aufgaben, Termine, Notizen). Selbst geänderte Einträge bleiben unberührt.'},
   {v:'2', date:'16.12.2026', text:'App-Icon (Planer-Seite mit Häkchen und Lesebändchen), installierbar über „Zum Startbildschirm hinzufügen“, funktioniert auch offline. Veröffentlicht auf der GitHub-Seite unter planer/.'},
   {v:'1', date:'16.12.2026', text:'Erste Version: Doppelseiten-Ansicht wie der Papierplaner (Wo, Prio A/B/C, Sonntage, Mo–Sa mit Stundenlinien, Notizen, Spruch), Abhaken, automatischer Übertrag offener Aufgaben in die nächste Woche, Listen (nach Prio, Projekt-Nr., Termine, Suche), Jahresübersicht, Foto-Ablage je Woche, Auslesen der Fotos per KI oder JSON, Sichern/Laden. Woche 51 aus dem Papierplaner vorbefüllt.'}
 ];
@@ -213,31 +214,45 @@ function seed(){
   const T = (prio,text,status='open') => ({id:uid(), prio, text, status});
   const sl = (t,c='',done=false) => ({t,c,done});
   return {
-    weeks:{'2026-W51':{init:true, notes:'– Vorsicht … (?)\n– TFA einreichen (?)\n– ATL → nicht … Fehler Dachrinne (?)\n   → „Gießschaft …“ (?)', quote:'Leere Eimer eignen sich für den Brunnen der Gnade am Besten!\n(Charles H. Spurgeon, 1834–1892)', tasks:[
-      T('A','5021/KU Pos. A an Prüfer schicken → BH (?)'),
-      T('A','Jo2E → Stopp W ↔ ST (?)'),
-      T('A','Sch… → vgl. Fragen & Tritan (?)','done'),
-      T('A','87/SB Liste (?)','done'),
-      T('B','2354/05 Abstimmung Gründung','done'),
-      T('B','6644/FSV → Anfrage / Stellung! Brandschutzplanung (?)'),
-      T('B','ST → Absagen 21.12.–23.12. (Urlaub?)'),
-      T('C','4417/WU → Prüfstatik A4/A6 (?)'),
-      T('C','3881/FH → rote Punkte (Ste)'),
-      T('C','4417/TOM → Bauleiter… (?)'),
-      T('C','7/4: Statik an Eisenhardt Consult (?)')
+    weeks:{'2026-W51':{init:true, notes:'– Tante Lou (?)\n– TFA einrichten\n– ATL → nicht lineare Feder Rahmenecke\n   → Giebeltool „einfach“ (?)', quote:'Leere Eimer eignen sich für den Brunnen der Gnade am Besten!\n(Charles H. Spurgeon, 1834–1892)', tasks:[
+      T('A','5021/KU – A an Prüfer schicken (→ 8 Uhr?)','done'),
+      T('A','JoBE → Stopp WI ↔ ST (?)'),
+      T('A','SW → wg. Fragen & Tritan (?)','done'),
+      T('A','89/SB Liste!','done'),
+      T('B','2340/05 Abstimmung Gründung','done'),
+      T('B','6644/5 MSV → Lastenaufstellung! Brunnengründung (?)'),
+      T('B','ST → Absagen 21.12.–23.12., 22. (?)'),
+      T('C','4117/WN → Prüfstatik A4/AN (?)'),
+      T('C','3881/FH → rote Punkte (Dör?)'),
+      T('C','4417/TOM → Bachelorarbeit'),
+      T('C','974: Statik an Eisenhardt Consult (?)')
     ]}},
     days:{
-      '2026-12-14':{slots:{10:sl('10:30 h A. Rutz (?)'),12:sl('Bü (?)'),14:sl('14:30 SN')}},
-      '2026-12-15':{slots:{10:sl('Telko 6644/FSV … AS (?)'),11:sl('Mtg Passau / HEB (?)'),14:sl('14:00 Mtg (?)'),15:sl('15:00 Jahresabschluss / WEC','yellow'),16:sl('16:15 Kommunion (?)','blue'),17:sl('Abschlussbesprechung … (?)','',true)}},
-      '2026-12-16':{slots:{7:sl('HO (?)')}},
-      '2026-12-17':{slots:{11:sl('Mtg GEV'),12:sl('12:30 (?)')}},
-      '2026-12-18':{slots:{9:sl('9:15 (?)'),10:sl('Jahresausklang ✶ Statik (?)'),12:sl('12:30 Jahresabschluss'),13:sl('… Weihnachtsmarkt (?)')}}
+      '2026-12-14':{slots:{10:sl('10:30 h U. Putz (?)'),11:sl('↓'),12:sl('12 h'),14:sl('14:30 SN')}},
+      '2026-12-15':{slots:{10:sl('Telko 6644/5 MSV – AS','',true),11:sl('11 h MA/KVA/HEB (?)'),14:sl('14 h JAX (?)'),15:sl('15:00 TOM/ST/KNA/WEC (?)','yellow'),16:sl('17:15 Hausmann','blue',true),17:sl('17:15 Hausmann … (?)','',true)}},
+      '2026-12-16':{slots:{7:sl('HO')}},
+      '2026-12-17':{slots:{11:sl('11 h ↓ GEV'),12:sl('bis 11:30 (?)')}},
+      '2026-12-18':{slots:{9:sl('9:15 ↓'),10:sl('Jahresausklang Statik 🚗 (?)'),12:sl('12:30 Jahresabschluss'),13:sl('Hörmann Weihnachtsmarkt')}}
     },
     settings:{apiKey:'', model:'claude-sonnet-5-5'}
   };
 }
 function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.weeks) { d.days ||= {}; d.settings ||= {apiKey:'',model:'claude-sonnet-5-5'}; return d; } }catch(e){} return seed(); }
 let S = load();
+
+/* Korrektur Woche 51 nach dem schärferen Foto (nur Einträge, die noch unverändert aus Version 1/2 stammen) */
+(function fixW51(){
+  if(S.fixW51) return;
+  const W = S.weeks['2026-W51'];
+  if(W){
+    [["5021/KU Pos. A an Prüfer schicken → BH (?)", "5021/KU – A an Prüfer schicken (→ 8 Uhr?)", "done"], ["Jo2E → Stopp W ↔ ST (?)", "JoBE → Stopp WI ↔ ST (?)", "open"], ["Sch… → vgl. Fragen & Tritan (?)", "SW → wg. Fragen & Tritan (?)", "done"], ["87/SB Liste (?)", "89/SB Liste!", "done"], ["2354/05 Abstimmung Gründung", "2340/05 Abstimmung Gründung", "done"], ["6644/FSV → Anfrage / Stellung! Brandschutzplanung (?)", "6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "open"], ["ST → Absagen 21.12.–23.12. (Urlaub?)", "ST → Absagen 21.12.–23.12., 22. (?)", "open"], ["4417/WU → Prüfstatik A4/A6 (?)", "4117/WN → Prüfstatik A4/AN (?)", "open"], ["3881/FH → rote Punkte (Ste)", "3881/FH → rote Punkte (Dör?)", "open"], ["4417/TOM → Bauleiter… (?)", "4417/TOM → Bachelorarbeit", "open"], ["7/4: Statik an Eisenhardt Consult (?)", "974: Statik an Eisenhardt Consult (?)", "open"]].forEach(([o,n,st])=>{ const t = W.tasks.find(x=>x.text===o); if(t){ t.text = n; if(t.status!=='moved') t.status = st; } });
+    Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ const m = [["5021/KU Pos. A an Prüfer schicken → BH (?)", "5021/KU – A an Prüfer schicken (→ 8 Uhr?)", "done"], ["Jo2E → Stopp W ↔ ST (?)", "JoBE → Stopp WI ↔ ST (?)", "open"], ["Sch… → vgl. Fragen & Tritan (?)", "SW → wg. Fragen & Tritan (?)", "done"], ["87/SB Liste (?)", "89/SB Liste!", "done"], ["2354/05 Abstimmung Gründung", "2340/05 Abstimmung Gründung", "done"], ["6644/FSV → Anfrage / Stellung! Brandschutzplanung (?)", "6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "open"], ["ST → Absagen 21.12.–23.12. (Urlaub?)", "ST → Absagen 21.12.–23.12., 22. (?)", "open"], ["4417/WU → Prüfstatik A4/A6 (?)", "4117/WN → Prüfstatik A4/AN (?)", "open"], ["3881/FH → rote Punkte (Ste)", "3881/FH → rote Punkte (Dör?)", "open"], ["4417/TOM → Bauleiter… (?)", "4417/TOM → Bachelorarbeit", "open"], ["7/4: Statik an Eisenhardt Consult (?)", "974: Statik an Eisenhardt Consult (?)", "open"]].find(([o])=>o===t.text); if(m) t.text = m[1]; }));
+    if(W.notes==='– Vorsicht … (?)\n– TFA einreichen (?)\n– ATL → nicht … Fehler Dachrinne (?)\n   → „Gießschaft …“ (?)') W.notes = '– Tante Lou (?)\n– TFA einrichten\n– ATL → nicht lineare Feder Rahmenecke\n   → Giebeltool „einfach“ (?)';
+  }
+  [["2026-12-14", "10", "10:30 h A. Rutz (?)", {"t": "10:30 h U. Putz (?)"}], ["2026-12-14", "12", "Bü (?)", {"t": "12 h"}], ["2026-12-15", "10", "Telko 6644/FSV … AS (?)", {"t": "Telko 6644/5 MSV – AS", "done": true}], ["2026-12-15", "11", "Mtg Passau / HEB (?)", {"t": "11 h MA/KVA/HEB (?)"}], ["2026-12-15", "14", "14:00 Mtg (?)", {"t": "14 h JAX (?)"}], ["2026-12-15", "15", "15:00 Jahresabschluss / WEC", {"t": "15:00 TOM/ST/KNA/WEC (?)"}], ["2026-12-15", "16", "16:15 Kommunion (?)", {"t": "17:15 Hausmann", "done": true}], ["2026-12-15", "17", "Abschlussbesprechung … (?)", {"t": "17:15 Hausmann … (?)"}], ["2026-12-16", "7", "HO (?)", {"t": "HO"}], ["2026-12-17", "11", "Mtg GEV", {"t": "11 h ↓ GEV"}], ["2026-12-17", "12", "12:30 (?)", {"t": "bis 11:30 (?)"}], ["2026-12-18", "9", "9:15 (?)", {"t": "9:15 ↓"}], ["2026-12-18", "10", "Jahresausklang ✶ Statik (?)", {"t": "Jahresausklang Statik 🚗 (?)"}], ["2026-12-18", "13", "… Weihnachtsmarkt (?)", {"t": "Hörmann Weihnachtsmarkt"}]].forEach(([d,h,o,n])=>{ const s = S.days[d]?.slots?.[h]; if(s && s.t===o) Object.assign(s,n); });
+  const d14 = S.days['2026-12-14']; if(d14 && d14.slots && !d14.slots[11]) d14.slots[11] = {t:'↓',c:'',done:false};
+  S.fixW51 = true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
 const wk = k => S.weeks[k] || (S.weeks[k] = {init:false, tasks:[], notes:'', quote:''});
