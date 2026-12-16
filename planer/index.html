@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=8">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=8">
-<link rel="manifest" href="manifest.webmanifest?v=8">
+<link rel="icon" type="image/png" href="icon-192.png?v=9">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=9">
+<link rel="manifest" href="manifest.webmanifest?v=9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -165,8 +165,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'8', file:'planer-08.html'};
+const APP = {version:'9', file:'planer-09.html'};
 const VERSIONS = [
+  {v:'9', date:'16.12.2026', text:'Woche 51: MH: Statik an Eberhard Consult zum Test der Prüfung.'},
   {v:'8', date:'16.12.2026', text:'Woche 51: ST → arbeiten 21.12. bis 23.12. (statt absagen).'},
   {v:'7', date:'16.12.2026', text:'Woche 51: SN → wg. Fragen Mihai, ST → Absagen 21.12. bis 23.12., 417/MN → Prüfstatik, Di 14 h MAX.'},
   {v:'6', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KEV (statt KIV).'},
@@ -299,6 +300,13 @@ let S = load();
   if(S.fixW51f) return;
   Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ if(t.text==='ST → Absagen 21.12. bis 23.12.') t.text='ST → arbeiten 21.12. bis 23.12.'; }));
   S.fixW51f=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 7 Woche 51: MH Statik an Eberhard Consult */
+(function fixW51g(){
+  if(S.fixW51g) return;
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ if(t.text==='974: Statik an Eisenhardt Consult (?)') t.text='MH: Statik an Eberhard Consult zum Test der Prüfung'; }));
+  S.fixW51g=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
