@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=17">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=17">
-<link rel="manifest" href="manifest.webmanifest?v=17">
+<link rel="icon" type="image/png" href="icon-192.png?v=18">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=18">
+<link rel="manifest" href="manifest.webmanifest?v=18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -193,8 +193,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'17', file:'planer-17.html'};
+const APP = {version:'18', file:'planer-18.html'};
 const VERSIONS = [
+  {v:'18', date:'17.12.2026', text:'Fotos an Einträgen: An jede Aufgabe, Notiz und jeden Termin können Fotos angehängt werden (Kamera oder Galerie), 📎 zeigt Einträge mit Foto. Antippen vergrößert, drehen möglich. Die Fotos werden im privaten GitHub-Repository (Ordner fotos/) gespeichert und sind so auf allen Geräten verfügbar; sie wandern beim Verschieben und Übertragen mit.'},
   {v:'17', date:'17.12.2026', text:'Farben für Aufgaben und Notizen: im Eingabefenster gelb, blau, grün oder rosa wie ein Textmarker. Die Farbe bleibt beim Übertrag in die nächste Woche, beim Verschieben und in den Listen erhalten.'},
   {v:'16', date:'17.12.2026', text:'Foto-/JSON-Übernahme verbessert: Es werden nur neue oder geänderte Punkte angeboten (Ähnlichkeitsvergleich), bereits vorhandene Aufgaben können als erledigt abgehakt werden, und jeder Text sowie die Kategorie lassen sich vor dem Übernehmen direkt korrigieren.'},
   {v:'15', date:'17.12.2026', text:'Rückgängig ↶ und Wiederherstellen ↷ oben in der Leiste (am PC auch Strg+Z / Strg+Y): macht die letzten bis zu 60 Änderungen rückgängig – Einträge, Abhaken, Verschieben, Löschen, Übertrag usw.'},
@@ -503,6 +504,42 @@ function ghSet(state, msg){ GH.state = state; GH.msg = msg||''; const b = docume
   b.textContent = {off:'☁ –', ok:'☁ ✓', busy:'☁ …', err:'☁ !', wait:'☁ •'}[state] || '☁'; b.title = 'GitHub-Speicherung: ' + (msg || state); b.style.color = state==='err' ? '#ff8a80' : state==='ok' ? '#9be89b' : ''; }
 function b64enc(str){ const u = new TextEncoder().encode(str); let bin = ''; for(let i=0;i<u.length;i+=0x8000) bin += String.fromCharCode.apply(null, u.subarray(i,i+0x8000)); return btoa(bin); }
 function b64dec(b){ const bin = atob(b.replace(/\s/g,'')); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
+async function ghFile(method, path, body, raw){
+  const g = ghCfg(); if(!g) return null;
+  const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const r = await fetch(url, {method, cache:'no-store', headers:{'Authorization':'Bearer '+g.token, 'Accept': raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body?{'Content-Type':'application/json'}:{})}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status===404) return null; if(!r.ok) throw new Error('HTTP '+r.status);
+  return raw ? r.blob() : r.json();
+}
+async function ghPhotoPut(p){ try{ if(ghCfg()) await ghFile('PUT', `fotos/${p.id}.jpg`, {message:'Planer: Foto', content:p.data.split(',')[1]}); }catch(e){ console.log('Foto-Upload', e); } }
+const blobToData = b => new Promise(res=>{ const fr = new FileReader(); fr.onload = ()=>res(fr.result); fr.readAsDataURL(b); });
+async function getPhoto(id){
+  let p = await idb.get(id); if(p) return p;
+  try{ const b = await ghFile('GET', `fotos/${id}.jpg`, null, true); if(b){ p = {id, date:'', data: await blobToData(new Blob([b],{type:'image/jpeg'})), ref:true}; await idb.put(p); return p; } }catch(e){}
+  return null;
+}
+function lightbox(src){
+  const d = document.createElement('div'); let r = 0;
+  d.style.cssText = 'position:fixed;inset:0;background:#000e;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:10px';
+  d.innerHTML = `<img src="${src}" style="max-width:96vw;max-height:82vh;transition:transform .2s;border-radius:6px"><div style="margin-top:12px;display:flex;gap:10px"><button class="btn" data-r>⟳ drehen</button><button class="btn" data-x>Schließen</button></div>`;
+  d.onclick = e=>{ if(e.target.closest('[data-r]')){ r = (r+90)%360; d.querySelector('img').style.transform = `rotate(${r}deg)`; } else if(e.target.closest('[data-x]') || e.target===d) d.remove(); };
+  document.body.appendChild(d);
+}
+const phSection = () => `<div class="erow" style="align-items:flex-start"><div class="thumbs" id="phth" style="margin:0"></div><label class="btn" style="cursor:pointer;align-self:center">📎 Foto anhängen<input type="file" id="phf" accept="image/*" hidden></label></div>`;
+function phWire(ph){
+  const draw = async ()=>{ const box = $('#phth'); if(!box) return;
+    box.innerHTML = ph.map(id=>`<figure><img alt="lädt …" data-v="${id}" style="background:#eee"><figcaption><a href="#" data-pd="${id}">entfernen</a></figcaption></figure>`).join('');
+    for(const id of ph){ const p = await getPhoto(id), im = box.querySelector(`img[data-v="${id}"]`); if(im){ if(p) im.src = p.data; else im.alt = 'nicht verfügbar'; } } };
+  draw();
+  $('#phf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; toast('Foto wird hinzugefügt …');
+    const data = await compress(f, 1400), p = {id:uid(), date:new Date().toLocaleDateString('de-DE'), data, ref:true};
+    await idb.put(p); ph.push(p.id); draw(); ghPhotoPut(p); e.target.value = ''; };
+  $('#phth').onclick = e=>{ const v = e.target.closest('[data-v]'), d = e.target.closest('[data-pd]');
+    if(d){ e.preventDefault(); if(confirm('Foto von diesem Eintrag entfernen?')){ ph.splice(ph.indexOf(d.dataset.pd),1); draw(); } }
+    else if(v && v.src) lightbox(v.src); };
+}
+const phIcon = o => (o.ph && o.ph.length) ? `<span class="evi" title="${o.ph.length} Foto(s)">📎${o.ph.length>1?o.ph.length:''}</span>` : '';
+
 async function ghApi(method, body){
   const g = ghCfg(), path = (g.path||'planer-daten.json').split('/').map(encodeURIComponent).join('/');
   const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path}` + (method==='GET' ? `?t=${Date.now()}` : '');
@@ -564,7 +601,7 @@ function findTask(id){ for(const k in S.weeks){ const t = S.weeks[k].tasks.find(
 function carry(fromK, toK){
   const P = S.weeks[fromK], W = wk(toK); let n = 0;
   P.tasks.filter(t=>t.status==='open').forEach(t=>{
-    if(!W.tasks.some(x=>x.status==='open' && x.text.trim()===t.text.trim())) W.tasks.push({id:uid(), prio:t.prio, text:t.text, c:t.c||'', status:'open', from:fromK});
+    if(!W.tasks.some(x=>x.status==='open' && x.text.trim()===t.text.trim())) W.tasks.push({id:uid(), prio:t.prio, text:t.text, c:t.c||'', status:'open', from:fromK, ...(t.ph&&t.ph.length?{ph:[...t.ph]}:{})});
     t.status = 'moved'; n++;
   });
   return n;
@@ -586,7 +623,7 @@ let RO = '';
 function taskRows(W,p){
   return W.tasks.filter(t=>t.prio===p).map(t=>{
     const sym = {done:'✓',moved:'→',dropped:'✕'}[t.status]||'';
-    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
+    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
   }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder="${RO?'＋':''}"${RO}></div>`;
 }
 function dayCol(d){
@@ -595,7 +632,7 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -725,8 +762,8 @@ function endDrag(cancel){
 }
 function takeSource(src){ // liefert {t,c,done,prio} und entfernt die Quelle
   const ds = src.dataset;
-  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done}; }
-  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k};
+  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph}; }
+  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph};
 }
 function doDrop(src, tgt){
   const W = wk(wkKey(curMon)), sds = src.dataset;
@@ -737,11 +774,11 @@ function doDrop(src, tgt){
       if(!s) return; delete day(sds.d).slots[sds.h];
       if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
       D.slots[tds.h] = s; if(s.ev){ if(s.ev.time && s.ev.time.startsWith(pad(+sds.h)+':') && !isNaN(+tds.h)) s.ev.time = pad(+tds.h)+s.ev.time.slice(2); if(s.ev.sent){ s.ev.sent = false; setTimeout(()=>toast('Termin verschoben – zum Aktualisieren antippen und speichern.'), 900); } } }
-    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done}; }
+    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{})}; }
   } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
     const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
     const v = takeSource(src);
-    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open'};
+    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{})};
     if(v.task && v.k !== wkKey(curMon)) { S.weeks[v.k].tasks.push(nt); }
     else if(tds.tid){ const i = W.tasks.findIndex(x=>x.id===tds.tid); W.tasks.splice(i<0?W.tasks.length:i, 0, nt); }
     else W.tasks.push(nt);
@@ -869,7 +906,7 @@ function sendToCal(d, s, which){
 }
 
 function editSlot(d, h){
-  const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d);
+  const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d), ph = [...(s.ph||[])];
   let col = s.c || '';
   const hrs = HOURS.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('');
   const ev0 = Object.assign({time:guessTime(s.t,h), dur:'60', loc:'', cal:S.settings.cal||'google'}, s.ev||{});
@@ -877,6 +914,7 @@ function editSlot(d, h){
     extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
       <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
       <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
+      ${phSection()}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
       <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
         <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -886,9 +924,9 @@ function editSlot(d, h){
         ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
       </div>`,
     onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
-      if(!t && !col) return;
-      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn};
+      if(!t && !col && !ph.length) return;
+      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph;
       if(isEv){
         ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc:$('#evl').value.trim(), cal:$('#evc').value});
         S.settings.cal = ns.ev.cal;
@@ -896,6 +934,7 @@ function editSlot(d, h){
       } },
     onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
+  phWire(ph);
   $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
   $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
   $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
@@ -914,7 +953,7 @@ function taskToTermin(f, text, keep){
   $('#tgo').onclick = ()=>{
     const d = $('#tdd').value; if(!d) return; let h = $('#th').value; const D = day(d); D.slots ||= {};
     if(D.slots[h] && D.slots[h].t){ const i = HOURS.map(String).indexOf(String(h)); const free = HOURS.slice(i).concat(HOURS.slice(0,i)).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined) h = String(free); }
-    D.slots[h] = {t:text, c:'', done:false, ev:{time:guessTime(text,h), dur:'60', loc:'', cal:S.settings.cal||'google'}};
+    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ev:{time:guessTime(text,h), dur:'60', loc:'', cal:S.settings.cal||'google'}};
     if(!$('#tkeep').checked) S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t);
     saveNow(); closeModal(); curMon = monday(parseD(d)); render(); editSlot(d, h);
   };
@@ -923,23 +962,23 @@ const COLS = [['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grü
 const colBtns = cur => `<div class="erow" id="ecol">${COLS.map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===(cur||'')?' on':''}">${l}</button>`).join('')}</div>`;
 function colPick(cb){ $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; cb(b.dataset.c); $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
 function editTask(id){
-  const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '';
+  const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
   editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
-    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
     more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
-    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; },
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if(ph.length) f.t.ph = ph; else delete f.t.ph; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
-  segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v);
-  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; taskToTermin(f, t, false); };
+  segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
+  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; taskToTermin(f, t, false); };
   $('#enext').onclick = ()=>{ f.t.text = $('#et').value.trim() || f.t.text; f.t.prio = prio;
-    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, c:col, status:'open', from:f.k}); f.t.c = col; f.t.status = 'moved';
+    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, c:col, status:'open', from:f.k, ...(ph.length?{ph:[...ph]}:{})}); f.t.c = col; if(ph.length) f.t.ph = ph; f.t.status = 'moved';
     saveNow(); closeModal(); render(); toast('In die nächste Woche übertragen.'); };
 }
 function newTask(p){
-  let prio = p, col = '';
-  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col),
-    onSave: t=>{ if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open'}); } });
-  segPick('ep', v=>prio=v); colPick(v=>col=v);
+  let prio = p, col = '', ph = [];
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + phSection(),
+    onSave: t=>{ if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{})}); } });
+  segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
 }
 function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
 
@@ -1048,12 +1087,14 @@ const idb = {
   open(){ return new Promise((res,rej)=>{ if(this.db) return res(this.db); const r = indexedDB.open('planer-fotos',1); r.onupgradeneeded = ()=>r.result.createObjectStore('p',{keyPath:'id'}); r.onsuccess = ()=>{ this.db = r.result; res(this.db); }; r.onerror = ()=>rej(r.error); }); },
   async all(){ const db = await this.open(); return new Promise(res=>{ const out = []; const c = db.transaction('p').objectStore('p').openCursor(); c.onsuccess = e=>{ const cur = e.target.result; if(cur){ out.push(cur.value); cur.continue(); } else res(out); }; }); },
   async put(o){ const db = await this.open(); return new Promise(res=>{ const tx = db.transaction('p','readwrite'); tx.objectStore('p').put(o); tx.oncomplete = res; }); },
+  async get(id){ const db = await this.open(); return new Promise(res=>{ const r = db.transaction('p').objectStore('p').get(id); r.onsuccess = ()=>res(r.result||null); r.onerror = ()=>res(null); }); },
   async del(id){ const db = await this.open(); return new Promise(res=>{ const tx = db.transaction('p','readwrite'); tx.objectStore('p').delete(id); tx.oncomplete = res; }); }
 };
 function compress(file, max=1800){ return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = ()=>{ const img = new Image(); img.onload = ()=>{ const s = Math.min(1, max/Math.max(img.width,img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.82)); }; img.onerror = rej; img.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); }); }
 
 async function openPhoto(){
   const k = wkKey(curMon), list = (await idb.all()).filter(p=>p.week===k);
+  for(const id of (wk(k).photos||[])) if(!list.some(p=>p.id===id)){ const p = await getPhoto(id); if(p){ p.week = k; p.date ||= ''; list.push(p); await idb.put(p); } }
   const hasKey = !!S.settings.apiKey;
   openModal(`Foto · Wo ${isoWeek(curMon).week}`, `
     <div class="note">Foto der Papier-Doppelseite aufnehmen oder wählen. Es wird bei dieser Woche abgelegt. ${hasKey?'Mit „Einträge auslesen“ liest die KI Aufgaben, Termine und Notizen aus. Du siehst vorher eine Liste zum Übernehmen.':'Zum automatischen Auslesen unter <b>⋯ Mehr → Einstellungen</b> einen Anthropic-API-Schlüssel eintragen. Alternativ das Foto im Chat an Claude schicken und den gelieferten JSON-Text unten einfügen.'}</div>
@@ -1069,7 +1110,7 @@ async function openPhoto(){
     $('#pstat').innerHTML = '<span class="spin"></span> Foto wird verarbeitet …';
     try{
       const data = await compress(f); const p = {id:uid(), week:k, date:new Date().toLocaleDateString('de-DE'), data};
-      await idb.put(p);
+      await idb.put(p); ghPhotoPut(p); (wk(k).photos ||= []).push(p.id); saveNow();
       if($('#pai').checked) await runAI(p); else openPhoto();
     }catch(err){ $('#pstat').textContent = 'Fehler: ' + err.message; }
   };
@@ -1077,7 +1118,7 @@ async function openPhoto(){
   $('#mBody').onclick = async e=>{
     const v = e.target.closest('[data-view]'), d = e.target.closest('[data-pdel]'), a = e.target.closest('[data-pai]');
     if(v){ const p = list.find(x=>x.id===v.dataset.view); let rot = 0; openModal('Foto', `<div class="seg"><button id="rot">⟳ drehen</button><button id="back">← zurück</button></div><div class="viewer"><img id="vimg" src="${p.data}"></div>`); $('#rot').onclick = ()=>{ rot = (rot+90)%360; $('#vimg').style.transform = `rotate(${rot}deg)`; }; $('#back').onclick = openPhoto; }
-    else if(d){ e.preventDefault(); if(confirm('Foto löschen?')){ await idb.del(d.dataset.pdel); openPhoto(); } }
+    else if(d){ e.preventDefault(); if(confirm('Foto löschen?')){ await idb.del(d.dataset.pdel); const W = wk(k); if(W.photos){ W.photos = W.photos.filter(x=>x!==d.dataset.pdel); saveNow(); } openPhoto(); } }
     else if(a){ e.preventDefault(); await runAI(list.find(x=>x.id===a.dataset.pai)); }
   };
 }
@@ -1162,7 +1203,7 @@ $('#bMore').onclick = ()=>{
     <div class="note">Die Daten liegen nur in diesem Browser auf diesem Gerät. Für ein anderes Gerät oder als Sicherung: Datei sichern und dort laden.</div>
     <div class="seg"><button id="ex1">Sichern (ohne Fotos)</button><button id="ex2">Sichern (mit Fotos)</button><button id="im">Sicherung laden …</button><input type="file" id="imf" accept=".json,application/json" hidden></div>
     <div class="grp">Speichern auf GitHub (alle Geräte gleich)</div>
-    <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden nicht mitgespeichert.<br>
+    <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden im Ordner „fotos“ mitgespeichert.<br>
     <b>Einmalig einrichten:</b> 1. Auf github.com ein neues Repository <b>planer-daten</b> anlegen, Sichtbarkeit <b>Private</b>. 2. Unter Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> einen Token erstellen: Repository access „Only select repositories“ → planer-daten, Permissions → <b>Contents: Read and write</b>. 3. Den Token unten einfügen und speichern – auf jedem Gerät einmal.</div>
     <label class="field">GitHub-Benutzer<input id="gho" value="${esc((S.settings.gh||{}).owner||'christophwelte69-coder')}"></label>
     <label class="field">Repository (privat!)<input id="ghr" value="${esc((S.settings.gh||{}).repo||'planer-daten')}"></label>
