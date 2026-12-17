@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=20">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20">
-<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="icon" type="image/png" href="icon-192.png?v=21">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +42,16 @@ header input[type=date]{padding:5px 6px;color-scheme:dark}
 .tab{flex:1;border:1px solid var(--red);border-top:0;border-radius:0 0 8px 8px;padding:6px 4px;text-align:center;color:var(--red);font-size:12px;cursor:pointer;background:#fff8}
 .tab:hover{background:#fde9e6}
 .tab .s{display:block;color:#555;font-size:11px;margin-top:6px}
+.tabwrap{flex:1 1 300px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.top{flex-wrap:wrap}
+.tabs .tab{min-width:0;flex:1 1 0;overflow:hidden}
+.tabs.prev .tab{text-align:left;padding:5px 6px}
+.tprev{margin-top:5px;border-top:1px dashed #e6b3ad;padding-top:3px;color:#333;font-size:10px;line-height:1.35}
+.tprev div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tprev b{color:var(--red);font-weight:600}
+.tprev .tk{color:#555}
+.tprev .more{color:#999}
+.tprevtog{font-size:11px;color:#888;display:flex;align-items:center;gap:4px;align-self:flex-end;cursor:pointer}
 /* Prio */
 .prio{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:8px}
 .prio h4,.notes h4{margin:6px 0 2px;color:var(--red);font-size:12px;font-weight:700}
@@ -194,8 +204,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'20', file:'planer-20.html'};
+const APP = {version:'21', file:'planer-21.html'};
 const VERSIONS = [
+  {v:'21', date:'17.12.2026', text:'Vorschau in den Wochenreitern: Mit dem Haken „Einträge in den Wochenreitern zeigen“ (oben unter den Reitern oder in ⋯ Mehr) erscheinen in den Reitern der nächsten drei Wochen klein die Termine und offenen Aufgaben dieser Wochen.'},
   {v:'20', date:'17.12.2026', text:'Termine importieren (⋯ Mehr): Kalenderdatei .ics oder die ZIP aus dem Google-Kalender-Export einlesen, Zeitraum wählen, Termine einzeln an-/abwählen. Uhrzeit, Dauer, Ort und Serientermine werden übernommen, bereits vorhandene erkannt; importierte Termine werden nicht erneut an den Kalender geschickt.'},
   {v:'19', date:'17.12.2026', text:'Sonntag mit Zeilen (mind. 3, wächst bis 6): jeder Eintrag kann Termin, Farbe, Foto, Ort, erledigt haben. Neu überall: Feld „📍 Ort“ (wird beim Termin automatisch übernommen) und bei Tages-Einträgen „Kategorie“ – Eintrag als Prio A/B/C oder Notiz in die Wochenliste übernehmen.'},
   {v:'18', date:'17.12.2026', text:'Fotos an Einträgen: An jede Aufgabe, Notiz und jeden Termin können Fotos angehängt werden (Kamera oder Galerie), 📎 zeigt Einträge mit Foto. Antippen vergrößert, drehen möglich. Die Fotos werden im privaten GitHub-Repository (Ordner fotos/) gespeichert und sind so auf allen Geräten verfügbar; sie wandern beim Verschieben und Übertragen mit.'},
@@ -657,6 +668,16 @@ function migrateSun(){ let ch = false;
     D.note.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)); if(free) D.slots[free] = {t:l, c:'', done:false}; else D.slots.f.t += ' · ' + l; });
     D.note = ''; ch = true; } }
   return ch; }
+function weekPreview(mon){
+  const rows = [];
+  for(let i=0;i<7;i++){ const d = addDays(mon,i), D = S.days[ymd(d)]; if(!D || !D.slots) continue;
+    Object.entries(D.slots).filter(([,x])=>x.t).sort((a,b)=>hourKey(a[0])-hourKey(b[0]))
+      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}"><b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
+  const W = S.weeks[wkKey(mon)], open = W ? W.tasks.filter(t=>t.status==='open') : [];
+  open.forEach(t=>rows.push(`<div class="tk" title="${esc(t.text)}">${t.prio==='N'?'•':t.prio+':'} ${esc(t.text)}</div>`));
+  if(!rows.length) return '<div class="tprev"><span class="more">– frei –</span></div>';
+  const max = 8; return `<div class="tprev">${rows.slice(0,max).join('')}${rows.length>max?`<div class="more">+ ${rows.length-max} weitere</div>`:''}</div>`;
+}
 function render(){
   autoCarry(curMon);
   RO = useDlg() ? ' readonly' : ''; spread.classList.toggle('ro', !!RO);
@@ -668,13 +689,13 @@ function render(){
   for(let i=1;i<=3;i++){
     const m2 = addDays(curMon,7*i), w2 = isoWeek(m2), t2 = addDays(m2,3);
     const lab = t2.getMonth()!==thu.getMonth() && (i===1 || addDays(m2,-4).getMonth()!==t2.getMonth()) ? `${MN[t2.getMonth()]} ${t2.getFullYear()} · ${pad(w2.week)}` : `Wo ${w2.week}`;
-    tabs += `<div class="tab" data-go="${ymd(m2)}">${lab}<span class="s">So ${pad(addDays(m2,6).getDate())}</span></div>`;
+    tabs += `<div class="tab" data-go="${ymd(m2)}">${lab}<span class="s">So ${pad(addDays(m2,6).getDate())}</span>${S.settings.tabPrev ? weekPreview(m2) : ''}</div>`;
   }
   const left = `<section class="page left">
     <div class="top">
       <div class="headbox"><div class="yr">${iw.year}</div><div class="mw">${MN[thu.getMonth()]}-W${mIdx}/${mTot}</div><div class="wo">Wo ${iw.week}</div>
         <div class="mini">${days.map(d=>`<div class="${ymd(d)===today?'today':''}">${DN[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div></div>
-      <div class="tabs">${tabs}</div>
+      <div class="tabwrap"><div class="tabs${S.settings.tabPrev?' prev':''}">${tabs}</div><label class="tprevtog"><input type="checkbox" data-act="tabPrev"${S.settings.tabPrev?' checked':''}> Einträge in den Wochenreitern zeigen</label></div>
     </div>
     <div class="prio">
       <div><h4>Prio A</h4>${taskRows(W,'A')}<h4>Prio B</h4>${taskRows(W,'B')}</div>
@@ -739,6 +760,7 @@ spread.addEventListener('click', e=>{
   else if(ds.act==='carryNext'){ const k = wkKey(curMon), n = carry(k, wkKey(addDays(curMon,7))); saveNow(); render(); toast(n ? `${n} offene Aufgabe(n) in Wo ${isoWeek(addDays(curMon,7)).week} übertragen.` : 'Keine offenen Aufgaben.'); }
   else if(ds.act==='carryPrev'){ const pk = wkKey(addDays(curMon,-7)); if(!S.weeks[pk]) return toast('Vorwoche hat keine Aufgaben.'); const n = carry(pk, wkKey(curMon)); saveNow(); render(); toast(n ? `${n} Aufgabe(n) aus der Vorwoche geholt.` : 'Vorwoche hat keine offenen Aufgaben.'); }
   else if(ds.act==='lists') openLists();
+  else if(ds.act==='tabPrev'){ S.settings.tabPrev = b.checked; persist(); render(); }
   else if(ds.act==='nextQuote'){ const W = wk(wkKey(curMon)); W.quote = ''; W.qi = ((W.qi ?? quoteIdx(curMon)) + 1) % QUOTES.length; saveNow(); render(); }
 });
 
@@ -1368,6 +1390,7 @@ $('#bMore').onclick = ()=>{
     <label class="field">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="sk" type="password" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-…"></label>
     <label class="field">Modell<input id="sm" value="${esc(S.settings.model)}"></label>
     <label class="field">Standard-Kalender für Termine<select id="scal">${CALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+    <label class="erow"><input type="checkbox" id="stabprev"${S.settings.tabPrev?' checked':''}> Einträge der nächsten Wochen oben in den Wochenreitern anzeigen</label>
     <label class="field">Eingabe in die Zeilen<select id="smode"><option value="dialog">Zeile antippen → Eingabefenster öffnet sich</option><option value="inline">direkt in die Zeile schreiben</option><option value="auto">automatisch (Handy: Fenster, PC: direkt)</option></select></label>
     <button class="btn pri" id="ssave">Einstellungen speichern</button>
     <div class="grp">Sonstiges</div>
@@ -1391,7 +1414,7 @@ $('#bMore').onclick = ()=>{
     catch(e){ ghSet('err', e.message); $('#ghstat').textContent = 'Fehler: ' + e.message; } };
   $('#ghnow').onclick = async ()=>{ await ghPull(); $('#ghstat').textContent = 'Status: ' + (GH.msg||GH.state); };
   $('#smode').value = S.settings.editMode || 'dialog'; $('#scal').value = S.settings.cal || 'google';
-  $('#ssave').onclick = ()=>{ S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
+  $('#ssave').onclick = ()=>{ S.settings.tabPrev = $('#stabprev').checked; S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
   $('#pr').onclick = ()=>{ closeModal(); setTimeout(()=>print(), 100); };
   $('#rs').onclick = ()=>{ if(confirm('Wirklich ALLE Planer-Daten löschen? (Vorher sichern!)')){ localStorage.removeItem(KEY); S = load(); closeModal(); render(); } };
 };
