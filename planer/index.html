@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=10">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=10">
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<link rel="icon" type="image/png" href="icon-192.png?v=11">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=11">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,12 @@ header input[type=date]{padding:5px 6px;color-scheme:dark}
 #spread.ro input.ink,#spread.ro textarea.ink{cursor:pointer;-webkit-user-select:none;user-select:none}
 #spread.ro input.ink:hover,#spread.ro textarea.ink:hover{background:#eef3ff}
 input.ink::placeholder{color:#c8ccd4}
+.qbtn{border:0;background:none;color:#a33;font-size:11px;cursor:pointer;padding:0 0 4px}
+#spread input.ink,#spread textarea.ink{-webkit-touch-callout:none}
+.ghost{position:fixed;z-index:70;pointer-events:none;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:4px 10px;font-family:'Caveat',cursive;font-size:20px;color:var(--ink);box-shadow:0 8px 22px #0005;transform:translate(-30%,-120%) rotate(-2deg);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dragsrc{opacity:.35}
+.dropok{outline:2.5px dashed var(--red);outline-offset:-2px;background:#fde9e6!important}
+body.dragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
 input.ink,textarea.ink{border:0;background:transparent;font-family:'Caveat','Segoe Print','Bradley Hand',cursive;font-size:20px;color:var(--ink);width:100%;outline:none;padding:0 3px;min-width:0}
 input.ink:focus,textarea.ink:focus{background:#eef3ff}
 /* Sonntag */
@@ -99,7 +105,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .notes{border-left:2px solid var(--red);padding-left:8px}
 .notes textarea{min-height:190px;resize:vertical;line-height:26px;background-image:radial-gradient(#c6cad1 1px,transparent 1.3px);background-size:13px 13px}
 .quote{font-size:12px;color:#555;font-style:normal;margin-top:4px}
-.quote textarea{font-family:inherit;font-size:12px;color:#555;border:0;background:transparent;width:100%;resize:vertical;min-height:62px;outline:none}
+.quote textarea{font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.35;color:#444;min-height:84px;border:0;background:transparent;width:100%;resize:vertical;min-height:62px;outline:none}
 .pagefoot{position:absolute;right:-1px;bottom:40px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .pagefoot span{background:#222;color:#fff;font-size:11px;padding:4px 6px;border-radius:4px 0 0 4px}
 .pagefoot span.r{border-radius:50% 0 0 50%;padding:6px 6px 6px 9px}
@@ -177,8 +183,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'10', file:'planer-10.html'};
+const APP = {version:'11', file:'planer-11.html'};
 const VERSIONS = [
+  {v:'11', date:'17.12.2026', text:'Spruch der Woche: 112 Sinnsprüche aus allen Jahrhunderten (Philosophen, Heilige, Bibel, Dichter, Ingenieure), jede Woche automatisch ein neuer, mit „↻ anderer Spruch“. Verschieben: Einträge und Aufgaben lassen sich direkt in der Wochenansicht greifen und an eine andere Stelle ziehen (Handy: lange drücken und ziehen, PC: mit der Maus ziehen).'},
   {v:'10', date:'17.12.2026', text:'Eingabefenster: Jede Zeile antippen (Termine, Aufgaben, Sonntage, Notizen, Spruch) öffnet ein Fenster zum Schreiben und Ändern, mit Uhrzeit-Zeile, Farbe, erledigt, Prio und Löschen. Unter ⋯ Mehr umstellbar auf direktes Schreiben in die Zeile.'},
   {v:'9', date:'16.12.2026', text:'Woche 51: MH: Statik an Eberhard Consult zum Test der Prüfung.'},
   {v:'8', date:'16.12.2026', text:'Woche 51: ST → arbeiten 21.12. bis 23.12. (statt absagen).'},
@@ -192,6 +199,123 @@ const VERSIONS = [
 ];
 document.getElementById('ver').textContent = 'v' + APP.version + ' · ' + APP.file;
 
+const QUOTES = [
+["Der Weg von tausend Meilen beginnt mit einem einzigen Schritt.","Laozi, 6. Jh. v. Chr."],
+["Unruhig ist unser Herz, bis es ruht in dir.","Augustinus von Hippo, 354–430"],
+["Das Herz hat seine Gründe, die der Verstand nicht kennt.","Blaise Pascal, 1623–1662"],
+["Es ist nicht wenig Zeit, die wir haben, sondern es ist viel Zeit, die wir nicht nutzen.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Nichts soll dich verstören, nichts dich erschrecken. Alles vergeht, Gott ändert sich nicht. Gott allein genügt.","Teresa von Ávila, 1515–1582"],
+["Habe Mut, dich deines eigenen Verstandes zu bedienen!","Immanuel Kant, 1724–1804"],
+["Das Leben kann nur rückwärts verstanden werden, muss aber vorwärts gelebt werden.","Søren Kierkegaard, 1813–1855"],
+["Man sieht nur mit dem Herzen gut. Das Wesentliche ist für die Augen unsichtbar.","Antoine de Saint-Exupéry, 1900–1944"],
+["Glück ist das Einzige, das sich verdoppelt, wenn man es teilt.","Albert Schweitzer, 1875–1965"],
+["Nicht die Dinge selbst beunruhigen die Menschen, sondern ihre Meinungen über die Dinge.","Epiktet, um 50–138"],
+["Ein Christenmensch ist ein freier Herr über alle Dinge und niemand untertan. Ein Christenmensch ist ein dienstbarer Knecht aller Dinge und jedermann untertan.","Martin Luther, 1483–1546"],
+["Wer ein Warum zum Leben hat, erträgt fast jedes Wie.","Friedrich Nietzsche, 1844–1900"],
+["Ich weiß nicht, ob es besser wird, wenn es anders wird. Aber es muss anders werden, wenn es gut werden soll.","Georg Christoph Lichtenberg, 1742–1799"],
+["Wenn du vernünftig bist, so erweise dich als Schale und nicht als Kanal.","Bernhard von Clairvaux, 1090–1153"],
+["Es ist nicht genug zu wissen, man muss auch anwenden; es ist nicht genug zu wollen, man muss auch tun.","Johann Wolfgang von Goethe, 1749–1832"],
+["Der Mensch denkt, Gott lenkt.","Thomas von Kempen, um 1380–1471"],
+["Verliere keine Zeit mehr damit, darüber zu reden, wie ein guter Mensch sein sollte. Sei einer.","Marc Aurel, 121–180"],
+["Seid fröhlich in Hoffnung, geduldig in Trübsal, haltet an am Gebet.","Römer 12,12 · Luther 1912"],
+["Perfektion ist nicht dann erreicht, wenn man nichts mehr hinzufügen, sondern wenn man nichts mehr weglassen kann.","Antoine de Saint-Exupéry, 1900–1944"],
+["Höre, mein Sohn, auf die Weisung des Meisters und neige das Ohr deines Herzens.","Benedikt von Nursia, um 480–547"],
+["Wer andere kennt, ist klug. Wer sich selbst kennt, ist weise.","Laozi, 6. Jh. v. Chr."],
+["Der Mensch wird am Du zum Ich.","Martin Buber, 1878–1965"],
+["Nicht das Vielwissen sättigt die Seele, sondern das innere Verspüren und Schmecken der Dinge.","Ignatius von Loyola, 1491–1556"],
+["Dankbarkeit ist nicht nur die größte aller Tugenden, sondern die Mutter aller anderen.","Marcus Tullius Cicero, 106–43 v. Chr."],
+["Durch Ausdauer erreichte die Schnecke die Arche.","Charles H. Spurgeon, 1834–1892"],
+["Mitten im Winter erfuhr ich, dass es in mir einen unbesiegbaren Sommer gibt.","Albert Camus, 1913–1960"],
+["Habe Geduld mit allen Dingen, vor allem aber mit dir selbst.","Franz von Sales, 1567–1622"],
+["Das Wichtigste ist, dass man nicht aufhört zu fragen.","Albert Einstein, 1879–1955"],
+["Ein jegliches hat seine Zeit, und alles Vornehmen unter dem Himmel hat seine Stunde.","Prediger 3,1 · Luther 1912"],
+["Festigkeit, Nützlichkeit, Schönheit.","Vitruv, 1. Jh. v. Chr., über die Baukunst"],
+["Der Mensch ist nur ein Schilfrohr, das schwächste der Natur; aber er ist ein denkendes Schilfrohr.","Blaise Pascal, 1623–1662"],
+["Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Am Abend unseres Lebens werden wir nach der Liebe gerichtet werden.","Johannes vom Kreuz, 1542–1591"],
+["Wer nichts weiß, muss alles glauben.","Marie von Ebner-Eschenbach, 1830–1916"],
+["Im Grunde sind es immer die Verbindungen mit Menschen, die dem Leben seinen Wert geben.","Wilhelm von Humboldt, 1767–1835"],
+["Lehre uns bedenken, dass wir sterben müssen, auf dass wir klug werden.","Psalm 90,12 · Luther 1912"],
+["Die Schönheit wird die Welt retten.","Fjodor M. Dostojewski, 1821–1881"],
+["Wenn ich weiter gesehen habe, so deshalb, weil ich auf den Schultern von Riesen stehe.","Isaac Newton, 1643–1727"],
+["Gott ist uns näher, als wir uns selber sind.","Meister Eckhart, um 1260–1328"],
+["Ich glaube, dass Gott uns in jeder Notlage so viel Widerstandskraft geben will, wie wir brauchen.","Dietrich Bonhoeffer, 1906–1945"],
+["Man kann nicht zweimal in denselben Fluss steigen.","Heraklit, um 520–460 v. Chr."],
+["Lieber Geld verlieren als Vertrauen.","Robert Bosch, 1861–1942"],
+["Alles Unglück der Menschen kommt daher, dass sie nicht ruhig in einem Zimmer bleiben können.","Blaise Pascal, 1623–1662"],
+["Fröhlich sein, Gutes tun und die Spatzen pfeifen lassen.","Johannes Bosco, 1815–1888"],
+["Was du selbst nicht wünschst, das tue auch nicht anderen an.","Konfuzius, 551–479 v. Chr."],
+["Das Glück deines Lebens hängt von der Beschaffenheit deiner Gedanken ab.","Marc Aurel, 121–180"],
+["Gebt mir einen festen Punkt, und ich bewege die Erde.","Archimedes, um 287–212 v. Chr."],
+["Habe Geduld gegen alles Ungelöste in deinem Herzen und versuche, die Fragen selbst liebzuhaben.","Rainer Maria Rilke, 1875–1926"],
+["Für all das Gewesene: Dank. Für all das Kommende: Ja.","Dag Hammarskjöld, 1905–1961"],
+["Liebe, und dann tu, was du willst.","Augustinus von Hippo, 354–430"],
+["Leere Eimer eignen sich für den Brunnen der Gnade am besten!","Charles H. Spurgeon, 1834–1892"],
+["Die Liebe höret nimmer auf.","1. Korinther 13,8 · Luther 1912"],
+["Ich bin Leben, das leben will, inmitten von Leben, das leben will.","Albert Schweitzer, 1875–1965"],
+["Ich weiß, dass ich nichts weiß.","Sokrates, 469–399 v. Chr."],
+["Wo aber Gefahr ist, wächst das Rettende auch.","Friedrich Hölderlin, 1770–1843"],
+["Eine Schwalbe macht noch keinen Frühling.","Aristoteles, 384–322 v. Chr."],
+["Das Gebet ändert nicht Gott, aber es ändert den, der betet.","Søren Kierkegaard, 1813–1855"],
+["Ein Buch muss die Axt sein für das gefrorene Meer in uns.","Franz Kafka, 1883–1924"],
+["Der Langsamste, der sein Ziel nur nicht aus den Augen verliert, geht noch immer geschwinder als der, der ohne Ziel umherirrt.","Gotthold Ephraim Lessing, 1729–1781"],
+["Nimm nichts als wahr an, was ohne Liebe ist. Und nimm nichts als Liebe an, was ohne Wahrheit ist.","Edith Stein, 1891–1942"],
+["Nicht der ist arm, der wenig hat, sondern der, der mehr begehrt.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Die Gnade setzt die Natur voraus und vollendet sie.","Thomas von Aquin, 1225–1274"],
+["Weniger ist mehr.","Ludwig Mies van der Rohe, 1886–1969"],
+["Wer mich lehrte zu sterben, würde mich lehren zu leben.","Michel de Montaigne, 1533–1592"],
+["Bittet, so wird euch gegeben; suchet, so werdet ihr finden; klopfet an, so wird euch aufgetan.","Matthäus 7,7 · Luther 1912"],
+["Der Mensch spielt nur, wo er in voller Bedeutung des Worts Mensch ist, und er ist nur da ganz Mensch, wo er spielt.","Friedrich Schiller, 1759–1805"],
+["Phantasie ist wichtiger als Wissen.","Albert Einstein, 1879–1955"],
+["Mensch, werde wesentlich!","Angelus Silesius, 1624–1677"],
+["Man muss seinen Garten bestellen.","Voltaire, 1694–1778"],
+["Das Beispiel ist nicht die wichtigste Art, wie man andere beeinflusst. Es ist die einzige.","Albert Schweitzer, 1875–1965"],
+["Ich glaube, damit ich verstehe.","Anselm von Canterbury, 1033–1109"],
+["Leben heißt sich wandeln, und vollkommen sein heißt, sich oft gewandelt haben.","John Henry Newman, 1801–1890"],
+["Dunkelheit kann Dunkelheit nicht vertreiben; nur Licht kann das. Hass kann Hass nicht vertreiben; nur Liebe kann das.","Martin Luther King, 1929–1968"],
+["Die Form folgt der Funktion.","Louis Sullivan, 1856–1924"],
+["Wenn ich nicht für mich bin, wer ist für mich? Und wenn ich nur für mich bin, was bin ich? Und wenn nicht jetzt, wann dann?","Hillel, 1. Jh. v. Chr."],
+["Die Erinnerung ist das einzige Paradies, aus dem wir nicht vertrieben werden können.","Jean Paul, 1763–1825"],
+["Giovanni, nimm dich nicht so wichtig.","Papst Johannes XXIII., 1881–1963"],
+["Alle Dinge sind Gift, und nichts ist ohne Gift; allein die Dosis macht, dass ein Ding kein Gift ist.","Paracelsus, 1493–1541"],
+["Sorget nicht für den andern Morgen; denn der morgende Tag wird für das Seine sorgen.","Matthäus 6,34 · Luther 1912"],
+["Wer ein einziges Leben rettet, der rettet die ganze Welt.","Talmud"],
+["Alles Vortreffliche ist ebenso schwierig wie selten.","Baruch de Spinoza, 1632–1677"],
+["Das Leben ist kurz, die Kunst ist lang.","Hippokrates, um 460–370 v. Chr."],
+["Wer immer strebend sich bemüht, den können wir erlösen.","Johann Wolfgang von Goethe, 1749–1832"],
+["Der Zweck aller Musik sollte nichts anderes sein als die Ehre Gottes und die Erholung der Seele.","Johann Sebastian Bach, 1685–1750"],
+["Ein Abenteuer ist nur eine Unannehmlichkeit, richtig betrachtet.","Gilbert K. Chesterton, 1874–1936"],
+["Für augenblicklichen Gewinn verkaufe ich die Zukunft nicht.","Werner von Siemens, 1816–1892"],
+["Ich ging in die Wälder, weil ich bewusst leben wollte.","Henry David Thoreau, 1817–1862"],
+["Die Zukunft soll man nicht voraussehen wollen, sondern möglich machen.","Antoine de Saint-Exupéry, 1900–1944"],
+["Es ist dir gesagt, Mensch, was gut ist: Gottes Wort halten und Liebe üben und demütig sein vor deinem Gott.","Micha 6,8 · Luther 1912"],
+["Es gibt nichts Gutes, außer: Man tut es.","Erich Kästner, 1899–1974"],
+["Man muss einen harten Geist und ein weiches Herz haben.","Sophie Scholl, 1921–1943"],
+["Wer sich selbst zum Lehrer hat, hat einen Narren zum Schüler.","Bernhard von Clairvaux, 1090–1153"],
+["Lernen mit Kopf, Herz und Hand.","Johann Heinrich Pestalozzi, 1746–1827"],
+["Für den gläubigen Menschen steht Gott am Anfang, für den Wissenschaftler am Ende aller Überlegungen.","Max Planck, 1858–1947"],
+["Fried ist allweg in Gott.","Niklaus von Flüe (Bruder Klaus), 1417–1487"],
+["Ich bin mir selbst zur großen Frage geworden.","Augustinus von Hippo, 354–430"],
+["Das sicherste Zeichen der Weisheit ist eine beständige Heiterkeit.","Michel de Montaigne, 1533–1592"],
+["Die auf den Herrn harren, kriegen neue Kraft, dass sie auffahren mit Flügeln wie Adler.","Jesaja 40,31 · Luther 1912"],
+["Im Hause muss beginnen, was leuchten soll im Vaterland.","Jeremias Gotthelf, 1797–1854"],
+["Genie ist ein Prozent Inspiration und neunundneunzig Prozent Transpiration.","Thomas A. Edison, 1847–1931"],
+["Ein treuer Freund ist ein starker Schutz; wer den findet, der findet einen großen Schatz.","Sirach 6,14 · Luther 1912"],
+["Meine Berufung ist die Liebe.","Thérèse von Lisieux, 1873–1897"],
+["Die Kirche ist nur Kirche, wenn sie für andere da ist.","Dietrich Bonhoeffer, 1906–1945"],
+["Gott in allen Dingen suchen und finden.","Ignatius von Loyola, 1491–1556"],
+["Der Anfang ist die Hälfte des Ganzen.","Platon, 428–348 v. Chr."],
+["Es ist fast unmöglich, die Fackel der Wahrheit durch ein Gedränge zu tragen, ohne jemandem den Bart zu sengen.","Georg Christoph Lichtenberg, 1742–1799"],
+["Alt werden heißt sehend werden.","Marie von Ebner-Eschenbach, 1830–1916"],
+["Die Axt im Haus erspart den Zimmermann.","Friedrich Schiller, 1759–1805"],
+["Wohin gehen wir denn? Immer nach Hause.","Novalis, 1772–1801"],
+["Ich glaube an das Christentum, wie ich glaube, dass die Sonne aufgegangen ist: nicht nur, weil ich sie sehe, sondern weil ich durch sie alles andere sehe.","C. S. Lewis, 1898–1963"],
+["Sobald ich glaubte, dass es einen Gott gibt, begriff ich, dass ich nicht anders konnte, als nur für ihn zu leben.","Charles de Foucauld, 1858–1916"],
+["Was du ererbt von deinen Vätern hast, erwirb es, um es zu besitzen.","Johann Wolfgang von Goethe, 1749–1832"]
+];
+
+function quoteIdx(mon){ const iw = isoWeek(mon), n = QUOTES.length; return ((((iw.year-2026)*53 + iw.week-1) % n) + n) % n; }
+function quoteText(k){ const W = wk(k); if(W.quote) return W.quote; const q = QUOTES[W.qi ?? quoteIdx(monOfKey(k))]; return `${q[0]}\n(${q[1]})`; }
 /* ===== Datum ===== */
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -321,6 +445,7 @@ let S = load();
   Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ if(t.text==='974: Statik an Eisenhardt Consult (?)') t.text='MH: Statik an Eberhard Consult zum Test der Prüfung'; }));
   S.fixW51g=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
+(function(){ const W = S.weeks['2026-W51']; if(W && W.quote && W.quote.startsWith('Leere Eimer eignen sich')) { W.quote = ''; localStorage.setItem(KEY, JSON.stringify(S)); } })();
 let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
 function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
 const wk = k => S.weeks[k] || (S.weeks[k] = {init:false, tasks:[], notes:'', quote:''});
@@ -401,7 +526,7 @@ function render(){
   const right = `<section class="page right">
     <div class="rtop">
       <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><textarea class="ink" data-notes="${k}"${RO}>${esc(W.notes)}</textarea></div>
-      <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …"${RO}>${esc(W.quote)}</textarea></div>${sunBox(days[6])}</div>
+      <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …"${RO}>${esc(quoteText(k))}</textarea><button class="qbtn" data-act="nextQuote" title="anderen Spruch zeigen">↻ anderer Spruch</button></div>${sunBox(days[6])}</div>
     </div>
     <div class="days">${days.slice(3,6).map(dayCol).join('')}</div>
     <div class="pagefoot"><span>${MN[thu.getMonth()]}</span><span class="r">Wo<br>${iw.week}</span></div>
@@ -440,7 +565,7 @@ spread.addEventListener('click', e=>{
       if(ds.d) editSlot(ds.d, ds.h); else if(ds.tid) editTask(ds.tid); else if(ds.new) newTask(ds.new);
       else if(ds.sun) editText('Sonntag', ds.sun.split('-').reverse().join('.'), (S.days[ds.sun]||{}).note||'', t=>{ day(ds.sun).note = t; });
       else if(ds.notes) editText('Ziele, Prioritäten, Notizen', ds.notes, wk(ds.notes).notes||'', t=>{ wk(ds.notes).notes = t; });
-      else if(ds.quote) editText('Spruch der Woche', ds.quote, wk(ds.quote).quote||'', t=>{ wk(ds.quote).quote = t; });
+      else if(ds.quote) editText('Spruch der Woche', ds.quote, quoteText(ds.quote), t=>{ const q = QUOTES[wk(ds.quote).qi ?? quoteIdx(monOfKey(ds.quote))]; wk(ds.quote).quote = (t===`${q[0]}\n(${q[1]})`) ? '' : t; });
       return; }
   }
   const b = e.target.closest('[data-ck],[data-tm],[data-mark],[data-go],[data-act]'); if(!b) return;
@@ -452,7 +577,103 @@ spread.addEventListener('click', e=>{
   else if(ds.act==='carryNext'){ const k = wkKey(curMon), n = carry(k, wkKey(addDays(curMon,7))); saveNow(); render(); toast(n ? `${n} offene Aufgabe(n) in Wo ${isoWeek(addDays(curMon,7)).week} übertragen.` : 'Keine offenen Aufgaben.'); }
   else if(ds.act==='carryPrev'){ const pk = wkKey(addDays(curMon,-7)); if(!S.weeks[pk]) return toast('Vorwoche hat keine Aufgaben.'); const n = carry(pk, wkKey(curMon)); saveNow(); render(); toast(n ? `${n} Aufgabe(n) aus der Vorwoche geholt.` : 'Vorwoche hat keine offenen Aufgaben.'); }
   else if(ds.act==='lists') openLists();
+  else if(ds.act==='nextQuote'){ const W = wk(wkKey(curMon)); W.quote = ''; W.qi = ((W.qi ?? quoteIdx(curMon)) + 1) % QUOTES.length; saveNow(); render(); }
 });
+
+/* ===== Verschieben (Ziehen & Ablegen) ===== */
+let drag = null, justDragged = false, ghost = null, dropEl = null;
+function dragSource(t){
+  const el = t.closest('input[data-d],input[data-tid]'); if(!el) return null;
+  if(el.dataset.d && !el.value) return null;
+  return el;
+}
+function startDrag(){
+  if(!drag) return; drag.active = true; justDragged = true;
+  if(navigator.vibrate) navigator.vibrate(25);
+  document.body.classList.add('dragging'); drag.src.classList.add('dragsrc'); drag.src.blur();
+  ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = drag.src.value; document.body.appendChild(ghost);
+  moveDrag(drag.x, drag.y);
+}
+function dropTarget(x, y){
+  const el = document.elementFromPoint(x, y); if(!el) return null;
+  const t = el.closest('.ln,.task,.sun');
+  if(!t || t.contains(drag.src)) return null;
+  return t;
+}
+function moveDrag(x, y){
+  ghost.style.left = x+'px'; ghost.style.top = y+'px';
+  const t = dropTarget(x, y);
+  if(dropEl !== t){ dropEl && dropEl.classList.remove('dropok'); dropEl = t; t && t.classList.add('dropok'); }
+  if(y < 70) scrollBy(0,-14); else if(y > innerHeight-70) scrollBy(0,14);
+}
+function endDrag(cancel){
+  if(!drag) return; clearTimeout(drag.timer);
+  if(drag.active){
+    ghost && ghost.remove(); ghost = null; document.body.classList.remove('dragging'); drag.src.classList.remove('dragsrc');
+    if(dropEl){ dropEl.classList.remove('dropok'); if(!cancel) doDrop(drag.src, dropEl); }
+    setTimeout(()=>{ justDragged = false; }, 350);
+  }
+  dropEl = null; drag = null;
+}
+function takeSource(src){ // liefert {t,c,done,prio} und entfernt die Quelle
+  const ds = src.dataset;
+  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done}; }
+  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:'', done:f.t.status==='done', task:f.t, k:f.k};
+}
+function doDrop(src, tgt){
+  const W = wk(wkKey(curMon)), sds = src.dataset;
+  const tin = tgt.querySelector('input,textarea'), tds = tin ? tin.dataset : {};
+  if(tgt.classList.contains('ln')){                           // auf eine Termin-Zeile
+    const D = day(tds.d); D.slots ||= {}; const ex = D.slots[tds.h];
+    if(sds.d){ const s = D === day(sds.d) && sds.h===tds.h ? null : day(sds.d).slots[sds.h];
+      if(!s) return; delete day(sds.d).slots[sds.h];
+      if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
+      D.slots[tds.h] = s; }
+    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:'', done:v.done}; }
+  } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
+    const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
+    const v = takeSource(src);
+    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, status:v.done?'done':'open'};
+    if(v.task && v.k !== wkKey(curMon)) { S.weeks[v.k].tasks.push(nt); }
+    else if(tds.tid){ const i = W.tasks.findIndex(x=>x.id===tds.tid); W.tasks.splice(i<0?W.tasks.length:i, 0, nt); }
+    else W.tasks.push(nt);
+  } else if(tgt.classList.contains('sun')){                   // auf einen Sonntag
+    const v = takeSource(src), D = day(tds.sun); D.note = D.note ? D.note.replace(/\s+$/,'') + '\n' + v.t : v.t;
+  }
+  saveNow(); render(); toast('Verschoben.');
+}
+spread.addEventListener('click', e=>{ if(justDragged){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// Maus: gedrückt halten und ziehen (bei direkter Eingabe am Stundenrand bzw. am ⋯ greifen)
+spread.addEventListener('mousedown', e=>{
+  if(e.button!==0) return;
+  let src;
+  if(useDlg()) src = dragSource(e.target);
+  else { const g = e.target.closest('.ln .h,.task .tm'); if(g) src = dragSource(g.parentElement.querySelector('input')); }
+  if(!src) return;
+  if(useDlg() || e.target.closest('.h,.tm')) e.preventDefault();
+  drag = {src, x:e.clientX, y:e.clientY, active:false, mouse:true};
+});
+document.addEventListener('mousemove', e=>{
+  if(!drag || !drag.mouse) return;
+  if(!drag.active){ if(Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 6){ drag.x = e.clientX; drag.y = e.clientY; startDrag(); } return; }
+  moveDrag(e.clientX, e.clientY);
+});
+document.addEventListener('mouseup', ()=>{ if(drag && drag.mouse) endDrag(false); });
+// Touch: lange drücken (½ s), dann ziehen
+spread.addEventListener('touchstart', e=>{
+  if(e.touches.length!==1) return; const src = dragSource(e.target); if(!src) return;
+  const t = e.touches[0]; drag = {src, x:t.clientX, y:t.clientY, active:false, mouse:false};
+  drag.timer = setTimeout(startDrag, 450);
+}, {passive:true});
+document.addEventListener('touchmove', e=>{
+  if(!drag || drag.mouse) return; const t = e.touches[0];
+  if(!drag.active){ if(Math.hypot(t.clientX-drag.x, t.clientY-drag.y) > 10){ clearTimeout(drag.timer); drag = null; } return; }
+  e.preventDefault(); moveDrag(t.clientX, t.clientY);
+}, {passive:false});
+document.addEventListener('touchend', e=>{ if(drag && !drag.mouse){ if(drag.active) e.preventDefault(); endDrag(false); } }, {passive:false});
+document.addEventListener('touchcancel', ()=>{ if(drag && !drag.mouse) endDrag(true); });
+document.addEventListener('contextmenu', e=>{ if(drag) e.preventDefault(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && drag) endDrag(true); });
 
 /* Termin-Werkzeugleiste */
 let lastSlot = null, hideT;
