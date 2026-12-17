@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=12">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=12">
-<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="icon" type="image/png" href="icon-192.png?v=13">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=13">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -171,6 +171,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
   <button id="bPhoto">📷 Foto</button>
   <button id="bMore">⋯ Mehr</button>
   <button id="bVers">Versionen</button>
+  <button id="bSync" title="GitHub-Speicherung">☁ –</button>
   <div class="ver" id="ver"></div>
 </header>
 <main id="spread"></main>
@@ -187,8 +188,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'12', file:'planer-12.html'};
+const APP = {version:'13', file:'planer-13.html'};
 const VERSIONS = [
+  {v:'13', date:'17.12.2026', text:'Speichern auf GitHub: Alle Einträge und Änderungen werden automatisch in ein privates GitHub-Repository (planer-daten) gespeichert und beim Öffnen von dort geladen – Handy und PC bleiben gleich. Anzeige ☁ oben: ✓ gespeichert, • Änderung wartet, ! Fehler. Einrichtung unter ⋯ Mehr.'},
   {v:'12', date:'17.12.2026', text:'Termine: Jeder Eintrag kann als Termin markiert werden (Beginn, Dauer, Ort). Beim Speichern wird er in den gewählten Kalender übertragen: Google Kalender oder als .ics-Datei für Apple/Outlook/andere. 📅 zeigt Termine in der Woche, ✓ in der Liste = schon im Kalender. In „Listen → Termine“ alle kommenden Termine als eine Kalenderdatei.'},
   {v:'11', date:'17.12.2026', text:'Spruch der Woche: 112 Sinnsprüche aus allen Jahrhunderten (Philosophen, Heilige, Bibel, Dichter, Ingenieure), jede Woche automatisch ein neuer, mit „↻ anderer Spruch“. Verschieben: Einträge und Aufgaben lassen sich direkt in der Wochenansicht greifen und an eine andere Stelle ziehen (Handy: lange drücken und ziehen, PC: mit der Maus ziehen).'},
   {v:'10', date:'17.12.2026', text:'Eingabefenster: Jede Zeile antippen (Termine, Aufgaben, Sonntage, Notizen, Spruch) öffnet ein Fenster zum Schreiben und Ändern, mit Uhrzeit-Zeile, Farbe, erledigt, Prio und Löschen. Unter ⋯ Mehr umstellbar auf direktes Schreiben in die Zeile.'},
@@ -451,8 +453,72 @@ let S = load();
   S.fixW51g=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 (function(){ const W = S.weeks['2026-W51']; if(W && W.quote && W.quote.startsWith('Leere Eimer eignen sich')) { W.quote = ''; localStorage.setItem(KEY, JSON.stringify(S)); } })();
-let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
-function saveNow(){ clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
+let BOOT = true, saveT;
+function touch(){ if(!BOOT){ S.updated = Date.now(); ghSchedule(); } }
+function save(){ touch(); clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
+function saveNow(){ touch(); clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
+function persist(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ===== Speicherung auf GitHub (privates Daten-Repository) ===== */
+const GH = {sha:null, timer:null, busy:false, again:false, state:'off', msg:''};
+function ghCfg(){ const g = S.settings.gh || {}; return (g.token && g.owner && g.repo && g.on!==false) ? g : null; }
+function ghSet(state, msg){ GH.state = state; GH.msg = msg||''; const b = document.getElementById('bSync'); if(!b) return;
+  b.textContent = {off:'☁ –', ok:'☁ ✓', busy:'☁ …', err:'☁ !', wait:'☁ •'}[state] || '☁'; b.title = 'GitHub-Speicherung: ' + (msg || state); b.style.color = state==='err' ? '#ff8a80' : state==='ok' ? '#9be89b' : ''; }
+function b64enc(str){ const u = new TextEncoder().encode(str); let bin = ''; for(let i=0;i<u.length;i+=0x8000) bin += String.fromCharCode.apply(null, u.subarray(i,i+0x8000)); return btoa(bin); }
+function b64dec(b){ const bin = atob(b.replace(/\s/g,'')); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
+async function ghApi(method, body){
+  const g = ghCfg(), path = (g.path||'planer-daten.json').split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path}` + (method==='GET' ? `?t=${Date.now()}` : '');
+  const r = await fetch(url, {method, cache:'no-store', headers:{'Authorization':'Bearer '+g.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body?{'Content-Type':'application/json'}:{})}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status===404 && method==='GET') return null;
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(r.status===401 ? 'Token ungültig oder abgelaufen' : r.status===403 ? 'Token hat keine Schreibrechte für dieses Repository' : r.status===404 ? 'Repository nicht gefunden' : (j.message || 'HTTP '+r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function syncData(){ const {settings, ...rest} = S; return rest; }
+async function ghPull(){
+  if(!ghCfg()) return ghSet('off','nicht eingerichtet');
+  if(GH.busy){ GH.again = true; return; }
+  GH.busy = true; ghSet('busy','lade …');
+  try{
+    const f = await ghApi('GET');
+    if(!f){ GH.sha = null; GH.busy = false; return ghPush(true); }
+    GH.sha = f.sha;
+    const remote = JSON.parse(b64dec(f.content||'')), rd = remote.data || {};
+    const rUp = remote.updated || 0, lUp = S.updated || 0, lSync = S.synced || 0;
+    if(rUp > lUp){
+      if(lUp > lSync) localStorage.setItem('planer.backup', JSON.stringify(S));   // ungesicherte lokale Änderungen vorsichtshalber sichern
+      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {};
+      persist(); render(); ghSet('ok', 'geladen ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+      GH.busy = false;
+    } else if(lUp > rUp){ GH.busy = false; return ghPush(true); }
+    else { S.synced = rUp; persist(); ghSet('ok','aktuell'); GH.busy = false; }
+  }catch(e){ GH.busy = false; ghSet('err', e.message); }
+  if(GH.again){ GH.again = false; ghPush(true); }
+}
+async function ghPush(now){
+  if(!ghCfg()) return;
+  if(GH.busy){ GH.again = true; return; }
+  GH.busy = true; ghSet('busy','speichere …');
+  try{
+    if(!GH.sha){ const f = await ghApi('GET'); if(f) GH.sha = f.sha; }
+    const up = S.updated || Date.now();
+    const body = {message:`Planer: Einträge ${new Date().toLocaleString('de-DE')}`, content:b64enc(JSON.stringify({app:'planer', v:APP.version, updated:up, data:syncData()}, null, 1))};
+    if(GH.sha) body.sha = GH.sha;
+    let r;
+    try{ r = await ghApi('PUT', body); }
+    catch(e){ if(e.status===409 || e.status===422){ const f = await ghApi('GET'); GH.sha = f ? f.sha : null; if(GH.sha) body.sha = GH.sha; else delete body.sha; r = await ghApi('PUT', body); } else throw e; }
+    GH.sha = r.content.sha; S.synced = up; persist();
+    ghSet('ok', 'gespeichert ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){ ghSet('err', e.message); }
+  GH.busy = false;
+  if(GH.again){ GH.again = false; if((S.updated||0) > (S.synced||0)) ghPush(true); }
+}
+function ghSchedule(){ if(!ghCfg()) return; ghSet('wait','Änderung – wird gleich gespeichert'); clearTimeout(GH.timer); GH.timer = setTimeout(()=>ghPush(true), 4000); }
+document.addEventListener('visibilitychange', ()=>{ if(!ghCfg()) return;
+  if(document.visibilityState==='hidden'){ if((S.updated||0) > (S.synced||0)){ clearTimeout(GH.timer); ghPush(true); } }
+  else ghPull(); });
+window.addEventListener('online', ()=>{ if(ghCfg()) ghPull(); });
 const wk = k => S.weeks[k] || (S.weeks[k] = {init:false, tasks:[], notes:'', quote:''});
 const day = d => S.days[d] || (S.days[d] = {slots:{}});
 function findTask(id){ for(const k in S.weeks){ const t = S.weeks[k].tasks.find(x=>x.id===id); if(t) return {k,t}; } return null; }
@@ -1012,6 +1078,16 @@ $('#bMore').onclick = ()=>{
     <div class="grp">Sichern & Laden</div>
     <div class="note">Die Daten liegen nur in diesem Browser auf diesem Gerät. Für ein anderes Gerät oder als Sicherung: Datei sichern und dort laden.</div>
     <div class="seg"><button id="ex1">Sichern (ohne Fotos)</button><button id="ex2">Sichern (mit Fotos)</button><button id="im">Sicherung laden …</button><input type="file" id="imf" accept=".json,application/json" hidden></div>
+    <div class="grp">Speichern auf GitHub (alle Geräte gleich)</div>
+    <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden nicht mitgespeichert.<br>
+    <b>Einmalig einrichten:</b> 1. Auf github.com ein neues Repository <b>planer-daten</b> anlegen, Sichtbarkeit <b>Private</b>. 2. Unter Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> einen Token erstellen: Repository access „Only select repositories“ → planer-daten, Permissions → <b>Contents: Read and write</b>. 3. Den Token unten einfügen und speichern – auf jedem Gerät einmal.</div>
+    <label class="field">GitHub-Benutzer<input id="gho" value="${esc((S.settings.gh||{}).owner||'christophwelte69-coder')}"></label>
+    <label class="field">Repository (privat!)<input id="ghr" value="${esc((S.settings.gh||{}).repo||'planer-daten')}"></label>
+    <label class="field">Datei<input id="ghp" value="${esc((S.settings.gh||{}).path||'planer-daten.json')}"></label>
+    <label class="field">Token (bleibt nur in diesem Browser)<input id="ght" type="password" value="${esc((S.settings.gh||{}).token||'')}" placeholder="github_pat_…"></label>
+    <label class="erow"><input type="checkbox" id="ghon"${(S.settings.gh||{}).on===false?'':' checked'}> automatisch speichern und laden</label>
+    <div class="seg"><button id="ghsave" class="on">Verbinden & speichern</button><button id="ghnow">Jetzt abgleichen</button></div>
+    <div class="small" id="ghstat">Status: ${esc(GH.msg || GH.state)}</div>
     <div class="grp">Einstellungen für das Foto-Auslesen</div>
     <label class="field">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="sk" type="password" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-…"></label>
     <label class="field">Modell<input id="sm" value="${esc(S.settings.model)}"></label>
@@ -1026,18 +1102,29 @@ $('#bMore').onclick = ()=>{
   $('#ex2').onclick = async ()=>dl({app:'planer', v:APP.version, data:{...S, settings:{model:S.settings.model}}, photos:await idb.all()}, `planer-sicherung-fotos-${stamp}.json`);
   $('#im').onclick = ()=>$('#imf').click();
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
-      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const key = S.settings.apiKey; S = j.data; S.days ||= {}; S.settings = {apiKey:key, model:(j.data.settings||{}).model||'claude-sonnet-5-5'};
+      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep;
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
+  $('#ghsave').onclick = async ()=>{
+    S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:$('#ghon').checked};
+    persist(); GH.sha = null; $('#ghstat').textContent = 'Verbinde …';
+    if(!ghCfg()){ ghSet('off','nicht eingerichtet'); $('#ghstat').textContent = 'Ausgeschaltet bzw. Angaben unvollständig.'; return; }
+    try{ const info = await fetch(`https://api.github.com/repos/${encodeURIComponent(S.settings.gh.owner)}/${encodeURIComponent(S.settings.gh.repo)}`, {headers:{'Authorization':'Bearer '+S.settings.gh.token,'Accept':'application/vnd.github+json'}}).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===404?'Repository nicht gefunden (Name oder Token-Freigabe prüfen)':r.status===401?'Token ungültig':'HTTP '+r.status)));
+      if(!info.private && !confirm('Achtung: Dieses Repository ist ÖFFENTLICH – jeder könnte deine Einträge lesen. Trotzdem verwenden?')){ S.settings.gh.on = false; persist(); ghSet('off','abgebrochen'); $('#ghstat').textContent = 'Abgebrochen – bitte ein privates Repository verwenden.'; return; }
+      await ghPull(); $('#ghstat').textContent = 'Status: ' + GH.msg; }
+    catch(e){ ghSet('err', e.message); $('#ghstat').textContent = 'Fehler: ' + e.message; } };
+  $('#ghnow').onclick = async ()=>{ await ghPull(); $('#ghstat').textContent = 'Status: ' + (GH.msg||GH.state); };
   $('#smode').value = S.settings.editMode || 'dialog'; $('#scal').value = S.settings.cal || 'google';
   $('#ssave').onclick = ()=>{ S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
   $('#pr').onclick = ()=>{ closeModal(); setTimeout(()=>print(), 100); };
   $('#rs').onclick = ()=>{ if(confirm('Wirklich ALLE Planer-Daten löschen? (Vorher sichern!)')){ localStorage.removeItem(KEY); S = load(); closeModal(); render(); } };
 };
 
+$('#bSync').onclick = ()=>{ if(!ghCfg()){ $('#bMore').click(); setTimeout(()=>{ const g = $('#gho'); g && g.scrollIntoView({block:'center'}); }, 100); return; } toast('GitHub: ' + (GH.msg||GH.state) + ' – gleiche ab …'); ghPull(); };
 $('#bVers').onclick = ()=>openModal('Versionen', VERSIONS.slice().reverse().map(v=>`<div class="li ap"><span class="badge bA">v${v.v}</span><span class="t"><b>${v.date}</b> – ${esc(v.text)}</span></div>`).join(''));
 
 render();
-saveNow();
+persist(); BOOT = false;
+if(ghCfg()) ghPull(); else ghSet('off','nicht eingerichtet – unter ⋯ Mehr einrichten');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
