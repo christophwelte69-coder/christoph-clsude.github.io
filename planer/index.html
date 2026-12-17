@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=15">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=15">
-<link rel="manifest" href="manifest.webmanifest?v=15">
+<link rel="icon" type="image/png" href="icon-192.png?v=16">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -193,8 +193,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'15', file:'planer-15.html'};
+const APP = {version:'16', file:'planer-16.html'};
 const VERSIONS = [
+  {v:'16', date:'17.12.2026', text:'Foto-/JSON-Übernahme verbessert: Es werden nur neue oder geänderte Punkte angeboten (Ähnlichkeitsvergleich), bereits vorhandene Aufgaben können als erledigt abgehakt werden, und jeder Text sowie die Kategorie lassen sich vor dem Übernehmen direkt korrigieren.'},
   {v:'15', date:'17.12.2026', text:'Rückgängig ↶ und Wiederherstellen ↷ oben in der Leiste (am PC auch Strg+Z / Strg+Y): macht die letzten bis zu 60 Änderungen rückgängig – Einträge, Abhaken, Verschieben, Löschen, Übertrag usw.'},
   {v:'14', date:'17.12.2026', text:'Notizen als einzelne Punkte: „Ziele, Prioritäten, Notizen“ besteht jetzt aus einzelnen Einträgen mit denselben Funktionen wie die Aufgaben (abhaken, Kategorie Prio A/B/C/Notiz, verschieben, nächste Woche, Übertrag, Listen). Neu für alle Aufgaben und Notizen: „📅 als Termin“ legt den Punkt als Termin an einem Tag an (mit Kalender-Eintrag).'},
   {v:'13', date:'17.12.2026', text:'Speichern auf GitHub: Alle Einträge und Änderungen werden automatisch in ein privates GitHub-Repository (planer-daten) gespeichert und beim Öffnen von dort geladen – Handy und PC bleiben gleich. Anzeige ☁ oben: ✓ gespeichert, • Änderung wartet, ! Fehler. Einrichtung unter ⋯ Mehr.'},
@@ -1100,28 +1101,53 @@ async function runAI(p){
 }
 
 /* Übernahme-Dialog */
+const normT = t => String(t||'').toLowerCase().replace(/\(\?\)|\?/g,'').replace(/[^a-z0-9äöüß]/g,'');
+function sameT(a, b){ const x = normT(a), y = normT(b); if(!x || !y) return false; return x===y || (Math.min(x.length,y.length) >= 8 && (x.startsWith(y) || y.startsWith(x))); }
 function mergeDialog(data){
   const mon = data.monday ? monday(parseD(data.monday)) : data.week ? monOfKey(data.week) : curMon;
-  const k = wkKey(mon), W = wk(k), items = [];
-  (data.tasks||[]).forEach(t=>{ const p = String(t.prio||'C').toUpperCase().replace(/[^ABC]/g,'')||'C'; const dup = W.tasks.some(x=>x.text.trim().toLowerCase()===String(t.text).trim().toLowerCase()); items.push({type:'task', p, t, dup, label:`<span class="badge b${p}">${p}</span> ${esc(t.text)}${t.done?' ✓':''}`}); });
+  const k = wkKey(mon), W = wk(k), items = [], dups = [];
+  const prioOf = p => { p = String(p||'C').toUpperCase(); return ['A','B','C','N'].includes(p) ? p : 'C'; };
+  const addTask = (p, text, done)=>{
+    const ex = W.tasks.find(x=>x.status!=='moved' && sameT(x.text, text)) || W.tasks.find(x=>sameT(x.text, text));
+    if(ex){ if(done && ex.status==='open') items.push({type:'status', ex, text}); else dups.push(`<span class="badge b${ex.prio}">${ex.prio}</span> ${esc(ex.text)}`); }
+    else items.push({type:'task', p, text:String(text), done:!!done});
+  };
+  (data.tasks||[]).forEach(t=>addTask(prioOf(t.prio), t.text, t.done));
+  if(data.notes) String(data.notes).split('\n').map(l=>l.trim().replace(/^[–\-•*]\s*/,'').trim()).filter(Boolean).forEach(t=>addTask('N', t, false));
   (data.days||[]).forEach(d=>{ const D = S.days[d.date]||{slots:{}};
-    if(d.note) items.push({type:'sun', d, dup:(D.note||'').includes(d.note), label:`${d.date.split('-').reverse().join('.')} (Notiz): ${esc(d.note)}`});
-    (d.entries||[]).forEach(en=>{ const h = HOURS.includes(+en.hour) ? +en.hour : 'n'; const ex = (D.slots||{})[h]; items.push({type:'slot', d, en, h, dup: ex && ex.t && ex.t.toLowerCase().includes(String(en.text).toLowerCase()), label:`${DN[parseD(d.date).getDay()]} ${d.date.split('-').reverse().join('.')} · ${h==='n'?'':h+' Uhr'} · ${esc(en.text)}${en.color?` <span style="background:${({yellow:'#fff15a',blue:'#5fd3f3',green:'#9ef08a',pink:'#ffa6d6'})[en.color]||'#eee'};padding:0 4px">■</span>`:''}${en.done?' ✓':''}`}); });
+    if(d.note){ if((D.note||'').includes(d.note)) dups.push(esc(d.note)); else items.push({type:'sun', date:d.date, text:d.note}); }
+    (d.entries||[]).forEach(en=>{ const h = HOURS.includes(+en.hour) ? +en.hour : 'n', ex = (D.slots||{})[h];
+      if(ex && ex.t && sameT(ex.t, en.text)){ if(en.done && !ex.done) items.push({type:'slotdone', date:d.date, h, ex}); else dups.push(esc(ex.t)); }
+      else items.push({type:'slot', date:d.date, h, text:String(en.text), c:en.color||'', done:!!en.done}); });
   });
-  if(data.notes) String(data.notes).split('\n').map(l=>l.trim().replace(/^[–\-•*]\s*/,'').trim()).filter(Boolean).forEach(t=>items.push({type:'note', t, dup:W.tasks.some(x=>x.prio==='N' && x.text===t), label:`<span class="badge bN">N</span> ${esc(t)}`}));
-  openModal(`Übernehmen in Wo ${isoWeek(mon).week}`, `<div class="note">Haken setzen = übernehmen. Bereits vorhandene Einträge sind abgewählt. Vorhandene Termine in derselben Stunde werden ergänzt, nicht überschrieben.</div>
-    ${items.map((it,i)=>`<label class="li ap"><input type="checkbox" data-i="${i}" ${it.dup?'':'checked'}><span class="t">${it.label}${it.dup?' <span class="small">(schon vorhanden)</span>':''}</span></label>`).join('') || '<div class="small">Keine Einträge erkannt.</div>'}
+  const dlab = (d,h)=>{ const x = parseD(d); return `${DN[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}. · ${h==='n'?'unten':h+' Uhr'}`; };
+  const row = (it,i)=>{
+    const cb = `<input type="checkbox" data-i="${i}" checked style="width:20px;height:20px;flex:0 0 20px">`;
+    if(it.type==='status') return `<div class="li ap">${cb}<span class="t"><b>✓ abhaken:</b> <span class="badge b${it.ex.prio}">${it.ex.prio}</span> ${esc(it.ex.text)}</span></div>`;
+    if(it.type==='slotdone') return `<div class="li ap">${cb}<span class="t"><b>✓ durchstreichen:</b> ${dlab(it.date,it.h)} · ${esc(it.ex.t)}</span></div>`;
+    const inp = `<input class="mt" data-t="${i}" value="${esc(it.text)}" style="flex:1;min-width:150px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);border:1px solid #ccc;border-radius:6px;padding:3px 6px">`;
+    if(it.type==='task') return `<div class="li ap" style="flex-wrap:wrap">${cb}<select data-p="${i}" style="padding:4px;border-radius:6px">${PRIOS.map(([v,l])=>`<option value="${v}"${v===it.p?' selected':''}>${l}</option>`).join('')}</select>${inp}<label class="small"><input type="checkbox" data-dn="${i}"${it.done?' checked':''}> erledigt</label></div>`;
+    if(it.type==='slot') return `<div class="li ap" style="flex-wrap:wrap">${cb}<span class="small" style="white-space:nowrap">${dlab(it.date,it.h)}</span>${inp}<label class="small"><input type="checkbox" data-dn="${i}"${it.done?' checked':''}> erledigt</label></div>`;
+    return `<div class="li ap" style="flex-wrap:wrap">${cb}<span class="small">So-Notiz ${it.date.split('-').reverse().join('.')}</span>${inp}</div>`;
+  };
+  openModal(`Übernehmen in Wo ${isoWeek(mon).week}`, `<div class="note">Nur was <b>neu</b> ist oder sich <b>geändert</b> hat, steht hier. Haken = übernehmen. Texte und Kategorie kannst du vorher direkt korrigieren.</div>
+    ${items.map(row).join('') || '<div class="small">Nichts Neues – alles schon im Planer.</div>'}
+    ${dups.length?`<details style="margin-top:10px"><summary class="small">${dups.length} Einträge sind schon im Planer (werden nicht doppelt angelegt)</summary>${dups.map(x=>`<div class="li ap"><span class="t small">${x}</span></div>`).join('')}</details>`:''}
     <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="mgo">Übernehmen</button><button class="btn" id="mno">Abbrechen</button></div>`);
   $('#mno').onclick = closeModal;
   $('#mgo').onclick = ()=>{
-    let n = 0;
-    document.querySelectorAll('#mBody input[data-i]:checked').forEach(cb=>{ const it = items[+cb.dataset.i]; n++;
-      if(it.type==='task') W.tasks.push({id:uid(), prio:it.p, text:String(it.t.text), status:it.t.done?'done':'open'});
-      else if(it.type==='sun'){ const D = day(it.d.date); D.note = D.note ? D.note+'\n'+it.d.note : it.d.note; }
-      else if(it.type==='slot'){ const D = day(it.d.date); D.slots ||= {}; const ex = D.slots[it.h]; if(ex && ex.t) ex.t += ' · ' + it.en.text; else D.slots[it.h] = {t:String(it.en.text), c:it.en.color||'', done:!!it.en.done}; if(it.en.color && D.slots[it.h]) D.slots[it.h].c = it.en.color; }
-      else if(it.type==='note') W.tasks.push({id:uid(), prio:'N', text:it.t, status:'open'});
+    let n = 0; const val = (sel)=>{ const e = document.querySelector(sel); return e ? e : null; };
+    items.forEach((it,i)=>{
+      if(!val(`#mBody input[data-i="${i}"]`).checked) return;
+      const t = val(`#mBody [data-t="${i}"]`), text = t ? t.value.trim() : '', dn = val(`#mBody [data-dn="${i}"]`), done = dn ? dn.checked : false;
+      if(it.type==='status'){ it.ex.status = 'done'; n++; }
+      else if(it.type==='slotdone'){ it.ex.done = true; n++; }
+      else if(!text) return;
+      else if(it.type==='task'){ W.tasks.push({id:uid(), prio:val(`#mBody [data-p="${i}"]`).value, text, status:done?'done':'open'}); n++; }
+      else if(it.type==='slot'){ const D = day(it.date); D.slots ||= {}; const ex = D.slots[it.h]; if(ex && ex.t) ex.t += ' · ' + text; else D.slots[it.h] = {t:text, c:it.c, done}; n++; }
+      else if(it.type==='sun'){ const D = day(it.date); D.note = D.note ? D.note+'\n'+text : text; n++; }
     });
-    W.init = true; saveNow(); curMon = mon; closeModal(); render(); toast(`${n} Einträge übernommen.`);
+    W.init = true; saveNow(); curMon = mon; closeModal(); render(); toast(`${n} Änderungen übernommen.`);
   };
 }
 
