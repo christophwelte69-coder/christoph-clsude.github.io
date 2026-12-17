@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=19">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=19">
-<link rel="manifest" href="manifest.webmanifest?v=19">
+<link rel="icon" type="image/png" href="icon-192.png?v=20">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -194,8 +194,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'19', file:'planer-19.html'};
+const APP = {version:'20', file:'planer-20.html'};
 const VERSIONS = [
+  {v:'20', date:'17.12.2026', text:'Termine importieren (⋯ Mehr): Kalenderdatei .ics oder die ZIP aus dem Google-Kalender-Export einlesen, Zeitraum wählen, Termine einzeln an-/abwählen. Uhrzeit, Dauer, Ort und Serientermine werden übernommen, bereits vorhandene erkannt; importierte Termine werden nicht erneut an den Kalender geschickt.'},
   {v:'19', date:'17.12.2026', text:'Sonntag mit Zeilen (mind. 3, wächst bis 6): jeder Eintrag kann Termin, Farbe, Foto, Ort, erledigt haben. Neu überall: Feld „📍 Ort“ (wird beim Termin automatisch übernommen) und bei Tages-Einträgen „Kategorie“ – Eintrag als Prio A/B/C oder Notiz in die Wochenliste übernehmen.'},
   {v:'18', date:'17.12.2026', text:'Fotos an Einträgen: An jede Aufgabe, Notiz und jeden Termin können Fotos angehängt werden (Kamera oder Galerie), 📎 zeigt Einträge mit Foto. Antippen vergrößert, drehen möglich. Die Fotos werden im privaten GitHub-Repository (Ordner fotos/) gespeichert und sind so auf allen Geräten verfügbar; sie wandern beim Verschieben und Übertragen mit.'},
   {v:'17', date:'17.12.2026', text:'Farben für Aufgaben und Notizen: im Eingabefenster gelb, blau, grün oder rosa wie ein Textmarker. Die Farbe bleibt beim Übertrag in die nächste Woche, beim Verschieben und in den Listen erhalten.'},
@@ -1219,12 +1220,140 @@ function mergeDialog(data){
   };
 }
 
+/* ===== Kalender-Import (.ics / Google-Export-ZIP) ===== */
+async function zipIcsTexts(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), out = [];
+  let e = -1; for(let i = buf.byteLength-22; i >= Math.max(0, buf.byteLength-66000); i--){ if(dv.getUint32(i,true)===0x06054b50){ e = i; break; } }
+  if(e < 0) throw new Error('ZIP-Datei nicht lesbar');
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  for(let k=0; k<n; k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true), nlen = dv.getUint16(p+28,true), xlen = dv.getUint16(p+30,true), clen = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    const name = new TextDecoder().decode(u8.subarray(p+46, p+46+nlen));
+    if(/\.ics$/i.test(name)){
+      const start = off + 30 + dv.getUint16(off+26,true) + dv.getUint16(off+28,true), data = u8.subarray(start, start+csize);
+      let txt;
+      if(method===0) txt = new TextDecoder().decode(data);
+      else if(method===8) txt = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      if(txt) out.push({name, txt});
+    }
+    p += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+function parseIcs(txt){
+  const lines = txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/), evs = []; let cur = null, skip = 0;
+  for(const ln of lines){
+    if(ln==='BEGIN:VEVENT'){ cur = {}; continue; }
+    if(ln==='END:VEVENT'){ if(cur) evs.push(cur); cur = null; continue; }
+    if(!cur) continue;
+    if(/^BEGIN:/.test(ln)){ skip++; continue; } if(/^END:/.test(ln)){ skip = Math.max(0,skip-1); continue; } if(skip) continue;
+    const m = ln.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if(!m) continue;
+    if(m[1]==='EXDATE'){ (cur.EXDATE ||= []).push(...m[3].split(',')); continue; }
+    if(!cur[m[1]]) cur[m[1]] = {v:m[3], p:m[2]||''};
+  }
+  return evs;
+}
+const icsText = f => f ? f.v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim() : '';
+function icsDate(f){
+  if(!f) return null; const v = f.v.trim();
+  let m = v.match(/^(\d{4})(\d{2})(\d{2})$/); if(m) return {d:new Date(+m[1],+m[2]-1,+m[3],12), allDay:true};
+  m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/); if(!m) return null;
+  const a = m.slice(1,7).map(Number);
+  return {d: m[7] ? new Date(Date.UTC(a[0],a[1]-1,a[2],a[3],a[4],a[5])) : new Date(a[0],a[1]-1,a[2],a[3],a[4],a[5]), allDay:false};
+}
+function icsDurMin(ev, st){
+  const en = icsDate(ev.DTEND); if(en) return Math.max(st.allDay?1440:15, Math.round((en.d - st.d)/60000));
+  const m = ev.DURATION && ev.DURATION.v.match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);
+  if(m) return ((+m[1]||0)*7*1440 + (+m[2]||0)*1440 + (+m[3]||0)*60 + (+m[4]||0)) || 60;
+  return st.allDay ? 1440 : 60;
+}
+function icsOccurrences(ev, from, to){
+  const st = icsDate(ev.DTSTART); if(!st) return [];
+  const out = [], push = d => { if(d >= from && d <= to) out.push(d); };
+  if(!ev.RRULE){ push(st.d); return out.map(d=>({d, allDay:st.allDay})); }
+  const r = Object.fromEntries(ev.RRULE.v.split(';').map(x=>x.split('=')));
+  const iv = +r.INTERVAL || 1, cnt = +r.COUNT || 0, until = r.UNTIL ? (icsDate({v:r.UNTIL})||{}).d : null;
+  const ex = new Set((ev.EXDATE||[]).map(x=>{ const q = icsDate({v:x}); return q ? ymd(q.d) : ''; }));
+  const BY = {SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6}, byday = r.BYDAY ? r.BYDAY.split(',').map(x=>BY[x.slice(-2)]).filter(x=>x!==undefined) : null;
+  let d = new Date(st.d), n = 0;
+  for(let guard=0; guard<3000; guard++){
+    if(until && d > until) break; if(d > to) break; if(cnt && n >= cnt) break;
+    if(r.FREQ==='WEEKLY' && byday){
+      const ws = addDays(d, -d.getDay());
+      for(const wd of byday.slice().sort()){ const x = new Date(ws); x.setDate(ws.getDate()+wd); x.setHours(st.d.getHours(), st.d.getMinutes(), 0, 0);
+        if(x < st.d || (until && x > until) || (cnt && n >= cnt)) continue; n++; if(!ex.has(ymd(x))) push(x); }
+      d.setDate(d.getDate() + 7*iv); continue;
+    }
+    n++; if(!ex.has(ymd(d))) push(new Date(d));
+    if(r.FREQ==='DAILY') d.setDate(d.getDate()+iv);
+    else if(r.FREQ==='WEEKLY') d.setDate(d.getDate()+7*iv);
+    else if(r.FREQ==='MONTHLY') d.setMonth(d.getMonth()+iv);
+    else if(r.FREQ==='YEARLY') d.setFullYear(d.getFullYear()+iv);
+    else break;
+  }
+  return out.map(x=>({d:x, allDay:st.allDay}));
+}
+function icsSlotKey(D, date, hour){
+  const keys = date.getDay()===0 ? SUNK : HOURS, free = k => !(D.slots[k] && D.slots[k].t);
+  if(date.getDay()===0) return SUNK.find(free) || null;
+  let h = hour==null ? 8 : Math.min(20, Math.max(6, hour)); if(hour!=null && hour > 20) h = 'n';
+  const i = keys.map(String).indexOf(String(h)); return keys.slice(i).concat(keys.slice(0,i)).find(free) || null;
+}
+async function openIcsImport(){
+  openModal('Termine importieren', `<div class="note">Kalenderdatei wählen: <b>.ics</b> oder die <b>ZIP-Datei</b> aus dem Google-Export.<br>
+    So exportierst du aus Google: am PC auf calendar.google.com → Zahnrad ⚙ → <b>Einstellungen</b> → <b>Importieren & Exportieren</b> → <b>Exportieren</b>. Es wird eine ZIP-Datei heruntergeladen – die hier einfach auswählen.<br>
+    Für einen einzelnen Kalender: Einstellungen → Kalender anklicken → „Kalender exportieren“.</div>
+    <label class="field"><input type="file" id="icf" accept=".ics,.zip,text/calendar,application/zip"></label>
+    <div class="erow">Zeitraum von <input type="date" id="icfrom" value="${ymd(addDays(new Date(),-7))}"> bis <input type="date" id="icto" value="${ymd(addDays(new Date(),365))}"></div>
+    <div id="icres" class="small"></div>`);
+  let evs = [];
+  const show = ()=>{
+    const from = parseD($('#icfrom').value), to = addDays(parseD($('#icto').value), 1); from.setHours(0,0,0,0);
+    const occ = [];
+    evs.forEach(ev=>{ const title = icsText(ev.SUMMARY) || '(ohne Titel)', loc = icsText(ev.LOCATION), uidv = ev.UID ? ev.UID.v : '';
+      icsOccurrences(ev, from, to).forEach(o=>{ const st = icsDate(ev.DTSTART), dur = icsDurMin(ev, st);
+        const days = o.allDay ? Math.min(31, Math.max(1, Math.round(dur/1440))) : 1;
+        for(let i=0;i<days;i++){ const d = o.allDay ? addDays(o.d, i) : o.d, ds = ymd(d), D = S.days[ds] || {};
+          const dup = Object.values(D.slots||{}).some(s=>(s.ev && s.ev.uid && s.ev.uid===uidv+'|'+ds) || sameT(evTitle(s.t), title));
+          occ.push({d, ds, allDay:o.allDay, time: o.allDay ? '' : pad(d.getHours())+':'+pad(d.getMinutes()), dur: o.allDay ? 'day' : String(dur), title, loc, uid:uidv+'|'+ds, dup, series:!!ev.RRULE}); } }); });
+    occ.sort((a,b)=>a.d-b.d);
+    const nNew = occ.filter(o=>!o.dup).length;
+    $('#icres').innerHTML = !evs.length ? '' : `<div style="margin:8px 0"><b>${occ.length}</b> Termine im Zeitraum, davon <b>${nNew}</b> neu. <a href="#" id="icall">alle</a> · <a href="#" id="icnone">keine</a></div>`
+      + occ.slice(0,600).map((o,i)=>`<label class="li ap"><input type="checkbox" data-o="${i}"${o.dup?'':' checked'}><span class="small" style="white-space:nowrap;min-width:92px">${DN[o.d.getDay()]} ${o.d.getDate()}.${o.d.getMonth()+1}.${String(o.d.getFullYear()).slice(2)} ${o.allDay?'ganzt.':o.time}</span><span class="t" style="font-size:14px">${esc(o.title)}${o.loc?` <span class="small">📍 ${esc(o.loc)}</span>`:''}${o.series?' <span class="small">↻</span>':''}${o.dup?' <span class="small">(schon im Planer)</span>':''}</span></label>`).join('')
+      + (occ.length>600 ? `<div class="small">… nur die ersten 600 angezeigt – Zeitraum verkleinern.</div>` : '')
+      + (occ.length ? `<div class="ebtn"><button class="btn pri" id="icgo">Ausgewählte übernehmen</button><button class="btn" id="icno">Abbrechen</button></div>` : '<div>Keine Termine in diesem Zeitraum.</div>');
+    if(!occ.length) return;
+    $('#icall').onclick = e=>{ e.preventDefault(); document.querySelectorAll('#icres [data-o]').forEach(c=>c.checked = true); };
+    $('#icnone').onclick = e=>{ e.preventDefault(); document.querySelectorAll('#icres [data-o]').forEach(c=>c.checked = false); };
+    $('#icno').onclick = closeModal;
+    $('#icgo').onclick = ()=>{ let n = 0, full = 0;
+      document.querySelectorAll('#icres [data-o]:checked').forEach(c=>{ const o = occ[+c.dataset.o], D = day(o.ds); D.slots ||= {};
+        const text = o.allDay ? o.title : `${o.time} ${o.title}`, key = icsSlotKey(D, o.d, o.allDay ? null : o.d.getHours());
+        const ev = {time:o.time||'08:00', dur:o.dur, loc:o.loc, cal:'none', uid:o.uid, sent:'import'};
+        if(key===null){ const k2 = o.d.getDay()===0 ? 'f' : 'n'; if(D.slots[k2] && D.slots[k2].t) D.slots[k2].t += ' · ' + text; else D.slots[k2] = {t:text, c:'', done:false, ev}; full++; }
+        else D.slots[key] = {t:text, c:'', done:false, ...(o.loc?{loc:o.loc}:{}), ev};
+        n++; });
+      saveNow(); closeModal(); render(); toast(`${n} Termine übernommen${full?` (${full} in volle Zeilen angehängt)`:''}.`); };
+  };
+  $('#icf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; $('#icres').innerHTML = '<span class="spin"></span> lese Datei …';
+    try{ const buf = await f.arrayBuffer(); let texts;
+      if(new DataView(buf).getUint32(0,true)===0x04034b50) texts = (await zipIcsTexts(buf)).map(x=>x.txt);
+      else texts = [new TextDecoder().decode(buf)];
+      evs = texts.flatMap(parseIcs);
+      if(!evs.length) throw new Error('keine Termine in der Datei gefunden');
+      show(); }catch(err){ $('#icres').textContent = 'Fehler: ' + err.message; } };
+  $('#icfrom').onchange = $('#icto').onchange = ()=>{ if(evs.length) show(); };
+}
+
 /* Mehr: Sichern, Laden, Einstellungen, Drucken */
 $('#bMore').onclick = ()=>{
   openModal('Mehr', `
     <div class="grp">Sichern & Laden</div>
     <div class="note">Die Daten liegen nur in diesem Browser auf diesem Gerät. Für ein anderes Gerät oder als Sicherung: Datei sichern und dort laden.</div>
     <div class="seg"><button id="ex1">Sichern (ohne Fotos)</button><button id="ex2">Sichern (mit Fotos)</button><button id="im">Sicherung laden …</button><input type="file" id="imf" accept=".json,application/json" hidden></div>
+    <div class="grp">Termine importieren</div>
+    <div class="seg"><button id="icsimp">📥 Kalenderdatei importieren (Google, Outlook, Apple)</button></div>
     <div class="grp">Speichern auf GitHub (alle Geräte gleich)</div>
     <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden im Ordner „fotos“ mitgespeichert.<br>
     <b>Einmalig einrichten:</b> 1. Auf github.com ein neues Repository <b>planer-daten</b> anlegen, Sichtbarkeit <b>Private</b>. 2. Unter Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> einen Token erstellen: Repository access „Only select repositories“ → planer-daten, Permissions → <b>Contents: Read and write</b>. 3. Den Token unten einfügen und speichern – auf jedem Gerät einmal.</div>
@@ -1251,6 +1380,7 @@ $('#bMore').onclick = ()=>{
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
       if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes(); migrateSun();
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
+  $('#icsimp').onclick = openIcsImport;
   $('#ghsave').onclick = async ()=>{
     S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:$('#ghon').checked};
     persist(); GH.sha = null; $('#ghstat').textContent = 'Verbinde …';
