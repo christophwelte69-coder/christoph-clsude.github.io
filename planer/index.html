@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=18">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=18">
-<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="icon" type="image/png" href="icon-192.png?v=19">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=19">
+<link rel="manifest" href="manifest.webmanifest?v=19">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -86,6 +86,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .sun{border:1.3px solid #888;border-radius:3px;padding:4px 8px;margin:6px 0 8px;position:relative}
 .sun .lbl{font-size:18px}
 .sun .lbl small{font-size:11px;color:var(--grey);margin-left:4px}
+.sun .ln{height:32px}
 .sun textarea{display:block;resize:vertical;min-height:58px;line-height:28px;background-image:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}
 /* Tage */
 .days{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.6px solid #555;flex:1}
@@ -193,8 +194,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'18', file:'planer-18.html'};
+const APP = {version:'19', file:'planer-19.html'};
 const VERSIONS = [
+  {v:'19', date:'17.12.2026', text:'Sonntag mit Zeilen (mind. 3, wächst bis 6): jeder Eintrag kann Termin, Farbe, Foto, Ort, erledigt haben. Neu überall: Feld „📍 Ort“ (wird beim Termin automatisch übernommen) und bei Tages-Einträgen „Kategorie“ – Eintrag als Prio A/B/C oder Notiz in die Wochenliste übernehmen.'},
   {v:'18', date:'17.12.2026', text:'Fotos an Einträgen: An jede Aufgabe, Notiz und jeden Termin können Fotos angehängt werden (Kamera oder Galerie), 📎 zeigt Einträge mit Foto. Antippen vergrößert, drehen möglich. Die Fotos werden im privaten GitHub-Repository (Ordner fotos/) gespeichert und sind so auf allen Geräten verfügbar; sie wandern beim Verschieben und Übertragen mit.'},
   {v:'17', date:'17.12.2026', text:'Farben für Aufgaben und Notizen: im Eingabefenster gelb, blau, grün oder rosa wie ein Textmarker. Die Farbe bleibt beim Übertrag in die nächste Woche, beim Verschieben und in den Listen erhalten.'},
   {v:'16', date:'17.12.2026', text:'Foto-/JSON-Übernahme verbessert: Es werden nur neue oder geänderte Punkte angeboten (Ähnlichkeitsvergleich), bereits vorhandene Aufgaben können als erledigt abgehakt werden, und jeder Text sowie die Kategorie lassen sich vor dem Übernehmen direkt korrigieren.'},
@@ -369,6 +371,7 @@ const KEY = 'planer.data.v1';
 const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
 const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,'n'];
+const SUNK = ['a','b','c','d','e','f'];
 
 function seed(){
   const T = (prio,text,status='open') => ({id:uid(), prio, text, status});
@@ -468,7 +471,8 @@ function migrateNotes(){ let ch = false;
   for(const k in S.weeks){ const W = S.weeks[k]; W.tasks ||= [];
     if(W.notes && W.notes.trim()){ W.notes.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const t = l.replace(/^[–\-•*]\s*/,'').trim(); if(t && !W.tasks.some(x=>x.prio==='N' && x.text===t)) W.tasks.push({id:uid(), prio:'N', text:t, status:'open'}); }); W.notes = ''; ch = true; } }
   return ch; }
-if(migrateNotes()) localStorage.setItem(KEY, JSON.stringify(S));
+if(migrateNotes() | migrateSunEarly()) localStorage.setItem(KEY, JSON.stringify(S));
+function migrateSunEarly(){ return migrateSun(); }
 let BOOT = true, saveT;
 function touch(){ if(!BOOT){ undoRecord(); S.updated = Date.now(); ghSchedule(); } }
 
@@ -562,7 +566,7 @@ async function ghPull(){
     const rUp = remote.updated || 0, lUp = S.updated || 0, lSync = S.synced || 0;
     if(rUp > lUp){
       if(lUp > lSync) localStorage.setItem('planer.backup', JSON.stringify(S));   // ungesicherte lokale Änderungen vorsichtshalber sichern
-      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {}; migrateNotes();
+      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {}; migrateNotes(); migrateSun();
       persist(); undoReset(); render(); ghSet('ok', 'geladen ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
       GH.busy = false;
     } else if(lUp > rUp){ GH.busy = false; return ghPush(true); }
@@ -623,7 +627,7 @@ let RO = '';
 function taskRows(W,p){
   return W.tasks.filter(t=>t.prio===p).map(t=>{
     const sym = {done:'✓',moved:'→',dropped:'✕'}[t.status]||'';
-    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
+    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${locIcon(t)}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
   }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder="${RO?'＋':''}"${RO}></div>`;
 }
 function dayCol(d){
@@ -632,14 +636,26 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
 function sunBox(d){
-  const k = ymd(d), hol = holiday(d), D = S.days[k] || {};
-  return `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div><textarea class="ink" data-sun="${k}" rows="2"${RO}>${esc(D.note||'')}</textarea></div>`;
+  const k = ymd(d), hol = holiday(d), D = S.days[k] || {}, sl = D.slots || {};
+  const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
+  let h = `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
+  for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
+    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
+  return h + '</div>';
 }
+const hourKey = k => k==='n' ? 99 : SUNK.includes(k) ? 50+SUNK.indexOf(k) : +k;
+const hourLabel = k => k==='n' ? 'unterste Zeile' : SUNK.includes(k) ? 'Zeile '+(SUNK.indexOf(k)+1) : k+' Uhr';
+const locIcon = o => o.loc ? `<span class="evi" title="Ort: ${esc(o.loc)}">📍</span>` : '';
+function migrateSun(){ let ch = false;
+  for(const d in S.days){ const D = S.days[d]; if(D.note && D.note.trim()){ D.slots ||= {};
+    D.note.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)); if(free) D.slots[free] = {t:l, c:'', done:false}; else D.slots.f.t += ' · ' + l; });
+    D.note = ''; ch = true; } }
+  return ch; }
 function render(){
   autoCarry(curMon);
   RO = useDlg() ? ' readonly' : ''; spread.classList.toggle('ro', !!RO);
@@ -741,7 +757,7 @@ function startDrag(){
 }
 function dropTarget(x, y){
   const el = document.elementFromPoint(x, y); if(!el) return null;
-  const t = el.closest('.ln,.task,.sun');
+  const t = el.closest('.ln,.task');
   if(!t || t.contains(drag.src)) return null;
   return t;
 }
@@ -762,8 +778,8 @@ function endDrag(cancel){
 }
 function takeSource(src){ // liefert {t,c,done,prio} und entfernt die Quelle
   const ds = src.dataset;
-  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph}; }
-  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph};
+  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph, loc:s.loc}; }
+  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph, loc:f.t.loc};
 }
 function doDrop(src, tgt){
   const W = wk(wkKey(curMon)), sds = src.dataset;
@@ -774,11 +790,11 @@ function doDrop(src, tgt){
       if(!s) return; delete day(sds.d).slots[sds.h];
       if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
       D.slots[tds.h] = s; if(s.ev){ if(s.ev.time && s.ev.time.startsWith(pad(+sds.h)+':') && !isNaN(+tds.h)) s.ev.time = pad(+tds.h)+s.ev.time.slice(2); if(s.ev.sent){ s.ev.sent = false; setTimeout(()=>toast('Termin verschoben – zum Aktualisieren antippen und speichern.'), 900); } } }
-    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{})}; }
+    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{})}; }
   } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
     const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
     const v = takeSource(src);
-    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{})};
+    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{})};
     if(v.task && v.k !== wkKey(curMon)) { S.weeks[v.k].tasks.push(nt); }
     else if(tds.tid){ const i = W.tasks.findIndex(x=>x.id===tds.tid); W.tasks.splice(i<0?W.tasks.length:i, 0, nt); }
     else W.tasks.push(nt);
@@ -908,33 +924,39 @@ function sendToCal(d, s, which){
 function editSlot(d, h){
   const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d), ph = [...(s.ph||[])];
   let col = s.c || '';
-  const hrs = HOURS.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('');
-  const ev0 = Object.assign({time:guessTime(s.t,h), dur:'60', loc:'', cal:S.settings.cal||'google'}, s.ev||{});
+  const keys = dt.getDay()===0 ? SUNK : HOURS;
+  const hrs = keys.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${hourLabel(String(x))}</option>`).join('');
+  const ev0 = Object.assign({time:guessTime(s.t,h), dur:'60', loc:'', cal:S.settings.cal||'google'}, s.ev||{}); ev0.loc = s.loc || ev0.loc || '';
+  let kat = '';
   editor({title:`${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()}`, sub:'Termin / Eintrag in der Zeile', text:s.t||'',
     extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
       <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
       <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
+      <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
+      <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
+      ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
       <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
         <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
-        <div class="erow">Ort <input id="evl" value="${esc(ev0.loc||'')}" placeholder="optional"></div>
         <div class="erow">Kalender <select id="evc">${CALS.map(([v,l])=>`<option value="${v}"${ev0.cal===v?' selected':''}>${l}</option>`).join('')}</select></div>
         <div class="small" id="evinfo">${s.ev&&s.ev.sent?`✓ Schon eingetragen (${s.ev.sent==='google'?'Google':'Kalenderdatei'}). Nach Änderungen wird er beim Speichern neu übertragen.`:'Beim Speichern wird der Termin in den gewählten Kalender übertragen.'}</div>
         ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
       </div>`,
     onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
       if(!t && !col && !ph.length) return;
+      const loc = $('#evl').value.trim();
+      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph;
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc;
       if(isEv){
-        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc:$('#evl').value.trim(), cal:$('#evc').value});
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value});
         S.settings.cal = ns.ev.cal;
         if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
       } },
     onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
-  phWire(ph);
+  phWire(ph); segPick('ek', v=>kat=v);
   $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
   $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
   $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
@@ -953,7 +975,7 @@ function taskToTermin(f, text, keep){
   $('#tgo').onclick = ()=>{
     const d = $('#tdd').value; if(!d) return; let h = $('#th').value; const D = day(d); D.slots ||= {};
     if(D.slots[h] && D.slots[h].t){ const i = HOURS.map(String).indexOf(String(h)); const free = HOURS.slice(i).concat(HOURS.slice(0,i)).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined) h = String(free); }
-    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ev:{time:guessTime(text,h), dur:'60', loc:'', cal:S.settings.cal||'google'}};
+    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ...(f.t.loc?{loc:f.t.loc}:{}), ev:{time:guessTime(text,h), dur:'60', loc:f.t.loc||'', cal:S.settings.cal||'google'}};
     if(!$('#tkeep').checked) S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t);
     saveNow(); closeModal(); curMon = monday(parseD(d)); render(); editSlot(d, h);
   };
@@ -963,21 +985,22 @@ const colBtns = cur => `<div class="erow" id="ecol">${COLS.map(([c,l])=>`<button
 function colPick(cb){ $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; cb(b.dataset.c); $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
 function editTask(id){
   const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
+  const locRow = `<div class="erow">📍 Ort <input id="tloc" value="${esc(f.t.loc||'')}" placeholder="optional – wird beim Termin übernommen" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>`;
   editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
-    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
     more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
-    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if(ph.length) f.t.ph = ph; else delete f.t.ph; },
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
   segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
-  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; taskToTermin(f, t, false); };
+  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; taskToTermin(f, t, false); };
   $('#enext').onclick = ()=>{ f.t.text = $('#et').value.trim() || f.t.text; f.t.prio = prio;
-    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, c:col, status:'open', from:f.k, ...(ph.length?{ph:[...ph]}:{})}); f.t.c = col; if(ph.length) f.t.ph = ph; f.t.status = 'moved';
+    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, c:col, status:'open', from:f.k, ...(ph.length?{ph:[...ph]}:{}), ...($('#tloc').value.trim()?{loc:$('#tloc').value.trim()}:{})}); f.t.c = col; if(ph.length) f.t.ph = ph; f.t.status = 'moved';
     saveNow(); closeModal(); render(); toast('In die nächste Woche übertragen.'); };
 }
 function newTask(p){
   let prio = p, col = '', ph = [];
-  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + phSection(),
-    onSave: t=>{ if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{})}); } });
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + phSection(),
+    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{})}); } });
   segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
 }
 function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
@@ -1032,12 +1055,12 @@ function renderList(){
     const today = ymd(new Date());
     const ks = Object.keys(S.days).filter(d=>d>=today).sort();
     ks.forEach(d=>{
-      const D = S.days[d], sl = Object.entries(D.slots||{}).filter(([,s])=>s.t).sort((a,b)=>(a[0]==='n'?99:+a[0])-(b[0]==='n'?99:+b[0]));
+      const D = S.days[d], sl = Object.entries(D.slots||{}).filter(([,s])=>s.t).sort((a,b)=>hourKey(a[0])-hourKey(b[0]));
       if(!sl.length && !D.note) return;
       const dt = parseD(d);
       h += `<div class="grp">${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()} <span class="w" data-lgo="${d}" style="float:right">öffnen</span></div>`;
       if(D.note) h += `<div class="li"><span class="small">So</span><span class="t">${esc(D.note)}</span></div>`;
-      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${hr==='n'?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
+      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${(hr==='n'||SUNK.includes(hr))?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
     });
     if(!h) h = '<div class="small">Keine kommenden Termine eingetragen.</div>';
     const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t) evs.push([d,s]); }));
@@ -1190,7 +1213,7 @@ function mergeDialog(data){
       else if(!text) return;
       else if(it.type==='task'){ W.tasks.push({id:uid(), prio:val(`#mBody [data-p="${i}"]`).value, text, status:done?'done':'open'}); n++; }
       else if(it.type==='slot'){ const D = day(it.date); D.slots ||= {}; const ex = D.slots[it.h]; if(ex && ex.t) ex.t += ' · ' + text; else D.slots[it.h] = {t:text, c:it.c, done}; n++; }
-      else if(it.type==='sun'){ const D = day(it.date); D.note = D.note ? D.note+'\n'+text : text; n++; }
+      else if(it.type==='sun'){ const D = day(it.date); D.slots ||= {}; const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)) || 'f'; if(D.slots[free] && D.slots[free].t) D.slots[free].t += ' · ' + text; else D.slots[free] = {t:text, c:'', done:false}; n++; }
     });
     W.init = true; saveNow(); curMon = mon; closeModal(); render(); toast(`${n} Änderungen übernommen.`);
   };
@@ -1226,7 +1249,7 @@ $('#bMore').onclick = ()=>{
   $('#ex2').onclick = async ()=>dl({app:'planer', v:APP.version, data:{...S, settings:{model:S.settings.model}}, photos:await idb.all()}, `planer-sicherung-fotos-${stamp}.json`);
   $('#im').onclick = ()=>$('#imf').click();
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
-      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes();
+      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes(); migrateSun();
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
   $('#ghsave').onclick = async ()=>{
     S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:$('#ghon').checked};
