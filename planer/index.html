@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=9">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=9">
-<link rel="manifest" href="manifest.webmanifest?v=9">
+<link rel="icon" type="image/png" href="icon-192.png?v=10">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=10">
+<link rel="manifest" href="manifest.webmanifest?v=10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -57,6 +57,18 @@ header input[type=date]{padding:5px 6px;color-scheme:dark}
 .pact button,.btn{font-size:12px;border:1px solid #c9c3b8;background:#fff;border-radius:6px;padding:5px 8px;cursor:pointer;color:#444}
 .pact button:hover,.btn:hover{background:#f3efe7}
 .btn.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.edt{width:100%;font-family:'Caveat','Segoe Print',cursive;font-size:24px;color:var(--ink);border:1px solid #ccc;border-radius:8px;padding:8px 10px;background:#fbfaf5;resize:vertical;outline:none}
+.edt:focus{border-color:var(--ink);background:#fff}
+.erow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+.erow select{padding:6px;border-radius:6px;border:1px solid #ccc;font-size:14px}
+.cbtn{border:1px solid #ccc;border-radius:16px;padding:7px 13px;cursor:pointer;background:#fff;font-size:13px}
+.cbtn.c-yellow{background:#fff15a}.cbtn.c-blue{background:#5fd3f3}.cbtn.c-green{background:#9ef08a}.cbtn.c-pink{background:#ffa6d6}
+.cbtn.on{outline:2.5px solid var(--red);outline-offset:1px;font-weight:700}
+.ebtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ebtn .btn{font-size:14px;padding:8px 14px}
+#spread.ro input.ink,#spread.ro textarea.ink{cursor:pointer;-webkit-user-select:none;user-select:none}
+#spread.ro input.ink:hover,#spread.ro textarea.ink:hover{background:#eef3ff}
+input.ink::placeholder{color:#c8ccd4}
 input.ink,textarea.ink{border:0;background:transparent;font-family:'Caveat','Segoe Print','Bradley Hand',cursive;font-size:20px;color:var(--ink);width:100%;outline:none;padding:0 3px;min-width:0}
 input.ink:focus,textarea.ink:focus{background:#eef3ff}
 /* Sonntag */
@@ -165,8 +177,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'9', file:'planer-09.html'};
+const APP = {version:'10', file:'planer-10.html'};
 const VERSIONS = [
+  {v:'10', date:'17.12.2026', text:'Eingabefenster: Jede Zeile antippen (Termine, Aufgaben, Sonntage, Notizen, Spruch) öffnet ein Fenster zum Schreiben und Ändern, mit Uhrzeit-Zeile, Farbe, erledigt, Prio und Löschen. Unter ⋯ Mehr umstellbar auf direktes Schreiben in die Zeile.'},
   {v:'9', date:'16.12.2026', text:'Woche 51: MH: Statik an Eberhard Consult zum Test der Prüfung.'},
   {v:'8', date:'16.12.2026', text:'Woche 51: ST → arbeiten 21.12. bis 23.12. (statt absagen).'},
   {v:'7', date:'16.12.2026', text:'Woche 51: SN → wg. Fragen Mihai, ST → Absagen 21.12. bis 23.12., 417/MN → Prüfstatik, Di 14 h MAX.'},
@@ -336,11 +349,12 @@ let curMon = monday(new Date());
 const $ = s => document.querySelector(s);
 const spread = $('#spread');
 
+let RO = '';
 function taskRows(W,p){
   return W.tasks.filter(t=>t.prio===p).map(t=>{
     const sym = {done:'✓',moved:'→',dropped:'✕'}[t.status]||'';
-    return `<div class="task s-${t.status}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
-  }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder=""></div>`;
+    return `<div class="task s-${t.status}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
+  }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder="${RO?'＋':''}"${RO}></div>`;
 }
 function dayCol(d){
   const k = ymd(d), D = S.days[k] || {slots:{}}, hol = holiday(d), isT = k===ymd(new Date());
@@ -348,16 +362,17 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"></div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}></div>`;
   }
   return h + '</div>';
 }
 function sunBox(d){
   const k = ymd(d), hol = holiday(d), D = S.days[k] || {};
-  return `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div><textarea class="ink" data-sun="${k}" rows="2">${esc(D.note||'')}</textarea></div>`;
+  return `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div><textarea class="ink" data-sun="${k}" rows="2"${RO}>${esc(D.note||'')}</textarea></div>`;
 }
 function render(){
   autoCarry(curMon);
+  RO = useDlg() ? ' readonly' : ''; spread.classList.toggle('ro', !!RO);
   const k = wkKey(curMon), W = wk(k), iw = isoWeek(curMon);
   const days = [...Array(7)].map((_,i)=>addDays(curMon,i));
   const thu = days[3], mIdx = Math.floor((thu.getDate()-1)/7)+1, mTot = thursdaysIn(thu.getFullYear(), thu.getMonth());
@@ -385,8 +400,8 @@ function render(){
   </section>`;
   const right = `<section class="page right">
     <div class="rtop">
-      <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><textarea class="ink" data-notes="${k}">${esc(W.notes)}</textarea></div>
-      <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …">${esc(W.quote)}</textarea></div>${sunBox(days[6])}</div>
+      <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><textarea class="ink" data-notes="${k}"${RO}>${esc(W.notes)}</textarea></div>
+      <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …"${RO}>${esc(W.quote)}</textarea></div>${sunBox(days[6])}</div>
     </div>
     <div class="days">${days.slice(3,6).map(dayCol).join('')}</div>
     <div class="pagefoot"><span>${MN[thu.getMonth()]}</span><span class="r">Wo<br>${iw.week}</span></div>
@@ -419,10 +434,19 @@ spread.addEventListener('keydown', e=>{
   }
 });
 spread.addEventListener('click', e=>{
+  if(useDlg()){
+    const f = e.target.closest('input[data-d],input[data-tid],input[data-new],textarea[data-sun],textarea[data-notes],textarea[data-quote]');
+    if(f){ e.preventDefault(); f.blur(); const ds = f.dataset;
+      if(ds.d) editSlot(ds.d, ds.h); else if(ds.tid) editTask(ds.tid); else if(ds.new) newTask(ds.new);
+      else if(ds.sun) editText('Sonntag', ds.sun.split('-').reverse().join('.'), (S.days[ds.sun]||{}).note||'', t=>{ day(ds.sun).note = t; });
+      else if(ds.notes) editText('Ziele, Prioritäten, Notizen', ds.notes, wk(ds.notes).notes||'', t=>{ wk(ds.notes).notes = t; });
+      else if(ds.quote) editText('Spruch der Woche', ds.quote, wk(ds.quote).quote||'', t=>{ wk(ds.quote).quote = t; });
+      return; }
+  }
   const b = e.target.closest('[data-ck],[data-tm],[data-mark],[data-go],[data-act]'); if(!b) return;
   const ds = b.dataset;
   if(ds.ck){ const f = findTask(ds.ck); if(!f) return; f.t.status = f.t.status==='open' ? 'done' : 'open'; saveNow(); render(); }
-  else if(ds.tm) taskMenu(ds.tm);
+  else if(ds.tm) editTask(ds.tm);
   else if(ds.mark){ const D = day(ds.mark); D.mark = !D.mark; saveNow(); render(); }
   else if(ds.go){ curMon = monday(parseD(ds.go)); render(); scrollTo(0,0); }
   else if(ds.act==='carryNext'){ const k = wkKey(curMon), n = carry(k, wkKey(addDays(curMon,7))); saveNow(); render(); toast(n ? `${n} offene Aufgabe(n) in Wo ${isoWeek(addDays(curMon,7)).week} übertragen.` : 'Keine offenen Aufgaben.'); }
@@ -433,7 +457,7 @@ spread.addEventListener('click', e=>{
 /* Termin-Werkzeugleiste */
 let lastSlot = null, hideT;
 const slotbar = $('#slotbar');
-spread.addEventListener('focusin', e=>{ if(e.target.dataset.d){ clearTimeout(hideT); lastSlot = e.target; slotbar.classList.remove('hidden'); } });
+spread.addEventListener('focusin', e=>{ if(e.target.dataset.d && !useDlg()){ clearTimeout(hideT); lastSlot = e.target; slotbar.classList.remove('hidden'); } });
 spread.addEventListener('focusout', e=>{ if(e.target.dataset.d){ hideT = setTimeout(()=>slotbar.classList.add('hidden'), 200); } });
 slotbar.addEventListener('mousedown', e=>e.preventDefault());
 slotbar.addEventListener('click', e=>{
@@ -455,11 +479,59 @@ $('#jump').onchange = e=>{ if(e.target.value){ curMon = monday(parseD(e.target.v
 
 /* ===== Dialoge ===== */
 const modal = $('#modal');
-function openModal(title, html){ $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
+function openModal(title, html){ $('#mBody').onclick = null; $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
 function closeModal(){ modal.classList.add('hidden'); $('#mBody').innerHTML = ''; }
 $('#mClose').onclick = closeModal;
 modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
 function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px #0006'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+
+/* ===== Eingabefenster: Zeile antippen → Text eingeben ===== */
+function useDlg(){ const m = S.settings.editMode || 'dialog'; return m==='dialog' || (m==='auto' && matchMedia('(pointer:coarse)').matches); }
+function editor({title, sub='', text='', multi=false, extra='', more='', onSave, onDelete=null}){
+  openModal(title, `${sub?`<div class="small" style="margin-bottom:6px">${sub}</div>`:''}<textarea id="et" class="edt" rows="${multi?9:3}" placeholder="Text eingeben …">${esc(text)}</textarea>${extra}
+    <div class="ebtn"><button class="btn pri" id="esave">Speichern</button>${more}${onDelete?'<button class="btn" id="edel">Löschen</button>':''}<button class="btn" id="eno">Abbrechen</button></div>`);
+  const ta = $('#et'); setTimeout(()=>{ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+  const doSave = ()=>{ onSave(multi ? ta.value.replace(/\s+$/,'') : ta.value.trim()); saveNow(); closeModal(); render(); };
+  $('#esave').onclick = doSave; $('#eno').onclick = closeModal;
+  if(onDelete) $('#edel').onclick = ()=>{ onDelete(); saveNow(); closeModal(); render(); };
+  if(!multi) ta.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); doSave(); } });
+}
+function segBtns(id, items, cur){ return `<div class="erow seg" id="${id}">${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`; }
+function segPick(id, cb){ $('#'+id).onclick = e=>{ const b = e.target.closest('[data-v]'); if(!b) return; cb(b.dataset.v); $('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
+function editSlot(d, h){
+  const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d);
+  let col = s.c || '';
+  const hrs = HOURS.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('');
+  editor({title:`${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()}`, sub:'Termin / Eintrag in der Zeile', text:s.t||'',
+    extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
+      <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
+      <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>`,
+    onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked; delete D.slots[h];
+      if(!t && !col) return;
+      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; } else D.slots[nh] = {t, c:col, done:dn}; },
+    onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
+  $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
+}
+const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C']];
+function editTask(id){
+  const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status;
+  editor({title:'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
+    extra: segBtns('ep', PRIOS, prio) + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    more:'<button class="btn" id="enext">→ nächste Woche</button>',
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; },
+    onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
+  segPick('ep', v=>prio=v); segPick('es', v=>st=v);
+  $('#enext').onclick = ()=>{ f.t.text = $('#et').value.trim() || f.t.text; f.t.prio = prio;
+    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, status:'open', from:f.k}); f.t.status = 'moved';
+    saveNow(); closeModal(); render(); toast('In die nächste Woche übertragen.'); };
+}
+function newTask(p){
+  let prio = p;
+  editor({title:'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio),
+    onSave: t=>{ if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, status:'open'}); } });
+  segPick('ep', v=>prio=v);
+}
+function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
 
 function taskMenu(id){
   const f = findTask(id); if(!f) return;
@@ -654,6 +726,7 @@ $('#bMore').onclick = ()=>{
     <div class="grp">Einstellungen für das Foto-Auslesen</div>
     <label class="field">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="sk" type="password" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-…"></label>
     <label class="field">Modell<input id="sm" value="${esc(S.settings.model)}"></label>
+    <label class="field">Eingabe in die Zeilen<select id="smode"><option value="dialog">Zeile antippen → Eingabefenster öffnet sich</option><option value="inline">direkt in die Zeile schreiben</option><option value="auto">automatisch (Handy: Fenster, PC: direkt)</option></select></label>
     <button class="btn pri" id="ssave">Einstellungen speichern</button>
     <div class="grp">Sonstiges</div>
     <div class="seg"><button id="pr">Woche drucken</button><button id="rs">Alles zurücksetzen …</button></div>`);
@@ -665,7 +738,8 @@ $('#bMore').onclick = ()=>{
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
       if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const key = S.settings.apiKey; S = j.data; S.days ||= {}; S.settings = {apiKey:key, model:(j.data.settings||{}).model||'claude-sonnet-5-5'};
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
-  $('#ssave').onclick = ()=>{ S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
+  $('#smode').value = S.settings.editMode || 'dialog';
+  $('#ssave').onclick = ()=>{ S.settings.editMode = $('#smode').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
   $('#pr').onclick = ()=>{ closeModal(); setTimeout(()=>print(), 100); };
   $('#rs').onclick = ()=>{ if(confirm('Wirklich ALLE Planer-Daten löschen? (Vorher sichern!)')){ localStorage.removeItem(KEY); S = load(); closeModal(); render(); } };
 };
