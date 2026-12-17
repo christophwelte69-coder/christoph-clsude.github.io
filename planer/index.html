@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=22">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=22">
-<link rel="manifest" href="manifest.webmanifest?v=22">
+<link rel="icon" type="image/png" href="icon-192.png?v=23">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=23">
+<link rel="manifest" href="manifest.webmanifest?v=23">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -204,8 +204,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'22', file:'planer-22.html'};
+const APP = {version:'23', file:'planer-23.html'};
 const VERSIONS = [
+  {v:'23', date:'17.12.2026', text:'Im Modus „💾 Nur in diesem Browser“: Knopf „🧹 Alle Einträge in diesem Browser löschen“ – leert den Planer auf diesem Gerät, GitHub bleibt unverändert. Beim Zurückwechseln auf GitHub wird der GitHub-Stand geladen (der Browser-Stand wird vorher als Sicherung abgelegt).'},
   {v:'22', date:'17.12.2026', text:'Speicherort wählbar (⋯ Mehr oder Knopf 💾/☁ oben): „💾 Nur in diesem Browser“ oder „☁ GitHub – alle Geräte gleich“. Oben zeigt 💾 die reine Browser-Speicherung, ☁ ✓ die GitHub-Speicherung.'},
   {v:'21', date:'17.12.2026', text:'Vorschau in den Wochenreitern: Mit dem Haken „Einträge in den Wochenreitern zeigen“ (oben unter den Reitern oder in ⋯ Mehr) erscheinen in den Reitern der nächsten drei Wochen klein die Termine und offenen Aufgaben dieser Wochen.'},
   {v:'20', date:'17.12.2026', text:'Termine importieren (⋯ Mehr): Kalenderdatei .ics oder die ZIP aus dem Google-Kalender-Export einlesen, Zeitraum wählen, Termine einzeln an-/abwählen. Uhrzeit, Dauer, Ort und Serientermine werden übernommen, bereits vorhandene erkannt; importierte Termine werden nicht erneut an den Kalender geschickt.'},
@@ -1379,7 +1380,7 @@ $('#bMore').onclick = ()=>{
     <div class="seg"><button id="icsimp">📥 Kalenderdatei importieren (Google, Outlook, Apple)</button></div>
     <div class="grp" id="stgrp">Speicherort</div>
     <div class="seg" id="stmode"><button data-st="local" class="${ghCfg()?'':'on'}">💾 Nur in diesem Browser</button><button data-st="gh" class="${ghCfg()?'on':''}">☁ GitHub – alle Geräte gleich</button></div>
-    <div class="note" id="stlocal" style="display:${ghCfg()?'none':'block'}">Alle Einträge bleiben nur in diesem Browser auf diesem Gerät. Andere Geräte sehen sie nicht. Zur Sicherheit ab und zu oben „Sichern“ benutzen.</div>
+    <div class="note" id="stlocal" style="display:${ghCfg()?'none':'block'}">Alle Einträge bleiben nur in diesem Browser auf diesem Gerät. Andere Geräte sehen sie nicht. Zur Sicherheit ab und zu oben „Sichern“ benutzen.<br><button class="btn" id="stclear" style="margin-top:8px">🧹 Alle Einträge in diesem Browser löschen (GitHub bleibt unverändert)</button></div>
     <div id="ghbox" style="display:${ghCfg()?'block':'none'}">
     <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden im Ordner „fotos“ mitgespeichert.<br>
     <b>Einmalig einrichten:</b> 1. Auf github.com ein neues Repository <b>planer-daten</b> anlegen, Sichtbarkeit <b>Private</b>. 2. Unter Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> einen Token erstellen: Repository access „Only select repositories“ → planer-daten, Permissions → <b>Contents: Read and write</b>. 3. Den Token unten einfügen und speichern – auf jedem Gerät einmal.</div>
@@ -1410,6 +1411,7 @@ $('#bMore').onclick = ()=>{
   $('#icsimp').onclick = openIcsImport;
   $('#ghsave').onclick = async ()=>{
     S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:true};
+    if(S.localMode){ localStorage.setItem('planer.backup', JSON.stringify(S)); S.updated = 0; S.synced = 0; S.localMode = false; }
     persist(); GH.sha = null; $('#ghstat').textContent = 'Verbinde …';
     if(!ghCfg()){ ghSet('off','nicht eingerichtet'); $('#ghstat').textContent = 'Ausgeschaltet bzw. Angaben unvollständig.'; return; }
     try{ const info = await fetch(`https://api.github.com/repos/${encodeURIComponent(S.settings.gh.owner)}/${encodeURIComponent(S.settings.gh.repo)}`, {headers:{'Authorization':'Bearer '+S.settings.gh.token,'Accept':'application/vnd.github+json'}}).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===404?'Repository nicht gefunden (Name oder Token-Freigabe prüfen)':r.status===401?'Token ungültig':'HTTP '+r.status)));
@@ -1419,9 +1421,15 @@ $('#bMore').onclick = ()=>{
   $('#stmode').onclick = e=>{ const b = e.target.closest('[data-st]'); if(!b) return;
     $('#stmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
     const gh = b.dataset.st==='gh'; $('#ghbox').style.display = gh ? 'block' : 'none'; $('#stlocal').style.display = gh ? 'none' : 'block';
-    if(!gh){ if((S.updated||0) > (S.synced||0) && ghCfg()) ghPush(true); S.settings.gh = Object.assign({}, S.settings.gh||{}, {on:false}); persist(); ghSet('off','Nur im Browser gespeichert'); toast('Speichern nur noch in diesem Browser.'); }
+    if(!gh){ if((S.updated||0) > (S.synced||0) && ghCfg()) ghPush(true); S.settings.gh = Object.assign({}, S.settings.gh||{}, {on:false}); S.localMode = true; persist(); ghSet('off','Nur im Browser gespeichert'); toast('Speichern nur noch in diesem Browser.'); }
     else if($('#ght').value.trim()) $('#ghsave').click();
     else { $('#ght').focus(); $('#ghstat').textContent = 'Bitte Token eintragen und „Verbinden & speichern“ tippen.'; } };
+  $('#stclear').onclick = ()=>{
+    if(ghCfg()) return toast('Erst „💾 Nur in diesem Browser“ wählen.');
+    if(!confirm('Alle Aufgaben, Notizen und Termine in DIESEM Browser löschen?\n\nDer Stand auf GitHub bleibt unverändert. Wenn du später wieder auf GitHub umstellst, wird er von dort geladen.')) return;
+    clearTimeout(GH.timer); undoRecord();
+    S.weeks = {}; S.days = {}; S.localMode = true; S.updated = 0; S.synced = 0;
+    lastSnap = snapData(); persist(); closeModal(); render(); undoBtns(); toast('Planer in diesem Browser geleert.'); };
   $('#ghnow').onclick = async ()=>{ await ghPull(); $('#ghstat').textContent = 'Status: ' + (GH.msg||GH.state); };
   $('#smode').value = S.settings.editMode || 'dialog'; $('#scal').value = S.settings.cal || 'google';
   $('#ssave').onclick = ()=>{ S.settings.tabPrev = $('#stabprev').checked; S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
