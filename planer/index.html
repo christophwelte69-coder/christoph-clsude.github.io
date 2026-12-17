@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=11">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=11">
-<link rel="manifest" href="manifest.webmanifest?v=11">
+<link rel="icon" type="image/png" href="icon-192.png?v=12">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=12">
+<link rel="manifest" href="manifest.webmanifest?v=12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,10 @@ header input[type=date]{padding:5px 6px;color-scheme:dark}
 #spread.ro input.ink,#spread.ro textarea.ink{cursor:pointer;-webkit-user-select:none;user-select:none}
 #spread.ro input.ink:hover,#spread.ro textarea.ink:hover{background:#eef3ff}
 input.ink::placeholder{color:#c8ccd4}
+.evi{flex:0 0 auto;font-size:11px;line-height:1;padding:0 2px;cursor:help}
+.evbox{border:1px solid #e3d9c8;background:#faf6ee;border-radius:10px;padding:4px 10px;margin:8px 0}
+.evbox input,.evbox select{padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+.evbox input#evl{flex:1;min-width:160px}
 .qbtn{border:0;background:none;color:#a33;font-size:11px;cursor:pointer;padding:0 0 4px}
 #spread input.ink,#spread textarea.ink{-webkit-touch-callout:none}
 .ghost{position:fixed;z-index:70;pointer-events:none;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:4px 10px;font-family:'Caveat',cursive;font-size:20px;color:var(--ink);box-shadow:0 8px 22px #0005;transform:translate(-30%,-120%) rotate(-2deg);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -183,8 +187,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'11', file:'planer-11.html'};
+const APP = {version:'12', file:'planer-12.html'};
 const VERSIONS = [
+  {v:'12', date:'17.12.2026', text:'Termine: Jeder Eintrag kann als Termin markiert werden (Beginn, Dauer, Ort). Beim Speichern wird er in den gewählten Kalender übertragen: Google Kalender oder als .ics-Datei für Apple/Outlook/andere. 📅 zeigt Termine in der Woche, ✓ in der Liste = schon im Kalender. In „Listen → Termine“ alle kommenden Termine als eine Kalenderdatei.'},
   {v:'11', date:'17.12.2026', text:'Spruch der Woche: 112 Sinnsprüche aus allen Jahrhunderten (Philosophen, Heilige, Bibel, Dichter, Ingenieure), jede Woche automatisch ein neuer, mit „↻ anderer Spruch“. Verschieben: Einträge und Aufgaben lassen sich direkt in der Wochenansicht greifen und an eine andere Stelle ziehen (Handy: lange drücken und ziehen, PC: mit der Maus ziehen).'},
   {v:'10', date:'17.12.2026', text:'Eingabefenster: Jede Zeile antippen (Termine, Aufgaben, Sonntage, Notizen, Spruch) öffnet ein Fenster zum Schreiben und Ändern, mit Uhrzeit-Zeile, Farbe, erledigt, Prio und Löschen. Unter ⋯ Mehr umstellbar auf direktes Schreiben in die Zeile.'},
   {v:'9', date:'16.12.2026', text:'Woche 51: MH: Statik an Eberhard Consult zum Test der Prüfung.'},
@@ -487,7 +492,7 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}></div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -628,7 +633,7 @@ function doDrop(src, tgt){
     if(sds.d){ const s = D === day(sds.d) && sds.h===tds.h ? null : day(sds.d).slots[sds.h];
       if(!s) return; delete day(sds.d).slots[sds.h];
       if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
-      D.slots[tds.h] = s; }
+      D.slots[tds.h] = s; if(s.ev){ if(s.ev.time && s.ev.time.startsWith(pad(+sds.h)+':') && !isNaN(+tds.h)) s.ev.time = pad(+tds.h)+s.ev.time.slice(2); if(s.ev.sent){ s.ev.sent = false; setTimeout(()=>toast('Termin verschoben – zum Aktualisieren antippen und speichern.'), 900); } } }
     else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:'', done:v.done}; }
   } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
     const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
@@ -719,19 +724,79 @@ function editor({title, sub='', text='', multi=false, extra='', more='', onSave,
 }
 function segBtns(id, items, cur){ return `<div class="erow seg" id="${id}">${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`; }
 function segPick(id, cb){ $('#'+id).onclick = e=>{ const b = e.target.closest('[data-v]'); if(!b) return; cb(b.dataset.v); $('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
+/* ===== Termine & Kalender ===== */
+const CALS = [['google','Google Kalender'],['ics','Apple / Outlook / anderer Kalender (.ics-Datei)'],['none','nicht in einen Kalender eintragen']];
+function guessTime(t, h){
+  let m = (t||'').match(/\b(\d{1,2})[:.](\d{2})\b/); if(m && +m[1]<24) return pad(+m[1])+':'+m[2];
+  m = (t||'').match(/\b(\d{1,2})\s*(h|Uhr)\b/); if(m && +m[1]<24) return pad(+m[1])+':00';
+  return (h==='n' || isNaN(+h)) ? '18:00' : pad(+h)+':00';
+}
+const evTitle = t => ((t||'').replace(/^\s*\d{1,2}([:.]\d{2})?\s*(h|Uhr)?\s*/,'').replace(/^[–\-·:]\s*/,'').replace(/\s*[↓→]\s*$/,'').trim()) || t;
+function evDates(d, ev){
+  const [y,mo,da] = d.split('-').map(Number);
+  if(ev.dur==='day'){ const a = new Date(y,mo-1,da); return {allDay:true, s:a, e:addDays(a,1)}; }
+  const [hh,mm] = (ev.time||'08:00').split(':').map(Number), a = new Date(y,mo-1,da,hh,mm);
+  return {s:a, e:new Date(a.getTime() + (+ev.dur||60)*60000)};
+}
+const gfmt = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+const dfmt = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+const ufmt = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function googleUrl(d, s){
+  const x = evDates(d, s.ev), dates = x.allDay ? `${dfmt(x.s)}/${dfmt(x.e)}` : `${gfmt(x.s)}/${gfmt(x.e)}`;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(evTitle(s.t)) + '&dates=' + dates + '&ctz=Europe%2FBerlin'
+    + (s.ev.loc ? '&location=' + encodeURIComponent(s.ev.loc) : '') + '&details=' + encodeURIComponent('Aus dem Wochenplaner: ' + s.t);
+}
+function icsEvent(d, s){
+  const ev = s.ev, x = evDates(d, ev), e2 = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  ev.uid ||= uid();
+  return ['BEGIN:VEVENT','UID:'+ev.uid+'@wochenplaner','DTSTAMP:'+ufmt(new Date()),
+    x.allDay ? 'DTSTART;VALUE=DATE:'+dfmt(x.s) : 'DTSTART:'+ufmt(x.s), x.allDay ? 'DTEND;VALUE=DATE:'+dfmt(x.e) : 'DTEND:'+ufmt(x.e),
+    'SUMMARY:'+e2(evTitle(s.t)), ev.loc ? 'LOCATION:'+e2(ev.loc) : '', 'DESCRIPTION:'+e2('Aus dem Wochenplaner: '+s.t), 'END:VEVENT'].filter(Boolean).join('\r\n');
+}
+function downloadIcs(events, name){
+  const txt = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wochenplaner//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH',...events,'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt],{type:'text/calendar;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const evSig = (d, s) => JSON.stringify([d, s.t, s.ev.time, s.ev.dur, s.ev.loc]);
+function sendToCal(d, s, which){
+  which ||= s.ev.cal || S.settings.cal || 'google'; if(which==='none') return false;
+  if(which==='google') window.open(googleUrl(d, s), '_blank');
+  else downloadIcs([icsEvent(d, s)], `termin-${d}.ics`);
+  s.ev.sent = which; s.ev.sig = evSig(d, s); saveNow(); return true;
+}
+
 function editSlot(d, h){
   const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d);
   let col = s.c || '';
   const hrs = HOURS.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('');
+  const ev0 = Object.assign({time:guessTime(s.t,h), dur:'60', loc:'', cal:S.settings.cal||'google'}, s.ev||{});
   editor({title:`${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()}`, sub:'Termin / Eintrag in der Zeile', text:s.t||'',
     extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
       <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
-      <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>`,
-    onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked; delete D.slots[h];
+      <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
+      <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
+      <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
+        <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="erow">Ort <input id="evl" value="${esc(ev0.loc||'')}" placeholder="optional"></div>
+        <div class="erow">Kalender <select id="evc">${CALS.map(([v,l])=>`<option value="${v}"${ev0.cal===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="small" id="evinfo">${s.ev&&s.ev.sent?`✓ Schon eingetragen (${s.ev.sent==='google'?'Google':'Kalenderdatei'}). Nach Änderungen wird er beim Speichern neu übertragen.`:'Beim Speichern wird der Termin in den gewählten Kalender übertragen.'}</div>
+        ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
+      </div>`,
+    onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
       if(!t && !col) return;
-      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; } else D.slots[nh] = {t, c:col, done:dn}; },
+      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; return; }
+      const ns = D.slots[nh] = {t, c:col, done:dn};
+      if(isEv){
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc:$('#evl').value.trim(), cal:$('#evc').value});
+        S.settings.cal = ns.ev.cal;
+        if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
+      } },
     onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
+  $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
+  $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
+  $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
+  if($('#evagain')) $('#evagain').onclick = ()=>{ const tmp = {t:$('#et').value.trim()||s.t, ev:Object.assign({}, s.ev, {time:$('#evt').value, dur:$('#evd').value, loc:$('#evl').value.trim()})}; sendToCal(d, tmp, $('#evc').value); };
 }
 const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C']];
 function editTask(id){
@@ -809,9 +874,12 @@ function renderList(){
       const dt = parseD(d);
       h += `<div class="grp">${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()} <span class="w" data-lgo="${d}" style="float:right">öffnen</span></div>`;
       if(D.note) h += `<div class="li"><span class="small">So</span><span class="t">${esc(D.note)}</span></div>`;
-      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${hr==='n'?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${esc(s.t)}</span></div>`; });
+      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${hr==='n'?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
     });
     if(!h) h = '<div class="small">Keine kommenden Termine eingetragen.</div>';
+    const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t) evs.push([d,s]); }));
+    if(evs.length) h = `<div class="note">📅 = als Termin markiert, ✓ = schon im Kalender.<br><button class="btn" id="icsall" style="margin-top:6px">Alle ${evs.length} kommenden Termine als Kalenderdatei (.ics)</button></div>` + h;
+    L.innerHTML = h; if($('#icsall')) $('#icsall').onclick = ()=>downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'wochenplaner-termine.ics'); saveNow(); return;
   } else {
     h = `<label class="field"><input id="q" placeholder="Suchbegriff (Aufgaben, Termine, Notizen) …"></label><div id="qres"></div>`;
     L.innerHTML = h; const q = $('#q'); q.focus();
@@ -947,6 +1015,7 @@ $('#bMore').onclick = ()=>{
     <div class="grp">Einstellungen für das Foto-Auslesen</div>
     <label class="field">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="sk" type="password" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-…"></label>
     <label class="field">Modell<input id="sm" value="${esc(S.settings.model)}"></label>
+    <label class="field">Standard-Kalender für Termine<select id="scal">${CALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
     <label class="field">Eingabe in die Zeilen<select id="smode"><option value="dialog">Zeile antippen → Eingabefenster öffnet sich</option><option value="inline">direkt in die Zeile schreiben</option><option value="auto">automatisch (Handy: Fenster, PC: direkt)</option></select></label>
     <button class="btn pri" id="ssave">Einstellungen speichern</button>
     <div class="grp">Sonstiges</div>
@@ -959,8 +1028,8 @@ $('#bMore').onclick = ()=>{
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
       if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const key = S.settings.apiKey; S = j.data; S.days ||= {}; S.settings = {apiKey:key, model:(j.data.settings||{}).model||'claude-sonnet-5-5'};
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
-  $('#smode').value = S.settings.editMode || 'dialog';
-  $('#ssave').onclick = ()=>{ S.settings.editMode = $('#smode').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
+  $('#smode').value = S.settings.editMode || 'dialog'; $('#scal').value = S.settings.cal || 'google';
+  $('#ssave').onclick = ()=>{ S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
   $('#pr').onclick = ()=>{ closeModal(); setTimeout(()=>print(), 100); };
   $('#rs').onclick = ()=>{ if(confirm('Wirklich ALLE Planer-Daten löschen? (Vorher sichern!)')){ localStorage.removeItem(KEY); S = load(); closeModal(); render(); } };
 };
