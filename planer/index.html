@@ -172,6 +172,11 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media print{header,#slotbar,.pact,.tm{display:none!important}body{background:#fff}.page{box-shadow:none;break-inside:avoid}}
+#vfab{position:fixed;right:16px;bottom:18px;z-index:55;width:60px;height:60px;border-radius:50%;border:none;background:#c0392b;color:#fff;font-size:28px;box-shadow:0 6px 18px #0007;cursor:pointer}
+.vmic.big{width:56px;height:56px;flex:0 0 56px;border-radius:50%;border:none;background:#c0392b;color:#fff;font-size:26px;cursor:pointer}
+.vmic.rec{animation:vpulse 1s infinite;background:#e74c3c}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 #e74c3caa}70%{box-shadow:0 0 0 16px #e74c3c00}100%{box-shadow:0 0 0 0 #e74c3c00}}
+@media print{#vfab{display:none}}
 </style>
 </head>
 <body>
@@ -204,8 +209,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'24', file:'planer-24.html'};
+const APP = {version:'25', file:'planer-25.html'};
 const VERSIONS = [
+  {v:'25', date:'17.12.2026', text:'🎤 Spracheingabe überall: Roter Mikrofon-Knopf unten rechts auf jeder Seite und „🎤 Sprechen“ oben. Einfach sagen, was in den Planer soll – z. B. „Termin morgen um 10 Uhr Zahnarzt und dann Aufgabe Prio A Rechnung schreiben außerdem Notiz Geschenk für Mutti“. Termine (mit Datum, Uhrzeit, Dauer, Ort), Tag-Einträge, Aufgaben, Notizen und „… ist erledigt“ werden erkannt, vorher kommt eine Liste zum Prüfen und Korrigieren. Mit API-Schlüssel versteht die KI auch freie Sätze. In jedem Eingabefenster diktiert der Knopf direkt ins Textfeld.'},
   {v:'24', date:'17.12.2026', text:'📌 Pro Eintrag wählbar: Jeder Termin, jede Aufgabe und Notiz hat im Eingabefenster den Haken „📌 oben im Wochenreiter anzeigen“. Markierte Einträge erscheinen immer in den Reitern der nächsten Wochen; der Haken oben zeigt zusätzlich alle Einträge.'},
   {v:'23', date:'17.12.2026', text:'Im Modus „💾 Nur in diesem Browser“: Knopf „🧹 Alle Einträge in diesem Browser löschen“ – leert den Planer auf diesem Gerät, GitHub bleibt unverändert. Beim Zurückwechseln auf GitHub wird der GitHub-Stand geladen (der Browser-Stand wird vorher als Sicherung abgelegt).'},
   {v:'22', date:'17.12.2026', text:'Speicherort wählbar (⋯ Mehr oder Knopf 💾/☁ oben): „💾 Nur in diesem Browser“ oder „☁ GitHub – alle Geräte gleich“. Oben zeigt 💾 die reine Browser-Speicherung, ☁ ✓ die GitHub-Speicherung.'},
@@ -1454,6 +1460,200 @@ document.addEventListener('keydown', e=>{
   if(k==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
   else if(k==='y' || (k==='z' && e.shiftKey)){ e.preventDefault(); redo(); }
 });
+/* ===== 🎤 Spracheingabe (überall) ===== */
+const VSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const V = {rec:null, on:false, field:null, base:'', fin:''};
+let vLastField = null;
+document.addEventListener('focusin', e=>{ const t = e.target; if(t.matches && t.matches('#modal textarea, #modal input[type=text], #modal input:not([type]), #modal input.mt')) vLastField = t; });
+function vSetBtn(){ document.querySelectorAll('.vmic').forEach(b=>{ b.classList.toggle('rec', V.on); }); const s = $('#vstate'); if(s) s.textContent = V.on ? '● Ich höre zu … (nochmal tippen = Stopp)' : (VSR ? 'Mikrofon antippen und sprechen' : ''); }
+function vStop(){ if(V.rec){ try{ V.rec.stop(); }catch(e){} } V.on = false; vSetBtn(); }
+function vStart(field){
+  if(!field) return;
+  if(!VSR){ field.focus(); toast('Dieser Browser hat keine eingebaute Spracherkennung – bitte das 🎤 der Tastatur benutzen.'); return; }
+  if(V.on){ vStop(); return; }
+  V.field = field; V.base = field.value ? field.value.replace(/\s*$/,' ') : ''; V.fin = '';
+  const r = V.rec = new VSR(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true;
+  r.onresult = e=>{ let inter = ''; for(let i=e.resultIndex;i<e.results.length;i++){ const x = e.results[i]; if(x.isFinal) V.fin += x[0].transcript.trim() + ' '; else inter += x[0].transcript; }
+    if(document.body.contains(V.field)){ V.field.value = (V.base + V.fin + inter).replace(/\s+/g,' ').replace(/^\s/,''); V.field.dispatchEvent(new Event('input',{bubbles:true})); } };
+  r.onerror = e=>{ if(e.error==='not-allowed' || e.error==='service-not-allowed') toast('Mikrofon ist nicht erlaubt – bitte in den Browser-Einstellungen freigeben.'); else if(e.error!=='no-speech' && e.error!=='aborted') toast('Spracherkennung: ' + e.error); };
+  r.onend = ()=>{ V.on = false; vSetBtn(); };
+  try{ r.start(); V.on = true; vSetBtn(); }catch(e){ toast('Spracherkennung konnte nicht starten.'); }
+}
+function vFab(){
+  if(V.on){ vStop(); return; }
+  const open = !modal.classList.contains('hidden');
+  if(open){
+    const f = (vLastField && document.body.contains(vLastField)) ? vLastField : $('#vtxt') || $('#et');
+    if(f){ vStart(f); return; }
+  }
+  openVoice(true);
+}
+function openVoice(autostart){
+  const hasKey = !!S.settings.apiKey;
+  openModal('🎤 Sprechen', `<div class="note">Einfach sagen, was in den Planer soll – mehrere Dinge nacheinander, getrennt mit „und dann“, „außerdem“ oder „nächster Punkt“. Beispiele:<br>
+    <i>„Termin morgen um 10 Uhr Zahnarzt“ · „Freitag 14:30 Besprechung Statik, Ort Büro“ · „Aufgabe Prio A Rechnung schreiben“ · „Notiz Geschenk für Mutti“ · „am 23.12. Weihnachtsfeier“ · „Rechnung schreiben ist erledigt“</i></div>
+    <div style="display:flex;gap:8px;align-items:flex-start;margin:8px 0">
+      <button type="button" class="vmic big" id="vmic" title="Sprechen">🎤</button>
+      <textarea id="vtxt" rows="5" style="flex:1;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="${VSR?'Hier erscheint, was du sagst – du kannst es auch tippen oder korrigieren.':'Hier tippen oder das 🎤 der Tastatur benutzen.'}"></textarea>
+    </div>
+    <div class="small" id="vstate"></div>
+    <label style="font-size:13px;display:block;margin:6px 0"><input type="checkbox" id="vai" ${hasKey?'checked':'disabled'}> mit KI auswerten ${hasKey?'(versteht auch freie Sätze)':'(dazu unter ⋯ Mehr einen API-Schlüssel eintragen)'}</label>
+    <div class="ebtn"><button class="btn pri" id="vgo">Auswerten →</button><button class="btn" id="vno">Abbrechen</button></div>`);
+  vSetBtn();
+  $('#vmic').onclick = ()=>vStart($('#vtxt'));
+  $('#vno').onclick = ()=>{ vStop(); closeModal(); };
+  $('#vgo').onclick = async ()=>{ vStop(); const t = $('#vtxt').value.trim(); if(!t){ toast('Noch nichts gesagt.'); return; }
+    if($('#vai').checked){ $('#vstate').innerHTML = '<span class="spin"></span> KI wertet aus …'; try{ vReview(await vAI(t), t); }catch(err){ $('#vstate').textContent = 'KI nicht erreichbar (' + err.message + ') – einfache Auswertung.'; vReview(vParse(t), t); } }
+    else vReview(vParse(t), t); };
+  if(autostart && VSR) setTimeout(()=>vStart($('#vtxt')), 150); else setTimeout(()=>$('#vtxt').focus(), 60);
+}
+
+/* --- einfache Auswertung ohne KI --- */
+const VWD = ['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+const VMON = ['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+function vParse(all){
+  const today = new Date(); today.setHours(12,0,0,0);
+  const segs = all.replace(/\s+/g,' ')
+    .split(/\s*(?:\n|(?<=[a-zäöüß])[.;!?](?=\s|$)|\s(?:und dann|außerdem|ausserdem|danach|dann noch|nächster punkt|neuer punkt|als nächstes)\s|\s(?=(?:neuer termin|neue aufgabe|neue notiz|noch ein termin|noch eine aufgabe|noch eine notiz)\b))\s*/i)
+    .map(s=>s&&s.trim()).filter(s=>s && s.length>1);
+  return segs.map(seg=>{
+    let s = ' ' + seg + ' ', kind = '', prio = '', date = '', time = '', dur = '60', loc = '', week = false;
+    const cut = re => { const m = s.match(re); if(m) s = s.replace(re, ' '); return m; };
+    let m;
+    if(cut(/^\s*(?:neuer|neue|noch ein|noch eine|ein|eine)?\s*termin\b[:,]?/i)) kind = 'termin';
+    else if(cut(/^\s*(?:neue|noch eine|eine)?\s*aufgabe\b[:,]?/i)) kind = 'aufgabe';
+    else if(cut(/^\s*(?:neue|noch eine|eine)?\s*notiz\b[:,]?|^\s*notiere\b[:,]?/i)) kind = 'notiz';
+    else if(cut(/^\s*erinnere mich(?: daran)?,?\s*(?:dass|zu|an)?\b/i)) kind = 'aufgabe';
+    if(cut(/^\s*(?:erledigt|abhaken|hake ab|streiche)[:,]?\s/i) || cut(/\s(?:ist|sind|wurde|habe ich)?\s*(?:erledigt|abgehakt|fertig|gemacht)\s*$/i)) kind = 'erledigt';
+    if((m = cut(/\b(?:mit\s+)?prio(?:rität)?\s*([abc])\b/i))){ prio = m[1].toUpperCase(); if(!kind) kind = 'aufgabe'; }
+    if(cut(/\b(?:ganz )?(?:wichtig|dringend)\b/i) && !prio) prio = 'A';
+    if((m = cut(/\b(?:ort|treffpunkt)[:\s]+([^,]+?)\s*$/i))) loc = m[1].trim();
+    if(cut(/\b(?:ganztägig|den ganzen tag)\b/i)) dur = 'day';
+    if((m = cut(/\b(?:für\s+)?(\d+|eine|zwei|drei|vier)\s*(?:std\.?|stunden?)\b/i))){ const n = {eine:1,zwei:2,drei:3,vier:4}[m[1].toLowerCase()] || +m[1]; dur = String(Math.min(480, n*60)); }
+    else if(cut(/\b(?:für\s+)?(?:eine\s+)?halbe stunde\b/i)) dur = '30';
+    else if((m = cut(/\b(?:für\s+)?(\d+)\s*min(?:uten|\.)?\b/i))) dur = String(+m[1]);
+    // Datum
+    const setD = d => { date = ymd(d); };
+    if(cut(/(?:am\s+)?übermorgen\b/i)) setD(addDays(today,2));
+    else if(cut(/\b(?:am\s+)?morgen(?!s)\b(?:\s+früh)?/i)) setD(addDays(today,1));
+    else if(cut(/\b(?:am\s+)?heute\b/i)) setD(today);
+    if(!date && (m = cut(/(?<!um\s)\b(?:am\s+)?(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}|\d{2})\b)?/))){ let y = m[3] ? +m[3] : today.getFullYear(); if(y<100) y += 2000; let d = new Date(y, +m[2]-1, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, +m[2]-1, +m[1], 12); setD(d); }
+    if(!date && (m = cut(new RegExp('\\b(?:am\\s+)?(\\d{1,2})\\.?\\s*(?:ten|ter|sten)?\\s*(' + VMON.join('|') + ')\\b(?:\\s*(\\d{4}))?','i')))){ const mo = VMON.indexOf(m[2].toLowerCase()); let y = m[3] ? +m[3] : today.getFullYear(); let d = new Date(y, mo, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, mo, +m[1], 12); setD(d); }
+    const nw = !!cut(/\b(?:in der )?nächste[nr]? woche\b/i);
+    if(!date && (m = cut(new RegExp('\\b(?:am\\s+|nächsten\\s+|kommenden\\s+|diesen\\s+|nächster\\s+)*(' + VWD.join('|') + ')s?\\b','i')))){
+      const wd = VWD.indexOf(m[1].toLowerCase());
+      if(nw){ const mon = addDays(monday(today),7); setD(addDays(mon, (wd+6)%7)); }
+      else { let n = (wd - today.getDay() + 7) % 7; if(n===0) n = 7; setD(addDays(today,n)); }
+    } else if(!date && nw){ setD(addDays(monday(today),7)); week = true; }
+    // Uhrzeit
+    const tod = cut(/\b(?:am\s+)?(vormittags|nachmittags|abends|morgens|früh|mittags)\b/i), pm = tod && /nachmittags|abends/i.test(tod[1]), am = tod && /vormittags|morgens|früh/i.test(tod[1]);
+    let hh = null, mm = 0;
+    if((m = cut(/\b(?:um\s+)?halb\s+(\d{1,2})\b(?:\s*uhr)?/i))){ hh = +m[1]-1; mm = 30; }
+    else if((m = cut(/\b(?:um\s+)?viertel nach\s+(\d{1,2})\b(?:\s*uhr)?/i))){ hh = +m[1]; mm = 15; }
+    else if((m = cut(/\b(?:um\s+)?viertel vor\s+(\d{1,2})\b(?:\s*uhr)?/i))){ hh = +m[1]-1; mm = 45; }
+    else if((m = cut(/\b(?:um|ab|gegen)?\s*(\d{1,2})[:.](\d{2})\s*(?:uhr|h)?\b/i))){ hh = +m[1]; mm = +m[2]; }
+    else if((m = cut(/\b(?:um|ab|gegen)?\s*(\d{1,2})\s*(?:uhr|h)\s*(\d{1,2})?\b/i))){ hh = +m[1]; mm = m[2] ? +m[2] : 0; }
+    else if((m = cut(/\b(?:um|ab|gegen)\s+(\d{1,2})\b/i))){ hh = +m[1]; }
+    if(hh!==null && hh<24 && mm<60){ if(hh<12 && (pm || (!am && hh>=1 && hh<=5))) hh += 12; time = pad(hh)+':'+pad(mm); }
+    // Art festlegen
+    if(!kind) kind = time ? 'termin' : (date && !week) ? 'tag' : 'aufgabe';
+    if(kind==='termin' && !date) setD(today);
+    if((kind==='aufgabe' || kind==='notiz') && !prio) prio = kind==='notiz' ? 'N' : 'C';
+    if(kind==='notiz') prio = 'N';
+    let text = s.replace(/\s+/g,' ').replace(/^[\s,:–-]*(?:am|um|bis|und|dass)\b\s*/i,'').replace(/^[\s,:–-]+|[\s,:–-]+$/g,'').trim();
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+    return {kind, prio: prio || 'C', date, time, dur: kind==='termin' && !time ? 'day' : dur, loc, text};
+  }).filter(it=>it.text);
+}
+
+/* --- Auswertung mit KI --- */
+async function vAI(txt){
+  const t = new Date();
+  const prompt = `Du bist der Eingabe-Assistent eines deutschen Wochenplaners. Heute ist ${DN[t.getDay()]}, ${ymd(t)} (KW ${isoWeek(monday(t)).week}), ${pad(t.getHours())}:${pad(t.getMinutes())} Uhr. Die gerade angezeigte Woche beginnt am ${ymd(curMon)}.
+Der Nutzer hat Folgendes gesprochen (Spracherkennung, kann Fehler enthalten):
+"""${txt}"""
+Zerlege das in einzelne Planer-Einträge. Arten:
+- "termin": etwas mit Uhrzeit oder ausdrücklich ein Termin (date, time HH:MM, dur in Minuten als Text oder "day" für ganztägig, loc = Ort falls genannt)
+- "tag": Eintrag an einem bestimmten Tag ohne Uhrzeit
+- "aufgabe": etwas zu erledigen, prio "A" (wichtig/dringend), "B" oder "C" (Standard C); date nur falls eine Woche/ein Tag genannt ist
+- "notiz": Gedanke, Idee, Ziel, Notiz (prio "N")
+- "erledigt": etwas Vorhandenes ist erledigt; text = Stichworte der Aufgabe
+Relative Angaben (morgen, Freitag, nächste Woche) in echte Daten umrechnen. "um 3" am Nachmittag ist 15:00. Texte kurz und sauber formulieren wie im Papierplaner, Datum/Uhrzeit nicht im Text wiederholen. Rechtschreibfehler der Spracherkennung korrigieren.
+Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD","time":"HH:MM","dur":"60","loc":"","text":"…"}]}`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:S.settings.model||'claude-sonnet-5-5', max_tokens:2000, messages:[{role:'user', content:prompt}]})});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || ('HTTP '+r.status));
+  const d = parseJSON(j.content.map(c=>c.text||'').join(''));
+  return (d.items||[]).map(x=>({kind:['termin','tag','aufgabe','notiz','erledigt'].includes(x.kind)?x.kind:'aufgabe', prio:String(x.prio||(x.kind==='notiz'?'N':'C')).toUpperCase(), date:x.date||'', time:x.time||'', dur:String(x.dur||'60'), loc:x.loc||'', text:String(x.text||'').trim()})).filter(x=>x.text);
+}
+
+/* --- Prüfen & übernehmen --- */
+const VKINDS = [['termin','📅 Termin'],['tag','Tag-Eintrag'],['aufgabe','Aufgabe'],['notiz','Notiz'],['erledigt','✓ erledigt']];
+function vReview(items, raw){
+  if(!items.length){ toast('Nichts erkannt – bitte nochmal.'); return; }
+  const fs = 'padding:5px;border:1px solid #ccc;border-radius:6px;font-size:14px';
+  const row = (it,i)=>`<div class="li ap vrow" data-i="${i}" style="flex-wrap:wrap;gap:6px;align-items:center">
+    <input type="checkbox" data-on checked style="width:20px;height:20px">
+    <select data-k style="${fs}">${VKINDS.map(([v,l])=>`<option value="${v}"${v===it.kind?' selected':''}>${l}</option>`).join('')}</select>
+    <select data-p style="${fs}">${[['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']].map(([v,l])=>`<option value="${v}"${v===it.prio?' selected':''}>${l}</option>`).join('')}</select>
+    <input type="date" data-d value="${it.date}" style="${fs}">
+    <input type="time" data-t value="${it.time}" style="${fs}">
+    <input class="mt" data-x value="${esc(it.text)}" style="flex:1;min-width:170px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);${fs}">
+    <input data-l value="${esc(it.loc)}" placeholder="📍 Ort" style="width:110px;${fs}">
+    <input type="hidden" data-u value="${it.dur}"></div>`;
+  const cal = S.settings.cal || 'google';
+  openModal('Gesprochenes übernehmen', `<div class="note">Das habe ich verstanden. Haken = übernehmen. Art, Datum, Uhrzeit und Text kannst du noch ändern.</div>
+    <div class="small" style="margin-bottom:6px">„${esc(raw)}“</div>
+    ${items.map(row).join('')}
+    ${cal!=='none'?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
+    <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button><button class="btn" id="vagain">🎤 nochmal</button><button class="btn" id="vno2">Abbrechen</button></div>`);
+  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
+  document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
+  $('#vno2').onclick = closeModal; $('#vagain').onclick = ()=>openVoice(true);
+  $('#vok').onclick = ()=>{
+    let n = 0; const evs = [], miss = [];
+    document.querySelectorAll('#mBody .vrow').forEach(r=>{
+      if(!r.querySelector('[data-on]').checked) return;
+      const k = r.querySelector('[data-k]').value, text = r.querySelector('[data-x]').value.trim(), d = r.querySelector('[data-d]').value, tm = r.querySelector('[data-t]').value, loc = r.querySelector('[data-l]').value.trim();
+      let p = r.querySelector('[data-p]').value; if(!text) return;
+      if(k==='erledigt'){ if(vDone(text)) n++; else miss.push(text); return; }
+      if(k==='aufgabe' || k==='notiz'){ if(k==='notiz') p = 'N'; else if(p==='N') p = 'C'; wk(wkKey(d ? monday(parseD(d)) : curMon)).tasks.push({id:uid(), prio:p, text, status:'open', ...(loc?{loc}:{})}); n++; return; }
+      const date = d || ymd(new Date()), D = day(date); D.slots ||= {}; const sun = parseD(date).getDay()===0;
+      let key, t = text;
+      if(sun) key = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)) || 'f';
+      else if(k==='termin' && tm){ const hh = +tm.slice(0,2); key = (hh>=6 && hh<=20) ? hh : 'n'; if(tm.slice(3)!=='00' || key==='n') t = tm.replace(/^0/,'') + ' ' + text;
+        if(D.slots[key] && D.slots[key].t){ const i = HOURS.indexOf(key); const free = HOURS.slice(i).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined){ key = free; if(!/^\d/.test(t)) t = tm.replace(/^0/,'') + ' ' + text; } } }
+      else key = 'n';
+      const ex = D.slots[key];
+      let s;
+      if(ex && ex.t){ ex.t += ' · ' + t; s = ex; } else { s = D.slots[key] = {t, c:'', done:false}; }
+      if(loc) s.loc = loc;
+      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal}; evs.push([date, s]); }
+      n++;
+    });
+    if($('#vcal') && $('#vcal').checked && evs.length){
+      if(cal==='ics'){ downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'termine.ics'); evs.forEach(([d,s])=>{ s.ev.sent = 'ics'; s.ev.sig = evSig(d,s); }); }
+      else evs.forEach(([d,s])=>sendToCal(d, s, 'google'));
+    }
+    saveNow(); closeModal(); render();
+    toast(`${n} Einträge übernommen.` + (miss.length ? ` Nicht gefunden: ${miss.join(', ')}` : ''));
+  };
+}
+function vDone(text){
+  const now = new Date(); let best = null;
+  for(let w=-6; w<=4; w++){ const k = wkKey(addDays(monday(now), w*7)), W = S.weeks[k]; if(!W) continue;
+    for(const t of W.tasks){ if(t.status!=='open') continue; const a = normT(t.text), b = normT(text); if(a && b && (sameT(t.text, text) || a.includes(b) || b.includes(a))){ best = t; } } }
+  if(best){ best.status = 'done'; return true; }
+  for(let i=-14;i<=14;i++){ const D = S.days[ymd(addDays(now,i))]; if(!D||!D.slots) continue;
+    for(const s of Object.values(D.slots)){ if(s && s.t && !s.done){ const a = normT(s.t), b = normT(text); if(a && b && (a.includes(b) || b.includes(a))){ s.done = true; return true; } } } }
+  return false;
+}
+(function(){
+  const b = document.createElement('button'); b.id = 'vfab'; b.className = 'vmic'; b.title = 'Sprechen – Termine, Aufgaben, Notizen'; b.textContent = '🎤';
+  b.addEventListener('pointerdown', e=>e.preventDefault()); b.onclick = vFab; document.body.appendChild(b);
+  const h = document.createElement('button'); h.id = 'bVoice'; h.textContent = '🎤 Sprechen'; h.onclick = ()=>openVoice(true);
+  $('#bPhoto').before(h);
+})();
 if(ghCfg()) ghPull(); else ghSet('off','Nur im Browser gespeichert');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
