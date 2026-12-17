@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wochenplaner</title>
+<meta name="theme-color" content="#b8392c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planer">
+<link rel="icon" type="image/png" href="icon-192.png?v=24">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbfaf5;--line:#d6dbe2;--line2:#b9c0ca;--red:#c0392b;--ink:#1c3a9c;--grey:#80868e;--dark:#2a2c30}
+*{box-sizing:border-box}
+body{margin:0;background:#2b2c30;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#333}
+header#bar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#1d1e21;color:#eee}
+header button,header input{background:#34363b;color:#eee;border:1px solid #4a4d54;border-radius:7px;padding:6px 10px;font-size:14px;cursor:pointer}
+header button:hover{background:#43464d}
+header button:disabled{opacity:.35;cursor:default}
+header input[type=date]{padding:5px 6px;color-scheme:dark}
+.ver{margin-left:auto;font-size:12px;opacity:.75;white-space:nowrap}
+#spread{display:flex;flex-wrap:wrap;justify-content:center;padding:14px 10px 40px}
+.page{background:var(--paper);flex:1 1 540px;max-width:780px;min-width:320px;padding:14px 14px 22px;box-shadow:0 6px 22px #0007;position:relative;display:flex;flex-direction:column}
+.page.left{border-radius:10px 0 0 10px;background:linear-gradient(90deg,var(--paper) 94%,#ecebe4)}
+.page.right{border-radius:0 10px 10px 0;background:linear-gradient(90deg,#ecebe4,var(--paper) 6%)}
+@media(max-width:1100px){.page{border-radius:10px!important;margin-bottom:14px;max-width:100%;background:var(--paper)!important}}
+.small{font-size:11px;color:var(--grey)}
+/* Kopf links */
+.top{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+.headbox{border:1.5px solid #555;border-radius:4px 14px 4px 4px;padding:6px 10px;min-width:190px}
+.headbox .yr{font-size:12px;color:#555}
+.headbox .mw{color:var(--red);font-size:15px;margin-top:2px}
+.headbox .wo{font-size:44px;font-weight:300;line-height:1;margin:4px 0 6px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:10px;text-align:center;color:#555}
+.mini b{display:block;font-weight:600}
+.mini .today{color:#fff;background:var(--red);border-radius:4px}
+.tabs{display:flex;gap:4px;flex:1;align-items:flex-start}
+.tab{flex:1;border:1px solid var(--red);border-top:0;border-radius:0 0 8px 8px;padding:6px 4px;text-align:center;color:var(--red);font-size:12px;cursor:pointer;background:#fff8}
+.tab:hover{background:#fde9e6}
+.tab .s{display:block;color:#555;font-size:11px;margin-top:6px}
+.tabwrap{flex:1 1 300px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.top{flex-wrap:wrap}
+.tabs .tab{min-width:0;flex:1 1 0;overflow:hidden}
+.tabs.prev .tab{text-align:left;padding:5px 6px}
+.tprev{margin-top:5px;border-top:1px dashed #e6b3ad;padding-top:3px;color:#333;font-size:10px;line-height:1.35}
+.tprev div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tprev b{color:var(--red);font-weight:600}
+.tprev .tk{color:#555}
+.tprev .more{color:#999}
+.tprevtog{font-size:11px;color:#888;display:flex;align-items:center;gap:4px;align-self:flex-end;cursor:pointer}
+/* Prio */
+.prio{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:8px}
+.prio h4,.notes h4{margin:6px 0 2px;color:var(--red);font-size:12px;font-weight:700}
+.task{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:30px;gap:3px}
+.ck{width:20px;height:20px;flex:0 0 20px;border:1.3px solid #888;border-radius:4px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;line-height:16px;padding:0;cursor:pointer}
+.ck.dim{border-color:#ddd;background:transparent;cursor:default}
+.tm{border:0;background:none;color:#aaa;font-size:16px;cursor:pointer;padding:0 3px}
+.tm:hover{color:#333}
+.task.s-done input,.task.s-dropped input{text-decoration:line-through;text-decoration-color:#1c3a9caa;color:#5a6fae}
+.task.s-moved input{color:#9aa3b5}
+.task.s-moved .ck{color:#9aa3b5;border-color:#ccc}
+.task .from{font-size:10px;color:#b07;white-space:nowrap}
+.pact{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pact button,.btn{font-size:12px;border:1px solid #c9c3b8;background:#fff;border-radius:6px;padding:5px 8px;cursor:pointer;color:#444}
+.pact button:hover,.btn:hover{background:#f3efe7}
+.btn.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.edt{width:100%;font-family:'Caveat','Segoe Print',cursive;font-size:24px;color:var(--ink);border:1px solid #ccc;border-radius:8px;padding:8px 10px;background:#fbfaf5;resize:vertical;outline:none}
+.edt:focus{border-color:var(--ink);background:#fff}
+.erow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+.erow select{padding:6px;border-radius:6px;border:1px solid #ccc;font-size:14px}
+.cbtn{border:1px solid #ccc;border-radius:16px;padding:7px 13px;cursor:pointer;background:#fff;font-size:13px}
+.cbtn.c-yellow{background:#fff15a}.cbtn.c-blue{background:#5fd3f3}.cbtn.c-green{background:#9ef08a}.cbtn.c-pink{background:#ffa6d6}
+.cbtn.on{outline:2.5px solid var(--red);outline-offset:1px;font-weight:700}
+.ebtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ebtn .btn{font-size:14px;padding:8px 14px}
+#spread.ro input.ink,#spread.ro textarea.ink{cursor:pointer;-webkit-user-select:none;user-select:none}
+#spread.ro input.ink:hover,#spread.ro textarea.ink:hover{background:#eef3ff}
+input.ink::placeholder{color:#c8ccd4}
+.evi{flex:0 0 auto;font-size:11px;line-height:1;padding:0 2px;cursor:help}
+.evbox{border:1px solid #e3d9c8;background:#faf6ee;border-radius:10px;padding:4px 10px;margin:8px 0}
+.evbox input,.evbox select{padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+.evbox input#evl{flex:1;min-width:160px}
+.qbtn{border:0;background:none;color:#a33;font-size:11px;cursor:pointer;padding:0 0 4px}
+#spread input.ink,#spread textarea.ink{-webkit-touch-callout:none}
+.ghost{position:fixed;z-index:70;pointer-events:none;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:4px 10px;font-family:'Caveat',cursive;font-size:20px;color:var(--ink);box-shadow:0 8px 22px #0005;transform:translate(-30%,-120%) rotate(-2deg);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dragsrc{opacity:.35}
+.dropok{outline:2.5px dashed var(--red);outline-offset:-2px;background:#fde9e6!important}
+body.dragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
+input.ink,textarea.ink{border:0;background:transparent;font-family:'Caveat','Segoe Print','Bradley Hand',cursive;font-size:20px;color:var(--ink);width:100%;outline:none;padding:0 3px;min-width:0}
+input.ink:focus,textarea.ink:focus{background:#eef3ff}
+/* Sonntag */
+.sun{border:1.3px solid #888;border-radius:3px;padding:4px 8px;margin:6px 0 8px;position:relative}
+.sun .lbl{font-size:18px}
+.sun .lbl small{font-size:11px;color:var(--grey);margin-left:4px}
+.sun .ln{height:32px}
+.sun textarea{display:block;resize:vertical;min-height:58px;line-height:28px;background-image:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px)}
+/* Tage */
+.days{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.6px solid #555;flex:1}
+.day{border-left:1px solid #9aa0a8;padding:0 4px}
+.day:first-child{border-left:0}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 4px;min-height:40px}
+.dh .dn{font-size:20px}
+.dh .hol{display:block;font-size:10px;color:var(--red)}
+.dh.today .dn{color:var(--red);font-weight:600}
+.mark{width:22px;height:22px;border:1px solid #bbb;background:repeating-linear-gradient(90deg,transparent 0 10px,#ddd 10px 11px),repeating-linear-gradient(0deg,transparent 0 10px,#ddd 10px 11px);border-radius:2px;cursor:pointer;font-size:15px;color:var(--ink);font-weight:700;padding:0}
+.ln{display:flex;align-items:center;border-bottom:1px solid var(--line);height:30px}
+.ln.maj{border-bottom-color:var(--line2)}
+.ln .h{width:15px;flex:0 0 15px;font-size:9px;color:#8a9099;align-self:flex-start;margin-top:2px}
+.ln.dimh .h{color:#c5c9cf}
+.ln.done input{text-decoration:line-through;color:#5a6fae}
+.ln.c-yellow input,.task.c-yellow input.ink,.li .t.c-yellow{background:linear-gradient(transparent 12%,#fff15a 12%,#fff15a 88%,transparent 88%)}
+.ln.c-blue input,.task.c-blue input.ink,.li .t.c-blue{background:linear-gradient(transparent 12%,#5fd3f3 12%,#5fd3f3 88%,transparent 88%)}
+.ln.c-green input,.task.c-green input.ink,.li .t.c-green{background:linear-gradient(transparent 12%,#9ef08a 12%,#9ef08a 88%,transparent 88%)}
+.ln.c-pink input,.task.c-pink input.ink,.li .t.c-pink{background:linear-gradient(transparent 12%,#ffa6d6 12%,#ffa6d6 88%,transparent 88%)}
+/* Rechte Seite */
+.rtop{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin-bottom:8px}
+.notes{border-left:2px solid var(--red);padding-left:8px}
+.notes textarea{min-height:190px;resize:vertical;line-height:26px;background-image:radial-gradient(#c6cad1 1px,transparent 1.3px);background-size:13px 13px}
+.quote{font-size:12px;color:#555;font-style:normal;margin-top:4px}
+.quote textarea{font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.35;color:#444;min-height:84px;border:0;background:transparent;width:100%;resize:vertical;min-height:62px;outline:none}
+.pagefoot{position:absolute;right:-1px;bottom:40px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pagefoot span{background:#222;color:#fff;font-size:11px;padding:4px 6px;border-radius:4px 0 0 4px}
+.pagefoot span.r{border-radius:50% 0 0 50%;padding:6px 6px 6px 9px}
+.pgno{text-align:center;font-size:10px;color:#999;margin-top:6px}
+/* Werkzeugleiste für Termine */
+#slotbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#1d1e21;border-radius:12px;padding:6px;display:flex;gap:5px;z-index:40;box-shadow:0 6px 20px #0008}
+#slotbar.hidden{display:none}
+#slotbar button{border:0;border-radius:8px;width:36px;height:34px;cursor:pointer;font-size:15px;background:#3a3d43;color:#fff}
+#slotbar .cy{background:#fff15a}#slotbar .cb{background:#5fd3f3}#slotbar .cg{background:#9ef08a}#slotbar .cp{background:#ffa6d6}#slotbar .cn{background:#fff;color:#999}
+/* Dialoge */
+#modal{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}
+#modal.hidden{display:none}
+.box{background:#fff;border-radius:12px;width:100%;max-width:820px;box-shadow:0 10px 40px #000a}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eee}
+.mhead h2{margin:0;font-size:18px}
+.mhead button{border:0;background:none;font-size:22px;cursor:pointer}
+.mbody{padding:14px 16px 18px;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg button{border:1px solid #ccc;background:#f6f6f6;border-radius:20px;padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+.grp{margin:12px 0 4px;font-weight:700;color:var(--red);font-size:13px;border-bottom:1px solid #f0d8d4;padding-bottom:3px}
+.li{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed #eee}
+.li .t{flex:1;font-family:'Caveat',cursive;font-size:20px;color:var(--ink)}
+.li .w{font-size:11px;color:#888;cursor:pointer;white-space:nowrap;text-decoration:underline}
+.li.ap .t{font-family:inherit;font-size:14px;color:#333}
+.badge{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;color:#fff}
+.bA{background:#c0392b}.bB{background:#d68910}.bC{background:#2e86c1}.bN{background:#6b7380}
+.nlist{min-height:190px;padding-top:2px;background-image:radial-gradient(#c6cad1 1px,transparent 1.3px);background-size:13px 13px}
+.nlist .task{border-bottom-color:transparent}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.mon h5{margin:0 0 4px;color:var(--red);font-size:13px}
+.mon table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}
+.mon td,.mon th{padding:2px 0}
+.mon th{color:#999;font-weight:500}
+.mon td.kw{color:var(--red);cursor:pointer;font-weight:600;border-right:1px solid #eee}
+.mon td.kw:hover{background:#fde9e6}
+.mon td.d{cursor:pointer}
+.mon td.has{background:#e7edff;border-radius:3px;color:var(--ink);font-weight:600}
+.mon td.tod{outline:1.5px solid var(--red);border-radius:3px}
+.mon td.cur{background:#fff4c2}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.thumbs figure{margin:0;width:120px;text-align:center;font-size:11px;color:#777}
+.thumbs img{width:120px;height:90px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #ddd}
+.field{display:block;margin:8px 0}
+.field input,.field textarea,.field select{width:100%;padding:7px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+.note{background:#f7f5ef;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#555;margin:8px 0}
+.viewer img{max-width:100%;transition:transform .2s;display:block;margin:auto}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:var(--red);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media print{header,#slotbar,.pact,.tm{display:none!important}body{background:#fff}.page{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header id="bar">
+  <button id="bPrev" title="Vorwoche">◀</button>
+  <button id="bToday">Heute</button>
+  <button id="bNext" title="Nächste Woche">▶</button>
+  <button id="bUndo" title="Rückgängig (Strg+Z)" disabled>↶</button>
+  <button id="bRedo" title="Wiederherstellen (Strg+Y)" disabled>↷</button>
+  <input type="date" id="jump" title="Zu Datum springen">
+  <button id="bYear">Jahr</button>
+  <button id="bLists">Listen</button>
+  <button id="bPhoto">📷 Foto</button>
+  <button id="bMore">⋯ Mehr</button>
+  <button id="bVers">Versionen</button>
+  <button id="bSync" title="Speicherort">💾</button>
+  <div class="ver" id="ver"></div>
+</header>
+<main id="spread"></main>
+<div id="slotbar" class="hidden">
+  <button class="cn" data-col="" title="ohne Farbe">⌀</button>
+  <button class="cy" data-col="yellow" title="gelb"></button>
+  <button class="cb" data-col="blue" title="blau"></button>
+  <button class="cg" data-col="green" title="grün"></button>
+  <button class="cp" data-col="pink" title="rosa"></button>
+  <button data-act="done" title="erledigt / durchstreichen">✓</button>
+  <button data-act="clear" title="Zeile leeren">✕</button>
+</div>
+<div id="modal" class="hidden"><div class="box"><div class="mhead"><h2 id="mTitle"></h2><button id="mClose">×</button></div><div class="mbody" id="mBody"></div></div></div>
+
+<script>
+/* ===== App-Info ===== */
+const APP = {version:'24', file:'planer-24.html'};
+const VERSIONS = [
+  {v:'24', date:'17.12.2026', text:'📌 Pro Eintrag wählbar: Jeder Termin, jede Aufgabe und Notiz hat im Eingabefenster den Haken „📌 oben im Wochenreiter anzeigen“. Markierte Einträge erscheinen immer in den Reitern der nächsten Wochen; der Haken oben zeigt zusätzlich alle Einträge.'},
+  {v:'23', date:'17.12.2026', text:'Im Modus „💾 Nur in diesem Browser“: Knopf „🧹 Alle Einträge in diesem Browser löschen“ – leert den Planer auf diesem Gerät, GitHub bleibt unverändert. Beim Zurückwechseln auf GitHub wird der GitHub-Stand geladen (der Browser-Stand wird vorher als Sicherung abgelegt).'},
+  {v:'22', date:'17.12.2026', text:'Speicherort wählbar (⋯ Mehr oder Knopf 💾/☁ oben): „💾 Nur in diesem Browser“ oder „☁ GitHub – alle Geräte gleich“. Oben zeigt 💾 die reine Browser-Speicherung, ☁ ✓ die GitHub-Speicherung.'},
+  {v:'21', date:'17.12.2026', text:'Vorschau in den Wochenreitern: Mit dem Haken „Einträge in den Wochenreitern zeigen“ (oben unter den Reitern oder in ⋯ Mehr) erscheinen in den Reitern der nächsten drei Wochen klein die Termine und offenen Aufgaben dieser Wochen.'},
+  {v:'20', date:'17.12.2026', text:'Termine importieren (⋯ Mehr): Kalenderdatei .ics oder die ZIP aus dem Google-Kalender-Export einlesen, Zeitraum wählen, Termine einzeln an-/abwählen. Uhrzeit, Dauer, Ort und Serientermine werden übernommen, bereits vorhandene erkannt; importierte Termine werden nicht erneut an den Kalender geschickt.'},
+  {v:'19', date:'17.12.2026', text:'Sonntag mit Zeilen (mind. 3, wächst bis 6): jeder Eintrag kann Termin, Farbe, Foto, Ort, erledigt haben. Neu überall: Feld „📍 Ort“ (wird beim Termin automatisch übernommen) und bei Tages-Einträgen „Kategorie“ – Eintrag als Prio A/B/C oder Notiz in die Wochenliste übernehmen.'},
+  {v:'18', date:'17.12.2026', text:'Fotos an Einträgen: An jede Aufgabe, Notiz und jeden Termin können Fotos angehängt werden (Kamera oder Galerie), 📎 zeigt Einträge mit Foto. Antippen vergrößert, drehen möglich. Die Fotos werden im privaten GitHub-Repository (Ordner fotos/) gespeichert und sind so auf allen Geräten verfügbar; sie wandern beim Verschieben und Übertragen mit.'},
+  {v:'17', date:'17.12.2026', text:'Farben für Aufgaben und Notizen: im Eingabefenster gelb, blau, grün oder rosa wie ein Textmarker. Die Farbe bleibt beim Übertrag in die nächste Woche, beim Verschieben und in den Listen erhalten.'},
+  {v:'16', date:'17.12.2026', text:'Foto-/JSON-Übernahme verbessert: Es werden nur neue oder geänderte Punkte angeboten (Ähnlichkeitsvergleich), bereits vorhandene Aufgaben können als erledigt abgehakt werden, und jeder Text sowie die Kategorie lassen sich vor dem Übernehmen direkt korrigieren.'},
+  {v:'15', date:'17.12.2026', text:'Rückgängig ↶ und Wiederherstellen ↷ oben in der Leiste (am PC auch Strg+Z / Strg+Y): macht die letzten bis zu 60 Änderungen rückgängig – Einträge, Abhaken, Verschieben, Löschen, Übertrag usw.'},
+  {v:'14', date:'17.12.2026', text:'Notizen als einzelne Punkte: „Ziele, Prioritäten, Notizen“ besteht jetzt aus einzelnen Einträgen mit denselben Funktionen wie die Aufgaben (abhaken, Kategorie Prio A/B/C/Notiz, verschieben, nächste Woche, Übertrag, Listen). Neu für alle Aufgaben und Notizen: „📅 als Termin“ legt den Punkt als Termin an einem Tag an (mit Kalender-Eintrag).'},
+  {v:'13', date:'17.12.2026', text:'Speichern auf GitHub: Alle Einträge und Änderungen werden automatisch in ein privates GitHub-Repository (planer-daten) gespeichert und beim Öffnen von dort geladen – Handy und PC bleiben gleich. Anzeige ☁ oben: ✓ gespeichert, • Änderung wartet, ! Fehler. Einrichtung unter ⋯ Mehr.'},
+  {v:'12', date:'17.12.2026', text:'Termine: Jeder Eintrag kann als Termin markiert werden (Beginn, Dauer, Ort). Beim Speichern wird er in den gewählten Kalender übertragen: Google Kalender oder als .ics-Datei für Apple/Outlook/andere. 📅 zeigt Termine in der Woche, ✓ in der Liste = schon im Kalender. In „Listen → Termine“ alle kommenden Termine als eine Kalenderdatei.'},
+  {v:'11', date:'17.12.2026', text:'Spruch der Woche: 112 Sinnsprüche aus allen Jahrhunderten (Philosophen, Heilige, Bibel, Dichter, Ingenieure), jede Woche automatisch ein neuer, mit „↻ anderer Spruch“. Verschieben: Einträge und Aufgaben lassen sich direkt in der Wochenansicht greifen und an eine andere Stelle ziehen (Handy: lange drücken und ziehen, PC: mit der Maus ziehen).'},
+  {v:'10', date:'17.12.2026', text:'Eingabefenster: Jede Zeile antippen (Termine, Aufgaben, Sonntage, Notizen, Spruch) öffnet ein Fenster zum Schreiben und Ändern, mit Uhrzeit-Zeile, Farbe, erledigt, Prio und Löschen. Unter ⋯ Mehr umstellbar auf direktes Schreiben in die Zeile.'},
+  {v:'9', date:'16.12.2026', text:'Woche 51: MH: Statik an Eberhard Consult zum Test der Prüfung.'},
+  {v:'8', date:'16.12.2026', text:'Woche 51: ST → arbeiten 21.12. bis 23.12. (statt absagen).'},
+  {v:'7', date:'16.12.2026', text:'Woche 51: SN → wg. Fragen Mihai, ST → Absagen 21.12. bis 23.12., 417/MN → Prüfstatik, Di 14 h MAX.'},
+  {v:'6', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KEV (statt KIV).'},
+  {v:'5', date:'16.12.2026', text:'Woche 51: Do 11 Uhr KIV bis 11:30 Uhr.'},
+  {v:'4', date:'16.12.2026', text:'Woche 51: Korrekturen nach deinen Angaben (Joare, 644HJ MSV Kostenaufstellung Brunnengründung, DIM/TOM, Tante Leni, HTML nicht-lineare Feder-Rahmenecke, File-Giebel-Tool, M. Putz, KNA/HEB, Homeoffice).'},
+  {v:'3', date:'16.12.2026', text:'Woche 51 nach schärferem Foto neu gelesen und korrigiert (Aufgaben, Termine, Notizen). Selbst geänderte Einträge bleiben unberührt.'},
+  {v:'2', date:'16.12.2026', text:'App-Icon (Planer-Seite mit Häkchen und Lesebändchen), installierbar über „Zum Startbildschirm hinzufügen“, funktioniert auch offline. Veröffentlicht auf der GitHub-Seite unter planer/.'},
+  {v:'1', date:'16.12.2026', text:'Erste Version: Doppelseiten-Ansicht wie der Papierplaner (Wo, Prio A/B/C, Sonntage, Mo–Sa mit Stundenlinien, Notizen, Spruch), Abhaken, automatischer Übertrag offener Aufgaben in die nächste Woche, Listen (nach Prio, Projekt-Nr., Termine, Suche), Jahresübersicht, Foto-Ablage je Woche, Auslesen der Fotos per KI oder JSON, Sichern/Laden. Woche 51 aus dem Papierplaner vorbefüllt.'}
+];
+document.getElementById('ver').textContent = 'v' + APP.version + ' · ' + APP.file;
+
+const QUOTES = [
+["Der Weg von tausend Meilen beginnt mit einem einzigen Schritt.","Laozi, 6. Jh. v. Chr."],
+["Unruhig ist unser Herz, bis es ruht in dir.","Augustinus von Hippo, 354–430"],
+["Das Herz hat seine Gründe, die der Verstand nicht kennt.","Blaise Pascal, 1623–1662"],
+["Es ist nicht wenig Zeit, die wir haben, sondern es ist viel Zeit, die wir nicht nutzen.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Nichts soll dich verstören, nichts dich erschrecken. Alles vergeht, Gott ändert sich nicht. Gott allein genügt.","Teresa von Ávila, 1515–1582"],
+["Habe Mut, dich deines eigenen Verstandes zu bedienen!","Immanuel Kant, 1724–1804"],
+["Das Leben kann nur rückwärts verstanden werden, muss aber vorwärts gelebt werden.","Søren Kierkegaard, 1813–1855"],
+["Man sieht nur mit dem Herzen gut. Das Wesentliche ist für die Augen unsichtbar.","Antoine de Saint-Exupéry, 1900–1944"],
+["Glück ist das Einzige, das sich verdoppelt, wenn man es teilt.","Albert Schweitzer, 1875–1965"],
+["Nicht die Dinge selbst beunruhigen die Menschen, sondern ihre Meinungen über die Dinge.","Epiktet, um 50–138"],
+["Ein Christenmensch ist ein freier Herr über alle Dinge und niemand untertan. Ein Christenmensch ist ein dienstbarer Knecht aller Dinge und jedermann untertan.","Martin Luther, 1483–1546"],
+["Wer ein Warum zum Leben hat, erträgt fast jedes Wie.","Friedrich Nietzsche, 1844–1900"],
+["Ich weiß nicht, ob es besser wird, wenn es anders wird. Aber es muss anders werden, wenn es gut werden soll.","Georg Christoph Lichtenberg, 1742–1799"],
+["Wenn du vernünftig bist, so erweise dich als Schale und nicht als Kanal.","Bernhard von Clairvaux, 1090–1153"],
+["Es ist nicht genug zu wissen, man muss auch anwenden; es ist nicht genug zu wollen, man muss auch tun.","Johann Wolfgang von Goethe, 1749–1832"],
+["Der Mensch denkt, Gott lenkt.","Thomas von Kempen, um 1380–1471"],
+["Verliere keine Zeit mehr damit, darüber zu reden, wie ein guter Mensch sein sollte. Sei einer.","Marc Aurel, 121–180"],
+["Seid fröhlich in Hoffnung, geduldig in Trübsal, haltet an am Gebet.","Römer 12,12 · Luther 1912"],
+["Perfektion ist nicht dann erreicht, wenn man nichts mehr hinzufügen, sondern wenn man nichts mehr weglassen kann.","Antoine de Saint-Exupéry, 1900–1944"],
+["Höre, mein Sohn, auf die Weisung des Meisters und neige das Ohr deines Herzens.","Benedikt von Nursia, um 480–547"],
+["Wer andere kennt, ist klug. Wer sich selbst kennt, ist weise.","Laozi, 6. Jh. v. Chr."],
+["Der Mensch wird am Du zum Ich.","Martin Buber, 1878–1965"],
+["Nicht das Vielwissen sättigt die Seele, sondern das innere Verspüren und Schmecken der Dinge.","Ignatius von Loyola, 1491–1556"],
+["Dankbarkeit ist nicht nur die größte aller Tugenden, sondern die Mutter aller anderen.","Marcus Tullius Cicero, 106–43 v. Chr."],
+["Durch Ausdauer erreichte die Schnecke die Arche.","Charles H. Spurgeon, 1834–1892"],
+["Mitten im Winter erfuhr ich, dass es in mir einen unbesiegbaren Sommer gibt.","Albert Camus, 1913–1960"],
+["Habe Geduld mit allen Dingen, vor allem aber mit dir selbst.","Franz von Sales, 1567–1622"],
+["Das Wichtigste ist, dass man nicht aufhört zu fragen.","Albert Einstein, 1879–1955"],
+["Ein jegliches hat seine Zeit, und alles Vornehmen unter dem Himmel hat seine Stunde.","Prediger 3,1 · Luther 1912"],
+["Festigkeit, Nützlichkeit, Schönheit.","Vitruv, 1. Jh. v. Chr., über die Baukunst"],
+["Der Mensch ist nur ein Schilfrohr, das schwächste der Natur; aber er ist ein denkendes Schilfrohr.","Blaise Pascal, 1623–1662"],
+["Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Am Abend unseres Lebens werden wir nach der Liebe gerichtet werden.","Johannes vom Kreuz, 1542–1591"],
+["Wer nichts weiß, muss alles glauben.","Marie von Ebner-Eschenbach, 1830–1916"],
+["Im Grunde sind es immer die Verbindungen mit Menschen, die dem Leben seinen Wert geben.","Wilhelm von Humboldt, 1767–1835"],
+["Lehre uns bedenken, dass wir sterben müssen, auf dass wir klug werden.","Psalm 90,12 · Luther 1912"],
+["Die Schönheit wird die Welt retten.","Fjodor M. Dostojewski, 1821–1881"],
+["Wenn ich weiter gesehen habe, so deshalb, weil ich auf den Schultern von Riesen stehe.","Isaac Newton, 1643–1727"],
+["Gott ist uns näher, als wir uns selber sind.","Meister Eckhart, um 1260–1328"],
+["Ich glaube, dass Gott uns in jeder Notlage so viel Widerstandskraft geben will, wie wir brauchen.","Dietrich Bonhoeffer, 1906–1945"],
+["Man kann nicht zweimal in denselben Fluss steigen.","Heraklit, um 520–460 v. Chr."],
+["Lieber Geld verlieren als Vertrauen.","Robert Bosch, 1861–1942"],
+["Alles Unglück der Menschen kommt daher, dass sie nicht ruhig in einem Zimmer bleiben können.","Blaise Pascal, 1623–1662"],
+["Fröhlich sein, Gutes tun und die Spatzen pfeifen lassen.","Johannes Bosco, 1815–1888"],
+["Was du selbst nicht wünschst, das tue auch nicht anderen an.","Konfuzius, 551–479 v. Chr."],
+["Das Glück deines Lebens hängt von der Beschaffenheit deiner Gedanken ab.","Marc Aurel, 121–180"],
+["Gebt mir einen festen Punkt, und ich bewege die Erde.","Archimedes, um 287–212 v. Chr."],
+["Habe Geduld gegen alles Ungelöste in deinem Herzen und versuche, die Fragen selbst liebzuhaben.","Rainer Maria Rilke, 1875–1926"],
+["Für all das Gewesene: Dank. Für all das Kommende: Ja.","Dag Hammarskjöld, 1905–1961"],
+["Liebe, und dann tu, was du willst.","Augustinus von Hippo, 354–430"],
+["Leere Eimer eignen sich für den Brunnen der Gnade am besten!","Charles H. Spurgeon, 1834–1892"],
+["Die Liebe höret nimmer auf.","1. Korinther 13,8 · Luther 1912"],
+["Ich bin Leben, das leben will, inmitten von Leben, das leben will.","Albert Schweitzer, 1875–1965"],
+["Ich weiß, dass ich nichts weiß.","Sokrates, 469–399 v. Chr."],
+["Wo aber Gefahr ist, wächst das Rettende auch.","Friedrich Hölderlin, 1770–1843"],
+["Eine Schwalbe macht noch keinen Frühling.","Aristoteles, 384–322 v. Chr."],
+["Das Gebet ändert nicht Gott, aber es ändert den, der betet.","Søren Kierkegaard, 1813–1855"],
+["Ein Buch muss die Axt sein für das gefrorene Meer in uns.","Franz Kafka, 1883–1924"],
+["Der Langsamste, der sein Ziel nur nicht aus den Augen verliert, geht noch immer geschwinder als der, der ohne Ziel umherirrt.","Gotthold Ephraim Lessing, 1729–1781"],
+["Nimm nichts als wahr an, was ohne Liebe ist. Und nimm nichts als Liebe an, was ohne Wahrheit ist.","Edith Stein, 1891–1942"],
+["Nicht der ist arm, der wenig hat, sondern der, der mehr begehrt.","Seneca, um 4 v. Chr.–65 n. Chr."],
+["Die Gnade setzt die Natur voraus und vollendet sie.","Thomas von Aquin, 1225–1274"],
+["Weniger ist mehr.","Ludwig Mies van der Rohe, 1886–1969"],
+["Wer mich lehrte zu sterben, würde mich lehren zu leben.","Michel de Montaigne, 1533–1592"],
+["Bittet, so wird euch gegeben; suchet, so werdet ihr finden; klopfet an, so wird euch aufgetan.","Matthäus 7,7 · Luther 1912"],
+["Der Mensch spielt nur, wo er in voller Bedeutung des Worts Mensch ist, und er ist nur da ganz Mensch, wo er spielt.","Friedrich Schiller, 1759–1805"],
+["Phantasie ist wichtiger als Wissen.","Albert Einstein, 1879–1955"],
+["Mensch, werde wesentlich!","Angelus Silesius, 1624–1677"],
+["Man muss seinen Garten bestellen.","Voltaire, 1694–1778"],
+["Das Beispiel ist nicht die wichtigste Art, wie man andere beeinflusst. Es ist die einzige.","Albert Schweitzer, 1875–1965"],
+["Ich glaube, damit ich verstehe.","Anselm von Canterbury, 1033–1109"],
+["Leben heißt sich wandeln, und vollkommen sein heißt, sich oft gewandelt haben.","John Henry Newman, 1801–1890"],
+["Dunkelheit kann Dunkelheit nicht vertreiben; nur Licht kann das. Hass kann Hass nicht vertreiben; nur Liebe kann das.","Martin Luther King, 1929–1968"],
+["Die Form folgt der Funktion.","Louis Sullivan, 1856–1924"],
+["Wenn ich nicht für mich bin, wer ist für mich? Und wenn ich nur für mich bin, was bin ich? Und wenn nicht jetzt, wann dann?","Hillel, 1. Jh. v. Chr."],
+["Die Erinnerung ist das einzige Paradies, aus dem wir nicht vertrieben werden können.","Jean Paul, 1763–1825"],
+["Giovanni, nimm dich nicht so wichtig.","Papst Johannes XXIII., 1881–1963"],
+["Alle Dinge sind Gift, und nichts ist ohne Gift; allein die Dosis macht, dass ein Ding kein Gift ist.","Paracelsus, 1493–1541"],
+["Sorget nicht für den andern Morgen; denn der morgende Tag wird für das Seine sorgen.","Matthäus 6,34 · Luther 1912"],
+["Wer ein einziges Leben rettet, der rettet die ganze Welt.","Talmud"],
+["Alles Vortreffliche ist ebenso schwierig wie selten.","Baruch de Spinoza, 1632–1677"],
+["Das Leben ist kurz, die Kunst ist lang.","Hippokrates, um 460–370 v. Chr."],
+["Wer immer strebend sich bemüht, den können wir erlösen.","Johann Wolfgang von Goethe, 1749–1832"],
+["Der Zweck aller Musik sollte nichts anderes sein als die Ehre Gottes und die Erholung der Seele.","Johann Sebastian Bach, 1685–1750"],
+["Ein Abenteuer ist nur eine Unannehmlichkeit, richtig betrachtet.","Gilbert K. Chesterton, 1874–1936"],
+["Für augenblicklichen Gewinn verkaufe ich die Zukunft nicht.","Werner von Siemens, 1816–1892"],
+["Ich ging in die Wälder, weil ich bewusst leben wollte.","Henry David Thoreau, 1817–1862"],
+["Die Zukunft soll man nicht voraussehen wollen, sondern möglich machen.","Antoine de Saint-Exupéry, 1900–1944"],
+["Es ist dir gesagt, Mensch, was gut ist: Gottes Wort halten und Liebe üben und demütig sein vor deinem Gott.","Micha 6,8 · Luther 1912"],
+["Es gibt nichts Gutes, außer: Man tut es.","Erich Kästner, 1899–1974"],
+["Man muss einen harten Geist und ein weiches Herz haben.","Sophie Scholl, 1921–1943"],
+["Wer sich selbst zum Lehrer hat, hat einen Narren zum Schüler.","Bernhard von Clairvaux, 1090–1153"],
+["Lernen mit Kopf, Herz und Hand.","Johann Heinrich Pestalozzi, 1746–1827"],
+["Für den gläubigen Menschen steht Gott am Anfang, für den Wissenschaftler am Ende aller Überlegungen.","Max Planck, 1858–1947"],
+["Fried ist allweg in Gott.","Niklaus von Flüe (Bruder Klaus), 1417–1487"],
+["Ich bin mir selbst zur großen Frage geworden.","Augustinus von Hippo, 354–430"],
+["Das sicherste Zeichen der Weisheit ist eine beständige Heiterkeit.","Michel de Montaigne, 1533–1592"],
+["Die auf den Herrn harren, kriegen neue Kraft, dass sie auffahren mit Flügeln wie Adler.","Jesaja 40,31 · Luther 1912"],
+["Im Hause muss beginnen, was leuchten soll im Vaterland.","Jeremias Gotthelf, 1797–1854"],
+["Genie ist ein Prozent Inspiration und neunundneunzig Prozent Transpiration.","Thomas A. Edison, 1847–1931"],
+["Ein treuer Freund ist ein starker Schutz; wer den findet, der findet einen großen Schatz.","Sirach 6,14 · Luther 1912"],
+["Meine Berufung ist die Liebe.","Thérèse von Lisieux, 1873–1897"],
+["Die Kirche ist nur Kirche, wenn sie für andere da ist.","Dietrich Bonhoeffer, 1906–1945"],
+["Gott in allen Dingen suchen und finden.","Ignatius von Loyola, 1491–1556"],
+["Der Anfang ist die Hälfte des Ganzen.","Platon, 428–348 v. Chr."],
+["Es ist fast unmöglich, die Fackel der Wahrheit durch ein Gedränge zu tragen, ohne jemandem den Bart zu sengen.","Georg Christoph Lichtenberg, 1742–1799"],
+["Alt werden heißt sehend werden.","Marie von Ebner-Eschenbach, 1830–1916"],
+["Die Axt im Haus erspart den Zimmermann.","Friedrich Schiller, 1759–1805"],
+["Wohin gehen wir denn? Immer nach Hause.","Novalis, 1772–1801"],
+["Ich glaube an das Christentum, wie ich glaube, dass die Sonne aufgegangen ist: nicht nur, weil ich sie sehe, sondern weil ich durch sie alles andere sehe.","C. S. Lewis, 1898–1963"],
+["Sobald ich glaubte, dass es einen Gott gibt, begriff ich, dass ich nicht anders konnte, als nur für ihn zu leben.","Charles de Foucauld, 1858–1916"],
+["Was du ererbt von deinen Vätern hast, erwirb es, um es zu besitzen.","Johann Wolfgang von Goethe, 1749–1832"]
+];
+
+function quoteIdx(mon){ const iw = isoWeek(mon), n = QUOTES.length; return ((((iw.year-2026)*53 + iw.week-1) % n) + n) % n; }
+function quoteText(k){ const W = wk(k); if(W.quote) return W.quote; const q = QUOTES[W.qi ?? quoteIdx(monOfKey(k))]; return `${q[0]}\n(${q[1]})`; }
+/* ===== Datum ===== */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d,12); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const monday = d => { const x = new Date(d.getFullYear(),d.getMonth(),d.getDate(),12); return addDays(x, -((x.getDay()+6)%7)); };
+function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y = t.getUTCFullYear(); const ys = new Date(Date.UTC(y,0,1)); return {year:y, week:Math.ceil(((t-ys)/864e5+1)/7)}; }
+const wkKey = mon => { const w = isoWeek(mon); return `${w.year}-W${pad(w.week)}`; };
+function monOfKey(k){ const [y,w] = k.split('-W').map(Number); return addDays(monday(new Date(y,0,4,12)), 7*(w-1)); }
+const DN = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const MN = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MNL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function thursdaysIn(y,m){ let c=0; for(let d=1; d<=31; d++){ const x=new Date(y,m,d,12); if(x.getMonth()!==m) break; if(x.getDay()===4) c++; } return c; }
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da,12);}
+const HOLC = {};
+function holiday(date){
+  const y = date.getFullYear();
+  if(!HOLC[y]){
+    const m = {}, E = easter(y), add = (d,n) => { const k=ymd(d); m[k] = m[k] ? m[k]+' · '+n : n; };
+    add(new Date(y,0,1,12),'Neujahr'); add(new Date(y,0,6,12),'Hl. Drei Könige');
+    add(addDays(E,-7),'Palmsonntag'); add(addDays(E,-3),'Gründonnerstag'); add(addDays(E,-2),'Karfreitag'); add(E,'Ostersonntag'); add(addDays(E,1),'Ostermontag');
+    add(new Date(y,4,1,12),'Maifeiertag'); add(addDays(E,39),'Christi Himmelfahrt'); add(addDays(E,49),'Pfingstsonntag'); add(addDays(E,50),'Pfingstmontag'); add(addDays(E,60),'Fronleichnam');
+    add(new Date(y,7,15,12),'Mariä Himmelfahrt'); add(new Date(y,9,3,12),'Tag der Dt. Einheit'); add(new Date(y,10,1,12),'Allerheiligen');
+    const x = new Date(y,11,25,12), adv4 = addDays(x, -(x.getDay()===0?7:x.getDay()));
+    for(let i=3;i>=0;i--) add(addDays(adv4,-7*i), `${4-i}. Advent`);
+    add(new Date(y,11,24,12),'Heiligabend'); add(x,'1. Weihnachtstag'); add(new Date(y,11,26,12),'2. Weihnachtstag'); add(new Date(y,11,31,12),'Silvester');
+    HOLC[y] = m;
+  }
+  return HOLC[y][ymd(date)] || '';
+}
+
+/* ===== Daten ===== */
+const KEY = 'planer.data.v1';
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
+const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,'n'];
+const SUNK = ['a','b','c','d','e','f'];
+
+function seed(){
+  const T = (prio,text,status='open') => ({id:uid(), prio, text, status});
+  const sl = (t,c='',done=false) => ({t,c,done});
+  return {
+    weeks:{'2026-W51':{init:true, notes:'– Tante Lou (?)\n– TFA einrichten\n– ATL → nicht lineare Feder Rahmenecke\n   → Giebeltool „einfach“ (?)', quote:'Leere Eimer eignen sich für den Brunnen der Gnade am Besten!\n(Charles H. Spurgeon, 1834–1892)', tasks:[
+      T('A','5021/KU – A an Prüfer schicken (→ 8 Uhr?)','done'),
+      T('A','JoBE → Stopp WI ↔ ST (?)'),
+      T('A','SW → wg. Fragen & Tritan (?)','done'),
+      T('A','89/SB Liste!','done'),
+      T('B','2340/05 Abstimmung Gründung','done'),
+      T('B','6644/5 MSV → Lastenaufstellung! Brunnengründung (?)'),
+      T('B','ST → Absagen 21.12.–23.12., 22. (?)'),
+      T('C','4117/WN → Prüfstatik A4/AN (?)'),
+      T('C','3881/FH → rote Punkte (Dör?)'),
+      T('C','4417/TOM → Bachelorarbeit'),
+      T('C','974: Statik an Eisenhardt Consult (?)')
+    ]}},
+    days:{
+      '2026-12-14':{slots:{10:sl('10:30 h U. Putz (?)'),11:sl('↓'),12:sl('12 h'),14:sl('14:30 SN')}},
+      '2026-12-15':{slots:{10:sl('Telko 6644/5 MSV – AS','',true),11:sl('11 h MA/KVA/HEB (?)'),14:sl('14 h JAX (?)'),15:sl('15:00 TOM/ST/KNA/WEC (?)','yellow'),16:sl('17:15 Hausmann','blue',true),17:sl('17:15 Hausmann … (?)','',true)}},
+      '2026-12-16':{slots:{7:sl('HO')}},
+      '2026-12-17':{slots:{11:sl('11 h ↓ GEV'),12:sl('bis 11:30 (?)')}},
+      '2026-12-18':{slots:{9:sl('9:15 ↓'),10:sl('Jahresausklang Statik 🚗 (?)'),12:sl('12:30 Jahresabschluss'),13:sl('Hörmann Weihnachtsmarkt')}}
+    },
+    settings:{apiKey:'', model:'claude-sonnet-5-5'}
+  };
+}
+function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && d.weeks) { d.days ||= {}; d.settings ||= {apiKey:'',model:'claude-sonnet-5-5'}; return d; } }catch(e){} return seed(); }
+let S = load();
+
+/* Korrektur Woche 51 nach dem schärferen Foto (nur Einträge, die noch unverändert aus Version 1/2 stammen) */
+(function fixW51(){
+  if(S.fixW51) return;
+  const W = S.weeks['2026-W51'];
+  if(W){
+    [["5021/KU Pos. A an Prüfer schicken → BH (?)", "5021/KU – A an Prüfer schicken (→ 8 Uhr?)", "done"], ["Jo2E → Stopp W ↔ ST (?)", "JoBE → Stopp WI ↔ ST (?)", "open"], ["Sch… → vgl. Fragen & Tritan (?)", "SW → wg. Fragen & Tritan (?)", "done"], ["87/SB Liste (?)", "89/SB Liste!", "done"], ["2354/05 Abstimmung Gründung", "2340/05 Abstimmung Gründung", "done"], ["6644/FSV → Anfrage / Stellung! Brandschutzplanung (?)", "6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "open"], ["ST → Absagen 21.12.–23.12. (Urlaub?)", "ST → Absagen 21.12.–23.12., 22. (?)", "open"], ["4417/WU → Prüfstatik A4/A6 (?)", "4117/WN → Prüfstatik A4/AN (?)", "open"], ["3881/FH → rote Punkte (Ste)", "3881/FH → rote Punkte (Dör?)", "open"], ["4417/TOM → Bauleiter… (?)", "4417/TOM → Bachelorarbeit", "open"], ["7/4: Statik an Eisenhardt Consult (?)", "974: Statik an Eisenhardt Consult (?)", "open"]].forEach(([o,n,st])=>{ const t = W.tasks.find(x=>x.text===o); if(t){ t.text = n; if(t.status!=='moved') t.status = st; } });
+    Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ const m = [["5021/KU Pos. A an Prüfer schicken → BH (?)", "5021/KU – A an Prüfer schicken (→ 8 Uhr?)", "done"], ["Jo2E → Stopp W ↔ ST (?)", "JoBE → Stopp WI ↔ ST (?)", "open"], ["Sch… → vgl. Fragen & Tritan (?)", "SW → wg. Fragen & Tritan (?)", "done"], ["87/SB Liste (?)", "89/SB Liste!", "done"], ["2354/05 Abstimmung Gründung", "2340/05 Abstimmung Gründung", "done"], ["6644/FSV → Anfrage / Stellung! Brandschutzplanung (?)", "6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "open"], ["ST → Absagen 21.12.–23.12. (Urlaub?)", "ST → Absagen 21.12.–23.12., 22. (?)", "open"], ["4417/WU → Prüfstatik A4/A6 (?)", "4117/WN → Prüfstatik A4/AN (?)", "open"], ["3881/FH → rote Punkte (Ste)", "3881/FH → rote Punkte (Dör?)", "open"], ["4417/TOM → Bauleiter… (?)", "4417/TOM → Bachelorarbeit", "open"], ["7/4: Statik an Eisenhardt Consult (?)", "974: Statik an Eisenhardt Consult (?)", "open"]].find(([o])=>o===t.text); if(m) t.text = m[1]; }));
+    if(W.notes==='– Vorsicht … (?)\n– TFA einreichen (?)\n– ATL → nicht … Fehler Dachrinne (?)\n   → „Gießschaft …“ (?)') W.notes = '– Tante Lou (?)\n– TFA einrichten\n– ATL → nicht lineare Feder Rahmenecke\n   → Giebeltool „einfach“ (?)';
+  }
+  [["2026-12-14", "10", "10:30 h A. Rutz (?)", {"t": "10:30 h U. Putz (?)"}], ["2026-12-14", "12", "Bü (?)", {"t": "12 h"}], ["2026-12-15", "10", "Telko 6644/FSV … AS (?)", {"t": "Telko 6644/5 MSV – AS", "done": true}], ["2026-12-15", "11", "Mtg Passau / HEB (?)", {"t": "11 h MA/KVA/HEB (?)"}], ["2026-12-15", "14", "14:00 Mtg (?)", {"t": "14 h JAX (?)"}], ["2026-12-15", "15", "15:00 Jahresabschluss / WEC", {"t": "15:00 TOM/ST/KNA/WEC (?)"}], ["2026-12-15", "16", "16:15 Kommunion (?)", {"t": "17:15 Hausmann", "done": true}], ["2026-12-15", "17", "Abschlussbesprechung … (?)", {"t": "17:15 Hausmann … (?)"}], ["2026-12-16", "7", "HO (?)", {"t": "HO"}], ["2026-12-17", "11", "Mtg GEV", {"t": "11 h ↓ GEV"}], ["2026-12-17", "12", "12:30 (?)", {"t": "bis 11:30 (?)"}], ["2026-12-18", "9", "9:15 (?)", {"t": "9:15 ↓"}], ["2026-12-18", "10", "Jahresausklang ✶ Statik (?)", {"t": "Jahresausklang Statik 🚗 (?)"}], ["2026-12-18", "13", "… Weihnachtsmarkt (?)", {"t": "Hörmann Weihnachtsmarkt"}]].forEach(([d,h,o,n])=>{ const s = S.days[d]?.slots?.[h]; if(s && s.t===o) Object.assign(s,n); });
+  const d14 = S.days['2026-12-14']; if(d14 && d14.slots && !d14.slots[11]) d14.slots[11] = {t:'↓',c:'',done:false};
+  S.fixW51 = true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 2 Woche 51 nach Angaben von Christoph */
+(function fixW51b(){
+  if(S.fixW51b) return;
+  const T=[["JoBE → Stopp WI ↔ ST (?)", "Joare → Stopp WI ↔ ST"], ["6644/5 MSV → Lastenaufstellung! Brunnengründung (?)", "644HJ MSV → Kostenaufstellung Brunnengründung"], ["4417/TOM → Bachelorarbeit", "DIM/TOM → Bachelorarbeit"]], L=[["2026-12-14", "10", "10:30 h U. Putz (?)", "10:30 h M. Putz"], ["2026-12-15", "10", "Telko 6644/5 MSV – AS", "Telko 644HJ MSV – AS"], ["2026-12-15", "11", "11 h MA/KVA/HEB (?)", "11 h KNA/HEB"], ["2026-12-16", "7", "HO", "Homeoffice"]], N=[["– Tante Lou (?)", "– Tante Leni"], ["– ATL → nicht lineare Feder Rahmenecke", "– HTML → nicht-lineare Feder-Rahmenecke"], ["→ Giebeltool „einfach“ (?)", "→ File-Giebel-Tool „einfach“"]];
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ const m=T.find(([o])=>o===t.text); if(m) t.text=m[1]; }));
+  L.forEach(([d,h,o,n])=>{ const x=S.days[d]?.slots?.[h]; if(x && x.t===o) x.t=n; });
+  const W=S.weeks['2026-W51']; if(W && W.notes) N.forEach(([o,n])=>{ W.notes=W.notes.replace(o,n); });
+  S.fixW51b=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 3 Woche 51: Do 11 Uhr KIV */
+(function fixW51c(){
+  if(S.fixW51c) return;
+  const d=S.days['2026-12-17']?.slots;
+  if(d){ if(d[11] && d[11].t==='11 h ↓ GEV') d[11].t='11 h KIV ↓'; if(d[12] && d[12].t==='bis 11:30 (?)') d[12].t='bis 11:30'; }
+  S.fixW51c=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 4 Woche 51: KEV statt KIV */
+(function fixW51d(){
+  if(S.fixW51d) return;
+  const d=S.days['2026-12-17']?.slots;
+  if(d && d[11] && d[11].t==='11 h KIV ↓') d[11].t='11 h KEV ↓';
+  S.fixW51d=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 5 Woche 51 */
+(function fixW51e(){
+  if(S.fixW51e) return;
+  const T=[["SW → wg. Fragen & Tritan (?)", "SN → wg. Fragen Mihai"], ["ST → Absagen 21.12.–23.12., 22. (?)", "ST → Absagen 21.12. bis 23.12."], ["4117/WN → Prüfstatik A4/AN (?)", "417/MN → Prüfstatik A4/AN (?)"]];
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ const m=T.find(([o])=>o===t.text); if(m) t.text=m[1]; }));
+  const d=S.days['2026-12-15']?.slots; if(d && d[14] && d[14].t==='14 h JAX (?)') d[14].t='14 h MAX';
+  S.fixW51e=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 6 Woche 51: arbeiten statt absagen */
+(function fixW51f(){
+  if(S.fixW51f) return;
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ if(t.text==='ST → Absagen 21.12. bis 23.12.') t.text='ST → arbeiten 21.12. bis 23.12.'; }));
+  S.fixW51f=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+
+/* Korrektur 7 Woche 51: MH Statik an Eberhard Consult */
+(function fixW51g(){
+  if(S.fixW51g) return;
+  Object.values(S.weeks).forEach(w=>w.tasks.forEach(t=>{ if(t.text==='974: Statik an Eisenhardt Consult (?)') t.text='MH: Statik an Eberhard Consult zum Test der Prüfung'; }));
+  S.fixW51g=true; localStorage.setItem(KEY, JSON.stringify(S));
+})();
+(function(){ const W = S.weeks['2026-W51']; if(W && W.quote && W.quote.startsWith('Leere Eimer eignen sich')) { W.quote = ''; localStorage.setItem(KEY, JSON.stringify(S)); } })();
+/* Notizen sind einzelne Punkte (Kategorie N) wie die Aufgaben */
+function migrateNotes(){ let ch = false;
+  for(const k in S.weeks){ const W = S.weeks[k]; W.tasks ||= [];
+    if(W.notes && W.notes.trim()){ W.notes.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const t = l.replace(/^[–\-•*]\s*/,'').trim(); if(t && !W.tasks.some(x=>x.prio==='N' && x.text===t)) W.tasks.push({id:uid(), prio:'N', text:t, status:'open'}); }); W.notes = ''; ch = true; } }
+  return ch; }
+if(migrateNotes() | migrateSunEarly()) localStorage.setItem(KEY, JSON.stringify(S));
+function migrateSunEarly(){ return migrateSun(); }
+let BOOT = true, saveT;
+function touch(){ if(!BOOT){ undoRecord(); S.updated = Date.now(); ghSchedule(); } }
+
+/* ===== Rückgängig / Wiederherstellen ===== */
+const UNDO = [], REDO = []; let lastSnap = null, lastRec = 0;
+function snapData(){ const {settings, updated, synced, ...rest} = S; return JSON.stringify(rest); }
+function undoReset(){ UNDO.length = 0; REDO.length = 0; lastSnap = snapData(); undoBtns(); }
+function undoRecord(){
+  const cur = snapData(); if(lastSnap===null){ lastSnap = cur; return; }
+  if(cur === lastSnap) return;
+  const now = Date.now();
+  if(!(now - lastRec < 1200 && UNDO.length && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))){ UNDO.push(lastSnap); if(UNDO.length > 60) UNDO.shift(); }
+  lastRec = now; lastSnap = cur; REDO.length = 0; undoBtns();
+}
+function undoBtns(){ const u = document.getElementById('bUndo'), r = document.getElementById('bRedo'); if(u) u.disabled = !UNDO.length; if(r) r.disabled = !REDO.length; }
+function undoApply(from, to, msg){
+  if(!from.length) return;
+  undoRecord();
+  to.push(snapData()); const d = JSON.parse(from.pop());
+  const keep = {settings:S.settings, synced:S.synced}; S = Object.assign(d, keep, {updated:Date.now()});
+  lastSnap = snapData(); lastRec = 0; persist(); ghSchedule(); closeModal(); render(); undoBtns(); toast(msg);
+}
+function undo(){ undoApply(UNDO, REDO, 'Rückgängig gemacht'); }
+function redo(){ undoApply(REDO, UNDO, 'Wiederhergestellt'); }
+function save(){ touch(); clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
+function saveNow(){ touch(); clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
+function persist(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ===== Speicherung auf GitHub (privates Daten-Repository) ===== */
+const GH = {sha:null, timer:null, busy:false, again:false, state:'off', msg:''};
+function ghCfg(){ const g = S.settings.gh || {}; return (g.token && g.owner && g.repo && g.on!==false) ? g : null; }
+function ghSet(state, msg){ GH.state = state; GH.msg = msg||''; const b = document.getElementById('bSync'); if(!b) return;
+  b.textContent = {off:'💾', ok:'☁ ✓', busy:'☁ …', err:'☁ !', wait:'☁ •'}[state] || '☁'; b.title = state==='off' ? 'Speicherort: nur dieser Browser (Einstellung unter ⋯ Mehr)' : 'GitHub-Speicherung: ' + (msg || state); b.style.color = state==='err' ? '#ff8a80' : state==='ok' ? '#9be89b' : ''; }
+function b64enc(str){ const u = new TextEncoder().encode(str); let bin = ''; for(let i=0;i<u.length;i+=0x8000) bin += String.fromCharCode.apply(null, u.subarray(i,i+0x8000)); return btoa(bin); }
+function b64dec(b){ const bin = atob(b.replace(/\s/g,'')); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
+async function ghFile(method, path, body, raw){
+  const g = ghCfg(); if(!g) return null;
+  const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const r = await fetch(url, {method, cache:'no-store', headers:{'Authorization':'Bearer '+g.token, 'Accept': raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body?{'Content-Type':'application/json'}:{})}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status===404) return null; if(!r.ok) throw new Error('HTTP '+r.status);
+  return raw ? r.blob() : r.json();
+}
+async function ghPhotoPut(p){ try{ if(ghCfg()) await ghFile('PUT', `fotos/${p.id}.jpg`, {message:'Planer: Foto', content:p.data.split(',')[1]}); }catch(e){ console.log('Foto-Upload', e); } }
+const blobToData = b => new Promise(res=>{ const fr = new FileReader(); fr.onload = ()=>res(fr.result); fr.readAsDataURL(b); });
+async function getPhoto(id){
+  let p = await idb.get(id); if(p) return p;
+  try{ const b = await ghFile('GET', `fotos/${id}.jpg`, null, true); if(b){ p = {id, date:'', data: await blobToData(new Blob([b],{type:'image/jpeg'})), ref:true}; await idb.put(p); return p; } }catch(e){}
+  return null;
+}
+function lightbox(src){
+  const d = document.createElement('div'); let r = 0;
+  d.style.cssText = 'position:fixed;inset:0;background:#000e;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:10px';
+  d.innerHTML = `<img src="${src}" style="max-width:96vw;max-height:82vh;transition:transform .2s;border-radius:6px"><div style="margin-top:12px;display:flex;gap:10px"><button class="btn" data-r>⟳ drehen</button><button class="btn" data-x>Schließen</button></div>`;
+  d.onclick = e=>{ if(e.target.closest('[data-r]')){ r = (r+90)%360; d.querySelector('img').style.transform = `rotate(${r}deg)`; } else if(e.target.closest('[data-x]') || e.target===d) d.remove(); };
+  document.body.appendChild(d);
+}
+const pinRow = on => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label>`;
+const phSection = () => `<div class="erow" style="align-items:flex-start"><div class="thumbs" id="phth" style="margin:0"></div><label class="btn" style="cursor:pointer;align-self:center">📎 Foto anhängen<input type="file" id="phf" accept="image/*" hidden></label></div>`;
+function phWire(ph){
+  const draw = async ()=>{ const box = $('#phth'); if(!box) return;
+    box.innerHTML = ph.map(id=>`<figure><img alt="lädt …" data-v="${id}" style="background:#eee"><figcaption><a href="#" data-pd="${id}">entfernen</a></figcaption></figure>`).join('');
+    for(const id of ph){ const p = await getPhoto(id), im = box.querySelector(`img[data-v="${id}"]`); if(im){ if(p) im.src = p.data; else im.alt = 'nicht verfügbar'; } } };
+  draw();
+  $('#phf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; toast('Foto wird hinzugefügt …');
+    const data = await compress(f, 1400), p = {id:uid(), date:new Date().toLocaleDateString('de-DE'), data, ref:true};
+    await idb.put(p); ph.push(p.id); draw(); ghPhotoPut(p); e.target.value = ''; };
+  $('#phth').onclick = e=>{ const v = e.target.closest('[data-v]'), d = e.target.closest('[data-pd]');
+    if(d){ e.preventDefault(); if(confirm('Foto von diesem Eintrag entfernen?')){ ph.splice(ph.indexOf(d.dataset.pd),1); draw(); } }
+    else if(v && v.src) lightbox(v.src); };
+}
+const pinIcon = o => o.pin ? `<span class="evi" title="wird oben im Wochenreiter angezeigt">📌</span>` : '';
+const phIcon = o => (o.ph && o.ph.length) ? `<span class="evi" title="${o.ph.length} Foto(s)">📎${o.ph.length>1?o.ph.length:''}</span>` : '';
+
+async function ghApi(method, body){
+  const g = ghCfg(), path = (g.path||'planer-daten.json').split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path}` + (method==='GET' ? `?t=${Date.now()}` : '');
+  const r = await fetch(url, {method, cache:'no-store', headers:{'Authorization':'Bearer '+g.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body?{'Content-Type':'application/json'}:{})}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status===404 && method==='GET') return null;
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(r.status===401 ? 'Token ungültig oder abgelaufen' : r.status===403 ? 'Token hat keine Schreibrechte für dieses Repository' : r.status===404 ? 'Repository nicht gefunden' : (j.message || 'HTTP '+r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function syncData(){ const {settings, ...rest} = S; return rest; }
+async function ghPull(){
+  if(!ghCfg()) return ghSet('off','nicht eingerichtet');
+  if(GH.busy){ GH.again = true; return; }
+  GH.busy = true; ghSet('busy','lade …');
+  try{
+    const f = await ghApi('GET');
+    if(!f){ GH.sha = null; GH.busy = false; return ghPush(true); }
+    GH.sha = f.sha;
+    const remote = JSON.parse(b64dec(f.content||'')), rd = remote.data || {};
+    const rUp = remote.updated || 0, lUp = S.updated || 0, lSync = S.synced || 0;
+    if(rUp > lUp){
+      if(lUp > lSync) localStorage.setItem('planer.backup', JSON.stringify(S));   // ungesicherte lokale Änderungen vorsichtshalber sichern
+      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {}; migrateNotes(); migrateSun();
+      persist(); undoReset(); render(); ghSet('ok', 'geladen ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+      GH.busy = false;
+    } else if(lUp > rUp){ GH.busy = false; return ghPush(true); }
+    else { S.synced = rUp; persist(); ghSet('ok','aktuell'); GH.busy = false; }
+  }catch(e){ GH.busy = false; ghSet('err', e.message); }
+  if(GH.again){ GH.again = false; ghPush(true); }
+}
+async function ghPush(now){
+  if(!ghCfg()) return;
+  if(GH.busy){ GH.again = true; return; }
+  GH.busy = true; ghSet('busy','speichere …');
+  try{
+    if(!GH.sha){ const f = await ghApi('GET'); if(f) GH.sha = f.sha; }
+    const up = S.updated || Date.now();
+    const body = {message:`Planer: Einträge ${new Date().toLocaleString('de-DE')}`, content:b64enc(JSON.stringify({app:'planer', v:APP.version, updated:up, data:syncData()}, null, 1))};
+    if(GH.sha) body.sha = GH.sha;
+    let r;
+    try{ r = await ghApi('PUT', body); }
+    catch(e){ if(e.status===409 || e.status===422){ const f = await ghApi('GET'); GH.sha = f ? f.sha : null; if(GH.sha) body.sha = GH.sha; else delete body.sha; r = await ghApi('PUT', body); } else throw e; }
+    GH.sha = r.content.sha; S.synced = up; persist();
+    ghSet('ok', 'gespeichert ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){ ghSet('err', e.message); }
+  GH.busy = false;
+  if(GH.again){ GH.again = false; if((S.updated||0) > (S.synced||0)) ghPush(true); }
+}
+function ghSchedule(){ if(!ghCfg()) return; ghSet('wait','Änderung – wird gleich gespeichert'); clearTimeout(GH.timer); GH.timer = setTimeout(()=>ghPush(true), 4000); }
+document.addEventListener('visibilitychange', ()=>{ if(!ghCfg()) return;
+  if(document.visibilityState==='hidden'){ if((S.updated||0) > (S.synced||0)){ clearTimeout(GH.timer); ghPush(true); } }
+  else ghPull(); });
+window.addEventListener('online', ()=>{ if(ghCfg()) ghPull(); });
+const wk = k => S.weeks[k] || (S.weeks[k] = {init:false, tasks:[], notes:'', quote:''});
+const day = d => S.days[d] || (S.days[d] = {slots:{}});
+function findTask(id){ for(const k in S.weeks){ const t = S.weeks[k].tasks.find(x=>x.id===id); if(t) return {k,t}; } return null; }
+
+/* ===== Übertrag offener Aufgaben ===== */
+function carry(fromK, toK){
+  const P = S.weeks[fromK], W = wk(toK); let n = 0;
+  P.tasks.filter(t=>t.status==='open').forEach(t=>{
+    if(!W.tasks.some(x=>x.status==='open' && x.text.trim()===t.text.trim())) W.tasks.push({id:uid(), prio:t.prio, text:t.text, c:t.c||'', status:'open', from:fromK, ...(t.pin?{pin:true}:{}), ...(t.ph&&t.ph.length?{ph:[...t.ph]}:{})});
+    t.status = 'moved'; n++;
+  });
+  return n;
+}
+function autoCarry(mon){
+  const k = wkKey(mon), W = wk(k);
+  if(W.init || mon > monday(new Date())) return;
+  const keys = Object.keys(S.weeks).filter(x=>x<k).sort();
+  for(let i=keys.length-1;i>=0;i--){ if(S.weeks[keys[i]].tasks.length){ carry(keys[i], k); break; } }
+  W.init = true; save();
+}
+
+/* ===== Ansicht ===== */
+let curMon = monday(new Date());
+const $ = s => document.querySelector(s);
+const spread = $('#spread');
+
+let RO = '';
+function taskRows(W,p){
+  return W.tasks.filter(t=>t.prio===p).map(t=>{
+    const sym = {done:'✓',moved:'→',dropped:'✕'}[t.status]||'';
+    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${pinIcon(t)}${locIcon(t)}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
+  }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder="${RO?'＋':''}"${RO}></div>`;
+}
+function dayCol(d){
+  const k = ymd(d), D = S.days[k] || {slots:{}}, hol = holiday(d), isT = k===ymd(new Date());
+  let h = `<div class="day"><div class="dh${isT?' today':''}"><div><span class="dn">${DN[d.getDay()]} ${d.getDate()}</span>${hol?`<span class="hol">${esc(hol)}</span>`:''}</div><button class="mark" data-mark="${k}" title="Tag markieren">${D.mark?'✓':''}</button></div>`;
+  for(const hr of HOURS){
+    const s = (D.slots||{})[hr] || {};
+    const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+  }
+  return h + '</div>';
+}
+function sunBox(d){
+  const k = ymd(d), hol = holiday(d), D = S.days[k] || {}, sl = D.slots || {};
+  const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
+  let h = `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
+  for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
+    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
+  return h + '</div>';
+}
+const hourKey = k => k==='n' ? 99 : SUNK.includes(k) ? 50+SUNK.indexOf(k) : +k;
+const hourLabel = k => k==='n' ? 'unterste Zeile' : SUNK.includes(k) ? 'Zeile '+(SUNK.indexOf(k)+1) : k+' Uhr';
+const locIcon = o => o.loc ? `<span class="evi" title="Ort: ${esc(o.loc)}">📍</span>` : '';
+function migrateSun(){ let ch = false;
+  for(const d in S.days){ const D = S.days[d]; if(D.note && D.note.trim()){ D.slots ||= {};
+    D.note.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)); if(free) D.slots[free] = {t:l, c:'', done:false}; else D.slots.f.t += ' · ' + l; });
+    D.note = ''; ch = true; } }
+  return ch; }
+function weekPreview(mon, all){
+  const rows = [], pin = x => x.pin ? '📌' : '';
+  for(let i=0;i<7;i++){ const d = addDays(mon,i), D = S.days[ymd(d)]; if(!D || !D.slots) continue;
+    Object.entries(D.slots).filter(([,x])=>x.t && (all || x.pin)).sort((a,b)=>hourKey(a[0])-hourKey(b[0]))
+      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}">${pin(x)}<b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
+  const W = S.weeks[wkKey(mon)], open = W ? W.tasks.filter(t=> all ? t.status==='open' : (t.pin && t.status!=='moved' && t.status!=='dropped')) : [];
+  open.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)).forEach(t=>rows.push(`<div class="tk" title="${esc(t.text)}">${pin(t)}${t.prio==='N'?'•':t.prio+':'} ${esc(t.text)}</div>`));
+  if(!rows.length) return all ? '<div class="tprev"><span class="more">– frei –</span></div>' : '';
+  const max = 8; return `<div class="tprev">${rows.slice(0,max).join('')}${rows.length>max?`<div class="more">+ ${rows.length-max} weitere</div>`:''}</div>`;
+}
+function render(){
+  autoCarry(curMon);
+  RO = useDlg() ? ' readonly' : ''; spread.classList.toggle('ro', !!RO);
+  const k = wkKey(curMon), W = wk(k), iw = isoWeek(curMon);
+  const days = [...Array(7)].map((_,i)=>addDays(curMon,i));
+  const thu = days[3], mIdx = Math.floor((thu.getDate()-1)/7)+1, mTot = thursdaysIn(thu.getFullYear(), thu.getMonth());
+  const today = ymd(new Date());
+  let tabs = '';
+  for(let i=1;i<=3;i++){
+    const m2 = addDays(curMon,7*i), w2 = isoWeek(m2), t2 = addDays(m2,3);
+    const lab = t2.getMonth()!==thu.getMonth() && (i===1 || addDays(m2,-4).getMonth()!==t2.getMonth()) ? `${MN[t2.getMonth()]} ${t2.getFullYear()} · ${pad(w2.week)}` : `Wo ${w2.week}`;
+    tabs += `<div class="tab" data-go="${ymd(m2)}">${lab}<span class="s">So ${pad(addDays(m2,6).getDate())}</span>${weekPreview(m2, !!S.settings.tabPrev)}</div>`;
+  }
+  const left = `<section class="page left">
+    <div class="top">
+      <div class="headbox"><div class="yr">${iw.year}</div><div class="mw">${MN[thu.getMonth()]}-W${mIdx}/${mTot}</div><div class="wo">Wo ${iw.week}</div>
+        <div class="mini">${days.map(d=>`<div class="${ymd(d)===today?'today':''}">${DN[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div></div>
+      <div class="tabwrap"><div class="tabs prev">${tabs}</div><label class="tprevtog"><input type="checkbox" data-act="tabPrev"${S.settings.tabPrev?' checked':''}> alle Einträge in den Wochenreitern zeigen (sonst nur 📌)</label></div>
+    </div>
+    <div class="prio">
+      <div><h4>Prio A</h4>${taskRows(W,'A')}<h4>Prio B</h4>${taskRows(W,'B')}</div>
+      <div><h4>Prio C</h4>${taskRows(W,'C')}
+        <div class="pact"><button data-act="carryNext">Offene → nächste Woche</button><button data-act="carryPrev">Offene aus Vorwoche holen</button><button data-act="lists">Liste offener Aufgaben</button></div></div>
+    </div>
+    ${sunBox(addDays(curMon,-1))}
+    <div class="days">${days.slice(0,3).map(dayCol).join('')}</div>
+    <div class="pgno">${k}</div>
+  </section>`;
+  const right = `<section class="page right">
+    <div class="rtop">
+      <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><div class="nlist">${taskRows(W,'N')}</div></div>
+      <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …"${RO}>${esc(quoteText(k))}</textarea><button class="qbtn" data-act="nextQuote" title="anderen Spruch zeigen">↻ anderer Spruch</button></div>${sunBox(days[6])}</div>
+    </div>
+    <div class="days">${days.slice(3,6).map(dayCol).join('')}</div>
+    <div class="pagefoot"><span>${MN[thu.getMonth()]}</span><span class="r">Wo<br>${iw.week}</span></div>
+    <div class="pgno">${ymd(days[0]).split('-').reverse().join('.')} – ${ymd(days[6]).split('-').reverse().join('.')}</div>
+  </section>`;
+  spread.innerHTML = left + right;
+  $('#jump').value = ymd(curMon);
+  document.title = `Wo ${iw.week} · Planer`;
+}
+
+/* ===== Eingaben ===== */
+spread.addEventListener('input', e=>{
+  const el = e.target, ds = el.dataset;
+  if(ds.tid){ const f = findTask(ds.tid); if(f){ f.t.text = el.value; save(); } }
+  else if(ds.d){ const D = day(ds.d); D.slots ||= {}; const s = D.slots[ds.h] || (D.slots[ds.h] = {t:'',c:'',done:false}); s.t = el.value; if(!s.t && !s.c) delete D.slots[ds.h]; save(); }
+  else if(ds.sun){ day(ds.sun).note = el.value; save(); }
+  else if(ds.notes){ wk(ds.notes).notes = el.value; save(); }
+  else if(ds.quote){ wk(ds.quote).quote = el.value; save(); }
+});
+spread.addEventListener('change', e=>{
+  const el = e.target, ds = el.dataset;
+  if(ds.new && el.value.trim()){ wk(wkKey(curMon)).tasks.push({id:uid(), prio:ds.new, text:el.value.trim(), status:'open'}); saveNow(); render(); const n = spread.querySelector(`[data-new="${ds.new}"]`); n && n.focus(); }
+  else if(ds.tid && !el.value.trim()){ const f = findTask(ds.tid); if(f){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(t=>t!==f.t); saveNow(); render(); } }
+});
+spread.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && e.target.tagName==='INPUT'){
+    e.preventDefault(); const el = e.target;
+    if(el.dataset.d){ const ins = [...spread.querySelectorAll(`input[data-d="${el.dataset.d}"]`)]; const n = ins[ins.indexOf(el)+1]; n ? n.focus() : el.blur(); }
+    else el.blur();
+  }
+});
+spread.addEventListener('click', e=>{
+  if(useDlg()){
+    const f = e.target.closest('input[data-d],input[data-tid],input[data-new],textarea[data-sun],textarea[data-notes],textarea[data-quote]');
+    if(f){ e.preventDefault(); f.blur(); const ds = f.dataset;
+      if(ds.d) editSlot(ds.d, ds.h); else if(ds.tid) editTask(ds.tid); else if(ds.new) newTask(ds.new);
+      else if(ds.sun) editText('Sonntag', ds.sun.split('-').reverse().join('.'), (S.days[ds.sun]||{}).note||'', t=>{ day(ds.sun).note = t; });
+      else if(ds.notes) editText('Ziele, Prioritäten, Notizen', ds.notes, wk(ds.notes).notes||'', t=>{ wk(ds.notes).notes = t; });
+      else if(ds.quote) editText('Spruch der Woche', ds.quote, quoteText(ds.quote), t=>{ const q = QUOTES[wk(ds.quote).qi ?? quoteIdx(monOfKey(ds.quote))]; wk(ds.quote).quote = (t===`${q[0]}\n(${q[1]})`) ? '' : t; });
+      return; }
+  }
+  const b = e.target.closest('[data-ck],[data-tm],[data-mark],[data-go],[data-act]'); if(!b) return;
+  const ds = b.dataset;
+  if(ds.ck){ const f = findTask(ds.ck); if(!f) return; f.t.status = f.t.status==='open' ? 'done' : 'open'; saveNow(); render(); }
+  else if(ds.tm) editTask(ds.tm);
+  else if(ds.mark){ const D = day(ds.mark); D.mark = !D.mark; saveNow(); render(); }
+  else if(ds.go){ curMon = monday(parseD(ds.go)); render(); scrollTo(0,0); }
+  else if(ds.act==='carryNext'){ const k = wkKey(curMon), n = carry(k, wkKey(addDays(curMon,7))); saveNow(); render(); toast(n ? `${n} offene Aufgabe(n) in Wo ${isoWeek(addDays(curMon,7)).week} übertragen.` : 'Keine offenen Aufgaben.'); }
+  else if(ds.act==='carryPrev'){ const pk = wkKey(addDays(curMon,-7)); if(!S.weeks[pk]) return toast('Vorwoche hat keine Aufgaben.'); const n = carry(pk, wkKey(curMon)); saveNow(); render(); toast(n ? `${n} Aufgabe(n) aus der Vorwoche geholt.` : 'Vorwoche hat keine offenen Aufgaben.'); }
+  else if(ds.act==='lists') openLists();
+  else if(ds.act==='tabPrev'){ S.settings.tabPrev = b.checked; persist(); render(); }
+  else if(ds.act==='nextQuote'){ const W = wk(wkKey(curMon)); W.quote = ''; W.qi = ((W.qi ?? quoteIdx(curMon)) + 1) % QUOTES.length; saveNow(); render(); }
+});
+
+/* ===== Verschieben (Ziehen & Ablegen) ===== */
+let drag = null, justDragged = false, ghost = null, dropEl = null;
+function dragSource(t){
+  const el = t.closest('input[data-d],input[data-tid]'); if(!el) return null;
+  if(el.dataset.d && !el.value) return null;
+  return el;
+}
+function startDrag(){
+  if(!drag) return; drag.active = true; justDragged = true;
+  if(navigator.vibrate) navigator.vibrate(25);
+  document.body.classList.add('dragging'); drag.src.classList.add('dragsrc'); drag.src.blur();
+  ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = drag.src.value; document.body.appendChild(ghost);
+  moveDrag(drag.x, drag.y);
+}
+function dropTarget(x, y){
+  const el = document.elementFromPoint(x, y); if(!el) return null;
+  const t = el.closest('.ln,.task');
+  if(!t || t.contains(drag.src)) return null;
+  return t;
+}
+function moveDrag(x, y){
+  ghost.style.left = x+'px'; ghost.style.top = y+'px';
+  const t = dropTarget(x, y);
+  if(dropEl !== t){ dropEl && dropEl.classList.remove('dropok'); dropEl = t; t && t.classList.add('dropok'); }
+  if(y < 70) scrollBy(0,-14); else if(y > innerHeight-70) scrollBy(0,14);
+}
+function endDrag(cancel){
+  if(!drag) return; clearTimeout(drag.timer);
+  if(drag.active){
+    ghost && ghost.remove(); ghost = null; document.body.classList.remove('dragging'); drag.src.classList.remove('dragsrc');
+    if(dropEl){ dropEl.classList.remove('dropok'); if(!cancel) doDrop(drag.src, dropEl); }
+    setTimeout(()=>{ justDragged = false; }, 350);
+  }
+  dropEl = null; drag = null;
+}
+function takeSource(src){ // liefert {t,c,done,prio} und entfernt die Quelle
+  const ds = src.dataset;
+  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph, loc:s.loc, pin:s.pin}; }
+  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph, loc:f.t.loc, pin:f.t.pin};
+}
+function doDrop(src, tgt){
+  const W = wk(wkKey(curMon)), sds = src.dataset;
+  const tin = tgt.querySelector('input,textarea'), tds = tin ? tin.dataset : {};
+  if(tgt.classList.contains('ln')){                           // auf eine Termin-Zeile
+    const D = day(tds.d); D.slots ||= {}; const ex = D.slots[tds.h];
+    if(sds.d){ const s = D === day(sds.d) && sds.h===tds.h ? null : day(sds.d).slots[sds.h];
+      if(!s) return; delete day(sds.d).slots[sds.h];
+      if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
+      D.slots[tds.h] = s; if(s.ev){ if(s.ev.time && s.ev.time.startsWith(pad(+sds.h)+':') && !isNaN(+tds.h)) s.ev.time = pad(+tds.h)+s.ev.time.slice(2); if(s.ev.sent){ s.ev.sent = false; setTimeout(()=>toast('Termin verschoben – zum Aktualisieren antippen und speichern.'), 900); } } }
+    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{}), ...(v.pin?{pin:true}:{})}; }
+  } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
+    const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
+    const v = takeSource(src);
+    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{}), ...(v.pin?{pin:true}:{})};
+    if(v.task && v.k !== wkKey(curMon)) { S.weeks[v.k].tasks.push(nt); }
+    else if(tds.tid){ const i = W.tasks.findIndex(x=>x.id===tds.tid); W.tasks.splice(i<0?W.tasks.length:i, 0, nt); }
+    else W.tasks.push(nt);
+  } else if(tgt.classList.contains('sun')){                   // auf einen Sonntag
+    const v = takeSource(src), D = day(tds.sun); D.note = D.note ? D.note.replace(/\s+$/,'') + '\n' + v.t : v.t;
+  }
+  saveNow(); render(); toast('Verschoben.');
+}
+spread.addEventListener('click', e=>{ if(justDragged){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+// Maus: gedrückt halten und ziehen (bei direkter Eingabe am Stundenrand bzw. am ⋯ greifen)
+spread.addEventListener('mousedown', e=>{
+  if(e.button!==0) return;
+  let src;
+  if(useDlg()) src = dragSource(e.target);
+  else { const g = e.target.closest('.ln .h,.task .tm'); if(g) src = dragSource(g.parentElement.querySelector('input')); }
+  if(!src) return;
+  if(useDlg() || e.target.closest('.h,.tm')) e.preventDefault();
+  drag = {src, x:e.clientX, y:e.clientY, active:false, mouse:true};
+});
+document.addEventListener('mousemove', e=>{
+  if(!drag || !drag.mouse) return;
+  if(!drag.active){ if(Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 6){ drag.x = e.clientX; drag.y = e.clientY; startDrag(); } return; }
+  moveDrag(e.clientX, e.clientY);
+});
+document.addEventListener('mouseup', ()=>{ if(drag && drag.mouse) endDrag(false); });
+// Touch: lange drücken (½ s), dann ziehen
+spread.addEventListener('touchstart', e=>{
+  if(e.touches.length!==1) return; const src = dragSource(e.target); if(!src) return;
+  const t = e.touches[0]; drag = {src, x:t.clientX, y:t.clientY, active:false, mouse:false};
+  drag.timer = setTimeout(startDrag, 450);
+}, {passive:true});
+document.addEventListener('touchmove', e=>{
+  if(!drag || drag.mouse) return; const t = e.touches[0];
+  if(!drag.active){ if(Math.hypot(t.clientX-drag.x, t.clientY-drag.y) > 10){ clearTimeout(drag.timer); drag = null; } return; }
+  e.preventDefault(); moveDrag(t.clientX, t.clientY);
+}, {passive:false});
+document.addEventListener('touchend', e=>{ if(drag && !drag.mouse){ if(drag.active) e.preventDefault(); endDrag(false); } }, {passive:false});
+document.addEventListener('touchcancel', ()=>{ if(drag && !drag.mouse) endDrag(true); });
+document.addEventListener('contextmenu', e=>{ if(drag) e.preventDefault(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && drag) endDrag(true); });
+
+/* Termin-Werkzeugleiste */
+let lastSlot = null, hideT;
+const slotbar = $('#slotbar');
+spread.addEventListener('focusin', e=>{ if(e.target.dataset.d && !useDlg()){ clearTimeout(hideT); lastSlot = e.target; slotbar.classList.remove('hidden'); } });
+spread.addEventListener('focusout', e=>{ if(e.target.dataset.d){ hideT = setTimeout(()=>slotbar.classList.add('hidden'), 200); } });
+slotbar.addEventListener('mousedown', e=>e.preventDefault());
+slotbar.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || !lastSlot) return;
+  const {d,h} = lastSlot.dataset, D = day(d); D.slots ||= {}; const s = D.slots[h] || (D.slots[h] = {t:lastSlot.value,c:'',done:false});
+  if('col' in b.dataset) s.c = b.dataset.col;
+  else if(b.dataset.act==='done') s.done = !s.done;
+  else if(b.dataset.act==='clear'){ delete D.slots[h]; }
+  if(D.slots[h] && !D.slots[h].t && !D.slots[h].c) delete D.slots[h];
+  saveNow(); render();
+  const el = spread.querySelector(`input[data-d="${d}"][data-h="${h}"]`); if(el){ el.focus(); }
+});
+
+/* Navigation */
+$('#bPrev').onclick = ()=>{ curMon = addDays(curMon,-7); render(); };
+$('#bNext').onclick = ()=>{ curMon = addDays(curMon,7); render(); };
+$('#bToday').onclick = ()=>{ curMon = monday(new Date()); render(); };
+$('#jump').onchange = e=>{ if(e.target.value){ curMon = monday(parseD(e.target.value)); render(); } };
+
+/* ===== Dialoge ===== */
+const modal = $('#modal');
+function openModal(title, html){ $('#mBody').onclick = null; $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
+function closeModal(){ modal.classList.add('hidden'); $('#mBody').innerHTML = ''; }
+$('#mClose').onclick = closeModal;
+modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
+function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px #0006'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+
+/* ===== Eingabefenster: Zeile antippen → Text eingeben ===== */
+function useDlg(){ const m = S.settings.editMode || 'dialog'; return m==='dialog' || (m==='auto' && matchMedia('(pointer:coarse)').matches); }
+function editor({title, sub='', text='', multi=false, extra='', more='', onSave, onDelete=null}){
+  openModal(title, `${sub?`<div class="small" style="margin-bottom:6px">${sub}</div>`:''}<textarea id="et" class="edt" rows="${multi?9:3}" placeholder="Text eingeben …">${esc(text)}</textarea>${extra}
+    <div class="ebtn"><button class="btn pri" id="esave">Speichern</button>${more}${onDelete?'<button class="btn" id="edel">Löschen</button>':''}<button class="btn" id="eno">Abbrechen</button></div>`);
+  const ta = $('#et'); setTimeout(()=>{ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+  const doSave = ()=>{ onSave(multi ? ta.value.replace(/\s+$/,'') : ta.value.trim()); saveNow(); closeModal(); render(); };
+  $('#esave').onclick = doSave; $('#eno').onclick = closeModal;
+  if(onDelete) $('#edel').onclick = ()=>{ onDelete(); saveNow(); closeModal(); render(); };
+  if(!multi) ta.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); doSave(); } });
+}
+function segBtns(id, items, cur){ return `<div class="erow seg" id="${id}">${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`; }
+function segPick(id, cb){ $('#'+id).onclick = e=>{ const b = e.target.closest('[data-v]'); if(!b) return; cb(b.dataset.v); $('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
+/* ===== Termine & Kalender ===== */
+const CALS = [['google','Google Kalender'],['ics','Apple / Outlook / anderer Kalender (.ics-Datei)'],['none','nicht in einen Kalender eintragen']];
+function guessTime(t, h){
+  let m = (t||'').match(/\b(\d{1,2})[:.](\d{2})\b/); if(m && +m[1]<24) return pad(+m[1])+':'+m[2];
+  m = (t||'').match(/\b(\d{1,2})\s*(h|Uhr)\b/); if(m && +m[1]<24) return pad(+m[1])+':00';
+  return (h==='n' || isNaN(+h)) ? '18:00' : pad(+h)+':00';
+}
+const evTitle = t => ((t||'').replace(/^\s*\d{1,2}([:.]\d{2})?\s*(h|Uhr)?\s*/,'').replace(/^[–\-·:]\s*/,'').replace(/\s*[↓→]\s*$/,'').trim()) || t;
+function evDates(d, ev){
+  const [y,mo,da] = d.split('-').map(Number);
+  if(ev.dur==='day'){ const a = new Date(y,mo-1,da); return {allDay:true, s:a, e:addDays(a,1)}; }
+  const [hh,mm] = (ev.time||'08:00').split(':').map(Number), a = new Date(y,mo-1,da,hh,mm);
+  return {s:a, e:new Date(a.getTime() + (+ev.dur||60)*60000)};
+}
+const gfmt = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+const dfmt = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+const ufmt = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function googleUrl(d, s){
+  const x = evDates(d, s.ev), dates = x.allDay ? `${dfmt(x.s)}/${dfmt(x.e)}` : `${gfmt(x.s)}/${gfmt(x.e)}`;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(evTitle(s.t)) + '&dates=' + dates + '&ctz=Europe%2FBerlin'
+    + (s.ev.loc ? '&location=' + encodeURIComponent(s.ev.loc) : '') + '&details=' + encodeURIComponent('Aus dem Wochenplaner: ' + s.t);
+}
+function icsEvent(d, s){
+  const ev = s.ev, x = evDates(d, ev), e2 = t => String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  ev.uid ||= uid();
+  return ['BEGIN:VEVENT','UID:'+ev.uid+'@wochenplaner','DTSTAMP:'+ufmt(new Date()),
+    x.allDay ? 'DTSTART;VALUE=DATE:'+dfmt(x.s) : 'DTSTART:'+ufmt(x.s), x.allDay ? 'DTEND;VALUE=DATE:'+dfmt(x.e) : 'DTEND:'+ufmt(x.e),
+    'SUMMARY:'+e2(evTitle(s.t)), ev.loc ? 'LOCATION:'+e2(ev.loc) : '', 'DESCRIPTION:'+e2('Aus dem Wochenplaner: '+s.t), 'END:VEVENT'].filter(Boolean).join('\r\n');
+}
+function downloadIcs(events, name){
+  const txt = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wochenplaner//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH',...events,'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt],{type:'text/calendar;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const evSig = (d, s) => JSON.stringify([d, s.t, s.ev.time, s.ev.dur, s.ev.loc]);
+function sendToCal(d, s, which){
+  which ||= s.ev.cal || S.settings.cal || 'google'; if(which==='none') return false;
+  if(which==='google') window.open(googleUrl(d, s), '_blank');
+  else downloadIcs([icsEvent(d, s)], `termin-${d}.ics`);
+  s.ev.sent = which; s.ev.sig = evSig(d, s); saveNow(); return true;
+}
+
+function editSlot(d, h){
+  const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d), ph = [...(s.ph||[])];
+  let col = s.c || '';
+  const keys = dt.getDay()===0 ? SUNK : HOURS;
+  const hrs = keys.map(x=>`<option value="${x}"${String(x)===String(h)?' selected':''}>${hourLabel(String(x))}</option>`).join('');
+  const ev0 = Object.assign({time:guessTime(s.t,h), dur:'60', loc:'', cal:S.settings.cal||'google'}, s.ev||{}); ev0.loc = s.loc || ev0.loc || '';
+  let kat = '';
+  editor({title:`${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()}`, sub:'Termin / Eintrag in der Zeile', text:s.t||'',
+    extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
+      <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
+      <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
+      <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
+      ${phSection()}
+      ${pinRow(s.pin)}
+      <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
+      ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
+      <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
+      <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
+        <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="erow">Kalender <select id="evc">${CALS.map(([v,l])=>`<option value="${v}"${ev0.cal===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="small" id="evinfo">${s.ev&&s.ev.sent?`✓ Schon eingetragen (${s.ev.sent==='google'?'Google':'Kalenderdatei'}). Nach Änderungen wird er beim Speichern neu übertragen.`:'Beim Speichern wird der Termin in den gewählten Kalender übertragen.'}</div>
+        ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
+      </div>`,
+    onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
+      if(!t && !col && !ph.length) return;
+      const loc = $('#evl').value.trim();
+      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
+      const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true;
+      if(isEv){
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value});
+        S.settings.cal = ns.ev.cal;
+        if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
+      } },
+    onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
+  $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
+  phWire(ph); segPick('ek', v=>kat=v);
+  $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
+  $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
+  $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
+  if($('#evagain')) $('#evagain').onclick = ()=>{ const tmp = {t:$('#et').value.trim()||s.t, ev:Object.assign({}, s.ev, {time:$('#evt').value, dur:$('#evd').value, loc:$('#evl').value.trim()})}; sendToCal(d, tmp, $('#evc').value); };
+}
+const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']];
+function taskToTermin(f, text, keep){
+  const mon = monOfKey(f.k), today = ymd(new Date()), def = (today>=ymd(mon) && today<=ymd(addDays(mon,6))) ? today : ymd(mon);
+  const gh = guessTime(text, 9).slice(0,2), h0 = HOURS.includes(+gh) ? +gh : 9;
+  openModal('Als Termin anlegen', `<div class="li"><span class="t">${esc(text)}</span></div>
+    <div class="erow">Tag <input type="date" id="tdd" value="${def}"> Zeile <select id="th">${HOURS.map(x=>`<option value="${x}"${x===h0?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('')}</select></div>
+    <label class="erow"><input type="checkbox" id="tkeep"${keep?' checked':''}> Punkt zusätzlich in der Liste behalten</label>
+    <div class="small">Im nächsten Schritt legst du Uhrzeit, Dauer, Ort und Kalender fest.</div>
+    <div class="ebtn"><button class="btn pri" id="tgo">Weiter</button><button class="btn" id="tno">Abbrechen</button></div>`);
+  $('#tno').onclick = closeModal;
+  $('#tgo').onclick = ()=>{
+    const d = $('#tdd').value; if(!d) return; let h = $('#th').value; const D = day(d); D.slots ||= {};
+    if(D.slots[h] && D.slots[h].t){ const i = HOURS.map(String).indexOf(String(h)); const free = HOURS.slice(i).concat(HOURS.slice(0,i)).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined) h = String(free); }
+    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.pin?{pin:true}:{}), ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ...(f.t.loc?{loc:f.t.loc}:{}), ev:{time:guessTime(text,h), dur:'60', loc:f.t.loc||'', cal:S.settings.cal||'google'}};
+    if(!$('#tkeep').checked) S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t);
+    saveNow(); closeModal(); curMon = monday(parseD(d)); render(); editSlot(d, h);
+  };
+}
+const COLS = [['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']];
+const colBtns = cur => `<div class="erow" id="ecol">${COLS.map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===(cur||'')?' on':''}">${l}</button>`).join('')}</div>`;
+function colPick(cb){ $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; cb(b.dataset.c); $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); }; }
+function editTask(id){
+  const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
+  const locRow = `<div class="erow">📍 Ort <input id="tloc" value="${esc(f.t.loc||'')}" placeholder="optional – wird beim Termin übernommen" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>`;
+  editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
+    onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
+  segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
+  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; taskToTermin(f, t, false); };
+  $('#enext').onclick = ()=>{ f.t.text = $('#et').value.trim() || f.t.text; f.t.prio = prio;
+    wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, c:col, status:'open', from:f.k, ...(ph.length?{ph:[...ph]}:{}), ...($('#tloc').value.trim()?{loc:$('#tloc').value.trim()}:{})}); f.t.c = col; if(ph.length) f.t.ph = ph; f.t.status = 'moved';
+    saveNow(); closeModal(); render(); toast('In die nächste Woche übertragen.'); };
+}
+function newTask(p){
+  let prio = p, col = '', ph = [];
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false) + phSection(),
+    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{})}); } });
+  segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
+}
+function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
+
+function taskMenu(id){
+  const f = findTask(id); if(!f) return;
+  openModal('Aufgabe', `<div class="li"><span class="t">${esc(f.t.text)}</span></div>
+   <div class="seg" style="margin-top:12px">${['A','B','C'].map(p=>`<button data-p="${p}" class="${f.t.prio===p?'on':''}">Prio ${p}</button>`).join('')}</div>
+   <div class="seg"><button data-a="open">offen</button><button data-a="done">✓ erledigt</button><button data-a="dropped">✕ gestrichen</button><button data-a="next">→ nächste Woche</button><button data-a="del">löschen</button></div>
+   ${f.t.from?`<div class="small">Übertragen aus ${f.t.from}</div>`:''}`);
+  $('#mBody').onclick = e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.p) f.t.prio = b.dataset.p;
+    const a = b.dataset.a;
+    if(a==='open'||a==='done'||a==='dropped') f.t.status = a;
+    if(a==='next'){ const nk = wkKey(addDays(monOfKey(f.k),7)); wk(nk).tasks.push({id:uid(), prio:f.t.prio, text:f.t.text, status:'open', from:f.k}); f.t.status='moved'; }
+    if(a==='del') S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(t=>t!==f.t);
+    saveNow(); closeModal(); render();
+  };
+}
+
+/* Listen */
+let listMode = 'prio';
+function openLists(){ openModal('Listen', `<div class="seg" id="lseg">${[['prio','Offen nach Prio'],['proj','Offen nach Projekt'],['week','Offen nach Woche'],['dates','Termine'],['search','Suche']].map(([m,l])=>`<button data-m="${m}" class="${m===listMode?'on':''}">${l}</button>`).join('')}</div><div id="lbody"></div>`);
+  $('#lseg').onclick = e=>{ const b = e.target.closest('button'); if(b){ listMode = b.dataset.m; openLists(); } };
+  renderList();
+  $('#lbody').onclick = e=>{
+    const c = e.target.closest('[data-lck]'), g = e.target.closest('[data-lgo]');
+    if(c){ const f = findTask(c.dataset.lck); if(f){ f.t.status = f.t.status==='open'?'done':'open'; saveNow(); render(); renderList(); } }
+    else if(g){ curMon = monday(parseD(g.dataset.lgo)); closeModal(); render(); scrollTo(0,0); }
+  };
+}
+function openTasks(){ const out = []; Object.keys(S.weeks).sort().forEach(k=>S.weeks[k].tasks.forEach(t=>{ if(t.status==='open') out.push({k,t}); })); return out; }
+const projOf = t => (t.text.match(/^\s*(\d{3,5})/)||[])[1] || '';
+function tRow({k,t}){ const w = isoWeek(monOfKey(k)); return `<div class="li"><button class="ck" data-lck="${t.id}">${t.status==='done'?'✓':''}</button><span class="badge b${t.prio}">${t.prio}</span><span class="t${t.c?' c-'+t.c:''}">${esc(t.text)}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">Wo ${w.week}/${String(w.year).slice(2)}</span></div>`; }
+function renderList(){
+  const L = $('#lbody'); if(!L) return; let h = '';
+  if(listMode==='prio'){
+    const ot = openTasks(); h = `<div class="small">${ot.length} offene Aufgaben</div>`;
+    ['A','B','C','N'].forEach(p=>{ const a = ot.filter(x=>x.t.prio===p); h += `<div class="grp">${p==='N'?'Notizen':'Prio '+p} (${a.length})</div>` + (a.map(tRow).join('')||'<div class="small">keine</div>'); });
+  } else if(listMode==='proj'){
+    const ot = openTasks(), g = {};
+    ot.forEach(x=>{ const p = projOf(x.t)||'ohne Projekt-Nr.'; (g[p] ||= []).push(x); });
+    Object.keys(g).sort((a,b)=>a.localeCompare(b,'de',{numeric:true})).forEach(p=>{ g[p].sort((a,b)=>a.t.prio.localeCompare(b.t.prio)); h += `<div class="grp">${esc(p)} (${g[p].length})</div>` + g[p].map(tRow).join(''); });
+    if(!ot.length) h = '<div class="small">Keine offenen Aufgaben.</div>';
+  } else if(listMode==='week'){
+    const ot = openTasks(), g = {};
+    ot.forEach(x=>(g[x.k] ||= []).push(x));
+    Object.keys(g).sort().forEach(k=>{ h += `<div class="grp">${k}</div>` + g[k].sort((a,b)=>a.t.prio.localeCompare(b.t.prio)).map(tRow).join(''); });
+    if(!ot.length) h = '<div class="small">Keine offenen Aufgaben.</div>';
+  } else if(listMode==='dates'){
+    const today = ymd(new Date());
+    const ks = Object.keys(S.days).filter(d=>d>=today).sort();
+    ks.forEach(d=>{
+      const D = S.days[d], sl = Object.entries(D.slots||{}).filter(([,s])=>s.t).sort((a,b)=>hourKey(a[0])-hourKey(b[0]));
+      if(!sl.length && !D.note) return;
+      const dt = parseD(d);
+      h += `<div class="grp">${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()} <span class="w" data-lgo="${d}" style="float:right">öffnen</span></div>`;
+      if(D.note) h += `<div class="li"><span class="small">So</span><span class="t">${esc(D.note)}</span></div>`;
+      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${(hr==='n'||SUNK.includes(hr))?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
+    });
+    if(!h) h = '<div class="small">Keine kommenden Termine eingetragen.</div>';
+    const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t) evs.push([d,s]); }));
+    if(evs.length) h = `<div class="note">📅 = als Termin markiert, ✓ = schon im Kalender.<br><button class="btn" id="icsall" style="margin-top:6px">Alle ${evs.length} kommenden Termine als Kalenderdatei (.ics)</button></div>` + h;
+    L.innerHTML = h; if($('#icsall')) $('#icsall').onclick = ()=>downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'wochenplaner-termine.ics'); saveNow(); return;
+  } else {
+    h = `<label class="field"><input id="q" placeholder="Suchbegriff (Aufgaben, Termine, Notizen) …"></label><div id="qres"></div>`;
+    L.innerHTML = h; const q = $('#q'); q.focus();
+    q.oninput = ()=>{ const s = q.value.trim().toLowerCase(); let r = ''; if(s.length<2){ $('#qres').innerHTML=''; return; }
+      Object.keys(S.weeks).sort().forEach(k=>{ const W = S.weeks[k]; W.tasks.filter(t=>t.text.toLowerCase().includes(s)).forEach(t=>{ r += tRow({k,t}).replace('class="li"', `class="li" title="${t.status}"`); }); if((W.notes||'').toLowerCase().includes(s)) r += `<div class="li ap"><span class="t">Notiz: ${esc(W.notes.slice(0,120))}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">${k}</span></div>`; });
+      Object.keys(S.days).sort().forEach(d=>{ const D = S.days[d]; Object.entries(D.slots||{}).forEach(([hr,sl])=>{ if((sl.t||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')} ${hr==='n'?'':hr}</span><span class="t">${esc(sl.t)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; }); if((D.note||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')}</span><span class="t">${esc(D.note)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; });
+      $('#qres').innerHTML = r || '<div class="small">Nichts gefunden.</div>'; };
+    return;
+  }
+  L.innerHTML = h;
+}
+$('#bLists').onclick = openLists;
+
+/* Jahresübersicht */
+let yearView = new Date().getFullYear();
+function hasData(d){ const D = S.days[d]; return D && ((D.note||'').trim() || Object.values(D.slots||{}).some(s=>s.t)); }
+function openYear(){
+  const today = ymd(new Date()), curK = wkKey(curMon);
+  let h = `<div class="seg"><button data-y="-1">◀ ${yearView-1}</button><button class="on">${yearView}</button><button data-y="1">${yearView+1} ▶</button></div><div class="year">`;
+  for(let m=0;m<12;m++){
+    h += `<div class="mon"><h5>${MNL[m]}</h5><table><tr><th>KW</th>${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<th>${x}</th>`).join('')}</tr>`;
+    let mon = monday(new Date(yearView,m,1,12));
+    while(mon.getMonth()===m || mon < new Date(yearView,m,1,12)){
+      const k = wkKey(mon), W = S.weeks[k], nOpen = W ? W.tasks.filter(t=>t.status==='open').length : 0;
+      h += `<tr><td class="kw" data-yg="${ymd(mon)}" title="${nOpen?nOpen+' offene Aufgaben':''}">${isoWeek(mon).week}${nOpen?'•':''}</td>`;
+      for(let i=0;i<7;i++){ const d = addDays(mon,i), ds = ymd(d); const inM = d.getMonth()===m;
+        const cls = ['d']; if(inM && hasData(ds)) cls.push('has'); if(ds===today) cls.push('tod'); if(k===curK && inM) cls.push('cur');
+        h += `<td class="${cls.join(' ')}" data-yg="${ds}" ${inM && holiday(d)?`title="${esc(holiday(d))}" style="color:var(--red)"`:''}>${inM?d.getDate():''}</td>`; }
+      h += '</tr>'; mon = addDays(mon,7); if(mon.getMonth()!==m && mon > new Date(yearView,m,1,12)) break;
+    }
+    h += '</table></div>';
+  }
+  openModal('Jahresübersicht', h + '</div><div class="note">Blau = Tag mit Einträgen, • = Woche mit offenen Aufgaben. KW oder Tag antippen öffnet die Woche.</div>');
+  $('#mBody').onclick = e=>{ const y = e.target.closest('[data-y]'), g = e.target.closest('[data-yg]');
+    if(y){ yearView += +y.dataset.y; openYear(); } else if(g){ curMon = monday(parseD(g.dataset.yg)); closeModal(); render(); scrollTo(0,0); } };
+}
+$('#bYear').onclick = ()=>{ yearView = curMon.getFullYear(); openYear(); };
+
+/* ===== Fotos (IndexedDB) ===== */
+const idb = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{ if(this.db) return res(this.db); const r = indexedDB.open('planer-fotos',1); r.onupgradeneeded = ()=>r.result.createObjectStore('p',{keyPath:'id'}); r.onsuccess = ()=>{ this.db = r.result; res(this.db); }; r.onerror = ()=>rej(r.error); }); },
+  async all(){ const db = await this.open(); return new Promise(res=>{ const out = []; const c = db.transaction('p').objectStore('p').openCursor(); c.onsuccess = e=>{ const cur = e.target.result; if(cur){ out.push(cur.value); cur.continue(); } else res(out); }; }); },
+  async put(o){ const db = await this.open(); return new Promise(res=>{ const tx = db.transaction('p','readwrite'); tx.objectStore('p').put(o); tx.oncomplete = res; }); },
+  async get(id){ const db = await this.open(); return new Promise(res=>{ const r = db.transaction('p').objectStore('p').get(id); r.onsuccess = ()=>res(r.result||null); r.onerror = ()=>res(null); }); },
+  async del(id){ const db = await this.open(); return new Promise(res=>{ const tx = db.transaction('p','readwrite'); tx.objectStore('p').delete(id); tx.oncomplete = res; }); }
+};
+function compress(file, max=1800){ return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = ()=>{ const img = new Image(); img.onload = ()=>{ const s = Math.min(1, max/Math.max(img.width,img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.82)); }; img.onerror = rej; img.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); }); }
+
+async function openPhoto(){
+  const k = wkKey(curMon), list = (await idb.all()).filter(p=>p.week===k);
+  for(const id of (wk(k).photos||[])) if(!list.some(p=>p.id===id)){ const p = await getPhoto(id); if(p){ p.week = k; p.date ||= ''; list.push(p); await idb.put(p); } }
+  const hasKey = !!S.settings.apiKey;
+  openModal(`Foto · Wo ${isoWeek(curMon).week}`, `
+    <div class="note">Foto der Papier-Doppelseite aufnehmen oder wählen. Es wird bei dieser Woche abgelegt. ${hasKey?'Mit „Einträge auslesen“ liest die KI Aufgaben, Termine und Notizen aus. Du siehst vorher eine Liste zum Übernehmen.':'Zum automatischen Auslesen unter <b>⋯ Mehr → Einstellungen</b> einen Anthropic-API-Schlüssel eintragen. Alternativ das Foto im Chat an Claude schicken und den gelieferten JSON-Text unten einfügen.'}</div>
+    <label class="field"><input type="file" id="pf" accept="image/*" capture="environment"></label>
+    <label style="font-size:13px"><input type="checkbox" id="pai" ${hasKey?'checked':'disabled'}> Einträge per KI auslesen</label>
+    <div id="pstat" style="margin:8px 0"></div>
+    <div class="thumbs">${list.map(p=>`<figure><img src="${p.data}" data-view="${p.id}"><figcaption>${p.date} <a href="#" data-pdel="${p.id}">löschen</a>${hasKey?` · <a href="#" data-pai="${p.id}">auslesen</a>`:''}</figcaption></figure>`).join('') || '<span class="small">Noch keine Fotos für diese Woche.</span>'}</div>
+    <div class="grp">JSON einfügen</div>
+    <textarea id="pjson" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder='{"tasks":[{"prio":"A","text":"…","done":false}],"days":[{"date":"2026-12-21","entries":[{"hour":10,"text":"…"}]}],"notes":"…"}'></textarea>
+    <button class="btn" id="pjgo" style="margin-top:6px">JSON prüfen & übernehmen</button>`);
+  $('#pf').onchange = async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    $('#pstat').innerHTML = '<span class="spin"></span> Foto wird verarbeitet …';
+    try{
+      const data = await compress(f); const p = {id:uid(), week:k, date:new Date().toLocaleDateString('de-DE'), data};
+      await idb.put(p); ghPhotoPut(p); (wk(k).photos ||= []).push(p.id); saveNow();
+      if($('#pai').checked) await runAI(p); else openPhoto();
+    }catch(err){ $('#pstat').textContent = 'Fehler: ' + err.message; }
+  };
+  $('#pjgo').onclick = ()=>{ try{ mergeDialog(parseJSON($('#pjson').value)); }catch(err){ alert('JSON nicht lesbar: ' + err.message); } };
+  $('#mBody').onclick = async e=>{
+    const v = e.target.closest('[data-view]'), d = e.target.closest('[data-pdel]'), a = e.target.closest('[data-pai]');
+    if(v){ const p = list.find(x=>x.id===v.dataset.view); let rot = 0; openModal('Foto', `<div class="seg"><button id="rot">⟳ drehen</button><button id="back">← zurück</button></div><div class="viewer"><img id="vimg" src="${p.data}"></div>`); $('#rot').onclick = ()=>{ rot = (rot+90)%360; $('#vimg').style.transform = `rotate(${rot}deg)`; }; $('#back').onclick = openPhoto; }
+    else if(d){ e.preventDefault(); if(confirm('Foto löschen?')){ await idb.del(d.dataset.pdel); const W = wk(k); if(W.photos){ W.photos = W.photos.filter(x=>x!==d.dataset.pdel); saveNow(); } openPhoto(); } }
+    else if(a){ e.preventDefault(); await runAI(list.find(x=>x.id===a.dataset.pai)); }
+  };
+}
+$('#bPhoto').onclick = openPhoto;
+
+function aiPrompt(mon){
+  const iw = isoWeek(mon);
+  return `Du liest das Foto einer Doppelseite eines deutschen Wochenplaners aus Papier. Das Foto kann um 90° gedreht sein.
+Aufbau: Linke Seite oben Jahr und "Wo ${iw.week}", darunter handschriftliche Aufgaben unter "Prio A" und "Prio B" (linke Spalte) und "Prio C" (rechte Spalte). Darunter ein Sonntagsfeld (Sonntag der Vorwoche, ${ymd(addDays(mon,-1))}), dann Spalten Mo, Di, Mi mit Stundenlinien 6–20. Rechte Seite: "Ziele, Prioritäten, Notizen", ein Spruch, das Sonntagsfeld (${ymd(addDays(mon,6))}) und Spalten Do, Fr, Sa mit Stundenlinien.
+Die Woche beginnt am Montag ${ymd(mon)} (KW ${iw.week}/${iw.year}). Lies alle handschriftlichen Einträge möglichst genau. Durchgestrichene oder abgehakte Aufgaben/Termine: done=true. Farbig markierte Einträge: color "yellow", "blue", "green" oder "pink". Unsichere Wörter mit (?) kennzeichnen. Ordne Termine der Stundenlinie zu, auf der sie stehen (hour 6–20). Sonntagseinträge als "note" des Tages.
+Antworte NUR mit JSON in diesem Format:
+{"monday":"${ymd(mon)}","tasks":[{"prio":"A","text":"…","done":false}],"notes":"…","days":[{"date":"YYYY-MM-DD","note":"","entries":[{"hour":10,"text":"…","done":false,"color":""}]}]}`;
+}
+function parseJSON(txt){ const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if(a<0||b<0) throw new Error('kein JSON gefunden'); return JSON.parse(txt.slice(a,b+1)); }
+async function runAI(p){
+  const st = $('#pstat'); if(st) st.innerHTML = '<span class="spin"></span> KI liest das Foto aus … (dauert etwa 20–60 Sekunden)';
+  const mon = monOfKey(p.week);
+  try{
+    const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:S.settings.model||'claude-sonnet-5-5', max_tokens:4000, messages:[{role:'user', content:[{type:'image', source:{type:'base64', media_type:'image/jpeg', data:p.data.split(',')[1]}},{type:'text', text:aiPrompt(mon)}]}]})});
+    const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || ('HTTP '+r.status));
+    const data = parseJSON(j.content.map(c=>c.text||'').join('')); data.monday ||= ymd(mon);
+    mergeDialog(data);
+  }catch(err){ if(st) st.textContent = 'Auslesen fehlgeschlagen: ' + err.message; else alert(err.message); }
+}
+
+/* Übernahme-Dialog */
+const normT = t => String(t||'').toLowerCase().replace(/\(\?\)|\?/g,'').replace(/[^a-z0-9äöüß]/g,'');
+function sameT(a, b){ const x = normT(a), y = normT(b); if(!x || !y) return false; return x===y || (Math.min(x.length,y.length) >= 8 && (x.startsWith(y) || y.startsWith(x))); }
+function mergeDialog(data){
+  const mon = data.monday ? monday(parseD(data.monday)) : data.week ? monOfKey(data.week) : curMon;
+  const k = wkKey(mon), W = wk(k), items = [], dups = [];
+  const prioOf = p => { p = String(p||'C').toUpperCase(); return ['A','B','C','N'].includes(p) ? p : 'C'; };
+  const addTask = (p, text, done)=>{
+    const ex = W.tasks.find(x=>x.status!=='moved' && sameT(x.text, text)) || W.tasks.find(x=>sameT(x.text, text));
+    if(ex){ if(done && ex.status==='open') items.push({type:'status', ex, text}); else dups.push(`<span class="badge b${ex.prio}">${ex.prio}</span> ${esc(ex.text)}`); }
+    else items.push({type:'task', p, text:String(text), done:!!done});
+  };
+  (data.tasks||[]).forEach(t=>addTask(prioOf(t.prio), t.text, t.done));
+  if(data.notes) String(data.notes).split('\n').map(l=>l.trim().replace(/^[–\-•*]\s*/,'').trim()).filter(Boolean).forEach(t=>addTask('N', t, false));
+  (data.days||[]).forEach(d=>{ const D = S.days[d.date]||{slots:{}};
+    if(d.note){ if((D.note||'').includes(d.note)) dups.push(esc(d.note)); else items.push({type:'sun', date:d.date, text:d.note}); }
+    (d.entries||[]).forEach(en=>{ const h = HOURS.includes(+en.hour) ? +en.hour : 'n', ex = (D.slots||{})[h];
+      if(ex && ex.t && sameT(ex.t, en.text)){ if(en.done && !ex.done) items.push({type:'slotdone', date:d.date, h, ex}); else dups.push(esc(ex.t)); }
+      else items.push({type:'slot', date:d.date, h, text:String(en.text), c:en.color||'', done:!!en.done}); });
+  });
+  const dlab = (d,h)=>{ const x = parseD(d); return `${DN[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}. · ${h==='n'?'unten':h+' Uhr'}`; };
+  const row = (it,i)=>{
+    const cb = `<input type="checkbox" data-i="${i}" checked style="width:20px;height:20px;flex:0 0 20px">`;
+    if(it.type==='status') return `<div class="li ap">${cb}<span class="t"><b>✓ abhaken:</b> <span class="badge b${it.ex.prio}">${it.ex.prio}</span> ${esc(it.ex.text)}</span></div>`;
+    if(it.type==='slotdone') return `<div class="li ap">${cb}<span class="t"><b>✓ durchstreichen:</b> ${dlab(it.date,it.h)} · ${esc(it.ex.t)}</span></div>`;
+    const inp = `<input class="mt" data-t="${i}" value="${esc(it.text)}" style="flex:1;min-width:150px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);border:1px solid #ccc;border-radius:6px;padding:3px 6px">`;
+    if(it.type==='task') return `<div class="li ap" style="flex-wrap:wrap">${cb}<select data-p="${i}" style="padding:4px;border-radius:6px">${PRIOS.map(([v,l])=>`<option value="${v}"${v===it.p?' selected':''}>${l}</option>`).join('')}</select>${inp}<label class="small"><input type="checkbox" data-dn="${i}"${it.done?' checked':''}> erledigt</label></div>`;
+    if(it.type==='slot') return `<div class="li ap" style="flex-wrap:wrap">${cb}<span class="small" style="white-space:nowrap">${dlab(it.date,it.h)}</span>${inp}<label class="small"><input type="checkbox" data-dn="${i}"${it.done?' checked':''}> erledigt</label></div>`;
+    return `<div class="li ap" style="flex-wrap:wrap">${cb}<span class="small">So-Notiz ${it.date.split('-').reverse().join('.')}</span>${inp}</div>`;
+  };
+  openModal(`Übernehmen in Wo ${isoWeek(mon).week}`, `<div class="note">Nur was <b>neu</b> ist oder sich <b>geändert</b> hat, steht hier. Haken = übernehmen. Texte und Kategorie kannst du vorher direkt korrigieren.</div>
+    ${items.map(row).join('') || '<div class="small">Nichts Neues – alles schon im Planer.</div>'}
+    ${dups.length?`<details style="margin-top:10px"><summary class="small">${dups.length} Einträge sind schon im Planer (werden nicht doppelt angelegt)</summary>${dups.map(x=>`<div class="li ap"><span class="t small">${x}</span></div>`).join('')}</details>`:''}
+    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="mgo">Übernehmen</button><button class="btn" id="mno">Abbrechen</button></div>`);
+  $('#mno').onclick = closeModal;
+  $('#mgo').onclick = ()=>{
+    let n = 0; const val = (sel)=>{ const e = document.querySelector(sel); return e ? e : null; };
+    items.forEach((it,i)=>{
+      if(!val(`#mBody input[data-i="${i}"]`).checked) return;
+      const t = val(`#mBody [data-t="${i}"]`), text = t ? t.value.trim() : '', dn = val(`#mBody [data-dn="${i}"]`), done = dn ? dn.checked : false;
+      if(it.type==='status'){ it.ex.status = 'done'; n++; }
+      else if(it.type==='slotdone'){ it.ex.done = true; n++; }
+      else if(!text) return;
+      else if(it.type==='task'){ W.tasks.push({id:uid(), prio:val(`#mBody [data-p="${i}"]`).value, text, status:done?'done':'open'}); n++; }
+      else if(it.type==='slot'){ const D = day(it.date); D.slots ||= {}; const ex = D.slots[it.h]; if(ex && ex.t) ex.t += ' · ' + text; else D.slots[it.h] = {t:text, c:it.c, done}; n++; }
+      else if(it.type==='sun'){ const D = day(it.date); D.slots ||= {}; const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)) || 'f'; if(D.slots[free] && D.slots[free].t) D.slots[free].t += ' · ' + text; else D.slots[free] = {t:text, c:'', done:false}; n++; }
+    });
+    W.init = true; saveNow(); curMon = mon; closeModal(); render(); toast(`${n} Änderungen übernommen.`);
+  };
+}
+
+/* ===== Kalender-Import (.ics / Google-Export-ZIP) ===== */
+async function zipIcsTexts(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), out = [];
+  let e = -1; for(let i = buf.byteLength-22; i >= Math.max(0, buf.byteLength-66000); i--){ if(dv.getUint32(i,true)===0x06054b50){ e = i; break; } }
+  if(e < 0) throw new Error('ZIP-Datei nicht lesbar');
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  for(let k=0; k<n; k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true), nlen = dv.getUint16(p+28,true), xlen = dv.getUint16(p+30,true), clen = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    const name = new TextDecoder().decode(u8.subarray(p+46, p+46+nlen));
+    if(/\.ics$/i.test(name)){
+      const start = off + 30 + dv.getUint16(off+26,true) + dv.getUint16(off+28,true), data = u8.subarray(start, start+csize);
+      let txt;
+      if(method===0) txt = new TextDecoder().decode(data);
+      else if(method===8) txt = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      if(txt) out.push({name, txt});
+    }
+    p += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+function parseIcs(txt){
+  const lines = txt.replace(/\r?\n[ \t]/g,'').split(/\r?\n/), evs = []; let cur = null, skip = 0;
+  for(const ln of lines){
+    if(ln==='BEGIN:VEVENT'){ cur = {}; continue; }
+    if(ln==='END:VEVENT'){ if(cur) evs.push(cur); cur = null; continue; }
+    if(!cur) continue;
+    if(/^BEGIN:/.test(ln)){ skip++; continue; } if(/^END:/.test(ln)){ skip = Math.max(0,skip-1); continue; } if(skip) continue;
+    const m = ln.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if(!m) continue;
+    if(m[1]==='EXDATE'){ (cur.EXDATE ||= []).push(...m[3].split(',')); continue; }
+    if(!cur[m[1]]) cur[m[1]] = {v:m[3], p:m[2]||''};
+  }
+  return evs;
+}
+const icsText = f => f ? f.v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim() : '';
+function icsDate(f){
+  if(!f) return null; const v = f.v.trim();
+  let m = v.match(/^(\d{4})(\d{2})(\d{2})$/); if(m) return {d:new Date(+m[1],+m[2]-1,+m[3],12), allDay:true};
+  m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)$/); if(!m) return null;
+  const a = m.slice(1,7).map(Number);
+  return {d: m[7] ? new Date(Date.UTC(a[0],a[1]-1,a[2],a[3],a[4],a[5])) : new Date(a[0],a[1]-1,a[2],a[3],a[4],a[5]), allDay:false};
+}
+function icsDurMin(ev, st){
+  const en = icsDate(ev.DTEND); if(en) return Math.max(st.allDay?1440:15, Math.round((en.d - st.d)/60000));
+  const m = ev.DURATION && ev.DURATION.v.match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/);
+  if(m) return ((+m[1]||0)*7*1440 + (+m[2]||0)*1440 + (+m[3]||0)*60 + (+m[4]||0)) || 60;
+  return st.allDay ? 1440 : 60;
+}
+function icsOccurrences(ev, from, to){
+  const st = icsDate(ev.DTSTART); if(!st) return [];
+  const out = [], push = d => { if(d >= from && d <= to) out.push(d); };
+  if(!ev.RRULE){ push(st.d); return out.map(d=>({d, allDay:st.allDay})); }
+  const r = Object.fromEntries(ev.RRULE.v.split(';').map(x=>x.split('=')));
+  const iv = +r.INTERVAL || 1, cnt = +r.COUNT || 0, until = r.UNTIL ? (icsDate({v:r.UNTIL})||{}).d : null;
+  const ex = new Set((ev.EXDATE||[]).map(x=>{ const q = icsDate({v:x}); return q ? ymd(q.d) : ''; }));
+  const BY = {SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6}, byday = r.BYDAY ? r.BYDAY.split(',').map(x=>BY[x.slice(-2)]).filter(x=>x!==undefined) : null;
+  let d = new Date(st.d), n = 0;
+  for(let guard=0; guard<3000; guard++){
+    if(until && d > until) break; if(d > to) break; if(cnt && n >= cnt) break;
+    if(r.FREQ==='WEEKLY' && byday){
+      const ws = addDays(d, -d.getDay());
+      for(const wd of byday.slice().sort()){ const x = new Date(ws); x.setDate(ws.getDate()+wd); x.setHours(st.d.getHours(), st.d.getMinutes(), 0, 0);
+        if(x < st.d || (until && x > until) || (cnt && n >= cnt)) continue; n++; if(!ex.has(ymd(x))) push(x); }
+      d.setDate(d.getDate() + 7*iv); continue;
+    }
+    n++; if(!ex.has(ymd(d))) push(new Date(d));
+    if(r.FREQ==='DAILY') d.setDate(d.getDate()+iv);
+    else if(r.FREQ==='WEEKLY') d.setDate(d.getDate()+7*iv);
+    else if(r.FREQ==='MONTHLY') d.setMonth(d.getMonth()+iv);
+    else if(r.FREQ==='YEARLY') d.setFullYear(d.getFullYear()+iv);
+    else break;
+  }
+  return out.map(x=>({d:x, allDay:st.allDay}));
+}
+function icsSlotKey(D, date, hour){
+  const keys = date.getDay()===0 ? SUNK : HOURS, free = k => !(D.slots[k] && D.slots[k].t);
+  if(date.getDay()===0) return SUNK.find(free) || null;
+  let h = hour==null ? 8 : Math.min(20, Math.max(6, hour)); if(hour!=null && hour > 20) h = 'n';
+  const i = keys.map(String).indexOf(String(h)); return keys.slice(i).concat(keys.slice(0,i)).find(free) || null;
+}
+async function openIcsImport(){
+  openModal('Termine importieren', `<div class="note">Kalenderdatei wählen: <b>.ics</b> oder die <b>ZIP-Datei</b> aus dem Google-Export.<br>
+    So exportierst du aus Google: am PC auf calendar.google.com → Zahnrad ⚙ → <b>Einstellungen</b> → <b>Importieren & Exportieren</b> → <b>Exportieren</b>. Es wird eine ZIP-Datei heruntergeladen – die hier einfach auswählen.<br>
+    Für einen einzelnen Kalender: Einstellungen → Kalender anklicken → „Kalender exportieren“.</div>
+    <label class="field"><input type="file" id="icf" accept=".ics,.zip,text/calendar,application/zip"></label>
+    <div class="erow">Zeitraum von <input type="date" id="icfrom" value="${ymd(addDays(new Date(),-7))}"> bis <input type="date" id="icto" value="${ymd(addDays(new Date(),365))}"></div>
+    <div id="icres" class="small"></div>`);
+  let evs = [];
+  const show = ()=>{
+    const from = parseD($('#icfrom').value), to = addDays(parseD($('#icto').value), 1); from.setHours(0,0,0,0);
+    const occ = [];
+    evs.forEach(ev=>{ const title = icsText(ev.SUMMARY) || '(ohne Titel)', loc = icsText(ev.LOCATION), uidv = ev.UID ? ev.UID.v : '';
+      icsOccurrences(ev, from, to).forEach(o=>{ const st = icsDate(ev.DTSTART), dur = icsDurMin(ev, st);
+        const days = o.allDay ? Math.min(31, Math.max(1, Math.round(dur/1440))) : 1;
+        for(let i=0;i<days;i++){ const d = o.allDay ? addDays(o.d, i) : o.d, ds = ymd(d), D = S.days[ds] || {};
+          const dup = Object.values(D.slots||{}).some(s=>(s.ev && s.ev.uid && s.ev.uid===uidv+'|'+ds) || sameT(evTitle(s.t), title));
+          occ.push({d, ds, allDay:o.allDay, time: o.allDay ? '' : pad(d.getHours())+':'+pad(d.getMinutes()), dur: o.allDay ? 'day' : String(dur), title, loc, uid:uidv+'|'+ds, dup, series:!!ev.RRULE}); } }); });
+    occ.sort((a,b)=>a.d-b.d);
+    const nNew = occ.filter(o=>!o.dup).length;
+    $('#icres').innerHTML = !evs.length ? '' : `<div style="margin:8px 0"><b>${occ.length}</b> Termine im Zeitraum, davon <b>${nNew}</b> neu. <a href="#" id="icall">alle</a> · <a href="#" id="icnone">keine</a></div>`
+      + occ.slice(0,600).map((o,i)=>`<label class="li ap"><input type="checkbox" data-o="${i}"${o.dup?'':' checked'}><span class="small" style="white-space:nowrap;min-width:92px">${DN[o.d.getDay()]} ${o.d.getDate()}.${o.d.getMonth()+1}.${String(o.d.getFullYear()).slice(2)} ${o.allDay?'ganzt.':o.time}</span><span class="t" style="font-size:14px">${esc(o.title)}${o.loc?` <span class="small">📍 ${esc(o.loc)}</span>`:''}${o.series?' <span class="small">↻</span>':''}${o.dup?' <span class="small">(schon im Planer)</span>':''}</span></label>`).join('')
+      + (occ.length>600 ? `<div class="small">… nur die ersten 600 angezeigt – Zeitraum verkleinern.</div>` : '')
+      + (occ.length ? `<div class="ebtn"><button class="btn pri" id="icgo">Ausgewählte übernehmen</button><button class="btn" id="icno">Abbrechen</button></div>` : '<div>Keine Termine in diesem Zeitraum.</div>');
+    if(!occ.length) return;
+    $('#icall').onclick = e=>{ e.preventDefault(); document.querySelectorAll('#icres [data-o]').forEach(c=>c.checked = true); };
+    $('#icnone').onclick = e=>{ e.preventDefault(); document.querySelectorAll('#icres [data-o]').forEach(c=>c.checked = false); };
+    $('#icno').onclick = closeModal;
+    $('#icgo').onclick = ()=>{ let n = 0, full = 0;
+      document.querySelectorAll('#icres [data-o]:checked').forEach(c=>{ const o = occ[+c.dataset.o], D = day(o.ds); D.slots ||= {};
+        const text = o.allDay ? o.title : `${o.time} ${o.title}`, key = icsSlotKey(D, o.d, o.allDay ? null : o.d.getHours());
+        const ev = {time:o.time||'08:00', dur:o.dur, loc:o.loc, cal:'none', uid:o.uid, sent:'import'};
+        if(key===null){ const k2 = o.d.getDay()===0 ? 'f' : 'n'; if(D.slots[k2] && D.slots[k2].t) D.slots[k2].t += ' · ' + text; else D.slots[k2] = {t:text, c:'', done:false, ev}; full++; }
+        else D.slots[key] = {t:text, c:'', done:false, ...(o.loc?{loc:o.loc}:{}), ev};
+        n++; });
+      saveNow(); closeModal(); render(); toast(`${n} Termine übernommen${full?` (${full} in volle Zeilen angehängt)`:''}.`); };
+  };
+  $('#icf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; $('#icres').innerHTML = '<span class="spin"></span> lese Datei …';
+    try{ const buf = await f.arrayBuffer(); let texts;
+      if(new DataView(buf).getUint32(0,true)===0x04034b50) texts = (await zipIcsTexts(buf)).map(x=>x.txt);
+      else texts = [new TextDecoder().decode(buf)];
+      evs = texts.flatMap(parseIcs);
+      if(!evs.length) throw new Error('keine Termine in der Datei gefunden');
+      show(); }catch(err){ $('#icres').textContent = 'Fehler: ' + err.message; } };
+  $('#icfrom').onchange = $('#icto').onchange = ()=>{ if(evs.length) show(); };
+}
+
+/* Mehr: Sichern, Laden, Einstellungen, Drucken */
+$('#bMore').onclick = ()=>{
+  openModal('Mehr', `
+    <div class="grp">Sichern & Laden</div>
+    <div class="note">Die Daten liegen nur in diesem Browser auf diesem Gerät. Für ein anderes Gerät oder als Sicherung: Datei sichern und dort laden.</div>
+    <div class="seg"><button id="ex1">Sichern (ohne Fotos)</button><button id="ex2">Sichern (mit Fotos)</button><button id="im">Sicherung laden …</button><input type="file" id="imf" accept=".json,application/json" hidden></div>
+    <div class="grp">Termine importieren</div>
+    <div class="seg"><button id="icsimp">📥 Kalenderdatei importieren (Google, Outlook, Apple)</button></div>
+    <div class="grp" id="stgrp">Speicherort</div>
+    <div class="seg" id="stmode"><button data-st="local" class="${ghCfg()?'':'on'}">💾 Nur in diesem Browser</button><button data-st="gh" class="${ghCfg()?'on':''}">☁ GitHub – alle Geräte gleich</button></div>
+    <div class="note" id="stlocal" style="display:${ghCfg()?'none':'block'}">Alle Einträge bleiben nur in diesem Browser auf diesem Gerät. Andere Geräte sehen sie nicht. Zur Sicherheit ab und zu oben „Sichern“ benutzen.<br><button class="btn" id="stclear" style="margin-top:8px">🧹 Alle Einträge in diesem Browser löschen (GitHub bleibt unverändert)</button></div>
+    <div id="ghbox" style="display:${ghCfg()?'block':'none'}">
+    <div class="note">Jede Änderung wird nach ein paar Sekunden automatisch in ein <b>privates</b> GitHub-Repository gespeichert. Beim Öffnen holt sich der Planer den neuesten Stand – so sind Handy und PC immer gleich. Fotos werden im Ordner „fotos“ mitgespeichert.<br>
+    <b>Einmalig einrichten:</b> 1. Auf github.com ein neues Repository <b>planer-daten</b> anlegen, Sichtbarkeit <b>Private</b>. 2. Unter Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> einen Token erstellen: Repository access „Only select repositories“ → planer-daten, Permissions → <b>Contents: Read and write</b>. 3. Den Token unten einfügen und speichern – auf jedem Gerät einmal.</div>
+    <label class="field">GitHub-Benutzer<input id="gho" value="${esc((S.settings.gh||{}).owner||'christophwelte69-coder')}"></label>
+    <label class="field">Repository (privat!)<input id="ghr" value="${esc((S.settings.gh||{}).repo||'planer-daten')}"></label>
+    <label class="field">Datei<input id="ghp" value="${esc((S.settings.gh||{}).path||'planer-daten.json')}"></label>
+    <label class="field">Token (bleibt nur in diesem Browser)<input id="ght" type="password" value="${esc((S.settings.gh||{}).token||'')}" placeholder="github_pat_…"></label>
+    <div class="seg"><button id="ghsave" class="on">Verbinden & speichern</button><button id="ghnow">Jetzt abgleichen</button></div>
+    <div class="small" id="ghstat">Status: ${esc(GH.msg || GH.state)}</div>
+    </div>
+    <div class="grp">Einstellungen für das Foto-Auslesen</div>
+    <label class="field">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="sk" type="password" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-…"></label>
+    <label class="field">Modell<input id="sm" value="${esc(S.settings.model)}"></label>
+    <label class="field">Standard-Kalender für Termine<select id="scal">${CALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+    <label class="erow"><input type="checkbox" id="stabprev"${S.settings.tabPrev?' checked':''}> Einträge der nächsten Wochen oben in den Wochenreitern anzeigen</label>
+    <label class="field">Eingabe in die Zeilen<select id="smode"><option value="dialog">Zeile antippen → Eingabefenster öffnet sich</option><option value="inline">direkt in die Zeile schreiben</option><option value="auto">automatisch (Handy: Fenster, PC: direkt)</option></select></label>
+    <button class="btn pri" id="ssave">Einstellungen speichern</button>
+    <div class="grp">Sonstiges</div>
+    <div class="seg"><button id="pr">Woche drucken</button><button id="rs">Alles zurücksetzen …</button></div>`);
+  const dl = (obj,name)=>{ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'})); a.download = name; a.click(); };
+  const stamp = ymd(new Date());
+  $('#ex1').onclick = ()=>dl({app:'planer', v:APP.version, data:{...S, settings:{model:S.settings.model}}}, `planer-sicherung-${stamp}.json`);
+  $('#ex2').onclick = async ()=>dl({app:'planer', v:APP.version, data:{...S, settings:{model:S.settings.model}}, photos:await idb.all()}, `planer-sicherung-fotos-${stamp}.json`);
+  $('#im').onclick = ()=>$('#imf').click();
+  $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
+      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes(); migrateSun();
+      if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
+  $('#icsimp').onclick = openIcsImport;
+  $('#ghsave').onclick = async ()=>{
+    S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:true};
+    if(S.localMode){ localStorage.setItem('planer.backup', JSON.stringify(S)); S.updated = 0; S.synced = 0; S.localMode = false; }
+    persist(); GH.sha = null; $('#ghstat').textContent = 'Verbinde …';
+    if(!ghCfg()){ ghSet('off','nicht eingerichtet'); $('#ghstat').textContent = 'Ausgeschaltet bzw. Angaben unvollständig.'; return; }
+    try{ const info = await fetch(`https://api.github.com/repos/${encodeURIComponent(S.settings.gh.owner)}/${encodeURIComponent(S.settings.gh.repo)}`, {headers:{'Authorization':'Bearer '+S.settings.gh.token,'Accept':'application/vnd.github+json'}}).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===404?'Repository nicht gefunden (Name oder Token-Freigabe prüfen)':r.status===401?'Token ungültig':'HTTP '+r.status)));
+      if(!info.private && !confirm('Achtung: Dieses Repository ist ÖFFENTLICH – jeder könnte deine Einträge lesen. Trotzdem verwenden?')){ S.settings.gh.on = false; persist(); ghSet('off','abgebrochen'); $('#ghstat').textContent = 'Abgebrochen – bitte ein privates Repository verwenden.'; return; }
+      await ghPull(); $('#ghstat').textContent = 'Status: ' + GH.msg; }
+    catch(e){ ghSet('err', e.message); $('#ghstat').textContent = 'Fehler: ' + e.message; } };
+  $('#stmode').onclick = e=>{ const b = e.target.closest('[data-st]'); if(!b) return;
+    $('#stmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+    const gh = b.dataset.st==='gh'; $('#ghbox').style.display = gh ? 'block' : 'none'; $('#stlocal').style.display = gh ? 'none' : 'block';
+    if(!gh){ if((S.updated||0) > (S.synced||0) && ghCfg()) ghPush(true); S.settings.gh = Object.assign({}, S.settings.gh||{}, {on:false}); S.localMode = true; persist(); ghSet('off','Nur im Browser gespeichert'); toast('Speichern nur noch in diesem Browser.'); }
+    else if($('#ght').value.trim()) $('#ghsave').click();
+    else { $('#ght').focus(); $('#ghstat').textContent = 'Bitte Token eintragen und „Verbinden & speichern“ tippen.'; } };
+  $('#stclear').onclick = ()=>{
+    if(ghCfg()) return toast('Erst „💾 Nur in diesem Browser“ wählen.');
+    if(!confirm('Alle Aufgaben, Notizen und Termine in DIESEM Browser löschen?\n\nDer Stand auf GitHub bleibt unverändert. Wenn du später wieder auf GitHub umstellst, wird er von dort geladen.')) return;
+    clearTimeout(GH.timer); undoRecord();
+    S.weeks = {}; S.days = {}; S.localMode = true; S.updated = 0; S.synced = 0;
+    lastSnap = snapData(); persist(); closeModal(); render(); undoBtns(); toast('Planer in diesem Browser geleert.'); };
+  $('#ghnow').onclick = async ()=>{ await ghPull(); $('#ghstat').textContent = 'Status: ' + (GH.msg||GH.state); };
+  $('#smode').value = S.settings.editMode || 'dialog'; $('#scal').value = S.settings.cal || 'google';
+  $('#ssave').onclick = ()=>{ S.settings.tabPrev = $('#stabprev').checked; S.settings.editMode = $('#smode').value; S.settings.cal = $('#scal').value; render(); S.settings.apiKey = $('#sk').value.trim(); S.settings.model = $('#sm').value.trim() || 'claude-sonnet-5-5'; saveNow(); toast('Gespeichert.'); };
+  $('#pr').onclick = ()=>{ closeModal(); setTimeout(()=>print(), 100); };
+  $('#rs').onclick = ()=>{ if(confirm('Wirklich ALLE Planer-Daten löschen? (Vorher sichern!)')){ localStorage.removeItem(KEY); S = load(); closeModal(); render(); } };
+};
+
+$('#bSync').onclick = ()=>{ if(!ghCfg()){ $('#bMore').click(); setTimeout(()=>{ const g = $('#stgrp'); g && g.scrollIntoView({block:'start'}); }, 100); return; } toast('GitHub: ' + (GH.msg||GH.state) + ' – gleiche ab …'); ghPull(); };
+$('#bVers').onclick = ()=>openModal('Versionen', VERSIONS.slice().reverse().map(v=>`<div class="li ap"><span class="badge bA">v${v.v}</span><span class="t"><b>${v.date}</b> – ${esc(v.text)}</span></div>`).join(''));
+
+render();
+persist(); BOOT = false; undoReset();
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+document.addEventListener('keydown', e=>{
+  if(!(e.ctrlKey||e.metaKey) || e.altKey) return;
+  if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'') && !document.activeElement.readOnly) return;
+  const k = e.key.toLowerCase();
+  if(k==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if(k==='y' || (k==='z' && e.shiftKey)){ e.preventDefault(); redo(); }
+});
+if(ghCfg()) ghPull(); else ghSet('off','Nur im Browser gespeichert');
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

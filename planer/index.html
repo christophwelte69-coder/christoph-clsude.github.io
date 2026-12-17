@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=23">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=23">
-<link rel="manifest" href="manifest.webmanifest?v=23">
+<link rel="icon" type="image/png" href="icon-192.png?v=24">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -204,8 +204,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'23', file:'planer-23.html'};
+const APP = {version:'24', file:'planer-24.html'};
 const VERSIONS = [
+  {v:'24', date:'17.12.2026', text:'📌 Pro Eintrag wählbar: Jeder Termin, jede Aufgabe und Notiz hat im Eingabefenster den Haken „📌 oben im Wochenreiter anzeigen“. Markierte Einträge erscheinen immer in den Reitern der nächsten Wochen; der Haken oben zeigt zusätzlich alle Einträge.'},
   {v:'23', date:'17.12.2026', text:'Im Modus „💾 Nur in diesem Browser“: Knopf „🧹 Alle Einträge in diesem Browser löschen“ – leert den Planer auf diesem Gerät, GitHub bleibt unverändert. Beim Zurückwechseln auf GitHub wird der GitHub-Stand geladen (der Browser-Stand wird vorher als Sicherung abgelegt).'},
   {v:'22', date:'17.12.2026', text:'Speicherort wählbar (⋯ Mehr oder Knopf 💾/☁ oben): „💾 Nur in diesem Browser“ oder „☁ GitHub – alle Geräte gleich“. Oben zeigt 💾 die reine Browser-Speicherung, ☁ ✓ die GitHub-Speicherung.'},
   {v:'21', date:'17.12.2026', text:'Vorschau in den Wochenreitern: Mit dem Haken „Einträge in den Wochenreitern zeigen“ (oben unter den Reitern oder in ⋯ Mehr) erscheinen in den Reitern der nächsten drei Wochen klein die Termine und offenen Aufgaben dieser Wochen.'},
@@ -543,6 +544,7 @@ function lightbox(src){
   d.onclick = e=>{ if(e.target.closest('[data-r]')){ r = (r+90)%360; d.querySelector('img').style.transform = `rotate(${r}deg)`; } else if(e.target.closest('[data-x]') || e.target===d) d.remove(); };
   document.body.appendChild(d);
 }
+const pinRow = on => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label>`;
 const phSection = () => `<div class="erow" style="align-items:flex-start"><div class="thumbs" id="phth" style="margin:0"></div><label class="btn" style="cursor:pointer;align-self:center">📎 Foto anhängen<input type="file" id="phf" accept="image/*" hidden></label></div>`;
 function phWire(ph){
   const draw = async ()=>{ const box = $('#phth'); if(!box) return;
@@ -556,6 +558,7 @@ function phWire(ph){
     if(d){ e.preventDefault(); if(confirm('Foto von diesem Eintrag entfernen?')){ ph.splice(ph.indexOf(d.dataset.pd),1); draw(); } }
     else if(v && v.src) lightbox(v.src); };
 }
+const pinIcon = o => o.pin ? `<span class="evi" title="wird oben im Wochenreiter angezeigt">📌</span>` : '';
 const phIcon = o => (o.ph && o.ph.length) ? `<span class="evi" title="${o.ph.length} Foto(s)">📎${o.ph.length>1?o.ph.length:''}</span>` : '';
 
 async function ghApi(method, body){
@@ -619,7 +622,7 @@ function findTask(id){ for(const k in S.weeks){ const t = S.weeks[k].tasks.find(
 function carry(fromK, toK){
   const P = S.weeks[fromK], W = wk(toK); let n = 0;
   P.tasks.filter(t=>t.status==='open').forEach(t=>{
-    if(!W.tasks.some(x=>x.status==='open' && x.text.trim()===t.text.trim())) W.tasks.push({id:uid(), prio:t.prio, text:t.text, c:t.c||'', status:'open', from:fromK, ...(t.ph&&t.ph.length?{ph:[...t.ph]}:{})});
+    if(!W.tasks.some(x=>x.status==='open' && x.text.trim()===t.text.trim())) W.tasks.push({id:uid(), prio:t.prio, text:t.text, c:t.c||'', status:'open', from:fromK, ...(t.pin?{pin:true}:{}), ...(t.ph&&t.ph.length?{ph:[...t.ph]}:{})});
     t.status = 'moved'; n++;
   });
   return n;
@@ -641,7 +644,7 @@ let RO = '';
 function taskRows(W,p){
   return W.tasks.filter(t=>t.prio===p).map(t=>{
     const sym = {done:'✓',moved:'→',dropped:'✕'}[t.status]||'';
-    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${locIcon(t)}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
+    return `<div class="task s-${t.status}${t.c?' c-'+t.c:''}"><button class="ck" data-ck="${t.id}" title="abhaken">${sym}</button><input class="ink" data-tid="${t.id}" value="${esc(t.text)}"${t.status==='moved'||RO?' readonly':''}>${t.from?`<span class="from" title="übertragen aus ${t.from}">↩${t.from.slice(-2)}</span>`:''}${pinIcon(t)}${locIcon(t)}${phIcon(t)}<button class="tm" data-tm="${t.id}" title="Optionen">⋯</button></div>`;
   }).join('') + `<div class="task"><span class="ck dim"></span><input class="ink" data-new="${p}" placeholder="${RO?'＋':''}"${RO}></div>`;
 }
 function dayCol(d){
@@ -650,7 +653,7 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -659,7 +662,7 @@ function sunBox(d){
   const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
   let h = `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
   for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
-    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
+    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
   return h + '</div>';
 }
 const hourKey = k => k==='n' ? 99 : SUNK.includes(k) ? 50+SUNK.indexOf(k) : +k;
@@ -670,14 +673,14 @@ function migrateSun(){ let ch = false;
     D.note.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const free = SUNK.find(x=>!(D.slots[x]&&D.slots[x].t)); if(free) D.slots[free] = {t:l, c:'', done:false}; else D.slots.f.t += ' · ' + l; });
     D.note = ''; ch = true; } }
   return ch; }
-function weekPreview(mon){
-  const rows = [];
+function weekPreview(mon, all){
+  const rows = [], pin = x => x.pin ? '📌' : '';
   for(let i=0;i<7;i++){ const d = addDays(mon,i), D = S.days[ymd(d)]; if(!D || !D.slots) continue;
-    Object.entries(D.slots).filter(([,x])=>x.t).sort((a,b)=>hourKey(a[0])-hourKey(b[0]))
-      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}"><b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
-  const W = S.weeks[wkKey(mon)], open = W ? W.tasks.filter(t=>t.status==='open') : [];
-  open.forEach(t=>rows.push(`<div class="tk" title="${esc(t.text)}">${t.prio==='N'?'•':t.prio+':'} ${esc(t.text)}</div>`));
-  if(!rows.length) return '<div class="tprev"><span class="more">– frei –</span></div>';
+    Object.entries(D.slots).filter(([,x])=>x.t && (all || x.pin)).sort((a,b)=>hourKey(a[0])-hourKey(b[0]))
+      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}">${pin(x)}<b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
+  const W = S.weeks[wkKey(mon)], open = W ? W.tasks.filter(t=> all ? t.status==='open' : (t.pin && t.status!=='moved' && t.status!=='dropped')) : [];
+  open.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)).forEach(t=>rows.push(`<div class="tk" title="${esc(t.text)}">${pin(t)}${t.prio==='N'?'•':t.prio+':'} ${esc(t.text)}</div>`));
+  if(!rows.length) return all ? '<div class="tprev"><span class="more">– frei –</span></div>' : '';
   const max = 8; return `<div class="tprev">${rows.slice(0,max).join('')}${rows.length>max?`<div class="more">+ ${rows.length-max} weitere</div>`:''}</div>`;
 }
 function render(){
@@ -691,13 +694,13 @@ function render(){
   for(let i=1;i<=3;i++){
     const m2 = addDays(curMon,7*i), w2 = isoWeek(m2), t2 = addDays(m2,3);
     const lab = t2.getMonth()!==thu.getMonth() && (i===1 || addDays(m2,-4).getMonth()!==t2.getMonth()) ? `${MN[t2.getMonth()]} ${t2.getFullYear()} · ${pad(w2.week)}` : `Wo ${w2.week}`;
-    tabs += `<div class="tab" data-go="${ymd(m2)}">${lab}<span class="s">So ${pad(addDays(m2,6).getDate())}</span>${S.settings.tabPrev ? weekPreview(m2) : ''}</div>`;
+    tabs += `<div class="tab" data-go="${ymd(m2)}">${lab}<span class="s">So ${pad(addDays(m2,6).getDate())}</span>${weekPreview(m2, !!S.settings.tabPrev)}</div>`;
   }
   const left = `<section class="page left">
     <div class="top">
       <div class="headbox"><div class="yr">${iw.year}</div><div class="mw">${MN[thu.getMonth()]}-W${mIdx}/${mTot}</div><div class="wo">Wo ${iw.week}</div>
         <div class="mini">${days.map(d=>`<div class="${ymd(d)===today?'today':''}">${DN[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div></div>
-      <div class="tabwrap"><div class="tabs${S.settings.tabPrev?' prev':''}">${tabs}</div><label class="tprevtog"><input type="checkbox" data-act="tabPrev"${S.settings.tabPrev?' checked':''}> Einträge in den Wochenreitern zeigen</label></div>
+      <div class="tabwrap"><div class="tabs prev">${tabs}</div><label class="tprevtog"><input type="checkbox" data-act="tabPrev"${S.settings.tabPrev?' checked':''}> alle Einträge in den Wochenreitern zeigen (sonst nur 📌)</label></div>
     </div>
     <div class="prio">
       <div><h4>Prio A</h4>${taskRows(W,'A')}<h4>Prio B</h4>${taskRows(W,'B')}</div>
@@ -803,8 +806,8 @@ function endDrag(cancel){
 }
 function takeSource(src){ // liefert {t,c,done,prio} und entfernt die Quelle
   const ds = src.dataset;
-  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph, loc:s.loc}; }
-  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph, loc:f.t.loc};
+  if(ds.d){ const D = day(ds.d), s = D.slots[ds.h]; delete D.slots[ds.h]; return {t:s.t, c:s.c||'', done:!!s.done, ph:s.ph, loc:s.loc, pin:s.pin}; }
+  const f = findTask(ds.tid); S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return {t:f.t.text, c:f.t.c||'', done:f.t.status==='done', task:f.t, k:f.k, ph:f.t.ph, loc:f.t.loc, pin:f.t.pin};
 }
 function doDrop(src, tgt){
   const W = wk(wkKey(curMon)), sds = src.dataset;
@@ -815,11 +818,11 @@ function doDrop(src, tgt){
       if(!s) return; delete day(sds.d).slots[sds.h];
       if(ex && ex.t) day(sds.d).slots[sds.h] = ex;            // belegte Zeile: tauschen
       D.slots[tds.h] = s; if(s.ev){ if(s.ev.time && s.ev.time.startsWith(pad(+sds.h)+':') && !isNaN(+tds.h)) s.ev.time = pad(+tds.h)+s.ev.time.slice(2); if(s.ev.sent){ s.ev.sent = false; setTimeout(()=>toast('Termin verschoben – zum Aktualisieren antippen und speichern.'), 900); } } }
-    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{})}; }
+    else { const v = takeSource(src); if(ex && ex.t) ex.t += ' · ' + v.t; else D.slots[tds.h] = {t:v.t, c:v.c||'', done:v.done, ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{}), ...(v.pin?{pin:true}:{})}; }
   } else if(tgt.classList.contains('task')){                  // auf eine Aufgabe oder die leere Zeile einer Prio
     const prio = tds.new || (findTask(tds.tid)||{}).t?.prio; if(!prio) return;
     const v = takeSource(src);
-    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{})};
+    const nt = v.task ? Object.assign(v.task, {prio}) : {id:uid(), prio, text:v.t, c:v.c||'', status:v.done?'done':'open', ...(v.ph&&v.ph.length?{ph:v.ph}:{}), ...(v.loc?{loc:v.loc}:{}), ...(v.pin?{pin:true}:{})};
     if(v.task && v.k !== wkKey(curMon)) { S.weeks[v.k].tasks.push(nt); }
     else if(tds.tid){ const i = W.tasks.findIndex(x=>x.id===tds.tid); W.tasks.splice(i<0?W.tasks.length:i, 0, nt); }
     else W.tasks.push(nt);
@@ -959,6 +962,7 @@ function editSlot(d, h){
       <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
       <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
+      ${pinRow(s.pin)}
       <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
       ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
@@ -971,9 +975,9 @@ function editSlot(d, h){
     onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
       if(!t && !col && !ph.length) return;
       const loc = $('#evl').value.trim();
-      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
+      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc;
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true;
       if(isEv){
         ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value});
         S.settings.cal = ns.ev.cal;
@@ -1000,7 +1004,7 @@ function taskToTermin(f, text, keep){
   $('#tgo').onclick = ()=>{
     const d = $('#tdd').value; if(!d) return; let h = $('#th').value; const D = day(d); D.slots ||= {};
     if(D.slots[h] && D.slots[h].t){ const i = HOURS.map(String).indexOf(String(h)); const free = HOURS.slice(i).concat(HOURS.slice(0,i)).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined) h = String(free); }
-    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ...(f.t.loc?{loc:f.t.loc}:{}), ev:{time:guessTime(text,h), dur:'60', loc:f.t.loc||'', cal:S.settings.cal||'google'}};
+    D.slots[h] = {t:text, c:f.t.c||'', done:false, ...(f.t.pin?{pin:true}:{}), ...(f.t.ph&&f.t.ph.length?{ph:[...f.t.ph]}:{}), ...(f.t.loc?{loc:f.t.loc}:{}), ev:{time:guessTime(text,h), dur:'60', loc:f.t.loc||'', cal:S.settings.cal||'google'}};
     if(!$('#tkeep').checked) S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t);
     saveNow(); closeModal(); curMon = monday(parseD(d)); render(); editSlot(d, h);
   };
@@ -1012,9 +1016,9 @@ function editTask(id){
   const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
   const locRow = `<div class="erow">📍 Ort <input id="tloc" value="${esc(f.t.loc||'')}" placeholder="optional – wird beim Termin übernommen" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>`;
   editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
-    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
     more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
-    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
   segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
   $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; taskToTermin(f, t, false); };
@@ -1024,8 +1028,8 @@ function editTask(id){
 }
 function newTask(p){
   let prio = p, col = '', ph = [];
-  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + phSection(),
-    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{})}); } });
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false) + phSection(),
+    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{})}); } });
   segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
 }
 function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
