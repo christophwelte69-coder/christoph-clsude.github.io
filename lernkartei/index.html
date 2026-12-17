@@ -27,7 +27,7 @@
     --accent:#4fb3a9; --accent-ink:#0d1a19; --shadow:0 8px 24px -12px rgba(0,0,0,.6); }
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .wrap{max-width:720px;margin:0 auto;padding:18px 16px 48px}
 h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:650;letter-spacing:-.01em;margin:0}
@@ -916,7 +916,7 @@ function phaseBadge(el, c){
 }
 function nextCard(){
   if (!Q.length) return finish();
-  current = Q[0];
+  current = Q[0]; current.seen = false;
   const c = current.c;
   const wasFlipped = $("card").classList.contains("flipped");
   $("card").classList.remove("flipped");
@@ -929,13 +929,18 @@ function nextCard(){
   $("prog").style.width = pct + "%";
   $("cnt").textContent = `${session.done} / ${session.done + Q.length}`;
 }
+let lastFlip = 0;
 function flip(){
-  if ($("study").classList.contains("hidden")) return;
+  if ($("study").classList.contains("hidden") || !current) return;
+  const now = Date.now(); if (now - lastFlip < 350) return; lastFlip = now;   // doppelte Tipps (iOS) abfangen
   const card = $("card"); card.classList.toggle("flipped");
-  if (card.classList.contains("flipped")) { $("flipRow").classList.add("hidden"); $("ansRow").classList.remove("hidden"); }
+  if (card.classList.contains("flipped")) current.seen = true;
+  // Sobald die Antwort einmal gezeigt wurde, bleiben die Bewertungsknöpfe aktiv – auch wenn die Karte zurückgedreht wird.
+  $("flipRow").classList.toggle("hidden", !!current.seen);
+  $("ansRow").classList.toggle("hidden", !current.seen);
 }
 function answer(known){
-  if (!current || !$("card").classList.contains("flipped")) return;
+  if (!current || !current.seen) return;
   const c = current.c, t = today();
   undoSnap = { Q: Q.map(x => ({c:x.c, failed:x.failed})), s: S.c[c.id] ? Object.assign({}, S.c[c.id]) : undefined, sess: Object.assign({}, session, {failedIds:new Set(session.failedIds)}) };
   Q.shift();
@@ -959,7 +964,7 @@ function answer(known){
 }
 function undo(){
   if (!undoSnap) return;
-  Q = undoSnap.Q; session = undoSnap.sess;
+  Q = undoSnap.Q; session = undoSnap.sess; lastFlip = 0;
   const id = Q[0].c.id;
   if (undoSnap.s === undefined) delete S.c[id]; else S.c[id] = undoSnap.s;
   if (!session.free) save();
@@ -1013,7 +1018,7 @@ $("homeBtn").onclick = () => { show("home"); renderHome(); };
 $("nextBtn").onclick = () => startSession(session.cards, Object.assign({}, session.opts));
 document.addEventListener("keydown", e => {
   if ($("study").classList.contains("hidden") || !$("confirmModal").classList.contains("hidden")) return;
-  if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!$("card").classList.contains("flipped")) flip(); }
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!current || !current.seen || !$("card").classList.contains("flipped")) flip(); }
   else if (e.key === "ArrowRight" || e.key === "2") answer(true);
   else if (e.key === "ArrowLeft" || e.key === "1") answer(false);
 });
@@ -1031,9 +1036,10 @@ $("resetBtn").onclick = () => confirmBox("Fortschritt zurücksetzen?", "Alle Kar
 
 
 // ---------- Version, Versionen, Installation ----------
-const APP_VERSION = 1, APP_FILE = "Lernkartei_1.html";
+const APP_VERSION = 2, APP_FILE = "Lernkartei_2.html";
 const VERSIONEN = [
-  [1, "17.12.2026", "Erste Fassung: 314 Karteikarten zu allen 9 Kapiteln des Münchner Skripts in 43 Lernpaketen, 6-Phasen-System mit sofortiger Wiederholung, Freies Üben, Rückgängig, Sicherungscode, App-Icon und installierbar."]
+  [1, "17.12.2026", "Erste Fassung: 314 Karteikarten zu allen 9 Kapiteln des Münchner Skripts in 43 Lernpaketen, 6-Phasen-System mit sofortiger Wiederholung, Freies Üben, Rückgängig, Sicherungscode, App-Icon und installierbar."],
+  [2, "17.12.2026", "Fehler behoben: Wurde die Karte nach dem Umdrehen noch einmal angetippt (oder auf dem iPhone doppelt erkannt), drehte sie zurück und „Gewusst“/„Nicht gewusst“ reagierten nicht mehr. Die Knöpfe bleiben jetzt aktiv, doppelte Tipps werden abgefangen."]
 ];
 let deferredPrompt = null;
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

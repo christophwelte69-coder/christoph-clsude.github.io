@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d6b66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lernkartei">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<title>Lernkartei: Lehren und Lernen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4efe4; --paper:#fffdf8; --ink:#1e2629; --muted:#6b6f68; --line:#e2d9c6;
+  --accent:#1d6b66; --accent-ink:#fff; --bad:#c4492f; --good:#2f8a4d;
+  --p0:#b9b2a3; --p1:#d9583b; --p2:#e38a35; --p3:#d9b23a; --p4:#9cb444; --p5:#55a25b; --p6:#2c7a5b;
+  --shadow:0 1px 0 rgba(0,0,0,.04), 0 8px 24px -12px rgba(60,40,10,.25);
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#171a1b; --paper:#22272a; --ink:#ece7dc; --muted:#a39e93; --line:#343a3d;
+    --accent:#4fb3a9; --accent-ink:#0d1a19; --shadow:0 8px 24px -12px rgba(0,0,0,.6); }
+}
+*{box-sizing:border-box}
+html,body{touch-action:manipulation;margin:0;background:var(--bg);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 48px}
+h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:650;letter-spacing:-.01em;margin:0}
+h1{font-size:1.65rem;line-height:1.15}
+h2{font-size:1.2rem}
+.sub{color:var(--muted);font-size:.92rem;margin-top:4px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:12px;font-weight:600;background:var(--paper);border:1px solid var(--line);min-height:48px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:36px;padding:7px 12px;font-size:.88rem;border-radius:10px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.stack>*+*{margin-top:14px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+.hidden{display:none!important}
+
+/* Kartei-Kasten */
+.box{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:118px;margin-top:6px}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.slot .bar{width:100%;border-radius:6px 6px 3px 3px;min-height:4px;transition:height .4s}
+.slot .n{font-weight:700;font-size:.9rem}
+.slot .l{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.legend{font-size:.8rem;color:var(--muted);margin-top:8px}
+.today{display:flex;gap:10px;margin-top:14px}
+.today .stat{flex:1;background:var(--bg);border-radius:12px;padding:10px 12px}
+.today .big{font-family:"Fraunces",serif;font-size:1.6rem;line-height:1}
+.today .lbl{font-size:.8rem;color:var(--muted)}
+
+/* Kapitel */
+.chap{border-top:1px solid var(--line)}
+.chap:first-child{border-top:0}
+.chap>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 2px;cursor:pointer}
+.chap>summary::-webkit-details-marker{display:none}
+.chap>summary .t{flex:1;font-weight:600}
+.chev{transition:transform .2s;color:var(--muted)}
+.chap[open] .chev{transform:rotate(90deg)}
+.topic{display:flex;align-items:center;gap:10px;padding:9px 2px 9px 6px}
+.topic input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.topic .tt{flex:1;min-width:0;font-size:.93rem}
+.topic .meta{font-size:.75rem;color:var(--muted)}
+.mini{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:4px}
+.mini i{display:block;height:100%}
+.pill{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.pill.due{background:var(--accent);color:var(--accent-ink)}
+.play{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+
+/* Lernen */
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.count{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.scene{perspective:1400px;margin:6px 0 16px}
+.card{display:grid;transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d;cursor:pointer;min-height:340px}
+.card.flipped{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px 20px 22px;display:flex;flex-direction:column;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 31px,color-mix(in srgb,var(--line) 70%,transparent) 31px 32px);background-position:0 64px}
+.face.back{transform:rotateY(180deg);background-image:none}
+.face .head{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted);margin-bottom:14px;background:var(--paper)}
+.face .head .tp{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phase-badge{font-weight:700;font-size:.72rem;padding:3px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.q{font-family:"Fraunces",serif;font-size:1.35rem;line-height:1.3;font-weight:500;flex:1;display:flex;align-items:center}
+.hint{font-size:.8rem;color:var(--muted);text-align:center;margin-top:16px}
+.a{font-size:1rem}
+.a p{margin:0 0 8px}
+.a ul{margin:0 0 8px;padding-left:20px}
+.a li{margin:3px 0}
+.a strong{color:var(--accent)}
+.qsmall{font-size:.85rem;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:12px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.answers .btn{min-height:56px;font-size:1rem}
+.btn.bad{background:color-mix(in srgb,var(--bad) 14%,var(--paper));border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--bad)}
+.btn.good{background:color-mix(in srgb,var(--good) 14%,var(--paper));border-color:color-mix(in srgb,var(--good) 40%,transparent);color:var(--good)}
+@media (prefers-color-scheme: dark){ .btn.bad{color:#ff8b72} .btn.good{color:#7fd69a} }
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mode{font-size:.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+
+/* Ergebnis */
+.result .big{font-family:"Fraunces",serif;font-size:2.4rem;line-height:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{background:var(--bg);border-radius:12px;padding:12px}
+.kv .lbl{font-size:.8rem;color:var(--muted)}
+
+/* Einstellungen */
+label.set{display:flex;align-items:center;gap:10px;padding:8px 0}
+label.set span{flex:1}
+select,textarea,input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{width:100%;min-height:90px;font-size:.8rem;font-family:ui-monospace,monospace}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:20px;z-index:10}
+.modal .panel{max-width:420px;width:100%}
+.how{font-size:.9rem;color:var(--muted)}
+.how b{color:var(--ink)}
+.sync{font-size:.75rem;color:var(--muted)}
+#verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:40;display:flex;align-items:center;gap:6px;background:rgba(17,80,76,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 5px 4px 10px;border-radius:99px;backdrop-filter:blur(6px)}
+#verBadge b{font-weight:700}
+#verBadge button{border:0;background:#fff;color:#11504c;font-size:11px;font-weight:700;border-radius:99px;padding:4px 9px}
+#verBadge button.inst{background:#d8f0ec}
+@media(max-width:380px){#verBadge span{max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.vi{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.vi:first-child{border-top:0}
+.vn{width:34px;height:34px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-weight:700}
+.vi.cur .vn{background:var(--accent);color:var(--accent-ink)}
+.vlist{max-height:60vh;overflow:auto;font-size:.9rem}
+.wrap{padding-top:calc(44px + env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<div id="verBadge"></div>
+<div class="modal hidden" id="verModal"><div class="panel stack">
+  <div class="row"><h2 class="grow">Versionen</h2><button class="btn small" id="verClose">✕</button></div>
+  <div class="vlist" id="vlist"></div>
+</div></div>
+<div class="modal hidden" id="instModal"><div class="panel stack">
+  <h2>Als App installieren</h2>
+  <div class="sub" id="instText"></div>
+  <button class="btn primary block" id="instClose">Verstanden</button>
+</div></div>
+<div class="wrap">
+
+<!-- Startseite -->
+<section id="home" class="stack">
+  <header>
+    <div class="mode">Lernkartei · 6 Phasen</div>
+    <h1>Pädagogische Psychologie des Lehrens und Lernens</h1>
+    <div class="sub">Münchner Skript 2.0 · <span id="totalCards"></span> Karten in <span id="totalTopics"></span> Lernpaketen</div>
+  </header>
+
+  <div class="panel">
+    <div class="row"><h2 class="grow">Dein Karteikasten</h2><span class="sync" id="sync"></span></div>
+    <div class="box" id="box"></div>
+    <div class="today">
+      <div class="stat"><div class="big" id="dueN">0</div><div class="lbl">heute fällig</div></div>
+      <div class="stat"><div class="big" id="newN">0</div><div class="lbl">neue Karten</div></div>
+      <div class="stat"><div class="big" id="doneN">0</div><div class="lbl">ganz gelernt</div></div>
+    </div>
+    <div style="margin-top:14px" class="stack">
+      <button class="btn primary block" id="startBtn">Lernen starten</button>
+      <div class="sub" id="startInfo" style="text-align:center"></div>
+      <button class="btn block" id="freeBtn">Freies Üben (ohne Phasenwertung)</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="margin-bottom:4px">
+      <h2 class="grow">Kapitel &amp; Lernpakete</h2>
+      <button class="btn small" id="allBtn">Alle</button>
+      <button class="btn small" id="noneBtn">Keine</button>
+    </div>
+    <div class="sub" style="margin-bottom:6px">Häkchen = Paket ist beim Lernen dabei. ▶ lernt nur dieses Paket.</div>
+    <div id="chapters"></div>
+  </div>
+
+  <details class="panel">
+    <summary style="cursor:pointer;font-weight:600">So funktioniert das Phasensystem</summary>
+    <div class="how stack" style="margin-top:10px">
+      <p>Jede Karte wandert durch <b>6 Phasen</b>. Neue Karten kommen in kleinen Paketen dazu.</p>
+      <p><b>Gewusst</b> → eine Phase weiter. Die Pause bis zur nächsten Abfrage wächst: Phase 1: 1 Tag · Phase 2: 2 Tage · Phase 3: 4 Tage · Phase 4: 8 Tage · Phase 5: 16 Tage · <b>Phase 6 = gelernt</b>.</p>
+      <p><b>Nicht gewusst</b> → zurück in Phase 1. Die Karte kommt in derselben Runde nach wenigen Karten <b>gleich wieder</b>, bis du sie kannst, und morgen noch einmal.</p>
+      <p>Schon eine neue Karte, die du sofort weißt, springt in Phase 2. Am Ende kann jede Karte jedes Thema, wenn alle in Phase 6 liegen.</p>
+      <p><b>Freies Üben</b> fragt die gewählten Pakete ohne Wertung ab – gut kurz vor der Prüfung.</p>
+      <p>Tastatur: Leertaste = umdrehen, ← = nicht gewusst, → = gewusst.</p>
+    </div>
+  </details>
+
+  <details class="panel" id="settings">
+    <summary style="cursor:pointer;font-weight:600">Einstellungen &amp; Sicherung</summary>
+    <div style="margin-top:8px">
+      <label class="set"><span>Karten pro Runde</span>
+        <select id="setBatch"><option>10</option><option>15</option><option>20</option><option>30</option><option>50</option></select></label>
+      <label class="set"><span>Neue Karten pro Runde</span>
+        <select id="setNew"><option>0</option><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option></select></label>
+      <label class="set"><span>Reihenfolge</span>
+        <select id="setOrder"><option value="skript">wie im Skript</option><option value="mix">gemischt</option></select></label>
+      <div class="stack" style="margin-top:10px">
+        <div class="sub">Fortschritt sichern oder auf ein anderes Gerät übertragen: Code kopieren und dort einfügen.</div>
+        <div class="row"><button class="btn small" id="copyBtn">Sicherungscode kopieren</button><button class="btn small" id="showImport">Code einfügen</button></div>
+        <div id="importBox" class="hidden stack">
+          <textarea id="importTxt" placeholder="Sicherungscode hier einfügen"></textarea>
+          <button class="btn small" id="importBtn">Fortschritt übernehmen</button>
+        </div>
+        <button class="btn small" id="resetBtn" style="color:var(--bad)">Gesamten Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- Lernen -->
+<section id="study" class="hidden">
+  <div class="topbar">
+    <button class="btn small" id="backBtn" aria-label="Zurück">✕</button>
+    <div class="progress"><i id="prog"></i></div>
+    <span class="count" id="cnt"></span>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-bottom:2px">
+    <span class="mode" id="modeLbl"></span>
+    <button class="btn small hidden" id="undoBtn">↶ Rückgängig</button>
+  </div>
+  <div class="scene">
+    <div class="card" id="card" role="button" tabindex="0" aria-label="Karte umdrehen">
+      <div class="face front">
+        <div class="head"><span class="tp" id="fTopic"></span><span class="phase-badge" id="fPhase"></span></div>
+        <div class="q" id="fQ"></div>
+        <div class="hint">Antippen zum Umdrehen</div>
+      </div>
+      <div class="face back">
+        <div class="head"><span class="tp" id="bTopic"></span><span class="phase-badge" id="bPhase"></span></div>
+        <div class="qsmall" id="bQ"></div>
+        <div class="a" id="bA"></div>
+      </div>
+    </div>
+  </div>
+  <div id="flipRow"><button class="btn primary block" id="flipBtn">Antwort zeigen</button></div>
+  <div id="ansRow" class="answers hidden">
+    <button class="btn bad" id="noBtn">✗ Nicht gewusst</button>
+    <button class="btn good" id="yesBtn">✓ Gewusst</button>
+  </div>
+</section>
+
+<!-- Ergebnis -->
+<section id="result" class="hidden stack">
+  <div class="panel result stack">
+    <div class="mode" id="rMode">Runde geschafft</div>
+    <h1 id="rTitle">Gut gemacht!</h1>
+    <div class="grid2">
+      <div class="kv"><div class="big" id="rYes" style="color:var(--good)">0</div><div class="lbl">auf Anhieb gewusst</div></div>
+      <div class="kv"><div class="big" id="rNo" style="color:var(--bad)">0</div><div class="lbl">nicht gewusst – wiederholt</div></div>
+    </div>
+    <div class="sub" id="rInfo"></div>
+    <button class="btn primary block" id="nextBtn">Nächste Runde</button>
+    <button class="btn block" id="homeBtn">Zum Karteikasten</button>
+  </div>
+</section>
+
+</div>
+
+<div class="modal hidden" id="confirmModal">
+  <div class="panel stack">
+    <h2 id="cTitle">Sicher?</h2>
+    <div class="sub" id="cText"></div>
+    <div class="row"><button class="btn grow" id="cNo">Abbrechen</button><button class="btn grow" id="cYes" style="color:var(--bad)">Ja</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Karteikarten zum Münchner Skript 2.0 „Pädagogische Psychologie des Lehrens und Lernens“ (Loicht, 2016)
+// Format: K(Kapitel, Lernpaket, [[Frage, Antwort], ...])
+// In Antworten: Zeilen mit "- " werden zu Aufzählungspunkten, **fett** wird hervorgehoben.
+const CARDS = [];
+function K(chapter, topic, list) { list.forEach(([q, a]) => CARDS.push({ chapter, topic, q, a })); }
+
+const C1 = "1 Grundprozesse des Lernens";
+K(C1, "1.1 Was ist Lernen?", [
+["Wie definieren Hasselhorn & Gold (2013) Lernen?", "„Lernen ist ein Prozess, bei dem es zu **überdauernden Änderungen im Verhaltenspotenzial** als Folge von **Erfahrungen** kommt.“"],
+["Wie definiert Zimbardo (2008) Lernen – und warum muss Lernen „erschlossen“ werden?", "Lernen ist ein Prozess, der zu einer **relativ konsistenten Änderung des Verhaltens oder Verhaltenspotenzials** führt und auf **Erfahrung** aufbaut.\nLernen ist **nicht direkt beobachtbar** – es muss aus der Leistung, also dem beobachtbaren Verhalten, erschlossen werden."],
+["Wie definieren Seidl & Krapp (2014) Lernen?", "Lernen liegt vor, wenn es auf Grundlage von **Erfahrung** (selbst Erlebtem oder Wahrgenommenem) **beabsichtigt oder unbeabsichtigt** zu einer **relativ dauerhaften Veränderung im Wissen oder Verhalten** kommt."],
+["Unterscheide intentionelles, inzidentelles und programmiertes Lernen.", "- **Intentionell:** absichtlich, zielgerichtet\n- **Inzidentell:** beiläufig, oft unbewusst, häufig effektiver, manchmal unerwünscht\n- **Programmiert:** Lerntempo und Lernschritte vorgegeben (Skinner, 1954)"],
+["Welche Verhaltensänderungen gelten NICHT als Lernen?", "- Angeborene Reaktionstendenzen (unbedingte Reflexe, Tropismus, Automatismen, Instinkte)\n- Prägung\n- Reifung bzw. Alterung\n- Vorübergehende Zustände (Ermüdung, sensorische Adaptation, Motivationslage, physiologische Einflüsse)"],
+["Nenne die vier Hauptströmungen der Auffassung von Lernen.", "1. Lernen als **Assoziationsbildung** (Pawlow, Thorndike)\n2. Lernen als **Verhaltensänderung** (Watson, Skinner, Bandura)\n3. Lernen als **Wissenserwerb / Informationsverarbeitung** (Atkinson & Shiffrin, Baddeley)\n4. Lernen als **Konstruktion von Wissen** (Piaget, Bartlett, Aebli)"],
+["Worauf beruhen Erkenntnisse beim Lernen als Assoziationsbildung?", "- **Kontiguität:** räumliche und zeitliche Berührung von Ereignissen\n- **Gesetz der Ähnlichkeit** (bzw. des Kontrasts): wahrgenommene Gleichheit/Ungleichheit\n- **Gesetz der Kausalität:** Wahrnehmung einer zeitlichen Abfolge"],
+["Wie definiert Lukesch (1998) Lernen im Sinne des Wissenserwerbs?", "Ein **bereichsspezifischer, komplexer und mehrstufiger Prozess**, der die Teilprozesse **Verstehen, Speichern und Abrufen** einschließt – vorausgesetzt, sie verlaufen erfolgreich und können zum **Gebrauch (Transfer)** des Wissens führen."],
+["Welche vier Phasen kennzeichnen Lernen als Informationsverarbeitung?", "1. **Vorbereitungsphase:** Aufmerksamkeit, Wahrnehmung, Reizuntersuchung\n2. **Aneignungsphase:** Verknüpfungsprozess\n3. **Speicherungsphase:** Kodierung (z. B. Bild + Sprache) und Speicherung\n4. **Erinnerungsphase:** Abruf → Dekodierung → Reaktion/Wiedergabe"],
+["Was ist der Unterschied zwischen deklarativem und prozeduralem Wissen (Kurzform)?", "- **Deklarativ:** Sachverhalte – Begriffe, Schemata, Regeln („wissen, dass“)\n- **Prozedural:** Fertigkeiten – psychomotorisch/kognitiv, z. B. Autofahren („wissen, wie“)"],
+["Welche Grundannahmen haben die fünf großen Lerntheorie-Familien?", "- **Behavioristisch:** äußere Einflüsse (Belohnung, Bestrafung) verursachen Verhaltensänderung\n- **Sozial-kognitiv:** Interaktion von Individuum und sozialer Umwelt\n- **Informationsverarbeitung (kognitiv):** Lernen durch Aufmerksamkeit, Gedächtnis, Denken\n- **Kognitiv-konstruktivistisch:** Lernende konstruieren Wissen selbst\n- **Sozial-konstruktivistisch:** Wissen entsteht gemeinsam in Interaktion"],
+]);
+
+K(C1, "1.4 Behaviorismus", [
+["Wie definieren Gerrig & Zimbardo (2008) den Behaviorismus? Wer ist der Begründer?", "Ein wissenschaftlicher Ansatz, der die Psychologie auf **messbares, beobachtbares Verhalten** reduziert.\nBegründer: **John B. Watson** (1878–1958). Innere Vorgänge gelten als „Black Box“ (Input → Output)."],
+["Nenne die drei Kernannahmen der behavioristischen Sichtweise.", "1. Lernen = **sichtbare Verhaltensänderung**\n2. Verhaltensänderungen sind direkte Verknüpfungen von **Umweltreizen (Stimuli)** und **Reaktionen**\n3. Aufbau von Verhalten wird stark über **Reiz-Reaktions-Kontingenzen** beeinflusst"],
+["Welchen Einfluss hat die behavioristische Lernforschung auf den Unterricht?", "- Hauptaufgabe des Lehrers: beobachtbares Verhalten verändern → verhaltensorientierte Lernziele\n- Unterschiedlichen Zeitbedarf der Schüler beachten\n- Aktive vs. passive Beteiligung unterscheiden → möglichst viel Aktivität\n- Angemessene Verhaltenskonsequenzen (Lob/Tadel)"],
+]);
+
+K(C1, "1.4.1 Klassisches Konditionieren – Grundlagen", [
+["Was ist klassisches Konditionieren (Seidl & Krapp, 2014)?", "Form des **assoziativen Lernens**: Ein **neutraler Reiz** wird wiederholt mit einem bedeutungsvollen **unkonditionierten Reiz** dargeboten. Danach löst der vorher neutrale Reiz allein die nun **konditionierte Reaktion** aus.\nKurz (Woolfolk): Verknüpfung **unwillkürlicher Reaktionen** mit neuen Reizen."],
+["Erkläre NS, UCS, UCR, CS und CR am Pawlowschen Hund.", "- **NS** (neutraler Stimulus): Glocke – löst zunächst nichts aus\n- **UCS** (unkonditionierter Stimulus): Futter – löst natürlich eine Reaktion aus\n- **UCR** (unkonditionierte Reaktion): Speichelfluss auf Futter – angeboren\n- **CS** (konditionierter Stimulus): Glocke nach der Konditionierung\n- **CR** (konditionierte Reaktion): Speichelfluss auf die Glocke – gelernt"],
+["Was bedeutet Kontiguität beim klassischen Konditionieren?", "**Zeitliche (oder räumliche) Nähe** von NS und UCS.\nWoolfolk: Assoziation zweier Ereignisse durch wiederholte räumlich-zeitliche Paarung.\nBsp.: Nur wenn der Glockenton **unmittelbar vor** dem Futter erklingt, wird er zum CS."],
+["Was bedeutet Kontingenz (Seidl & Krapp, 2014)?", "Die **bedingte Wahrscheinlichkeitsbeziehung** zwischen zwei Ereignissen – der Reiz sagt zuverlässig voraus, dass das Ereignis kommt.\nHoch z. B., wenn auf A in 95 % der Fälle B folgt."],
+["Beschreibe die drei Phasen des klassischen Konditionierens am Schulbeispiel „Lehrer – Tadel – Furcht“.", "1. **Vor der Konditionierung:** Tadel (UCS) → Furcht (UCR); Lehrer (NS) → keine Reaktion\n2. **Konditionierungsphase:** Lehrer (NS) wird wiederholt mit Tadel (UCS) gepaart → Furcht (UCR)\n3. **Nach der Konditionierung:** Lehrer (CS) → Furcht (CR)"],
+["Was wird beim klassischen Konditionieren gelernt – und was spielt keine Rolle?", "Es wird **keine neue Reaktion** gelernt, sondern nur eine **neue Reiz-Reaktions-Verbindung**.\n**Motivation und Einsicht** spielen keine Rolle."],
+["Beschreibe die Phasen des Pawlow-Experiments (1905).", "1. **Kontrollphase:** Futter (UCS) → Speichelfluss (UCR); Glocke (NS) → kein Speichel\n2. **Konditionierungsphase:** Paarung Glocke + Futter → Speichelfluss\n3. **Nach der Konditionierung:** Glocke (CS) allein → Speichelfluss (CR)"],
+["Welche zeitliche Anordnung von CS und UCS funktioniert am besten, welche am schlechtesten?", "- **Verzögerte Konditionierung** (CS beginnt vor UCS und überlappt): am effektivsten\n- **Simultane** Konditionierung: eher schlecht\n- **Rückwärtskonditionierung** (UCS vor CS): besonders schlecht"],
+["Nenne unabhängige und abhängige Variablen beim klassischen Konditionieren.", "**Unabhängig (was ich verändere):** Anzahl der Durchgänge, Intensität/Qualität der Reize, zeitlicher Abstand CS–UCS\n**Abhängig (was ich messe):** Stärke der CR (Amplitude), Zeitdauer CS/CR, Erwerbsrate, Löschungsresistenz"],
+["Was zeigten Rescorla (1988) und Kamin (1969) zum Erwerb?", "- **Rescorla:** Kontiguität allein reicht nicht – der CS muss das Auftreten des UCS **zuverlässig vorhersagen (Kontingenz)**.\n- **Kamin:** Konditionierung geht am schnellsten, wenn sich der CS deutlich von anderen Reizen abhebt (**Informativität**).\nFazit: Ein NS wird nur dann effektiver CS, wenn er **kontingent und informativ** ist."],
+]);
+
+K(C1, "1.4.1 Klassisches Konditionieren – Prozesse", [
+["Was ist Reizgeneralisierung?", "Automatische **Erweiterung der Reaktion auf ähnliche Reize**, die nie mit dem UCS gepaart wurden.\nJe ähnlicher dem CS, desto stärker die Reaktion (**Generalisierungsgradient**). In der Natur ein „Sicherheitspolster“ (ähnlicher Raubtierlaut → Flucht)."],
+["Was ist Reizdiskrimination und wie wird sie geschärft?", "Der Organismus lernt, **unterschiedlich auf Reize zu reagieren**, die sich vom CS entlang einer Dimension unterscheiden (Farbe, Tonhöhe). Bsp.: Maus flieht nur vor getigerten Katzen.\n**Diskriminationstraining:** Nur ein Reiz tritt mit dem UCS auf, die anderen wiederholt ohne UCS."],
+["Was ist Extinktion beim klassischen Konditionieren?", "Die CR geht verloren, wenn über längere Zeit **nur noch der CS** (ohne UCS) dargeboten wird – sie wird immer schwächer, bis sie ausbleibt.\nMerke: Eine CR vollständig zu **löschen ist schwieriger, als sie zu erwerben**."],
+["Was versteht man unter spontaner Remission und Ersparnis?", "- **Spontane Remission:** Eine gelöschte CR tritt nach einer **Ruhephase** in schwacher Form wieder auf („aus den Augen, aber nicht aus dem Sinn“).\n- **Ersparnis:** Bei erneuter Konditionierung wird die Reaktion **schneller wieder erlernt** als beim ersten Mal."],
+["Was ist Konditionierung höherer Ordnung?", "Ein NS wird mit einem bereits etablierten **CS1** gepaart und löst danach ebenfalls die CR aus → er wird zum **CS2**. Der CS ist zum „Stellvertreter“ des UCS geworden.\nBsp. Schule: Angst vor dem Lehrer überträgt sich auf das **Fach**."],
+["Worin unterscheidet sich assoziative Konditionierung von Konditionierung höherer Ordnung?", "- **Assoziativ:** CS1 und CS2 werden **vor** dem Aufbau der Konditionierung miteinander gekoppelt.\n- **Höhere Ordnung:** Erst wird konditioniert, **dann** werden die Reize gekoppelt."],
+["Warum ist Konditionierung höherer Ordnung so bedeutsam?", "- Nicht mehr an einen **biologisch relevanten Reiz** gebunden\n- Verhalten durch ein **unbegrenztes Repertoire** von Reizen kontrollierbar\n- Umfasst auch Assoziationen zwischen Reizen als Signale von Lust und Schmerz\n- Wichtig zum Verständnis **komplexen menschlichen Verhaltens**"],
+]);
+
+K(C1, "1.4.1 Klassisches Konditionieren – Anwendung", [
+["Beschreibe das Experiment „Der kleine Albert“ (Watson & Rayner, 1920).", "**Ziel:** zeigen, dass Furcht durch Paarung eines NS mit etwas Furchtauslösendem entsteht.\n**Methode:** Gongschlag (UCS → Angst) wurde mit einer **weißen Ratte** (NS) gekoppelt.\n**Ergebnis:** Albert zeigte danach Angst (CR) auf die Ratte (CS)."],
+["Was gilt für konditionierte Furchtreaktionen?", "- Halten oft **jahrelang** an, auch ohne erneuten UCS → schwer zu löschen\n- Bei **intensiver Angst** reicht schon eine **einmalige Kopplung** (z. B. Autounfall bei Regen → Panik bei Regen im Auto)"],
+["Was ist Gegenkonditionierung? Beschreibe „Little Peter“ (Mary Cover-Jones, 1924).", "Abbau von Angst durch **Kopplung des gefürchteten Objekts mit einer angenehmen Situation**.\nPeter (3 J.) hatte Angst vor Ratten (generalisiert auf Kaninchen, Watte, Pelz). Während er **Eis aß**, wurde die Ratte schrittweise näher gebracht → nach mehreren Sitzungen keine Angst mehr."],
+["Beschreibe die systematische Desensibilisierung nach Wolpe (1958).", "Grundidee: **Entspannung und Angst sind unvereinbar.**\n1. **Angsthierarchie** erstellen (schwächste → stärkste Situation)\n2. **Entspannungstechnik** erlernen\n3. Hierarchie **mental** durcharbeiten, bei Angst entspannen\n4. Hierarchie **real** durcharbeiten"],
+["Was ist Reizüberflutung (Flooding)?", "Die Person wird dem CS **möglichst intensiv** ausgesetzt, bis die Angstreaktion aus **körperlicher Erschöpfung** ausbleibt → Erleichterung in Gegenwart des CS.\nWichtig: **Ausweichreaktion verhindern.** Malleson (1959) wandte es erfolgreich bei Prüfungsangst an."],
+["Was ist Aversionstherapie?", "Systematischer Aufbau von Angstreflexen, um **unerwünschtes Verhalten zu blockieren**.\nBsp. Alkoholiker: Griff zum alkoholischen Getränk (CS) wird mit einem Strafreiz (z. B. Elektroschock) gekoppelt."],
+["Was ist Extinktion als Verfahren zur Verhaltensänderung?", "Die Person wird dem für sie **aversiven CS ausgesetzt**, ohne dass erneut der UCS folgt → das Reaktionspotenzial für die CR soll sich **erschöpfen**."],
+["Wie lässt sich Schulangst lerntheoretisch erklären?", "- **Angst vor der Lehrperson:** klassisches Konditionieren (Lehrer gepaart mit Tadel)\n- **Übertragung auf Fächer/Schule:** Konditionieren höherer Ordnung\n- Prüfungsangst = sich mit Schwierigkeiten beschäftigen, bevor man sie hat"],
+["Welche Maßnahmen gegen Schul- und Prüfungsangst nennt das Skript?", "**Im Unterricht:** Klassenzimmer mit positiven Gefühlen verbinden, positives Klassenklima, Misserfolge nur auf **konkrete Aufgaben** beziehen (nicht auf Schule allgemein).\n**Behandlung (Desensibilisierung):** Angsthierarchie aufschreiben (schwächste = 1), völlig entspannen und Stufe für Stufe vorstellen, Pausen mit Entspannungsübungen."],
+["Nenne weitere Anwendungsbereiche des klassischen Konditionierens.", "- **Werbung:** Produkte mit angenehmen Gefühlen verknüpfen (konditionierte Glücksreaktionen)\n- **Immunsystem / Placebo-Effekt**\n- **Drogenabhängigkeit** und Tod durch Überdosis\n- Viele **Einstellungen und Emotionen** entstehen unbewusst durch Konditionierung"],
+]);
+
+K(C1, "1.4.2 Instrumentelles Lernen (Thorndike)", [
+["Beschreibe Thorndikes Puzzlebox-Experiment.", "Eine **hungrige Katze** sitzt im Käfig, davor Futter. Durch Tritt auf eine Taste öffnet sich die Tür.\nDie Katze zeigt zunächst spontanes Verhalten (Kratzen) – **Versuch und Irrtum (trial & error)**. Der zufällige Tritt auf die Taste führt zum Futter und wird mit der Zeit immer schneller ausgeführt."],
+["Nenne die drei Lerngesetze nach Thorndike.", "1. **Gesetz der Bereitschaft:** motivationale Bereitschaft, etwas als angenehm/unangenehm zu empfinden\n2. **Gesetz der Übung:** Übung stärkt eine Verknüpfung, Nicht-Übung schwächt sie\n3. **Gesetz des Effekts:** befriedigende Konsequenz → Reaktion wird wahrscheinlicher; unbefriedigende → unwahrscheinlicher (Bestrafung hat kaum Effekt)"],
+["Was ist das zentrale Ergebnis Thorndikes im Unterschied zum klassischen Konditionieren?", "Gelernt wird eine Verbindung zwischen **Reiz (S) und Reaktion (R)** – nicht zwischen zwei Reizen.\nDas Verhalten wird zum **Instrument**, um angenehme Konsequenzen herbeizuführen bzw. unangenehme zu vermeiden → **instrumentelles Konditionieren**."],
+]);
+
+K(C1, "1.4.3 Operantes Konditionieren – Grundlagen", [
+["Was ist operantes Konditionieren (Seidl & Krapp, 2014)? Was bedeutet „operant“?", "Eine Form des Lernens, bei der die **positiven oder negativen Konsequenzen** eines Verhaltens dessen **Auftretenswahrscheinlichkeit erhöhen bzw. verringern**.\n**Operant** = jedes Verhalten, das über seine beobachtbaren Effekte auf die Umwelt beschrieben werden kann („die Umwelt beeinflussend“)."],
+["Worin unterschied sich Skinner von Thorndike?", "Skinner fragte nicht nur, unter welchen Bedingungen sich Verhalten ändert, sondern wie man Verhalten durch einen **vorausgehenden Reiz unter Kontrolle** bringt – also gezielte **Kontrolle** statt bloßer Beobachtung."],
+["Beschreibe die Skinner-Box und ihr Schema.", "Die Ratte erhält Futter durch Hebeldrücken – aber nur, wenn ein **Licht** an ist.\nSchema: **S** (Licht an, diskriminativer Reiz) → **R** (Hebel drücken) → **S+** (Futter).\nDie Ratte lernt, nur bei Licht zu drücken: Verhalten ist durch den vorausgehenden Reiz kontrollierbar."],
+["Was ist ein diskriminativer Reiz? Was sind S^D und S^δ?", "Ein Reiz, der **auf ein erwünschtes Verhalten hinweist** – er signalisiert, dass Verhalten jetzt verstärkt wird.\n- **S^D** (positiv diskriminativ): signalisiert Verstärkung (Taube: grünes Licht)\n- **S^δ** (negativ diskriminativ): signalisiert keine Verstärkung (rotes Licht)\nBsp.: Ampel; im Unterricht ruhig sitzen, in der Pause laut sein."],
+["Welche Voraussetzungen hat operantes Konditionieren?", "- **Kontiguität:** zeitliche/räumliche Nähe von S – R – S+\n- **Kontingenz:** zuverlässige Beziehung zwischen Reaktion und Konsequenz\n- **Informativität:** diskriminativer Reiz hebt sich von der Umwelt ab"],
+["Erkläre die Reaktions-Konsequenz-Konstellation (Vierfeldertafel).", "- Angenehmes **darbieten** → **positive Verstärkung**\n- Unangenehmes **darbieten** → **Bestrafung Typ I**\n- Angenehmes **entziehen** → **Bestrafung Typ II**\n- Unangenehmes **entziehen** → **negative Verstärkung**\n- **Keine Konsequenz** → Löschung\n(positiv = man gibt etwas, negativ = man nimmt etwas weg)"],
+]);
+
+K(C1, "1.4.3 Operantes Konditionieren – Verstärker", [
+["Was ist ein Verstärker (Woolfolk)?", "Jede Art von **Konsequenz**, die das Verhalten, auf das sie folgt, **festigt** – sie erhöht die Auftretenswahrscheinlichkeit der Reaktion."],
+["Unterscheide positive und negative Verstärkung mit je einem Beispiel.", "- **Positiv:** angenehme Konsequenz wird **dargeboten** (Lob, Geld, Futter). Bsp.: Hausaufgaben gemacht → Süßigkeiten.\n- **Negativ:** aversiver Reiz wird **weggenommen**. Bsp.: Gemüse gegessen → Zimmer muss heute nicht aufgeräumt werden.\nBeide **erhöhen** das Verhalten!"],
+["Was ist ein aversiver Reiz und welche Nebenwirkungen haben zu viele davon im Klassenzimmer?", "Aversiv = unangenehm/irritierend; Organismen reagieren mit **Flucht oder Vermeidung**.\nNebenwirkungen: **Vandalismus, Gleichgültigkeit, Angst, Aggressivität, Unaufmerksamkeit**."],
+["Unterscheide primäre und sekundäre Verstärker.", "- **Primär:** wirken von Natur aus belohnend (Nahrung, Wasser), Wirkung nicht gelernt; Problem: **Sättigung**\n- **Sekundär (konditioniert):** Wirkung erst durch Paarung mit Primärverstärkern gelernt (Geld, Noten, Titel, Lob); leichter einsetzbar, setzen eine Lerngeschichte voraus – im Unterricht sehr verbreitet"],
+["Was sind Verstärkerpläne? Unterscheide kontinuierliche und intermittierende Verstärkung.", "Pläne, die **Häufigkeit/Regelmäßigkeit** der Verstärkung festlegen (Ferster & Skinner, 1957).\n- **Kontinuierlich:** jedes Mal verstärkt → schneller Aufbau, aber auch schneller Abbau\n- **Intermittierend:** nicht jedes Mal → gut zum Behalten, **hohe Löschungsresistenz**"],
+["Erkläre die vier intermittierenden Verstärkerpläne.", "- **Fixierter Quotenplan:** nach fester Anzahl Reaktionen (jede 5.) → hohe Reaktionsrate\n- **Variabler Quotenplan:** nach wechselnder Anzahl (Glücksspiel) → **höchste Reaktionsrate, größter Löschungswiderstand**\n- **Fixierter Intervallplan:** nach fester Zeit (Vokabeltest immer freitags) → kurz vor dem Termin steigt die Rate\n- **Variabler Intervallplan:** nach wechselnder Zeit (Test jederzeit möglich) → mäßige, sehr stabile Rate"],
+["Welche Gefahren haben fixierter und variabler Intervallplan in der Schule?", "- **Fixiert** (Test immer am letzten Wochentag): Schüler bereiten sich **nur für diesen Tag** vor.\n- **Variabel** (jederzeit Test/Aufruf): Gefahr von **Prüfungsangst**."],
+["Welche Verstärkungsstrategie gilt als „perfekt“? Was besagt der Bittermann-Effekt?", "Erst **kontinuierlich** verstärken (rascher Aufbau), dann **intermittierend** (hohes Niveau, hohe Löschungsresistenz).\n**Bittermann (1975):** Unter partieller Verstärkung erworbene Reaktionen sind **löschungsresistenter**. Bsp.: Schüler, der sich oft meldet, nicht jedes Mal aufrufen."],
+["Was besagt das Premack-Prinzip?", "Eine **bevorzugte, häufige Tätigkeit** kann als Verstärker für eine **seltene, weniger beliebte** Tätigkeit dienen (Premack, 1965).\nBsp.: Erst Matheaufgaben, dann Nintendo spielen; Rumtoben lassen, Wandertag."],
+["Was ist Verhaltensformung (Shaping) bzw. sukzessive Annäherung?", "Jeder **kleine Schritt** in Richtung des erwünschten Verhaltens wird verstärkt. Zunächst jedes Element, später nur noch **zielnähere Reaktionen**.\nBekannteste Anwendung: **programmierte Unterweisung** (Skinner)."],
+["Was ist Chaining (Kettenbildung)?", "Operantes Verfahren: Jeder Reaktion einer Kette folgt ein **konditionierter Verstärker**, der letzten ein **primärer Verstärker**.\nJedes Kettenglied ist **diskriminativer Reiz** für die nächste Reaktion und konditionierter Verstärker der vorherigen."],
+["Was ist differentielle Verstärkung? Was zeigte Tuckman (1992)?", "Nur verstärken, wenn **wirklich auf den positiven diskriminativen Reiz** reagiert wurde – nicht bei zufälligem Verhalten.\nTuckman: Hefte auf den Tisch legen → Lob. Wer dabei schwätzt, wird **nicht** verstärkt."],
+["Was sind Prompts und Fading?", "- **Prompts:** diskriminative **Hilfsreize** fürs Unterscheidungslernen. Bsp.: „Ist ‚singen‘ ein Verb?“ → keine Antwort → Hilfe: „Beschreibt das Wort eine Tätigkeit?“\n- **Fading:** Hilfsreize so schnell wie möglich wieder **ausblenden**, damit der eigentliche Reiz allein wirkt."],
+]);
+
+K(C1, "1.4.3 Operantes Konditionieren – Verhaltensaufbau", [
+["Welche Verstärkerklassen zum Verhaltensaufbau gibt es?", "- **Soziale Verstärker** (Lob, Zuwendung; negativ: kein Tadel)\n- **Tätigkeiten / Premack-Prinzip** (Rumtoben, Wandertag)\n- **Materielle Verstärker** (Token-Economy: Gutpunkte, Striche)\n- **Informationelle Verstärker** (Exploration, Lerntätigkeit selbst)\n- **Kontingenzverträge** (schriftlich: „Wenn A Verhalten X zeigt, bekommt A …“)"],
+["Was ist ein Token-System?", "Token (Münzen, Marken, Striche) werden durch erwünschtes Verhalten **verdient** und später gegen **reale Verstärker eingetauscht**."],
+["Welche Bedingungen für Token-Systeme nennen O'Leary & Drabman (1971)?", "- Verständlich erklären, welches Verhalten verstärkt wird\n- Regeln genau erklären, strikt einhalten, einsichtig machen\n- Token: einfach zu verteilen, **persönliches Eigentum**, Punktestand leicht überprüfbar, Vergabe stört den Unterricht kaum"],
+["Welche Vorteile haben Token-Systeme?", "- Universeller Einsatz, **kaum Sättigung**\n- Leicht anwendbar, keine Unterrichtsunterbrechung\n- Punktestand gut erkennbar\n- **Kurze Zeit** zwischen Verhalten und Verstärkung\n- Keine positive Lehrer-Schüler-Beziehung nötig\n- Breiter Umtausch in reale Verstärker"],
+]);
+
+K(C1, "1.4.3 Operantes Konditionieren – Bestrafung & Verhaltensabbau", [
+["Was ist Bestrafung und wie wirkt sie im Unterschied zur Verstärkung?", "Prozess, der zur **Schwächung oder Unterdrückung** von Verhalten führt.\nSie senkt nicht wirklich die Auftretenswahrscheinlichkeit, sondern **unterdrückt** das Verhalten nur in der Situation – die **Tendenz bleibt bestehen**."],
+["Unterscheide Bestrafung Typ I und Typ II.", "- **Typ I (positive Bestrafung):** Darbietung eines **aversiven Reizes** (z. B. Bußgeld)\n- **Typ II (negative Bestrafung):** **Entzug eines angenehmen Reizes** (z. B. Fernsehverbot) – gilt als „humanere“ Strafe"],
+["Wann sind Strafreize wirksam?", "- Das unerwünschte Verhalten ist **nicht stabil etabliert** und nicht stark motiviert\n- Strafe erfolgt **sofort, ausreichend stark**, am Anfang **immer**\n- Es wird ein **Alternativverhalten** angeboten und positiv verstärkt\nAusnahme: **informative Strafreize** (Kritik, Korrektur) in wertschätzender Atmosphäre sind sehr wirksam."],
+["Welche Grundregeln gelten für Bestrafung Typ I?", "- Gleich zu **Beginn der Verhaltenskette** strafen (milde Strafe reicht)\n- Gutes Lehrer-Schüler-Verhältnis\n- Strafe **sofort** und ausreichend stark\n- **Begründen**, Alternativen beschreiben\n- Aversive Reize variieren (Gewöhnung), Warnstimuli aufbauen"],
+["Welche unerwünschten Nebeneffekte hat Bestrafung im Unterricht?", "- **Gegenaggression**, Angst, Ärger, verletztes Selbstbild → negative Gefühle werden (klassisch konditioniert) mit Schule verknüpft\n- Strafe bedeutet **Aufmerksamkeit** → kann verstärkend wirken (O'Leary: leise/allein tadeln)\n- Inkonsequente Strafe kann Verhalten sogar verstärken\n- Bestrafter erfährt kein **Alternativverhalten**\n- Interesse entsteht nicht durch Bestrafung von Desinteresse\n- **Beziehung** leidet\nWichtig: nach Strafe auch wieder verstärken!"],
+["Was kritisierte Skinner (1989) an strafenden Lehrern?", "Ein strafender Lehrer bringt Schülern bei, dass **Bestrafung ein Weg ist, Probleme zu lösen**. Das eigentliche Ziel – das Verhalten auszulöschen – erreicht er nicht, nimmt aber Nebeneffekte in Kauf, die seine Arbeit langfristig erschweren."],
+["Was sind Response-Cost und Time-out?", "Zwei Formen der Bestrafung Typ II:\n- **Response-Cost:** Verstärker-/Privilegienentzug, z. B. Token nach festen Regeln abziehen (Verhaltensvertrag) → keine emotionalen Nebenwirkungen\n- **Time-out:** Person wird 5–15 Min. aus der verstärkenden Situation genommen. Problem: Ausschluss aus langweiligem Unterricht kann **verstärkend** wirken."],
+["Nenne die Möglichkeiten zum Verhaltensabbau.", "Stimuluskontrolle · operante Löschung · Bestrafung Typ I · Bestrafung Typ II · **Verstärkung inkompatiblen Verhaltens** · negative Praxis · Verhaltensverhinderung · Verzögerung des Handlungsablaufs · Gedankenstopp\nImmer **mit Aufbau von Alternativverhalten kombinieren**!"],
+["Was ist Stimuluskontrolle beim Verhaltensabbau?", "Verhalten über Hinweisreize steuern:\n1. Reize **vermeiden**, die bisher zu Störverhalten führten (z. B. lange Lehrermonologe, Überforderung)\n2. Reize **schaffen**, die zu erwünschtem Verhalten führten (interessanter Unterricht)\nVorteil: leicht einsetzbar, keine negativen Nebenwirkungen."],
+["Was ist operante Löschung und welche Probleme hat sie?", "Auf zuvor verstärktes Verhalten folgt **keine Konsequenz mehr** (Ignorieren).\nProbleme: Verstärker oft schwer identifizierbar, Mitschüler reagieren trotzdem, anfangs **Zunahme** des Verhaltens (Frustration), Wut-/Enttäuschungsreaktionen. Grenzen: selbstverstärkendes Verhalten (Aggression), Selbstgefährdung.\nNur **zusammen mit Verhaltensaufbau** einsetzen."],
+["Warum gilt die Verstärkung inkompatiblen Verhaltens als beste Methode zum Verhaltensabbau?", "Verhaltensweisen, die nicht gleichzeitig möglich sind (Stuhlschaukeln vs. ruhig sitzen), werden genutzt: **erwünschtes Verhalten wird gefördert**.\nVorteile: positive Kontrollmethode, gut kombinierbar, langanhaltend, oft vollständiger Abbau, konstruktiv.\nNachteil: unerwünschtes Verhalten bleibt länger bestehen."],
+["Was ist negative Praxis (negative Übung)?", "Störendes Verhalten wird **auf Aufforderung lange wiederholt**, bis es nicht mehr verstärkend, sondern neutral/aversiv wirkt (Sättigung, Ermüdung).\nBsp.: Schüler macht Tierlaute → soll im Nebenraum mehrere 10-Minuten-Perioden lang Tierlaute machen."],
+["Was sind Verhaltensverhinderung, Verzögerung des Handlungsablaufs und Gedankenstopp?", "- **Verhaltensverhinderung:** unvereinbare Reaktion einsetzen (bis 20 zählen statt schimpfen; keine Zigaretten einstecken)\n- **Verzögerung:** Handlungsablauf verkomplizieren (Zeitung wegschließen, Schlüssel weit weg)\n- **Gedankenstopp:** bei unerwünschtem Gedanken energische Körperreaktion (Hände ballen), innerer Impuls („Nein!“), unvereinbare Alternative (Singen)"],
+]);
+
+K(C1, "1.4.4 Klassisch vs. operant", [
+["Vergleiche klassisches und operantes Konditionieren.", "**Klassisch:** Kernpunkt Reflexe/Emotionen · Prinzip **Kontiguität + Signalfunktion** · Reaktion vom Reiz **ausgelöst (elicit)** · Lernprozess zielt auf den **Reiz** · zentral: **vorausgehende** Bedingungen\n**Operant:** Kernpunkt **Konsequenzen** · Prinzip **Kontingenz** (Dreifachkontingenz Reiz–Reaktion–Konsequenz) · Reaktion vom Organismus **selbst hervorgebracht (emit)** · zielt auf das **Verhalten** · zentral: **nachfolgende** Bedingungen"],
+]);
+
+K(C1, "1.4.5 Erlernte Hilflosigkeit", [
+["Was ist erlernte Hilflosigkeit?", "Die **Erwartung, unvermeidbare aversive Ereignisse nicht kontrollieren** zu können (Edelmann & Wittmann).\nSeligman (1979): Menschen, die überzeugt sind, Ergebnisse ihrer Bemühungen nicht mehr kontrollieren zu können, sind im Zustand erlernter Hilflosigkeit."],
+["Beschreibe das Hunde-Experiment von Seligman & Maier (1967).", "1. **Vorexperiment:** Hunde im Geschirr fixiert erhalten **unvermeidbare** Stromschläge.\n2. **Shuttle-Box:** Bei Lichtsignal wird eine Hälfte elektrifiziert – über eine Barriere könnten die Hunde fliehen.\nErgebnis: Die vorher hilflosen Hunde **versuchten nicht zu fliehen** – sie hatten gelernt, nicht entkommen zu können."],
+["Welche drei Folgen erlernter Hilflosigkeit beschreibt Seligman?", "1. **Motivationales Defizit:** Apathie, Resignation, Passivität\n2. **Kognitives Defizit:** Schwierigkeit zu lernen, dass die eigene Reaktion etwas bewirkt\n3. **Emotionales Defizit:** Angst, Niedergeschlagenheit, Depression"],
+["Wie kann man gegen Hilflosigkeit immunisieren (Seligman, 1995)?", "a) **Inkompatible Erfahrungen:** viele kontrollierbare Situationen erlebt haben\nb) **Diskriminative Kontrolle:** hilflos im Büro heißt nicht hilflos zu Hause (Lehrer A ≠ Lehrer B)\nc) **Relative Bedeutung:** Hilflosigkeit überträgt sich von stark traumatisierenden auf weniger bedeutsame Situationen, nicht umgekehrt"],
+["Welche drei Attributionsdimensionen spielen bei erlernter Hilflosigkeit eine Rolle?", "1. **Internal vs. external:** „nur ich kann es nicht“ (persönliche Hilflosigkeit, Selbstwertverlust) vs. „keiner kann es“ (universelle Hilflosigkeit)\n2. **Global vs. spezifisch:** „ich bin für Schule untauglich“ (stark selbstwertschädigend) vs. „ich bin nur in Musik nicht gut“\n3. **Stabil vs. variabel:** „ich werde nie gut sein“ vs. „jetzt war ich nicht so gut“"],
+["Was ist Re-Attribuierungstraining?", "Schüler lernen, Misserfolge nicht auf **mangelnde Fähigkeit**, sondern auf **mangelnde Anstrengung** zurückzuführen – denn Anstrengung ist **kontrollierbar** (variable Attribution)."],
+["Was zeigte die Altersheim-Studie von Langer?", "Bewohner eines Stockwerks durften **Blumen gießen und ihr Essen selbst wählen**, das andere behielt die Routine.\nErgebnis: Die Gruppe mit **Kontrolle** zeigte besseres Wohlbefinden, besseren Zustand und sogar eine **geringere Sterberate**."],
+]);
+
+K(C1, "1.5 Lernen am Modell (Bandura)", [
+["Was ist die sozial-kognitive Theorie (Woolfolk, 2014)?", "Eine Theorie, die **kognitive Faktoren** wie Überzeugungen, Selbstwahrnehmungen und Erwartungen in **sozialen Lernprozessen** berücksichtigt. Begründer: **Albert Bandura** (1963)."],
+["Wie definieren Tausch & Tausch (1971) Beobachtungslernen?", "Das Verhalten eines Individuums ändert sich aufgrund der **Wahrnehmung des Verhaltens anderer (Modelle)** oder verbaler Darstellungen davon – in Richtung **größerer Ähnlichkeit** mit dem beobachteten Verhalten."],
+["Was kritisierte Bandura am Behaviorismus?", "Skinners operantes Konditionieren reicht nicht zur Erklärung menschlichen Lernens. Der Mensch ist **aktiv** beteiligt, verarbeitet Informationen gedanklich, bevor er reagiert, und lernt auch durch **Beobachtung** – nicht nur durch eigene Konsequenzen.\nSkinner dagegen: kognitive Prozesse begleiten Verhalten evtl., beeinflussen es aber nicht."],
+["Was ist der (triadische) reziproke Determinismus?", "Wechselseitiges Einwirken von drei Einflüssen:\n- **Person** (Ziele, Selbstwirksamkeit, Ergebniserwartungen, Attributionen, Selbststeuerung)\n- **Umwelt** (Modelle, Unterweisung, Rückmeldung, Ressourcen, Folgen)\n- **Verhalten** (Zielfortschritt, Motivation, Lernen, Handlungen, Entscheidungen)\nBsp.: Aggressives Kind erwartet Feindseligkeit → wird aggressiver → andere werden es auch."],
+["Welche Faktoren beeinflussen das Beobachtungslernen?", "- **Entwicklungsstand** (Strategien, Aufmerksamkeit)\n- **Ansehen und Kompetenz des Modells**\n- **Stellvertretende Konsequenzen** (was passiert dem Modell?)\n- **Ergebniserwartung** (bringt das Verhalten Erfolg?)\n- **Ziele** (hilft es mir beim Ziel?)\n- **Selbstwirksamkeit** (kann ich das?)"],
+["Nenne die vier Prozesse des Beobachtungslernens.", "**Aneignung (Kompetenzerwerb):**\n1. **Aufmerksamkeit** – Verhalten anschauen\n2. **Gedächtnis** – merken\n**Ausführung (Performanz):**\n3. **Motorische Reproduktion** – wiedergeben\n4. **Motivation** – ausführen wollen"],
+["Wovon hängen die Aufmerksamkeitsprozesse beim Modelllernen ab?", "1. **Modell:** hoher Status, Ausstrahlung, hebt sich ab (Figur-Hintergrund)\n2. **Beobachter:** Motivation, Wahrnehmungsfähigkeit, Fähigkeit zum Nachvollzug\n3. **Beziehung:** Ähnlichkeit, Sympathie\nSchule: kompetente, freundliche, begeisterungsfähige Lehrer werden beachtet."],
+["Welche drei Arten von Modellen gibt es?", "- **Natürliche Modelle:** direkter Kontakt (Eltern, Lehrer, Mitschüler)\n- **Symbolische Modelle:** Cartoons, Zeichentrickfiguren\n- **Sprachlich formulierte Erläuterungen:** Schritt-für-Schritt-Anleitung (Plakat mit Rechenweg)"],
+["Was passiert in der Gedächtnis- und der Reproduktionsphase?", "- **Gedächtnis:** Handlungen werden **symbolisch kodiert** und in Schemata überführt; Wiederholung (mental oder körperlich) nötig.\n- **Motorische Reproduktion:** Verhalten muss **geübt** werden; Fehler werden durch Selbstbeobachtung/Feedback bemerkt. Lehrer: nur **informative**, keine negativen Rückmeldungen."],
+["Welche drei Formen der Verstärkung unterscheidet Bandura?", "- **Direkte Verstärkung:** Beobachter ahmt nach und wird selbst verstärkt\n- **Stellvertretende Verstärkung:** Beobachter sieht, dass das Modell belohnt wird → Nachahmungsbereitschaft steigt\n- **Selbstverstärkung:** Beobachter belohnt sich selbst (Ziel: Selbststeuerung)"],
+["Beschreibe die Bobo-Doll-Studie (Bandura, Ross & Ross, 1963).", "Vier Gruppen von Kindergartenkindern sahen: (1) reale Misshandlung einer Puppe, (2) aggressive Frau im Film, (3) aggressive Zeichentrickkatze, (4) keine Aggression.\nNach Frustration (Spielverbot) zeigten Gruppen 1–3 **etwa doppelt so viele aggressive Akte** wie die Kontrollgruppe → **Modelllernen**."],
+["Beschreibe die Bobo-Doll-Variation (Bandura, 1965) und ihr Ergebnis.", "Kinder sahen einen aggressiven Erwachsenen, der (1) **belohnt**, (2) **bestraft** oder (3) **nicht konsequenzt** wurde.\nGruppe 2 war deutlich weniger aggressiv. Als aber **Belohnung fürs Nachahmen** versprochen wurde, zeigten **alle** Kinder das Verhalten.\n→ Alle hatten **gleich gelernt** – nur die **Motivation zur Ausführung** unterschied sich (Lernen ≠ Verhalten)."],
+["Worin unterscheidet sich Beobachtungslernen vom Verstärkungslernen?", "- Klare Trennung von **Lernen** (Erwerb symbolischer Repräsentationen) und **Verhalten** – Lernen muss sich nicht sofort zeigen (z. B. Prüfungsangst hemmt Wiedergabe)\n- Lernen auch durch **stellvertretende Verstärkung**\n- Verstärkung hat **Informationsfunktion**: sie zeigt den Wert/die Angemessenheit eines Verhaltens"],
+["Nenne die fünf Effekte des Modelllernens.", "1. **Neuerwerb** von Verhaltensweisen (inkl. Schemata, kognitiver Strategien)\n2. **Hemmungseffekt:** Verhalten seltener nach beobachteten negativen Folgen\n3. **Enthemmungseffekt:** gehemmtes Verhalten tritt wieder auf, weil Modell es folgenlos/erfolgreich zeigt\n4. **Auslöseeffekt:** schon beherrschtes Verhalten wird ausgelöst (Klatschen im Konzert)\n5. **Nullwirkung:** Verhalten bekannt → kein Lerneffekt"],
+["Wie kann ein Lehrer kognitive Strategien modellieren?", "Er erklärt nicht nur, sondern **verbalisiert seine Gedanken** laut und nennt Gründe für sein Vorgehen (**Selbstverbalisierung**) – wichtig fürs Problemlösen.\nAuch ältere Mitschüler als Modelle (z. B. Zehnerübergang) stärken das Vertrauen in die eigene Leistungsfähigkeit."],
+["Nenne Thesen zur Wirkung medialer Gewalt. Welche gelten als widerlegt?", "Habitualisierung · Erregung · Stimulation · Suggestion (direkte Nachahmung) · lerntheoretische These · Rechtfertigung · Katharsis · Wirkungslosigkeit\n**Widerlegt:** die **Katharsishypothese** und die **Hypothese der Wirkungslosigkeit**."],
+["Wie kann ein Lehrer Aggressionsverhalten abbauen?", "- Fernsehsendungen vorsichtig und überlegt empfehlen\n- **Modell für nichtaggressives Verhalten** sein\n- Ehrliche Diskussionen über Aggression und Feindseligkeit\n- Auf das soziale und emotionale Klima achten"],
+["Grenze operantes Konditionieren vom Modelllernen ab.", "**Operant:** kognitive Prozesse nicht berücksichtigt; Lernen durch **eigene** Konsequenzen; Einfluss von außen (Belohner/Bestrafer)\n**Modelllernen:** kognitive und soziale Prozesse berücksichtigt; Lernen durch **Beobachtung** und evtl. Konsequenzen für das Modell; Einfluss durch Person, Umwelt, Verhalten (reziproker Determinismus)"],
+]);
+
+K(C1, "1.7–1.8 Kognitivismus & Konstruktivismus", [
+["Wie begreift die kognitive Sicht das Lernen?", "Als **aktiven geistigen Prozess** des **Erwerbs, Behaltens, Abrufens und Anwendens von Wissen**. Im Mittelpunkt stehen die inneren Denkprozesse."],
+["Vergleiche Behaviorismus und Kognitivismus.", "**Behaviorismus:** Lerninhalt = neue Verhaltensweisen/Assoziationen; Lerner **passiv** (unbeschriebenes Blatt); Tierlabor; Ziel: allgemeine Gesetze; Verstärkung **festigt Verhalten**\n**Kognitivismus:** Lerninhalt = **Wissen**, das neues Verhalten ermöglicht; Lerner **aktiv**, wählt aus; vielfältige Lernsituationen; Verstärkung als **Rückmeldung**"],
+["Was ist Konstruktivismus (Woolfolk, 2008)? Nenne die Kernannahmen.", "Lernen ist nicht nur Empfangen und Verarbeiten, sondern die **aktive und individuelle Konstruktion von Wissen**.\n- Wissen wird **individuell aufgebaut**, nicht mechanisch abgebildet\n- Lerner sucht aktiv nach Informationen, interpretiert sie, leitet Konzepte ab\n- Betonung von **Selbststeuerung** und Selbstkontrolle"],
+["Was kennzeichnet den kognitiven Konstruktivismus nach Piaget?", "- Fragt, wie **Logik und universales Wissen** entstehen\n- Wissen ist **subjektiv**, selbst aufgebaut, kein wirklichkeitsgetreues Abbild\n- Umwelt liefert Erfahrungen, das Kind muss sie **selbst verarbeiten**"],
+["Unterscheide radikalen und gemäßigten Konstruktivismus.", "- **Radikal:** kein eindeutiges Wissen über die Welt, jeder konstruiert eigene Wirklichkeit, Lernen selbst initiiert und überwacht (Lehrer überflüssig?)\n- **Gemäßigt:** Mitglieder einer Lerngemeinschaft beeinflussen sich gegenseitig; Lernen auch **extern** initiierbar – in der Pädagogischen Psychologie relevant"],
+["Was kennzeichnet den sozialen Konstruktivismus nach Wygotski?", "Erweitert den Konstruktivismus um die **soziale Komponente**: Wissen wird in **Interaktion** mit anderen und mit **kulturellen Hilfsmitteln** konstruiert; Lernen durch Teilnahme an gemeinsamen Aktivitäten."],
+]);
+
+const C2 = "2 Gedächtnis";
+K(C2, "2.1 Gedächtnisprozesse & Mehrspeichermodell", [
+["Wie definieren Gerrig & Zimbardo (2008) Gedächtnis?", "Die Fähigkeit, Informationen **aufzunehmen, zu speichern und bei Bedarf abzurufen**. Das Gedächtnis ist **kein passiver Speicher**, sondern hängt von der Aktivität des Lerners ab."],
+["Wovon hängt die Gedächtnisqualität ab?", "- Anzahl der **Wiederholungen**\n- **Zeitabstand** zwischen Lernen und Abruf\n- **Konzentration** und Aufmerksamkeit\n- Äußere/innere Umstände, **Interesse** am Stoff\n- Individuelle **Einstellung** zum Lernstoff"],
+["Nenne und erkläre die drei Gedächtnisprozesse.", "1. **Enkodierung:** Informationen gelangen ins System und werden in verwertbare Form umgewandelt\n2. **Speicherung:** Bewahrung der Information\n3. **Abruf:** gespeicherte Information im LZG „finden“"],
+["Aus welchen drei Speichern besteht das Mehrspeichermodell (Atkinson & Shiffrin, 1968)?", "**Sensorisches Register (Ultrakurzzeitgedächtnis)** → **Kurzzeitgedächtnis** → **Langzeitgedächtnis**"],
+["Was ist das sensorische Register / Ultrakurzzeitgedächtnis? Welche Arten gibt es?", "Speicher, der Sinnesinformationen **nur sehr kurz** behält.\n- **Ikonisch** (visuell)\n- **Echoisch** (auditiv)\n- **Taktil** (Tasten/Berühren)\nDauer: **1–3 Sekunden**; messbare Kapazität 4–7 Items."],
+["Was zeigte Sperling (1960) zum sensorischen Register?", "Die geringe gemessene Kapazität liegt nicht an einer begrenzten Aufnahme: Die sensorische Kapazität ist **wesentlich größer**, besteht aber nur **sehr kurze Zeit**."],
+["Was sind Vor- und Nachteile des Mehrspeichermodells?", "**Vorteile:** Vorläufer aktueller Modelle, in Grundzügen gültig; gestützt durch den **seriellen Positionseffekt**\n**Nachteile:** Craik & Lockhart: erklärt die unterschiedliche KZG-Kapazität nicht (5–9 Items, aber bis 20 bei Sätzen); vieles lässt sich nicht eindeutig KZG oder LZG zuordnen"],
+["Welche Konsequenzen hat das Mehrspeichermodell für Lehrkräfte?", "1. **Aufmerksamkeit gewinnen** (nur so: UKZG → AG)\n2. **Vorwissen aktivieren**\n3. Inhalte **gut geordnet** darbieten\n4. **Fehlkonzepte** berücksichtigen (Widersprüche aufdecken, neue Konzepte anwenden lassen)\n5. **Elaboration** anregen (tiefe Fragen, Verarbeitungszeit, aktive Aufgaben, verschiedene Gedächtnisteile – z. B. Rollenspiel)\n6. Nur Routinen parallel – bei schweren Aufgaben stört schon Hintergrundmusik"],
+]);
+
+K(C2, "2.2 Aufmerksamkeitsmodelle", [
+["Erkläre das Filtermodell nach Broadbent (1958).", "Das Verarbeitungssystem hat **einen einzigen Kanal** mit **begrenzter Kapazität**, der Informationen **sequentiell** verarbeitet. Ein **Selektionsfilter** wählt früh eine Information zur Weiterverarbeitung aus."],
+["Erkläre das Abschwächungsmodell nach Treisman (1964).", "Eingehende Botschaften durchlaufen Prüfungen: (1) physikalische Eigenschaften, (2) Silben-/Wortmuster, (3) Wortbedeutung.\nIrrelevante Botschaften werden nicht blockiert, sondern **abgeschwächt** und nur auf der niedrigsten zur Unterscheidung nötigen Stufe verarbeitet."],
+["Erkläre das Späte-Selektions-Modell (Deutsch & Deutsch, 1963).", "**Alle** Informationen werden erkannt; die Auswahl erfolgt **spät**, auf Stufe des KZG. Nur beachtete Reize gelangen weiter (z. B. ins LZG)."],
+["Erkläre das Modell der flexiblen Ressourcen-Allokation (Kahneman, 1973).", "Es gibt einen **begrenzten Pool kognitiver Ressourcen**:\n- Zwei Aufgaben gelingen ohne Interferenz, wenn ihre Summe die Kapazität nicht übersteigt (Autobahn + Gespräch)\n- Übersteigen sie sie, stören sie sich (Stadtverkehr + anspruchsvolles Gespräch)\n- Der Einsatz erfolgt **flexibel, intentional und ökonomisch**"],
+["Was zeigen Aufmerksamkeitsmodelle mit multiplen Ressourcen (Sanders, 1986)?", "Eine Erstaufgabe (Kopfrechnen) wird **nicht** durch eine andersartige Zweitaufgabe (Muster mit Stift nachfahren) beeinträchtigt – es gibt **verschiedene Ressourcenpools**."],
+["Wie lenkt man im Unterricht die Aufmerksamkeit?", "- Aufforderung, genau zuzuhören\n- **Abwechslung** durch Medieneinsatz\n- **Umhergehen** im Klassenzimmer, **Stimme** verändern"],
+]);
+
+K(C2, "2.2 Kurzzeitgedächtnis", [
+["Wie groß ist die Gedächtnisspanne des KZG und wer fand das heraus?", "**7 ± 2** Einheiten (Miller, 1956). Schon Ebbinghaus (1885) konnte nach einmaligem Lesen 7 Silben reproduzieren."],
+["Wie lange speichert das KZG Informationen und wie kann man das verlängern?", "Höchstens **20–30 Sekunden** (Peterson & Peterson, 1959). Verlängerung durch **erhaltende Wiederholung (Rehearsal)**."],
+["Welche Kontrollprozesse steuern den Informationsfluss im KZG?", "- **Kodierungsprozeduren:** Hinzufügen von Informationen aus dem LZG (Elaboration)\n- **Wiederholungsoperationen:** Übergang KZG → LZG\n- **Abruf- und Suchstrategien:** Aktivierung relevanter LZG-Inhalte"],
+["Was ist erhaltende (primäre) Wiederholung?", "Information im KZG **aktiv halten**, indem man sie ständig wiederholt (Telefonnummer im Kopf kreisen lassen). Dient **nicht unbedingt** dem Übergang ins LZG (Broadbent)."],
+["Was ist der Isolierungseffekt (von-Restorff-Effekt)?", "Ein **andersartiges Element** in einer Merkreihe (eine Zahl unter Silben) wird **besser behalten**, weil Seltenes intensiver enkodiert wird.\nUnterricht: Wichtiges **hervorheben** – bei zu vielen Hervorhebungen geht der Effekt verloren."],
+["Was sind assoziative Hemmung und Ähnlichkeitshemmung?", "- **Assoziative Hemmung** (Müller & Schumann, 1899): bestehende Verbindungen stören – die alte Telefonnummer eines Bekannten drängt sich vor die neue.\n- **Ähnlichkeitshemmung / Ranschburg-Hemmung** (1905): **ähnliche** Silbenreihen sind kaum sicher zu behalten, unähnliche problemlos."],
+["Was ist elaborierende (sekundäre) Wiederholung?", "Elemente werden mit **Bedeutung angereichert** oder zu einem Ganzen verbunden – neues Wissen wird mit **Wissen aus dem LZG verknüpft**. Fördert den Übergang ins LZG."],
+["Was ist Chunking? Nenne ein Beispiel.", "Ein **Chunk** ist eine bedeutungsvolle Informationseinheit (Miller, 1956). Chunking = Items nach Ähnlichkeit oder Organisationsprinzip **gruppieren** bzw. zu größeren Mustern kombinieren.\nBsp.: 1-9-8-4 als **Jahreszahl 1984** belegt nur einen Speicherplatz."],
+["Was ist Clustering? Was fand Bousfield (1953)?", "Die Tendenz, **Wörter einer Kategorie nacheinander** zu reproduzieren. Versuchspersonen gaben eine Liste von 60 Wörtern **geordnet nach Kategorien** wieder, obwohl beliebige Reihenfolge erlaubt war."],
+]);
+
+K(C2, "2.2 Langzeitgedächtnis & Positionseffekte", [
+["Was ist das Langzeitgedächtnis?", "Die „Lagerhalle“ aller Erfahrungen, Ereignisse, Informationen, Emotionen, Fertigkeiten, Wörter, Kategorien, Regeln und Urteile (Gerrig & Zimbardo) – Funktionseinheit zur **dauerhaften Speicherung** (Woolfolk)."],
+["Gliedere das Langzeitgedächtnis in seine Arten.", "**Explizit / deklarativ (bewusst):**\n- Episodisch (eigene Erlebnisse mit Raum/Zeit)\n- Semantisch (Fakten, Allgemeinwissen)\n**Implizit / nondeklarativ (unbewusst):**\n- Prozedural (Fertigkeiten, Gewohnheiten)\n- Priming\n- Klassische Konditionierungseffekte"],
+["Was speichert das episodische Gedächtnis?", "Persönliche Erinnerungen und Erfahrungen, die **zeitlich datiert, räumlich lokalisiert** und **persönlich** sind."],
+["Beschreibe die Vergessenskurve nach Ebbinghaus (1885).", "Das Vergessen ist **anfangs sehr stark** und nimmt dann mit der Zeit ab.\n**Sinnlose Silben** werden schneller vergessen als **sinnvoller Text**."],
+["Was speichert das semantische Gedächtnis?", "**Bedeutungen** (v. a. von Ganzheiten), die nicht selbst erlebt sein müssen – das **organisierte Wissen** eines Menschen."],
+["Was ist das prozedurale Gedächtnis?", "Es umfasst alle **Handlungsprogramme** zur Steuerung motorischer, wahrnehmungsbezogener und kognitiver **Fertigkeiten** (Skifahren, Rechenoperationen)."],
+["Was ist Priming?", "Die **erhöhte Wahrscheinlichkeit**, einen Reiz wiederzugeben/wiederzuerkennen, wenn vorher ein **assoziativ verbundener Gedächtnisinhalt aktiviert** wurde (Tulving & Schacter, 1990) – „Vorwärmen“."],
+["Was ist der serielle Positionseffekt?", "Anfang und Ende einer Liste werden **besser behalten** als die Mitte (Murdock, 1962):\n- **Primacy-Effekt:** erste Items konnten öfter wiederholt werden → im **LZG**\n- **Recency-Effekt:** letzte Items sind noch im **KZG**\n→ Beleg für **getrennte Speicher KZG und LZG**"],
+["Was erklärt die Dual-Code-Theorie (Paivio, 1971)?", "Den **Bildüberlegenheitseffekt**: Es gibt zwei Kodierungssysteme – **bildhaft** und **verbal**. Speicherung in einem oder beiden Systemen; **Doppelspeicherung** führt zu besserem Behalten."],
+]);
+
+K(C2, "2.2 Arbeitsgedächtnis & Verarbeitungstiefe", [
+["Worin unterscheidet sich das Arbeitsgedächtnis nach Baddeley vom KZG bei Atkinson & Shiffrin?", "Bei Atkinson & Shiffrin ist das KZG ein **kurzfristiger Speicher**. Bei Baddeley ist das AG ein **modulares Verarbeitungssystem**, das Informationen nicht nur speichert, sondern **aktiv verarbeitet**."],
+["Nenne die vier Komponenten des Arbeitsgedächtnisses (Baddeley & Hitch).", "1. **Zentrale Exekutive**\n2. **Phonologische Schleife**\n3. **Visuell-räumlicher Notizblock**\n4. **Episodischer Puffer** (später ergänzt)"],
+["Was macht die zentrale Exekutive?", "Sie **überwacht und koordiniert** die Subsysteme, hat aber **selbst keine Speicherkapazität**:\n- Verbindung zum LZG\n- Aufmerksamkeit überwachen\n- Pläne aufstellen, entscheiden, was abgerufen wird\n- Ressourcen verteilen"],
+["Was ist die phonologische Schleife?", "Kurzzeitspeicher mit aktivem Auffrischen von **Lauten, Wörtern, verbalen Infos** – so viel, wie man in **ca. 1,5–2 (bis 3) Sekunden** wiederholen kann; akustisch basiert.\nBsp.: Schüler kann den Lehrer wiederholen, obwohl er nicht aufgepasst hat."],
+["Was sind visuell-räumlicher Notizblock und episodischer Puffer?", "- **Visuell-räumlicher Notizblock:** hält und bearbeitet **visuelle und räumliche** Informationen\n- **Episodischer Puffer:** **integriert** Informationen aus phonologischer Schleife, Notizblock und LZG unter Kontrolle der zentralen Exekutive; speichert Episoden temporär"],
+["Was besagt die Theorie der Verarbeitungstiefe (Craik & Lockhart, 1972)?", "Es gibt nur **einen Speicher**; Gedächtnisunterschiede beruhen auf der **Tiefe der Verarbeitung**: je tiefer (semantischer), desto dauerhafter die Speicherung. Das KZG ist nur der aktuell **aktivierte Teil des LZG**."],
+["Nenne die Verarbeitungsstufen von flach bis tief mit Beispielfragen.", "- **Strukturell/graphisch** (flach): „Erscheint das Wort in Großbuchstaben?“\n- **Phonemisch/phonetisch** (mittel): „Reimt es sich auf Liebe?“\n- **Kategorial:** „Ist es ein Fisch?“\n- **Semantisch** (tief): „Passt es in den Satz: Er traf einen … auf der Straße?“\nJe tiefer, desto häufiger später erinnert."],
+["Was änderten Craik & Tulving (1975) am Konzept?", "**Verarbeitungsbreite statt -tiefe**: Je **mehr Elaborationen**, desto besser das Behalten. Problem: Was „tief“ ist, ließ sich oft nicht genau definieren.\nFolgerung: Schüler nicht nur lesen, sondern **in eigenen Worten zusammenfassen** lassen."],
+["Welche Kritik gibt es am Ein-Speicher-Modell?", "- **Fehlende Überprüfbarkeit** der Theorie\n- **Widerspruch zum seriellen Positionseffekt** (der für ein separates KZG spricht)"],
+]);
+
+const C3 = "3 Wissenserwerb";
+K(C3, "3.1 Wissensarten", [
+["Wie definieren Krapp & Weidemann (2006) Lernen im Sinne des Wissenserwerbs?", "Als **Aufbau und fortlaufende Modifikation von Wissensrepräsentationen**."],
+["Was ist deklaratives Wissen?", "Wissen, das durch **Worte oder andere Symbole** erklärt werden kann (Farnham-Diggory); explizit, meist verbal – **„wissen, dass“** (Woolfolk). Unterteilt in **semantisches** und **episodisches** Wissen."],
+["Was ist prozedurales Wissen?", "Wissen, das gezeigt wird, wenn wir eine Aufgabe **ausführen** – **„wissen, wie“** (Woolfolk)."],
+["In welchen Formen wird semantisches Wissen repräsentiert?", "- **Begriffe**\n- **Vorstellungsbilder**\n- **Propositionen**\n- **Schemata / Skripts**\n- vernetzt in **propositionalen** und **semantischen Netzwerken**"],
+]);
+
+K(C3, "3.3 Begriffe", [
+["Was ist ein Begriff (Mietzel, 2007)?", "Eine **semantische Kategorie auf kognitiver Ebene**. Begriffe reduzieren Komplexität in überschaubare Einheiten und sind **elementare Bausteine** des Wissens und Denkens.\nSie repräsentieren Klassen von Objekten, Aktivitäten, Eigenschaften, Abstraktionen und Beziehungen."],
+["Nenne die drei Merkmale des Begriffswissens (Hoffmann).", "1. **Hierarchische Struktur:** allgemeine Begriffe umfassen spezifische (Pflanze → Blume → Rose)\n2. **Kreuzklassifikation:** ein Objekt gehört zu mehreren Begriffen (Herz: Liebe, Herzchirurgie)\n3. **Typikalität:** manche Objekte sind typische Vertreter (Rose für Blume)"],
+["Was ist Kategorisierung nach eindeutig definierten Merkmalen (Hull, 1920)?", "Ein Begriff wird durch **relevante Merkmale** definiert; ein Begriff lernen heißt, diese Merkmale lernen.\nBsp. Junggeselle: **männlich, unverheiratet, erwachsen** – fehlt eines, ist er keiner."],
+["Welche vier Annahmen hat Bruners Methode der Hypothesenbildung/-prüfung?", "1. Kategorien sind durch **wenige relevante Merkmale** definiert\n2. Ein Objekt gehört nur dazu, wenn es das Merkmal trägt\n3. Kategorien einer Ebene sind **klar trennbar**\n4. Alle relevanten Merkmale sind **gleich wichtig**\nAnwendbarkeit im Unterricht begrenzt."],
+["Was ist ein Prototyp (Rosch, 1978 / Mietzel, 2007)?", "Eine Art **kognitiver Mittelwert** aller Beispiele, die man als typisch erlebt hat – das Beispiel, das einem zu einer Kategorie **zuerst einfällt**. Man achtet auf **charakteristische** statt relevante Merkmale (Vögel „fliegen“, obwohl Pinguine es nicht tun).\nKritik: ignoriert Situationen, bei abstrakten Begriffen (Gerechtigkeit) nicht anwendbar."],
+["Was ist Kategorisierung nach charakteristischen Merkmalen bzw. nach Musterbeispielen?", "- **Charakteristische Merkmale:** für **unscharf (fuzzy)** definierte Alltagsbegriffe (Tasse vs. Becher)\n- **Musterbeispiele** (Medin et al., 2000): Menschen bilden **mehrere Prototypen** pro Kategorie (Vogel: Amsel, Spatz, Adler)"],
+["Wie fördert man Begriffslernen im Unterricht?", "- **Frühe Prototypenbildung:** mit **klassischen Beispielen** beginnen, dann **Merkmale** herausarbeiten\n- **Netzwerkstrukturen** herausarbeiten (Concept Maps)\n- Regeln (Ditsch, 1978): bekannte Begriffe regelmäßig wiederholen; erst auf **einen prototypischen Bereich** beschränken, später auf andere Themen übertragen"],
+]);
+
+K(C3, "3.3 Vorstellungsbilder & Propositionen", [
+["Was sind Vorstellungsbilder (Anderson, 2010)? Was ist der empirische Beleg?", "**Bilderartige Informationsstrukturen** von Merkmalen der äußeren Erscheinung.\nBeleg: „Wie viele Fenster hat deine Wohnung?“ – man **stellt sich die Wohnung vor und zählt**; je mehr Fenster, desto länger dauert es (bei Proposition wäre die Zeit gleich)."],
+["Welche zwei Sichtweisen gibt es zur Speicherung von Vorstellungsbildern?", "1. Wissen wird in **unterschiedlichen Formen** gespeichert (Propositionen **und** Bilder)\n2. **Keine eigene Speicherung** – das AG rechnet Propositionen bei Bedarf in Bilder um"],
+["Beschreibe das Experiment von Shepard (1967) und seine Erklärung.", "600 Karten mit Wörtern, Sätzen und Bildern; danach Wiedererkennen.\nErgebnis: **Bilder 100 %**, Sätze 89 %, Wörter 88 %.\nErklärung (**duale Kodierung**, Paivio): Bilder werden **bildhaft und sprachlich** gespeichert, Sprache nur semantisch → höhere Chance, einen Code zu erinnern."],
+["Was ist eine Proposition (Schunk, 2004)?", "Die **kleinste Bedeutungseinheit**, die ein Urteil über **richtig oder falsch** zulässt (z. B. „München liegt in Bayern“).\n- Stellt Beziehungen zwischen Begriffen her\n- Besteht aus mind. **1 Argument** (Begriff) und **1 Relation** (Verb/Adjektiv)\n- Wörter/Sätze vermitteln Konzepte, Propositionen **repräsentieren** sie"],
+["Wie werden neue Propositionen erworben (Gagné et al., 1993)?", "1. Lehrer stellt neue Information dar\n2. Lernender übersetzt sie in eine **Proposition**\n3. Begriffe aktivieren **bekannte Zusammenhänge** im AG\n4. **Aktivierungsausbreitung** aktiviert eine neue Proposition\n5. Durch schlussfolgerndes Denken entsteht eine **elaborative Proposition**"],
+]);
+
+K(C3, "3.3 Schemata & Netzwerke", [
+["Was ist ein Schema?", "Eine **verallgemeinerte, geordnete Wissensstruktur** aus früheren Erfahrungen mit Ereignissen, Objekten oder Personen (Koriat, 2000). Schemata **strukturieren und reduzieren** unübersichtliche Informationsmengen und erlauben Schlussfolgerungen.\nBsp.: Schema „Buch“."],
+["Welche Eigenschaften haben Schemata?", "- **Kontextspezifisch** (erfahrungs- und kulturbedingt; z. B. kindliches Schema zur Form der Erde)\n- **Emotionsbesetzt** (Claxton, 1990; z. B. Mathe mit negativen Gefühlen verbunden)"],
+["Was sind Skripts? Nenne drei Arten.", "**Ereignis-Schemata**: typische Handlungsabläufe in Alltagssituationen (Schemata = Dinge/Situationen, Skripts = Abläufe).\n- **Situational:** bestimmte soziale Situation (Restaurantbesuch)\n- **Personal:** Erwartungen an Personen/Beziehungen (wie läuft eine Freundschaft)\n- **Instrumentell:** Ziel durch bestimmte Handlungen erreichen (Schulweg)"],
+["Beschreibe das Experiment von Brewer & Treyens (1981).", "Studenten warteten 35 s im **Arbeitszimmer eines Professors** und sollten danach unerwartet aufzählen, was darin war.\nErgebnis: **Typisches** wurde erinnert, **Untypisches** (Totenschädel) kaum; viele nannten typische Dinge, die **gar nicht da waren** (Bücher).\n→ Schemafremdes wird vergessen, Schemapassendes **hinzugefügt**."],
+["Nenne Vor- und Nachteile von Schemata.", "**Vorteile:** sparen Speicherplatz, strukturieren Informationen, haben „**freie Plätze**“ für Ergänzungen, ermöglichen **Vorhersagen**\n**Nachteil:** Beobachtungen und Nacherzählungen können **verfälscht** werden (nur schemakonforme Reize wahrgenommen)"],
+["Was sind propositionale Netzwerke? Wie funktionieren sie (Anderson)?", "Untereinander **verbundene Begriffe und Beziehungen**, die das Wissen im LZG darstellen.\n- Knoten unterscheiden sich in **Assoziationsstärke** (häufige erfolgreiche Nutzung) und **Aktivationsniveau**\n- Erregung **breitet sich** entlang der Verbindungen aus\n- Je **mehr Verknüpfungen**, desto schnelleres Erinnern"],
+["Was zeigte die Studie von Sachs (1967)?", "Nach einer gehörten Geschichte konnten Sätze **vom Ende wörtlich**, Sätze **aus der Mitte nur sinngemäß** wiedererkannt werden.\n→ Propositionale Netzwerke speichern die **Bedeutung, nicht die wörtliche Formulierung**."],
+["Was sind semantische Netzwerke nach Collins & Quillian (1969)? Was ist die LNR-Theorie?", "- **Semantische (Begriffs-)Netzwerke:** gerichtete Graphen – **Knoten** = Begriffe, **Kanten** = Beziehungen, Merkmale über Kanten verknüpft\n- **LNR-Theorie** (Rumelhart et al., 1975): Modell eines **aktiven** strukturellen Netzwerks aus Knoten und Relationen"],
+]);
+
+K(C3, "3.4 Aufnahme deklarativen Wissens", [
+["Was ist Elaboration? Unterscheide notwendige und fakultative Elaboration.", "**Hinzufügen und Erweitern** von Informationen durch Verknüpfung mit bereits gespeichertem Wissen (Woolfolk).\n- **Notwendig:** Vorwissen **muss** aktiviert werden, sonst kein Verstehen („Vitamin C fördert weiße Blutkörperchen“ – was ist Vitamin C?)\n- **Fakultativ:** zusätzliche Gedanken/Schlussfolgerungen, nicht nötig fürs Verstehen, aber für vielfältige **Vernetzung**"],
+["Was ist kognitive Organisation und welche Organisationsprozesse gibt es?", "Ein **geordnetes, logisches Netzwerk** von Verbindungen zwischen Begriffen.\nProzesse:\n- Ordnen nach Kategorien (**Clustering**)\n- **Reduktion** aufs Wesentliche\n- Überführen in übliche **Darstellungsformen**"],
+["Wie werden komplexe Texte erworben? Was sagt Ausubel (1963)?", "Durch **Makrooperationen**: Weglassen, Selektion, Generalisierung, Konstruktion, Rückgriff auf Bekanntes.\n**Ausubel:** Lernmaterial ist nur **potentiell sinnvoll**; Verständnis entsteht durch **aktives Interpretieren** – der Lehrer gestaltet die Erfahrungen mit (Beispiele, Abbildungen, Ordnung, Struktur)."],
+["Was bedeuten Assimilation und Akkommodation bei der Schemabildung?", "- **Assimilation:** neue Info **passt ins Schema** und wird angefügt\n- **Akkommodation:** das **Schema wird angepasst**"],
+["Was ist Enkodierungsspezifität?", "Kontext (Umwelt, Emotionen) wird **mitgespeichert**. Der Abruf gelingt besser, wenn der Kontext beim Abruf **derselbe** ist wie beim Lernen.\nBsp.: **Unter Wasser** gelernte Vokabeln werden unter Wasser besser erinnert."],
+]);
+
+K(C3, "3.5 Prozedurales Wissen & ACT-Theorie", [
+["Welche Eigenschaften hat prozedurales Wissen?", "- Meist aus **deklarativem** Wissen gewonnen\n- Durch **Übung** verbessert und **automatisiert**\n- **Ohne große Anstrengung** abrufbar\n- Oft schwerer zu **beschreiben** als anzuwenden (Schuhe binden)\n- Nach Jahren schnell wieder erwerbbar\n- **Psychomotorisch** (Autofahren) oder **kognitiv** (Bruchrechnen)"],
+["Welche drei Gedächtnissysteme unterscheidet die ACT-Theorie (Anderson, 1983)?", "1. **Deklaratives Gedächtnis:** Propositionen, Reihenfolgen, räumliche Bilder\n2. **Prozedurales Gedächtnis:** Produktionsregeln **WENN (Bedingung) – DANN (Handlung)**; Bedingungsteil nicht bewusst\n3. **Arbeitsgedächtnis:** alle momentan bewussten, aktivierten Informationen"],
+["Wie unterscheiden sich deklaratives und prozedurales Gedächtnis in Lernvorgang und Abruf (ACT)?", "- **Deklarativ:** Lernen **direkt und abrupt**; Abruf **auf vielfältige Weise** möglich\n- **Prozedural:** Lernen **indirekt und allmählich** (alte Prozeduren schwächen, neue stärken – z. B. Umlernen auf Schreibmaschine); Abrufrichtung vorgegeben: **Wenn → Dann**"],
+["Nach welchen fünf Prinzipien wird zwischen konkurrierenden Prozeduren entschieden?", "1. **Spezifität:** spezifischere Bedingung gewinnt\n2. **Grad der Passung** zum Sachverhalt\n3. **Zieldominanz:** passt zum aktuellen Ziel\n4. **Datengebundenheit:** ein Datenelement nicht in zwei Muster gleichzeitig\n5. **Stärke:** Erfolg stärkt, Misserfolg schwächt"],
+["Beschreibe die drei Stufen des Fertigkeitserwerbs nach Anderson.", "1. **Deklarative Stufe:** Regel wird als Wissen gelernt („Der erste Gang ist vorne links“)\n2. **Wissenskompilierung (assoziativ):** Überführung in prozedurale Form – flüssiger, AG entlastet\n3. **Wissensoptimierung (autonom):** **Automatisierung**, schneller und sicherer, Regel wird nicht mehr aufgesagt, oft nicht mehr verbalisierbar"],
+["Welche Vorgänge laufen bei der Wissensoptimierung zusätzlich ab?", "- **Generalisation:** Regel auf weitere Fälle erweitern („mein Mantel“ → „mein Ball“)\n- **Diskrimination:** Anwendung durch Zusatzbedingungen auf passende Umstände beschränken\n- **Verstärkung:** falsche Regeln eliminieren, erfolgreiche bekräftigen"],
+]);
+
+K(C3, "3.6 Bedeutung des Vorwissens", [
+["Wie definieren Dochy & Alexander (1995) Vorwissen?", "Das gesamte Wissen einer Person, das\n(a) **dynamisch** ist, (b) **vor** der Lernaufgabe verfügbar, (c) **strukturiert**, (d) in **verschiedenen Formen**, (e) teils **explizit**, teils **implizit** und (f) **konzeptuelle und metakognitive** Komponenten umfasst."],
+["Beschreibe die Schach-Studie von Schneider, Gruber, Gold & Opwis (1993).", "Kinder- und Erwachsenen-**Experten** und -**Novizen** rekonstruierten Schachstellungen und eine Klötzchenlandschaft.\nErgebnis: Größter Expertenvorteil bei **sinnvollen** Stellungen; kleiner bei unmöglichen; **verschwand** bei der Klötzchenaufgabe. **Alter spielte keine Rolle.**"],
+["Nenne die sechs Prinzipien der Wissensqualität von Experten (Bransford et al., 2000).", "1. Bemerken **Muster**, die Novizen übersehen\n2. Umfangreiches, **gut organisiertes** Domänenwissen\n3. Wissen spiegelt viele **Anwendungskontexte**\n4. **Mühelos** und fast automatisch abrufbar\n5. **Flexible** Reaktionen auf neue Situationen\n6. Gut **weitergeben** zu können hat mit Expertise nichts zu tun"],
+["Kann Intelligenz Vorwissen ersetzen? (Fußball-Studie, Schneider, Körkel & Weinert)", "Über 500 Schüler (Kl. 3, 5, 7) hörten eine Fußballgeschichte mit Widersprüchen.\nErgebnis: **Fußballexperten** waren unabhängig von Alter und Intelligenz besser.\n→ Auch bei hoher Intelligenz ist **Vorwissen nicht entbehrlich**; reiches Vorwissen kann geringere Intelligenz sogar **kompensieren**."],
+["Wann begünstigt Vorwissen das Lernen?", "Wenn es (1) tatsächlich **aktiviert** wird und (2) mit der neuen Information **kompatibel** ist."],
+["Beschreibe das Experiment von Peeck (1982).", "Gruppe 1 sollte US-**Präsidenten** aufzählen, Gruppe 2 US-**Bundesstaaten**, Gruppe 3 **Tierarten**. Danach lernten alle Präsidenten und Staaten.\nNach einem Tag erinnerten Gruppe 1 und 2 **mehr** als Gruppe 3 → **Vorwissensaktivierung** ist wichtig."],
+["Was zeigte das Experiment von Pressley & Brewster (1990)?", "Schüler lernten erst Bilder von Sehenswürdigkeiten (Hintergrundwissen), dann Details.\nNur wer aufgefordert wurde, sich die Fakten **bildhaft vorzustellen**, profitierte vom Vorwissen.\n→ Vorwissen erhöht das Behalten, wird aber **nicht unbedingt spontan genutzt**."],
+["Was besagt die Konstruktionshypothese (Bartlett, 1932)? Welche Verzerrungen fand er?", "Neues Wissen wird **auf Basis des Vorwissens interpretiert**. Beim Nacherzählen kulturell fremder Geschichten:\n- **Nivellierung:** Vereinfachung\n- **Akzentuierung:** Überbetonung von Details\n- **Assimilation:** Details ans eigene Vorwissen angepasst"],
+["Über welche drei Prozesse fördert Vorwissen die Informationsverarbeitung?", "1. Erleichtert **Relevanzentscheidungen** → selektive Aufmerksamkeit\n2. **Entlastet das Arbeitsgedächtnis** (schnellere Aktivierung und Verknüpfung)\n3. Steigert das **Interesse** → mehr Ressourcen fürs Lernen"],
+]);
+
+K(C3, "3.7 Vergessen", [
+["Was versteht man unter Vergessen? Nenne die fünf Vergessenstheorien.", "Information, die im LZG nachgewiesen war, ist **nicht mehr abrufbar**.\n1. Spurenzerfallstheorie\n2. Theorie der fehlenden Hinweisreize\n3. Interferenztheorie\n4. Verdrängung\n5. Verzerrung"],
+["Was besagt die Spurenzerfallstheorie und wie gut ist sie belegt?", "Eine Gedächtnisspur (**Engramm**) **zerfällt mit der Zeit** seit der letzten Aktualisierung – wie Fußspuren im Sand.\nBelege: gut für **UKZG und KZG**, für das **LZG viele Gegenbefunde** (Zeit selbst verursacht nichts). Vorbeugung: Wiederholen."],
+["Was besagt die Theorie der fehlenden Hinweisreize?", "Aus dem LZG geht **nichts verloren**; Vergessen ist ein **Misslingen des Abrufs** (Ashcraft, 2002) – eine „**Findestörung**“, weil ein geeigneter **Abrufhinweis** fehlt."],
+["Was besagt die Interferenztheorie?", "Verschiedene Gedächtnisinhalte **stören sich gegenseitig**. Interferenz tritt auf, wenn Hinweisreize nicht klar genug auf eine bestimmte Erinnerung verweisen."],
+["Unterscheide retroaktive und proaktive Interferenz.", "- **Retroaktiv** (rückwärts, Müller & Pilzecker, 1900): **Neues** Lernen (Liste 2) stört das Erinnern an **Altes** (Liste 1) – v. a. bei Ähnlichkeit\n- **Proaktiv** (vorwärts): **Früher** Gelerntes (Liste 1) stört das Behalten von **Neuem** (Liste 2)"],
+["Welchen Beleg für proaktive Hemmung fasste Underwood (1957) zusammen?", "Ungeübte Versuchspersonen konnten nach 24 h noch **75 %** einer Silbenreihe wiedergeben; Personen, die vorher schon ≥ 20 solcher Listen gelernt hatten, nur noch **15 %**."],
+["Was sind Verdrängung und Verzerrung als Vergessensursachen?", "- **Verdrängung** (Freud): angstauslösende/traumatische Inhalte werden **aktiv vom Bewusstsein ferngehalten**\n- **Verzerrung:** Erinnerungen bleiben nicht stabil; je länger der Abstand, desto mehr entspricht das Erinnerte einem **Schema** statt den Tatsachen"],
+]);
+
+K(C3, "3.8 Behalten fördern im Unterricht", [
+["Wie kann man das Behalten im LZG bei Schülern fördern?", "- **Vorwissen aktivieren**\n- An der **Lebenswelt** orientieren\n- Erst das **Problem** erkennen lassen\n- **Advance Organizer** geben\n- Begriffe wie **Werkzeuge** nutzbar machen (Brown, Collins, Duguid)\n- Aufmerksamkeit lenken, **veranschaulichen**, **elaborieren**"],
+["Was bedeutet „Erst die Frage, dann die Antwort“?", "Schüler wissen oft nicht, welche Probleme ein Inhalt löst → Wissen wirkt „nutzlos“. Wenn auf **echte Fragen** der Schüler Antworten gefunden werden, sind die Voraussetzungen zur Verarbeitung am besten – wie beim Lernen im Alltag."],
+["Wie aktiviert man relevante Gedächtnisinhalte (Gagné et al., 1992)?", "Durch **gezielte Fragen**, die bekannte Regeln ins Bewusstsein holen.\nBsp. Geographie: „Welche Temperatur hat die Luft auf Wolkenhöhe?“ → „Welche Temperatur hat der Boden hoch im Gebirge?“ – vor dem Thema Niederschlag in Bergregionen."],
+["Was ist ein Advance Organizer (Ausubel)? Nenne ein Beispiel.", "Eine **vorangestellte Organisationshilfe**, die auf neues Material vorbereitet:\n- **aktiviert Vorwissen**\n- **lenkt Aufmerksamkeit** auf Wichtiges\nBsp. (Eggen & Kauchak): Eine **Regierung gleicht einer Familie** – Mitglieder haben verschiedene Rollen und Verantwortlichkeiten."],
+["Was ist beim Einsatz von Vergleichen und aktiviertem Vorwissen zu beachten?", "- Prüfen, ob die Verständnishilfe wirklich nützt, und ob Schüler das Vorwissen **tatsächlich verstehen**\n- Auf die **Unzulänglichkeit von Vergleichen** hinweisen – **mehrere Vergleiche** heranziehen (Glynn et al., 1995)"],
+["Was zeigte Bower et al. (1969) zur hierarchischen Darbietung?", "112 Begriffe (Metalle, Steine …) **zufällig** vs. **hierarchisch** geordnet.\n- Zufällig: 19 % nach 1 Durchgang, 63 % nach 4\n- Hierarchisch: **65 %** nach 1, **100 %** nach 4\n→ Hierarchische Gliederung bringt **2–3-mal** so viel Behalten."],
+["Wann ist Markieren von Textteilen sinnvoll?", "Nur als **erste Orientierung**; nicht durchgängig wirksam. Besser mit **Suchauftrag** (nach relevanten Informationen suchen) – den Wert machen die **ständigen Entscheidungen** aus (Anderson & Armbruster, 1984)."],
+["Wie fertigt man wirksame Notizen an? Was sind Abrufreize?", "- Nicht mechanisch mitschreiben, sondern **in eigenen Worten** (Bretzing & Kulhavy) und nur **Wesentliches** (Peverly et al.)\n- **Abrufreize** (McWhorter, 2003): Notizen halbseitig mit **breitem Rand**, Rand zunächst frei lassen, dann **Stichwörter/kurze Sätze** zuordnen"],
+["Warum sind Zusammenfassungen und eigene Fragen lernförderlich?", "- **Zusammenfassen** erfordert, den **Zusammenhang zu verstehen** – Wirksamkeit belegt (Pressley et al., 1989)\n- **Eigene Fragen** zum Gelesenen (sich selbst oder gegenseitig) fördern das Behalten (King, 1989)"],
+]);
+
+const C4 = "4 Lernstrategien";
+K(C4, "4.1 Arten von Lernstrategien", [
+["Was sind Lernstrategien (Seidl & Krapp, 2014)?", "Mental repräsentierte, **situationsübergreifende Schemata oder Handlungspläne zur Steuerung des eigenen Lernens**, aus einzelnen Handlungssequenzen zusammengesetzt und situationsspezifisch abrufbar.\nWoolfolk: eine Form **prozeduralen Wissens**."],
+["Welche drei Gruppen von Lernstrategien unterscheiden Wild & Schiefele (1994)?", "1. **Kognitive** (Primärstrategien): Organisation, Elaboration, Wiederholen, kritisches Prüfen\n2. **Metakognitive** (Kontrolle): Planung, Selbstüberwachung, Regulation\n3. **Ressourcenbezogene**: intern (Anstrengung, Aufmerksamkeit, Zeit) und extern (Lernumgebung, Kollegen, Literatur)"],
+["Wie bezeichnet Ballstaedt die drei Strategiegruppen?", "- Kognitive = **Primärstrategien**\n- Metakognitive = **Kontrollstrategien**\n- Ressourcenbezogene = **Stütz- bzw. Sekundärstrategien**"],
+["Was gehört zu den kognitiven Strategien Organisation, Elaboration und Wiederholung?", "- **Organisation:** Information reduzieren, auswählen, gliedern, Diagramme/Mindmaps\n- **Elaboration:** Sinnstrukturen herausarbeiten, Assoziationen, **Konstruktion** (eigene Worte), **Integration** (mit Wissen vernetzen), **Transfer**\n- **Wiederholung:** auswendig lernen, im AG halten, Übergang ins LZG unterstützen"],
+["Was ist Metakognition? Welche drei Wissensarten umfasst sie (Schunk)?", "**Kognition über Kognition** (Flavell, 1979).\n- **Deklarativ:** Wissen über eigene Lernprozesse, Fertigkeiten, Strategien\n- **Prozedural:** wie man Strategien nutzt\n- **Konditional (Selbstregulationswissen):** **wann und warum** man welche Strategie anwendet"],
+["Was gehört zu Planung, Selbstüberwachung und Regulation?", "- **Planung:** Zeit, Strategien, Start, Ressourcen, Reihenfolge, Lernziele (Klauer: Planungsziele vs. Effizienzziele)\n- **Selbstüberwachung:** Kontrollfragen, Verstehen prüfen, eigene Bearbeitung korrigieren\n- **Regulation:** Lernen an Anforderungen anpassen, Strategie wechseln"],
+["Unterscheide interne und externe ressourcenbezogene Strategien.", "- **Intern:** Selbstmotivation, Kontrolle von Aufmerksamkeit und Anstrengung, Zeitplanung (z. B. Karteikarten, Zeitmanagement)\n- **Extern:** institutionelle Ressourcen (Bibliothek), soziale Ressourcen (Arbeitsgruppe), geeignete Lernumgebung"],
+]);
+
+K(C4, "4.2 Kognitive Lernmethoden", [
+["Was zeigt die Forschung zum hierarchischen Zusammenfassen (Bower et al., 1969)?", "Wer Begriffe als **Baumdiagramm** erhielt, reproduzierte **dreimal so viele** Wörter wie die Kontrollgruppe mit Zufallsanordnung → hierarchisch gegliederter Stoff wird **2–3-mal** besser behalten."],
+["Was sind Selbstrezitationstechniken und wofür eignen sie sich?", "Sich **selbst Fragen stellen** (Text zweimal lesen, dann Fragen dazu; Prüfungsfragen ausdenken).\nGeeignet für **Definitionen, Vokabeln, Rechtschreibung, Rechenoperationen**. Effektivität belegt durch **Gates (1917)**."],
+["Wofür stehen SQ3R und SQ4R?", "**SQ3R** (Robinson, 1961): **Survey** (Überblick) – **Question** (Fragen) – **Read** (Lesen) – **Recite** (Wiedergeben) – **Review** (Rückschau)\n**SQ4R:** zusätzlich **Reflect** (Nachdenken)\nKern: Fragen formulieren und beantworten → tiefere Verarbeitung."],
+["Wann ist gezieltes Unterstreichen sinnvoll?", "Nur **mit Suchauftrag** (z. B. eine Aussage pro Absatz, Snowman 1986) und als sinnbezogenes Verarbeiten mit fortlaufenden Entscheidungen.\nDumke & Schäfer (1986): **keine eindeutig positiven Effekte**."],
+["Warum ist das Erstellen eigener Texte eine gute Strategie?", "Wissen muss unter einem **Anwendungsgesichtspunkt abgerufen** und ggf. **verändert** zu Papier gebracht werden (Friedrich, 1995)."],
+["Was sind Mnemotechniken und wann sind sie besonders hilfreich?", "**Systematische Merktechniken**, die bedeutungslose Information mit **Vorhandenem verknüpfen**.\nBesonders hilfreich, wenn Material **nicht sinnvoll** erscheint und in **bestimmter Reihenfolge** wiedergegeben werden muss."],
+["Beschreibe die Loci-Methode und ihre Wirksamkeit.", "Zu Merkendes wird mit **vertrauten Orten** verbunden: Ort vorstellen → **eindringliche Bilder** (keine Wörter) → gleichzeitig mit dem Ort verknüpfen → beim Abruf **gedanklich abgehen**. Orte sind wiederverwendbar; ab ca. **8 Jahren** möglich; gut für Listen, nicht fürs Textverständnis.\nWirksamkeit: **2–7-mal** bessere Reproduktion (Bower, 1970); 25 Begriffe nach 1 Woche zu 92 %, nach 5 Wochen 80 % (Kontrolle 64 %/36 %)."],
+["Was ist die Schlüsselwortmethode? Nenne ein Beispiel.", "Ein **klangähnliches Wort der eigenen Sprache** wird mit der Übersetzung zu einem **Bild** verbunden (Atkinson, 1975).\nBsp.: span. „espinilla“ (Schienbein) → „**Spinne**“ → Bild: „Eine Spinne krabbelt über das Schienbein.“"],
+["Was sind Akronyme, Akrosticha, Reime und narrative Verknüpfungen?", "- **Akronym:** Merkwort aus Anfangsbuchstaben (AVIVA, ARIVA)\n- **Akrostichon:** Merksatz („Mein Vater erklärt mir jeden Sonntag unseren Nachthimmel“ = Planeten)\n- **Rhythmus/Reim:** Eselsbrücken („Sieben, fünf, drei – Rom schlüpft aus dem Ei“)\n- **Narrative Verknüpfung:** Wörter in eine **Geschichte** einbetten – Reihenfolge bleibt erhalten"],
+]);
+
+K(C4, "4.3–4.5 Strategienutzer & Training", [
+["Worauf beruht die effektive Nutzung von Lernstrategien nach Pressley (1986)?", "Auf der Koordination von **bereichsspezifischem Wissen**, **Strategiewissen**, **metakognitiver Kontrolle** und **motivationalen Überzeugungen**."],
+["Was kennzeichnet gute Strategienutzer?", "- Überzeugung von der **Kontrollierbarkeit** des Lernens\n- Glaube an **persönliche Ressourcen**\n- Wertschätzung **systematischen Vorgehens**\n- Überzeugung vom **Nutzen von Strategien**\n- Inhaltlich gerichtete Motivation\n- Bewusste Motivationskontrolle bei konkurrierenden Zielen"],
+["Was kennzeichnet schlechte Strategienutzer?", "- **Inaktive Lerner** (Produktions- und Anwendungsdefizit)\n- Überwachen ihr Lernen seltener → bemerken **Fehler seltener**\n- **Vermeiden die Anstrengung**, Strategien einzusetzen\n- Kennen **weniger Strategien**"],
+["Wie effektiv sind Lernstrategien laut Forschung?", "Baumert & Köller (1996): Korrelationen mit der Leistung im Mittel **schwach** (0 bis max. 0,56). Nold & Schnaitmann (1995): keine Häufigkeitsunterschiede zwischen guten und schlechten Schülern.\nInsgesamt: Befunde **sehr uneindeutig**."],
+["Nenne zwei Trainingsprogramme für Lernstrategien.", "- **Schräder-Naef (1987):** 13 Themen, u. a. Arbeitstechniken, Lesen, Mitschreiben, Zusammenarbeit, Konzentration, Motivation, Zeiteinteilung, Prüfungsvorbereitung\n- **Ulmer Lernförderungsprogramm / LAT** (Keller et al., 1997): Primär- und Sekundärstrategien"],
+["Unterscheide direkte und indirekte Vermittlung von Lernstrategien (Friedrich, 1995).", "- **Direkt:** eigene Unterrichtseinheiten oder Selbststudienmaterial zum Lernen\n- **Indirekt:** Strategien werden **im Fachunterricht** angeregt, ohne die Prinzipien explizit zu thematisieren"],
+["Welche drei Schritte hat die direkte Vermittlung von Lernstrategien?", "1. **Prinzipien effektiven Lernens** vermitteln (Wirkung, Vor-/Nachteile)\n2. **Kognitives Modellieren** (Modell verbalisiert sein Denken)\n3. **Kontroll- und Selbstreflexionsstrategien** vermitteln"],
+]);
+
+const C5 = "5 Selbstreguliertes Lernen";
+K(C5, "5.1–5.3 Grundlagen & Prozessmodelle", [
+["Wie definieren Schunk & Zimmerman (2003) selbstreguliertes Lernen?", "Lernen, das aus den **selbstgenerierten Gedanken** der Lernenden und aus Verhaltensweisen resultiert, die **systematisch auf das Erreichen ihrer Lernziele** ausgerichtet sind."],
+["Wie definieren Schiefele & Pekrun (1996) selbstreguliertes Lernen?", "Die Person ergreift – abhängig von ihrer Lernmotivation – **selbstbestimmt** Selbststeuerungsmaßnahmen (**kognitiv, metakognitiv, volitional, verhaltensmäßig**) und **überwacht** den Lernfortschritt selbst."],
+["Wie unterscheiden sich behavioristische und sozial-kognitive Sicht auf die Verantwortung fürs Lernen?", "- **Behavioristisch:** Verhalten hängt nur von der Umwelt ab → vor allem der **Lehrer** ist verantwortlich\n- **Sozial-kognitiv:** der Lernende ist eingebunden, Kontrolle wird ihm **teilweise übertragen** → selbstreguliertes Lernen"],
+["Welche Komponenten bzw. Ebenen hat selbstreguliertes Lernen?", "Drei Komponenten: **kognitiv, motivational, metakognitiv**.\nEbenen nach Hasselhorn & Gold: **Kognitionen, Metakognitionen, Motivationen, Emotionen**."],
+["Welche Modelle des selbstregulierten Lernens nennt das Skript?", "**Prozessmodelle:** Bandura; Zimmerman (1998); Schmitz (2001); Drei-Phasen-Modell Schiefele & Pekrun (1996)\n**Komponentenmodell:** Drei-Schichten-Modell Boekaerts (1999)"],
+["Welche vier Schritte der Selbstregulation nennt Bandura?", "1. **Lernziele setzen und akzeptieren** (von Schülerfragen ausgehen)\n2. Kontrolle durch **Selbstbeobachtung**\n3. **Bewertung** des eigenen Verhaltens\n4. **Eigene Verhaltenskonsequenzen** bestimmen"],
+["Beschreibe das Prozessmodell nach Zimmerman (1998).", "Zyklisch, immer wieder neu durchlaufen:\n**Phase 1 – Lernvorbereitung:** (1) Selbstbeobachtung/-bewertung, (2) Zielsetzung und strategische Planung\n**Phase 2 – Lernphase:** (3) Strategieeinsatz und Überwachung\n**Phase 3 – Nachbereitung:** (4) Bewertung der Effektivität"],
+["Beschreibe die Phasen des Prozessmodells nach Schmitz (2001).", "1. **Präaktional:** Lernhandlung planen, ausgelöst durch eine Aufgabe, beeinflusst von Motivation/Emotion\n2. **Aktional:** Plan umsetzen, Zeit/Anstrengung investieren, überwachen, bei Problemen Strategie anpassen → Lernergebnis\n3. **Postaktional:** Ergebnis bewerten, Schlüsse für künftiges Lernen ziehen"],
+["Welche Steuerungsmaßnahmen gibt es im Drei-Phasen-Modell (Schiefele & Pekrun) vor, während und nach dem Lernen?", "- **Vor:** planend, willensbildend – Lernabsicht abschirmen (Volition), Vorwissen aktualisieren, Hilfsmittel, Ziele, Strategien, Pläne\n- **Während:** Lernintention aufrechterhalten; kognitive Strategien (Wiederholen, Organisieren, Elaborieren); metakognitive Überwachung\n- **Nach:** bewertend – individuelle/soziale Vergleiche, Angemessenheit der Strategien, bei Erfolg **Selbstverstärkung**"],
+]);
+
+K(C5, "5.4–5.6 Boekaerts & Förderung", [
+["Beschreibe das Drei-Schichten-Modell von Boekaerts (1999).", "- **Innere Schicht:** Regulation der **Informationsverarbeitung** → kognitive Strategien – „**WAS**-Fragen“ (Was kann ich tun, um den Text zu behalten?)\n- **Mittlere Schicht:** Regulation des **Lernprozesses** → metakognitives Wissen/Strategien (planen, überwachen, korrigieren) – „**WIE**-Fragen“\n- **Äußere Schicht:** Regulation des **Selbst** → Ziele und Ressourcen – „**WARUM**-Fragen“ (Warum soll ich den Text lesen?)"],
+["Was sind Selbstwirksamkeitserwartungen und wovon werden sie beeinflusst?", "Die subjektive Einschätzung, über die nötigen **Fähigkeiten zur Bewältigung** einer Aufgabe zu verfügen.\nEinflüsse: bisherige **Erfolgsgeschichte**, **stellvertretende Erfahrungen**, **ermunterndes Zuhören**, **physiologischer Zustand** (Prüfungserregung nicht als Zeichen schlechter Vorbereitung deuten)."],
+["Welche Ziele sind förderlich? Was bedeutet SMART?", "Eine **leichte Überschätzung** der eigenen Leistungsfähigkeit ist förderlich (Mut, Ausdauer), eine **deutliche** schadet (Frust).\n**SMART** (Doran, 1981): **s**pezifisch, **m**essbar, **a**ttraktiv, **r**ealistisch, **t**erminiert."],
+["Wie entwickelt sich die Selbstbewertung im Laufe der Schulzeit? Was ist Selbstverstärkung?", "- Zu Beginn **sehr optimistisch**, im Verlauf **immer realistischer**\n- **Selbstverstärkung:** uneingeschränkte Kontrolle über Verstärker, die man sich nach Erreichen eines Ziels selbst gibt"],
+["Welche Prinzipien der Unterrichtsgestaltung nennen Paris & Paris (2001) zur Förderung von SRL?", "1. Anleitung zur **Selbstbeobachtung, Selbstbewertung, Selbstverstärkung**\n2. **Modellieren und Erklären** von Selbstregulation\n3. **Verantwortung** fürs Management von Lernzeit und Anstrengung übertragen\nGeeignet: **entdeckenlassende, problemorientierte** Methoden."],
+["Was trainieren das Hausaufgabentraining (Perels, 2007) und das Elterntraining (Otto, 2007)?", "- **Perels:** SRL bei **mathematischen Textaufgaben** für präaktionale, Handlungs- und postaktionale Phase – Zielsetzung, Überschlag, Informationsauswahl, Aufgaben zerlegen, Umgang mit Ablenkung und Fehlern\n- **Otto:** Eltern lernen Infos und Techniken, um das SRL ihrer Kinder bei Hausaufgaben **modellhaft** zu begleiten"],
+["Wie wirksam sind Trainingsprogramme zum selbstregulierten Lernen?", "Effektstärken **mittlerer Höhe** (Dignath et al., 2008); kognitive und metakognitive Strategien deutlich über einer halben Standardabweichung. **Explizite Einführung** von Strategien bewährt (Hattie, 2009).\nHöchste Effekte: kontextgebundene Strategien **plus metakognitives Wissen** über deren Möglichkeiten und Grenzen (Hattie, Biggs & Purdie, 1996)."],
+]);
+
+const C6 = "6 Prinzipien des Lehrens";
+K(C6, "6.0 Lehren & Lehrfunktionen", [
+["Was ist Lehren (Hasselhorn & Gold, 2013)? Was sind Lernumgebungen?", "- **Lehren:** methodisches Vorgehen, das **explizit, bewusst, absichtlich und geplant** eingesetzt wird, um Lernvorgänge auszulösen oder zu beeinflussen\n- **Lernumgebung:** Arrangement aus Unterrichtsmethoden, -techniken, Lernmaterialien und Medien (Weidemann & Krapp)"],
+["Nenne vier Kennzeichen erfolgreichen Lehrerhandelns.", "1. Systematische **Lernziel- und Aufgabenanalyse**\n2. Sorgfältige **Diagnostik** der Lernvoraussetzungen\n3. **Sachlogische Sequenzierung**\n4. **Lernprozessbegleitende Unterstützung** und Überprüfung"],
+["Nenne die zwölf Lehrfunktionen (Greeno, Collins & Resnick, 1996).", "1. Über Ziele informieren · 2. Vorkenntnisse diagnostizieren · 3. Aufmerksamkeit sichern · 4. Vorwissen aktivieren · 5. Stoff darstellen · 6. Zu Elaboration anregen · 7. Selbstregulation fördern · 8. Lerngerüste verwenden · 9. Angeleitetes und selbstständiges Üben · 10. Fortschritte überwachen, Rückmeldung · 11. Regelmäßige Lernerfolgskontrollen · 12. Anwendung und Transfer vorbereiten"],
+]);
+
+K(C6, "6.1 Kognitivistische Lehrtheorien", [
+["Was kennzeichnet kognitivistische Lehrtheorien (Instructional Design)?", "- **Primat der Instruktion** – außengesteuerte Optimierung\n- Lehrender als „**Didactic Leader**“ (repräsentiert/erklärt Wissen, leitet an, überwacht)\n- Lernender eher **passiv**\n- Lerngeschehen **rational und vorausplanbar**"],
+["Was ist Instruktion (Edelmann & Wittmann, 2012)?", "Situationen, in denen Lehrprozesse **absichtsvoll und institutionalisiert** zum Zweck des Lernens hergestellt werden (Unterricht, Ausbildung, Training)."],
+["Welche Empfehlungen gibt Weinert (1974) für Instructional Design?", "1. Lernziele konkretisieren\n2. Lernvoraussetzungen diagnostizieren\n3. Voraussetzungen möglichst angleichen\n4. Aufgaben in Komponenten zerlegen und ordnen\n5. Motivieren\n6. Lernprozesse anleiten und unterstützen\n7. Fortschritte prüfen\n8. Zusätzliche Hilfen bereitstellen"],
+["Was ist Mastery Learning (Bloom, 1976)? Wovon hängt die Lernzeit ab (Carroll, 1963)?", "Zentral ist der **Faktor Zeit**: Lernende erhalten **unterschiedlich viel Lernzeit**, bis sie den Stoff beherrschen.\nBenötigte Zeit hängt ab von: **Begabung, Vorkenntnissen, Qualität der Instruktion, Motivation**.\nProblem: Unterrichtszeit ist begrenzt."],
+["Nach welchen Prinzipien funktioniert programmierter Unterricht (Skinner, 1958)?", "Prinzipien des **operanten Konditionierens**:\n- Stoff in **kleinen Schritten**\n- Jeder antwortet auf jede Frage, im **eigenen Tempo**\n- **Unmittelbare Rückmeldung**\n- Sehr leichte Aufgaben (**90 % lösen 90 %**)\nWirksam ist heute v. a. die **Individualisierung**, nicht die Methode selbst."],
+["Welche Kritik gibt es an kognitivistischen Lehrtheorien?", "- Lernende bleiben **passiv-rezeptiv** und abhängig\n- **Eigenverantwortung** und Selbststeuerung werden nicht ausgebildet\n- Lernen **losgelöst vom Kontext** → Gefahr von **trägem Wissen**"],
+]);
+
+K(C6, "6.2–6.3 Konstruktivistische Lehrtheorien", [
+["Was kennzeichnet konstruktivistische Lehrtheorien (Situated Learning)?", "- **Primat der Konstruktion**\n- Lernen ist **kontextgebunden (situiert)** und individuell; kann nur begleitet, nicht von außen geplant werden\n- Lehrender stellt **Problemsituationen und Werkzeuge** bereit und unterstützt bei Bedarf\n- Lernender **aktiv**, steuert sich selbst"],
+["Was ist Anchored Instruction? Was ist ein „narrativer Anker“?", "Ansatz der Cognition and Technology Group at Vanderbilt (1997). Ausgangspunkt sind **narrative Anker** = Erzählungen/Beschreibungen **authentischer Problemsituationen**, meist per **Video** (z. B. Abenteuer mit **Jasper Woodbury** in Mathe)."],
+["Nenne die Gestaltungsprinzipien der Anchored Instruction (Reinmann & Mandl, 2006).", "- **Videobasierte** Problemstellung (mentales Modell, Interesse)\n- **Narratives Format** (bedeutungsvoller Kontext, aktiviert Vorwissen)\n- **Generatives Format** (Probleme differenzieren)\n- **Eingebettete Daten** (alle Lösungsdaten in der Geschichte)\n- **Problemkomplexität** wie in der Realität\n- **Paare verwandter Abenteuer** (flexible Anwendung)"],
+["Was zeigt die Empirie zur Anchored Instruction?", "Schüler lösten nach der **Jasper-Serie** komplexe Probleme **strukturierter und schneller** als die Kontrollgruppe. Besonders erfolgreich bei **Denk- und Problemlöseprozessen höherer Ordnung** (Hickey et al., 2001)."],
+["Was besagt das Konzept der Situiertheit (Greeno, 1989)?", "Kognitive Prozesse werden durch **Handlungseinschränkungen (constraints)** und **Handlungsangebote (affordances)** der Situation beeinflusst – das wirkt sich auf den **Transfer** aus."],
+["Was ist Cognitive Apprenticeship (Collins, Brown & Newman, 1989)?", "Lernende werden über **authentische Aktivitäten** und soziale Interaktion in eine „**Expertenkultur**“ eingeführt – wie bei einer Handwerkslehre.\nKennzeichen: **konkrete Probleme**, **sozialer Austausch**, **steigende Komplexität**."],
+["Nenne die didaktischen Prinzipien des Cognitive Apprenticeship (englisch/deutsch).", "1. **Modelling** – Modellieren (vormachen und Denken erläutern)\n2. **Coaching** – Betreuen\n3. **Scaffolding** – Begleiten (Hinweise, Gerüst)\n4. **Fading** – Zurücktreten (Hilfe ausblenden)\n5. **Articulation** – Artikulieren\n6. **Reflection** – Reflexion\n7. **Exploration** – Exploration (selbstständig Probleme lösen)"],
+["Welche Kritik gibt es an konstruktivistischen Lehrtheorien?", "- Lernprozesse **völlig ergebnisoffen**\n- Ganz selbstbestimmtes Lernen in der Schule nicht möglich (Noten)\n- Entdeckendes Lernen braucht **viel Zeit**\n- Offene Lernumgebungen helfen **nur manchen** Lernenden"],
+["Vergleiche Kognitivismus und Konstruktivismus als Lehransätze.", "**Kognitivismus:** Primat der Instruktion; Erklären, Anleiten, Darbieten; z. B. Programmierter Unterricht, Mastery Learning, Kumulatives Lernen (Gagné); Probleme: weniger Eigeninitiative, extrinsische Motivation, **träges Wissen**\n**Konstruktivismus:** Primat der Konstruktion; Unterstützen, Anregen, Beraten; z. B. Situiertheit, Anchored Instruction, Cognitive Apprenticeship; Probleme: Empirie, **Überforderung**, schwächere Lerner, **Schereneffekte**, Kosten-Nutzen"],
+]);
+
+const C7 = "7 Unterrichtsqualität";
+K(C7, "7.1 Merkmale von Unterrichtsqualität", [
+["Wie definieren Weinert, Helmke & Schrader (1989) Unterrichtsqualität?", "Jedes **stabile Muster von Instruktionsverhalten**, das als Ganzes oder durch einzelne Komponenten die **substantielle Vorhersage von Schulleistung** erlaubt."],
+["Nenne die zehn Merkmale guten Unterrichts nach Helmke (2006).", "1. Klassenführung\n2. Klarheit und Strukturiertheit\n3. Konsolidierung und Sicherung\n4. Aktivierung\n5. Motivierung\n6. Lernförderliches Klima\n7. Schülerorientierung\n8. Kompetenzorientierung\n9. Umgang mit Heterogenität\n10. Angebotsvariation"],
+["Nenne die zehn Merkmale guten Unterrichts nach Hilbert Meyer (2004).", "1. Klare Strukturierung\n2. Hoher Anteil echter Lernzeit\n3. Lernförderliches Klima\n4. Inhaltliche Klarheit\n5. Sinnstiftendes Kommunizieren\n6. Methodenvielfalt\n7. Individuelles Fördern\n8. Intelligentes Üben\n9. Transparente Leistungserwartungen\n10. Vorbereitete Umgebung"],
+["Nenne mindestens acht der 15 Merkmale nach Hasselhorn & Gold (2013).", "Lernziele explizit machen · Vorkenntnisse diagnostizieren · motivieren · Vorwissen aktivieren und zur Elaboration anregen · Selbstregulation fördern · effiziente Klassenführung · klare Stoffdarbietung · ausreichende Lernzeit · intensive Übungsphasen · hohe Aufgabenorientierung · Lerngerüste · Methodenvielfalt · unterstützendes Klima · Rückmeldung und Lernerfolgskontrolle · Umgang mit Heterogenität"],
+["Welche drei Tiefenstrukturen sind am wichtigsten (Hasselhorn & Gold)?", "1. **Kognitive Aktivierung:** klar erklären, Lernvoraussetzungen beachten, an Vorkenntnisse anknüpfen, durch Fragen/Aufgaben zum Nachdenken anregen\n2. **Konstruktive Unterstützung:** positive Lehrer-Schüler- und Schüler-Schüler-Beziehung\n3. **Effiziente Klassenführung:** klar formulierte Regeln"],
+]);
+
+K(C7, "7.2 Klassenführung", [
+["Was versteht man unter Klassenführung (Kunter & Voss, 2011)?", "Die **Koordination des sozialen Geschehens** im Klassenzimmer mit dem Ziel, **Lernzeit optimal zu nutzen** und Zeitverluste durch nicht lernbezogene Aktivitäten zu vermeiden (Classroom Management)."],
+["Welche Routinen sind für effiziente Klassenführung nötig (Weinstein, 2003)?", "Frühzeitig und konsequent eingeführt:\n- **Verhaltensroutinen** (Anwesenheit)\n- **Mobilitätsroutinen** (Raum verlassen)\n- **Beginn-/Beendensroutinen** (Hausaufgaben)\n- **Lehrer-Schüler-Interaktion** (Fragen, Hilfe anzeigen)\n- **Schüler-Schüler-Kommunikation**"],
+["Welche Metaregeln gelten für Klassenregeln (McPhillimy, 1996)?", "a) **So wenige** Regeln wie möglich\nb) So **einsichtig** wie möglich\nc) Möglichst **positiv formuliert**"],
+["Nenne die vier Grundsätze effizienter Klassenführung nach Kounin (1970).", "1. **Allgegenwärtigkeit** (withitness): Präsenz, sofort reagieren; **Überlappung** (mehreres gleichzeitig)\n2. **Reibungslosigkeit:** **Schwung** (keine Abschweifungen) und **Geschmeidigkeit** (logische Übergänge)\n3. **Gruppenfokus:** alle aktivieren (jeder kann drankommen), Leistungsverantwortlichkeit\n4. **Überdrussvermeidung:** Abwechslung in Methoden und Inhalten"],
+]);
+
+K(C7, "7.3–7.13 Weitere Qualitätsmerkmale", [
+["Was bedeuten Klarheit und Strukturiertheit im Unterricht?", "Stimmigkeit von Zielen, Inhalten und Methoden, Regel- und Rollenklarheit.\n**Klarheit** bei Akustik, Sprache (Prägnanz), Inhalt (Kohärenz), Fachlichkeit (Korrektheit). Mangelnde Klarheit (Grammatikfehler, Unsicherheit, Verzögerungen) mindert die Leistung.\n**Strukturierung** soll eine **gut organisierte Wissensbasis** schaffen."],
+["Welche Arten des Übens gibt es und was muss guter Unterricht dabei beachten?", "- **Mechanisch:** Daten auswendig lernen\n- **Elaboriert:** mit Strategien, für Transfer\n- **Repetitiv:** gleiche Aufgaben nach gleichem Schema (Basis für Grundfertigkeiten)\nBeachten: **ausreichend häufig** üben, **motivierende** Übungsformen, **Variation** gegen Langeweile."],
+["Welche vier Aspekte hat Aktivierung?", "- **Kognitiv:** tiefe Verarbeitung durch anspruchsvolle Strategien\n- **Sozial:** kooperatives Lernen\n- **Aktive Teilhabe:** Schüler planen/gestalten mit\n- **Körperlich:** Kontrast zur passiven Sitzhaltung"],
+["Unterscheide Motiv und Motivation sowie intrinsische und extrinsische Motivation.", "- **Motiv:** gewachsene, dispositionelle Tendenz (**trait**) – z. B. Leistungs-, Macht-, Anschlussmotiv\n- **Motivation:** Zustand in einer konkreten Situation (**state**)\n- **Intrinsisch:** Handlung selbst ist interessant/herausfordernd\n- **Extrinsisch:** um positive Folgen zu erreichen oder negative zu vermeiden\nZiel: Fremdsteuerung durch **Selbststeuerung** der Motivation ersetzen."],
+["Was kennzeichnet ein lernförderliches Klima und Schülerorientierung?", "- **Klima:** viele **Erfolgssituationen**; bei Fehlern alternative Strategien anbieten, Selbstkorrektur ermöglichen; Mittelweg aus Ernst und Entspannung (auch Lachen)\n- **Schülerorientierung:** Wertschätzung als Person; Lehrkraft auch Ansprechpartner in nicht-fachlichen Fragen, fair und interessiert; Schüler als gleichwertiger, aktiver Teil"],
+["Was bedeutet Kompetenzorientierung?", "Kompetenz = alles, was ein Mensch **wirklich kann und weiß** (Weinberg, 2004). Ziel ist der Erwerb von Kompetenzen laut Bildungsstandards – **nicht nur Durchnehmen, sondern Können** → Schüleraktivität."],
+["Welche vier Lernermerkmale sind beim Umgang mit Heterogenität zu beachten?", "1. **Vorwissen** (gleicher Unterricht wirkt unterschiedlich – ATI)\n2. **Migrationshintergrund** (oft sprachliche Rückstände)\n3. **Entwicklungsstand** (altersgerecht anknüpfen)\n4. **Lernstile** (auditiv, haptisch, visuell, intellektuell)\nPISA/IGLU: heterogene Länder schneiden schlechter ab → **Differenzierung und Individualisierung**."],
+["Was ist Angebotsvariation und was bewirkt sie?", "Große Vielfalt an Inszenierungstechniken (Freiarbeit, Gruppenarbeit, Lehrgang, Stationen, Medien, Textsorten, Aufgabentypen).\nWirkung: mehr **Interesse, Neugier, Spannung, Aufmerksamkeit** → Stoff wird besser enkodiert und im LZG vernetzt."],
+["Welche Komponenten der Lehrerexpertise unterscheidet Baumert?", "**Fachwissen**, **fachdidaktisches (fachspezifisch-pädagogisches) Wissen**, **allgemeines pädagogisches Wissen**, **curriculares Wissen**, **Philosophie des Schulfachs / epistemologische Überzeugungen**, **diagnostische Kompetenz**.\nOhne Fachdidaktik kein Lernerfolg; fachliche Mängel sind eher ausgleichbar (Helmke et al., 2008)."],
+["Was sind epistemologische Überzeugungen?", "Vorstellungen über die **Struktur des Wissens und des Wissenserwerbs**; sie beeinflussen Lernprozesse und -leistungen.\nLernende sollen erkennen: Wissen **verändert sich**, es gibt **Methoden** der Erkenntnisgewinnung und **Grenzen** der Wissenschaft."],
+["Was besagt die Aptitude-Treatment-Interaction (ATI)?", "Individuelle **Lernvoraussetzungen** und **Unterrichtsmethoden** wirken **wechselseitig** – Methoden sollten zu den Lernenden passen.\n- **Ungünstige** Voraussetzungen (hohe Angst, niedrige Intelligenz) → **lehrerzentrierter, hochstrukturierter** Unterricht\n- **Günstige** Voraussetzungen → **mehr Freiräume** (z. B. Diskussionsgruppen)"],
+]);
+
+const C8 = "8 Problemlösen";
+K(C8, "8.1–8.3 Probleme & Lösungsprozess", [
+["Durch welche drei Komponenten ist ein Problem gekennzeichnet?", "1. **Unerwünschter Anfangszustand**\n2. **Erwünschter Zielzustand**\n3. **Barriere**, die den Übergang im Moment verhindert (Edelmann & Wittmann)"],
+["Nach welchen zwei Dimensionen unterscheidet Dörner (1976) Barrieren?", "**Bekanntheitsgrad der Mittel** (hoch/gering) × **Klarheit der Zielkriterien** (hoch/gering) → vier Barrierentypen."],
+["Erkläre die vier Barrierentypen nach Dörner mit Beispielen.", "- **Interpolationsbarriere:** Ziel klar, Mittel bekannt – richtige **Abfolge** finden (Brettspiel)\n- **Synthesebarriere:** Ziel klar, **Mittel unbekannt** (Gold aus Blei)\n- **Dialektische Barriere:** Mittel bekannt, **Ziel unklar** („Wohnung soll schöner werden“, Fragment ergänzen)\n- **Dialektische + Synthesebarriere:** Ziel **und** Mittel unklar (Politik, Ökologie)"],
+["Unterscheide klar und unklar definierte Probleme (Simon, 1978).", "- **Klar definiert:** eindeutiges Ziel, relevante Infos liegen vor, **eine** richtige Antwort, klare Kriterien (Puzzle)\n- **Unklar definiert:** kein eindeutiges Ziel, unsicherer Lösungsweg, unklar welche Regeln helfen, keine eindeutigen Bewertungskriterien"],
+["Wofür steht IDEAL im Problemlöseprozess (Bransford & Stein, 1984)?", "**I**dentifikation des Problems\n**D**efinition der Ziele / Repräsentation\n**E**xploration möglicher Strategien\n**A**ntizipation von Ereignissen und Vorgehensweisen\n**L**ernen aus der Rückschau"],
+["Wie kann man ein Problem in der Definitionsphase darstellen?", "- In **eigenen Worten** beschreiben\n- Beziehung zu einem **bekannten Problem** deutlich machen\n- Sprachliches Problem **visuell** darstellen"],
+["Unterscheide algorithmische Strategien, Heuristiken und Mittel-Ziel-Analyse.", "- **Algorithmisch:** genau festgelegte Schritte, führen sicher zur Lösung (Backrezept)\n- **Heuristisch:** Faustregeln, wahrscheinlichste Möglichkeit wählen (Hefe → Kühlregal)\n- **Mittel-Ziel-Analyse:** Maßnahmen wählen, die den **Abstand** zwischen Ausgangs- und Zielzustand verkürzen"],
+["Was passiert bei Antizipation und beim Lernen durch Rückschau?", "- **Antizipation:** Hypothesen bilden, welche Ergebnisse eine Strategie bringt; oft hilft die Suche nach **ähnlichen früheren** Problemen\n- **Rückschau:** Viele Schüler betrachten das Problem nach der Lösung als erledigt – **ohne kritisch zu prüfen**, ob die Lösung sinnvoll ist"],
+]);
+
+K(C8, "8.4–8.6 Experten, Hindernisse, Förderung", [
+["Wann gilt jemand als Experte (Ericsson & Lehmann, 1996)? Was weiß man über Expertise?", "Wer in einem Bereich **herausragende Leistungen** erbringt.\n- **Altersunabhängig** (Chi & Koeske, 1983)\n- Vorteile verschwinden bei **sinnlosen** Schachstellungen (Chase & Simon, 1973)\n- Entsteht durch Auseinandersetzung mit **sehr vielen Problemen** des Gebiets"],
+["Nenne die fünf qualitativen Merkmale von Experten gegenüber Novizen.", "1. **Fundiertes Grundlagenwissen** (deklarativ, prozedural, konditional – gut geordnet)\n2. **Sehr schnelles Erkennen** relevanter Merkmale\n3. **Mehr Zeit** zum Verstehen neuer, schwieriger Probleme\n4. **Automatisierung** vieler Prozesse (entlastet AG – kann aber bei Regeländerungen hinderlich sein, z. B. Bridge)\n5. Bessere **metakognitive Kontrolle**"],
+["Welche Eigenheiten eines Problems können eine Lösung verhindern?", "- Nicht mit vorhandenem Wissen lösbar\n- **Problemraum zu groß**\n- Lösungen **selten**\n- Lösungen über den Problemraum **verstreut**"],
+["Welche Faktoren erklären interindividuelle Unterschiede beim Problemlösen?", "**Deklarative Aspekte:** Ausmaß des deklarativen Wissens, **Kapazität des AG**\n**Prozedurale Aspekte:** Ausmaß des prozeduralen Wissens, **Verarbeitungsgeschwindigkeit**"],
+["Wie kann vorhandenes Wissen das Problemlösen behindern (Karmiloff-Smith & Inhelder, 1978)?", "Kinder sollten Gleichgewichtspunkte von Stäben finden (manche heimlich beschwert).\n- **Vierjährige** probierten aus (trial & error) → erfolgreich\n- **Achtjährige** „wussten“, dass das Gleichgewicht immer in der **Mitte** liegt → ihr Wissen **behinderte** sie"],
+["Was zeigte Luchins (1942) mit den Umfüllaufgaben? Was ist funktionale Gebundenheit?", "- **Luchins:** Wer eine Lösungssequenz eingeübt hatte, wandte sie weiter an und übersah **schnellere Lösungen** → Behinderung durch **vorhergehende Übung** (Einstellungseffekt)\n- **Funktionale Gebundenheit:** Objekte/Methoden werden nur in ihrer gewohnten Funktion gesehen – hinderlich, wenn sich das Problem verändert hat"],
+["Wie kann man Problemlösen im Unterricht fördern?", "- Probleme in **natürlichem Kontext** darstellen (Cunningham, 1991)\n- **Sprachliches Verständnis** der Aufgaben prüfen\n- Textaufgaben **bildlich** konkretisieren\n- Viele **ausgearbeitete Lösungsbeispiele** (Sweller)\n- Bessere **Verständnisfragen**"],
+]);
+
+const C9 = "9 Transfer";
+K(C9, "9.1 Transferarten", [
+["Was ist Transfer (Hasselhorn & Gold, 2013)?", "Die **erfolgreiche Anwendung** zuvor angeeigneten Wissens bzw. erworbener Fertigkeiten auf eine **neue**, bei der Aneignung noch nicht ersichtliche Anforderung.\nKurz (Seidl & Krapp): Wissen in **neuen Situationen** erfolgreich anwenden."],
+["Unterscheide positiven/negativen und horizontalen/vertikalen Transfer.", "- **Positiv:** früheres Lernen **erleichtert** neues; **negativ:** es **erschwert** neues\n- **Horizontal:** Übertragung auf **gleichem Komplexitätsniveau**; **vertikal:** Übertragung **übergeordneter** Natur"],
+["Unterscheide literalen/figuralen und spezifischen/unspezifischen Transfer.", "- **Literal:** intakte Fertigkeit auf **gleichartige** Aufgaben übertragen; **figural:** per **Analogieschluss** auf gänzlich neue Probleme\n- **Spezifisch:** eng umgrenzte Fertigkeit auf neue Situation; **unspezifisch:** allgemeine **Prinzipien** in anderen Kontexten nutzen"],
+["Unterscheide proximalen/distalen und automatischen/bewussten Transfer.", "- **Proximal:** naher Transfer; **distal:** weiter Transfer (Grad der Unähnlichkeit)\n- **Automatisch:** ohne bewusste Aufmerksamkeit; **bewusst:** mit bewusster Anstrengung"],
+]);
+
+K(C9, "9.2–9.3 Transfertheorien & Förderung", [
+["Was besagt die Theorie der identischen Elemente (Thorndike)?", "Transfer ist nur zu erwarten, wenn in der Anwendungssituation **identische Wissenselemente** vorkommen wie in der Lernsituation.\nMethoden: **Auswendiglernen, wiederholte Übung** spezifischer Fertigkeiten."],
+["Was besagt die Theorie des Erkennens von Prinzipien (Judd, 1939)?", "Transfer hängt von **allgemeinen Prinzipien** ab, die beim Lernen erkannt und später wieder angewandt werden.\nMethoden: **verstehensorientiert**, reflexive Informationsverarbeitung."],
+["Was sind Transfer durch Analogiebildung und durch mentale Werkzeuge?", "- **Analogie:** zwei Probleme haben eine ähnliche **Tiefenstruktur** (Hasselhorn & Gold)\n- **Mentale Werkzeuge** (Greeno et al., 1993): früher bewährte Werkzeuge/Aktivitäten werden genutzt; Transfer bei **funktionaler Ähnlichkeit** der Situationen"],
+["Was ist Transfer durch metakognitive Kontrolle?", "Verbindet die bisherigen Theorien (Thorndike, Judd, Analogie, mentale Werkzeuge) mit **metakognitiven Kontrollmöglichkeiten** – Idee eines **generellen Transfers** über allgemeine **Schlüsselqualifikationen**."],
+["Wie fördert man Transfer im Unterricht? (Ziel: kein träges Wissen)", "1. **Intensives Üben** von Grundfertigkeiten bis zur Routine (z. B. wiederholtes Lesen, Samuels 1997)\n2. **Anwendung auf neue Situationen** (gegen einförmiges Üben, Luchins 1943)\n3. **Systematisches Entkontextualisieren** (Singley & Anderson: Verbindung zu irrelevanten Situationsaspekten lösen)\n4. **Problemorientierter, anwendungsbezogener** Unterricht – wissen, wann und wo Wissen anwendbar ist"],
+]);
+
+</script>
+<script>
+(function(){
+"use strict";
+// ---------- Hilfen ----------
+const $ = id => document.getElementById(id);
+const INTERVAL = {1:1, 2:2, 3:4, 4:8, 5:16};
+const PH_COLORS = ["var(--p0)","var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)","var(--p6)"];
+const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset()*60000) / 864e5); };
+function hash(s){ let h = 5381; for (let i=0;i<s.length;i++) h = ((h<<5) + h + s.charCodeAt(i)) | 0; return (h>>>0).toString(36); }
+function esc(s){ return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function md(s){
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  let out = "", list = false;
+  s.split("\n").forEach(line => {
+    if (/^- /.test(line)) { if (!list) { out += "<ul>"; list = true; } out += "<li>" + inl(line.slice(2)) + "</li>"; }
+    else { if (list) { out += "</ul>"; list = false; } if (line.trim()) out += "<p>" + inl(line) + "</p>"; }
+  });
+  if (list) out += "</ul>";
+  return out;
+}
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1800); }
+function dayText(d){ const n = d - today(); if (n<=0) return "heute"; if (n===1) return "morgen"; if (n===2) return "übermorgen"; return "in " + n + " Tagen"; }
+
+// ---------- Karten ----------
+CARDS.forEach((c,i) => { c.id = hash(c.q); c.i = i; });
+const BYID = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const TOPICS = []; const CHAPTERS = [];
+CARDS.forEach(c => {
+  let ch = CHAPTERS.find(x => x.name === c.chapter); if (!ch) { ch = {name:c.chapter, topics:[]}; CHAPTERS.push(ch); }
+  let tp = TOPICS.find(x => x.name === c.topic); if (!tp) { tp = {name:c.topic, chapter:c.chapter, cards:[]}; TOPICS.push(tp); ch.topics.push(tp); }
+  tp.cards.push(c);
+});
+
+// ---------- Speicher ----------
+const LS_KEY = "lernkartei-lehren-lernen-v1";
+let S = { v:1, c:{}, sel:null, batch:20, newPer:10, order:"skript", t:0 };
+let remote = null;      // {doc}
+let saveTimer = null, saving = false, pending = false;
+
+function lsLoad(){ try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+function lsSave(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
+function applyState(o){ if (o && typeof o === "object" && o.c) { S = Object.assign({v:1,c:{},sel:null,batch:20,newPer:10,order:"skript",t:0}, o); } }
+function save(){
+  S.t = Date.now(); lsSave();
+  if (!remote) return;
+  clearTimeout(saveTimer); saveTimer = setTimeout(flushRemote, 800);
+}
+async function flushRemote(){
+  if (!remote) return;
+  if (saving) { pending = true; return; }
+  saving = true;
+  try { await remote.set({ state: JSON.stringify(S) }); setSync("gespeichert ✓"); }
+  catch(e){ setSync("nur lokal gespeichert"); }
+  saving = false;
+  if (pending) { pending = false; flushRemote(); }
+}
+function setSync(t){ $("sync").textContent = t; }
+
+applyState(lsLoad());
+
+async function connectRemote(){
+  try {
+    if (!window.claude || !window.claude.use) { setSync("lokal gespeichert"); return; }
+    const timeout = new Promise(r => setTimeout(() => r(null), 10000));
+    const db = await Promise.race([window.claude.use("db"), timeout]);
+    const user = await Promise.race([window.claude.use("user"), timeout]);
+    if (!db || !user) { setSync("lokal gespeichert"); return; }
+    const id = await user.id();
+    const doc = db.collection("data/users/" + id).doc("fortschritt");
+    const snap = await doc.get();
+    const data = snap && (typeof snap.data === "function" ? snap.data() : snap);
+    if (data && data.state) {
+      try { const o = JSON.parse(data.state); if (!S.t || (o.t||0) > S.t) { applyState(o); lsSave(); renderHome(); } } catch(e){}
+    }
+    remote = doc; setSync("im Konto gespeichert ✓");
+    if (!data || !data.state || S.t > (JSON.parse(data.state||"{}").t||0)) flushRemote();
+  } catch(e){ setSync("lokal gespeichert"); }
+}
+
+// ---------- Kartenstatus ----------
+const st = id => S.c[id] || { p:0, d:0 };
+function selectedTopics(){ return S.sel ? TOPICS.filter(t => S.sel.includes(t.name)) : TOPICS; }
+function isDue(c, t){ const s = st(c.id); return s.p >= 1 && s.p <= 5 && s.d <= t; }
+function counts(cards){
+  const t = today(), ph = [0,0,0,0,0,0,0]; let due = 0;
+  cards.forEach(c => { const s = st(c.id); ph[s.p]++; if (isDue(c,t)) due++; });
+  return { ph, due };
+}
+
+// ---------- Startseite ----------
+function renderHome(){
+  $("totalCards").textContent = CARDS.length; $("totalTopics").textContent = TOPICS.length;
+  const sel = selectedTopics().flatMap(t => t.cards);
+  const all = counts(CARDS), sc = counts(sel);
+  const max = Math.max(...all.ph, 1);
+  const labels = ["Neu","1","2","3","4","5","6"];
+  $("box").innerHTML = all.ph.map((n,i) =>
+    `<div class="slot"><span class="n">${n}</span><span class="bar" style="height:${Math.max(4, n/max*70)}px;background:${PH_COLORS[i]}"></span><span class="l">${i===0?"Neu":"Ph "+labels[i]}</span></div>`).join("");
+  $("dueN").textContent = sc.due;
+  $("newN").textContent = sc.ph[0];
+  $("doneN").textContent = all.ph[6];
+  const newToday = Math.min(S.newPer, sc.ph[0]);
+  const total = Math.min(S.batch, sc.due + newToday);
+  $("startBtn").disabled = total === 0;
+  if (total > 0) $("startInfo").textContent = `Diese Runde: ${total} Karten (${Math.min(sc.due, S.batch)} Wiederholung, ${Math.max(0,total-Math.min(sc.due,S.batch))} neu)`;
+  else {
+    const next = sel.map(c => st(c.id)).filter(s => s.p>=1 && s.p<=5).reduce((m,s) => Math.min(m,s.d), Infinity);
+    $("startInfo").textContent = isFinite(next) ? `Alles erledigt! Nächste fällige Karten ${dayText(next)}.` : (sc.ph[6] === sel.length && sel.length ? "Alle gewählten Karten sind in Phase 6 – gelernt!" : "Keine Pakete gewählt.");
+  }
+  // Kapitel
+  const open = new Set([...document.querySelectorAll(".chap[open]")].map(d => d.dataset.ch));
+  $("chapters").innerHTML = CHAPTERS.map(ch => {
+    const cc = counts(ch.topics.flatMap(t => t.cards));
+    const n = ch.topics.reduce((a,t)=>a+t.cards.length,0);
+    return `<details class="chap" data-ch="${esc(ch.name)}" ${open.has(ch.name)?"open":""}>
+      <summary><span class="chev">▶</span><span class="t">${esc(ch.name)}</span>${cc.due?`<span class="pill due">${cc.due} fällig</span>`:""}<span class="pill">${Math.round(cc.ph[6]/n*100)} %</span></summary>
+      ${ch.topics.map(tp => {
+        const k = counts(tp.cards), m = tp.cards.length;
+        const on = !S.sel || S.sel.includes(tp.name);
+        return `<div class="topic">
+          <input type="checkbox" data-tp="${esc(tp.name)}" ${on?"checked":""} aria-label="Paket auswählen">
+          <div class="tt">${esc(tp.name)}
+            <div class="mini">${k.ph.map((x,i)=>x?`<i style="width:${x/m*100}%;background:${PH_COLORS[i]}"></i>`:"").join("")}</div>
+            <div class="meta">${m} Karten · ${k.ph[6]} gelernt${k.due?` · <b>${k.due} fällig</b>`:""}${k.ph[0]?` · ${k.ph[0]} neu`:""}</div>
+          </div>
+          <button class="play" data-play="${esc(tp.name)}" aria-label="Nur dieses Paket lernen">▶</button>
+        </div>`; }).join("")}
+    </details>`; }).join("");
+  $("setBatch").value = String(S.batch); $("setNew").value = String(S.newPer); $("setOrder").value = S.order;
+}
+
+$("chapters").addEventListener("change", e => {
+  const tp = e.target.dataset.tp; if (!tp) return;
+  let sel = S.sel ? S.sel.slice() : TOPICS.map(t => t.name);
+  if (e.target.checked) { if (!sel.includes(tp)) sel.push(tp); } else sel = sel.filter(x => x !== tp);
+  S.sel = sel.length === TOPICS.length ? null : sel; save(); renderHome();
+});
+$("chapters").addEventListener("click", e => {
+  const b = e.target.closest("[data-play]"); if (!b) return;
+  const tp = TOPICS.find(t => t.name === b.dataset.play);
+  choosePackMode(tp);
+});
+$("allBtn").onclick = () => { S.sel = null; save(); renderHome(); };
+$("noneBtn").onclick = () => { S.sel = []; save(); renderHome(); };
+$("setBatch").onchange = e => { S.batch = +e.target.value; save(); renderHome(); };
+$("setNew").onchange = e => { S.newPer = +e.target.value; save(); renderHome(); };
+$("setOrder").onchange = e => { S.order = e.target.value; save(); };
+
+// ---------- Sitzung ----------
+let Q = [], session = null, current = null, undoSnap = null;
+
+function buildQueue(cards, opts){
+  const t = today();
+  const ord = list => S.order === "mix" ? shuffle(list) : list.sort((a,b)=>a.i-b.i);
+  if (opts.free) return ord(cards.slice()).slice(0, opts.limit || cards.length);
+  const due = cards.filter(c => isDue(c,t)).sort((a,b) => st(a.id).p - st(b.id).p || a.i - b.i);
+  const fresh = cards.filter(c => st(c.id).p === 0).sort((a,b)=>a.i-b.i);
+  const limit = opts.limit || S.batch;
+  const takeDue = due.slice(0, limit);
+  const takeNew = fresh.slice(0, Math.min(opts.newPer ?? S.newPer, limit - takeDue.length));
+  return S.order === "mix" ? shuffle(takeDue.concat(takeNew)) : takeDue.concat(takeNew);
+}
+
+function startSession(cards, opts){
+  opts = opts || {};
+  const list = buildQueue(cards, opts);
+  if (!list.length) { toast("Gerade nichts fällig – probier Freies Üben."); return; }
+  Q = list.map(c => ({ c, failed:false }));
+  session = { free:!!opts.free, cards, opts, total:Q.length, done:0, yes:0, no:0, failedIds:new Set(), up:0 };
+  undoSnap = null; $("undoBtn").classList.add("hidden");
+  show("study"); nextCard();
+}
+function show(id){ ["home","study","result"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0,0); }
+
+function phaseBadge(el, c){
+  const p = st(c.id).p;
+  el.textContent = p === 0 ? "neu" : (p === 6 ? "Phase 6 ✓" : "Phase " + p);
+  el.style.background = PH_COLORS[p];
+}
+function nextCard(){
+  if (!Q.length) return finish();
+  current = Q[0]; current.seen = false;
+  const c = current.c;
+  const wasFlipped = $("card").classList.contains("flipped");
+  $("card").classList.remove("flipped");
+  $("fTopic").textContent = c.topic; $("fQ").textContent = c.q; phaseBadge($("fPhase"), c);
+  const fillBack = () => { $("bTopic").textContent = c.topic; $("bQ").textContent = c.q; $("bA").innerHTML = md(c.a); phaseBadge($("bPhase"), c); };
+  if (wasFlipped) { $("bA").style.visibility = "hidden"; setTimeout(() => { fillBack(); $("bA").style.visibility = ""; }, 260); } else fillBack();
+  $("flipRow").classList.remove("hidden"); $("ansRow").classList.add("hidden");
+  $("modeLbl").textContent = session.free ? "Freies Üben" : (current.failed ? "Wiederholung – gleich noch mal" : (st(c.id).p === 0 ? "Neue Karte" : "Fällige Karte"));
+  const pct = session.done / (session.done + Q.length) * 100;
+  $("prog").style.width = pct + "%";
+  $("cnt").textContent = `${session.done} / ${session.done + Q.length}`;
+}
+let lastFlip = 0;
+function flip(){
+  if ($("study").classList.contains("hidden") || !current) return;
+  const now = Date.now(); if (now - lastFlip < 350) return; lastFlip = now;   // doppelte Tipps (iOS) abfangen
+  const card = $("card"); card.classList.toggle("flipped");
+  if (card.classList.contains("flipped")) current.seen = true;
+  // Sobald die Antwort einmal gezeigt wurde, bleiben die Bewertungsknöpfe aktiv – auch wenn die Karte zurückgedreht wird.
+  $("flipRow").classList.toggle("hidden", !!current.seen);
+  $("ansRow").classList.toggle("hidden", !current.seen);
+}
+function answer(known){
+  if (!current || !current.seen) return;
+  const c = current.c, t = today();
+  undoSnap = { Q: Q.map(x => ({c:x.c, failed:x.failed})), s: S.c[c.id] ? Object.assign({}, S.c[c.id]) : undefined, sess: Object.assign({}, session, {failedIds:new Set(session.failedIds)}) };
+  Q.shift();
+  if (known) {
+    if (!session.free) {
+      const s = st(c.id);
+      if (current.failed) { S.c[c.id] = { p:1, d:t+1 }; }
+      else { const np = Math.min(6, Math.max(s.p,1) + 1); S.c[c.id] = { p:np, d: np===6 ? 0 : t + INTERVAL[np] }; session.up++; }
+    }
+    if (!current.failed) session.yes++;
+    session.done++;
+  } else {
+    if (!session.free) S.c[c.id] = { p:1, d:t+1 };
+    if (!current.failed) session.no++;
+    current.failed = true; session.failedIds.add(c.id);
+    Q.splice(Math.min(3, Q.length), 0, current);
+  }
+  if (!session.free) save();
+  $("undoBtn").classList.remove("hidden");
+  nextCard();
+}
+function undo(){
+  if (!undoSnap) return;
+  Q = undoSnap.Q; session = undoSnap.sess; lastFlip = 0;
+  const id = Q[0].c.id;
+  if (undoSnap.s === undefined) delete S.c[id]; else S.c[id] = undoSnap.s;
+  if (!session.free) save();
+  undoSnap = null; $("undoBtn").classList.add("hidden");
+  nextCard(); setTimeout(flip, 50);
+}
+function finish(){
+  show("result");
+  $("rYes").textContent = session.yes; $("rNo").textContent = session.no;
+  const pct = session.total ? Math.round(session.yes / session.total * 100) : 0;
+  $("rTitle").textContent = pct >= 90 ? "Hervorragend!" : pct >= 70 ? "Gut gemacht!" : pct >= 40 ? "Dranbleiben!" : "Übung macht den Meister.";
+  $("rMode").textContent = session.free ? "Freies Üben beendet" : "Runde geschafft";
+  if (session.free) { $("rInfo").textContent = `${session.total} Karten geübt. Die Phasen wurden nicht verändert.`; $("nextBtn").textContent = "Noch einmal üben"; $("nextBtn").disabled = false; }
+  else {
+    const left = buildQueue(session.cards, Object.assign({}, session.opts, {limit:9999})).length;
+    $("rInfo").textContent = `${session.up} Karten sind eine Phase aufgestiegen. ` + (session.no ? `${session.no} Karten kommen morgen wieder (Phase 1). ` : "") + (left ? `Es warten noch ${left} Karten.` : "Für heute ist alles erledigt.");
+    $("nextBtn").textContent = "Nächste Runde"; $("nextBtn").disabled = !left;
+  }
+}
+
+// Paket-Modus wählen
+function choosePackMode(tp){
+  const k = counts(tp.cards);
+  const avail = k.due + k.ph[0];
+  confirmBox(tp.name, avail ? `${k.due} fällig, ${k.ph[0]} neu. „Lernen“ nutzt das Phasensystem, „Freies Üben“ fragt alle ${tp.cards.length} Karten ohne Wertung ab.` : `Hier ist gerade nichts fällig. Du kannst alle ${tp.cards.length} Karten frei üben.`,
+    avail ? "Lernen" : null, () => startSession(tp.cards, {limit: S.batch, newPer: Math.max(S.newPer, 0) || tp.cards.length}),
+    "Freies Üben", () => startSession(tp.cards, {free:true}), true);
+}
+
+// ---------- Dialog ----------
+function confirmBox(title, text, yesLbl, yesFn, altLbl, altFn, neutral){
+  $("cTitle").textContent = title; $("cText").textContent = text;
+  const y = $("cYes"), n = $("cNo");
+  y.style.color = neutral ? "var(--accent)" : "var(--bad)";
+  y.classList.toggle("hidden", !yesLbl); y.textContent = yesLbl || "";
+  n.textContent = altLbl || "Abbrechen";
+  $("confirmModal").classList.remove("hidden");
+  y.onclick = () => { $("confirmModal").classList.add("hidden"); yesFn && yesFn(); };
+  n.onclick = () => { $("confirmModal").classList.add("hidden"); altFn && altFn(); };
+}
+$("confirmModal").addEventListener("click", e => { if (e.target.id === "confirmModal") $("confirmModal").classList.add("hidden"); });
+
+// ---------- Ereignisse ----------
+$("startBtn").onclick = () => startSession(selectedTopics().flatMap(t => t.cards));
+$("freeBtn").onclick = () => { const cards = selectedTopics().flatMap(t => t.cards); if (!cards.length) return toast("Bitte zuerst Pakete auswählen."); startSession(cards, {free:true, limit:S.batch}); };
+$("card").onclick = flip; $("flipBtn").onclick = flip;
+$("yesBtn").onclick = () => answer(true); $("noBtn").onclick = () => answer(false);
+$("undoBtn").onclick = undo;
+$("backBtn").onclick = () => { show("home"); renderHome(); };
+$("homeBtn").onclick = () => { show("home"); renderHome(); };
+$("nextBtn").onclick = () => startSession(session.cards, Object.assign({}, session.opts));
+document.addEventListener("keydown", e => {
+  if ($("study").classList.contains("hidden") || !$("confirmModal").classList.contains("hidden")) return;
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!current || !current.seen || !$("card").classList.contains("flipped")) flip(); }
+  else if (e.key === "ArrowRight" || e.key === "2") answer(true);
+  else if (e.key === "ArrowLeft" || e.key === "1") answer(false);
+});
+$("copyBtn").onclick = async () => {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  try { await navigator.clipboard.writeText(code); toast("Sicherungscode kopiert"); }
+  catch(e){ $("importBox").classList.remove("hidden"); $("importTxt").value = code; $("importTxt").select(); toast("Code markiert – bitte selbst kopieren"); }
+};
+$("showImport").onclick = () => { $("importBox").classList.toggle("hidden"); $("importTxt").value = ""; };
+$("importBtn").onclick = () => {
+  try { const o = JSON.parse(decodeURIComponent(escape(atob($("importTxt").value.trim())))); if (!o.c) throw 0; applyState(o); save(); renderHome(); toast("Fortschritt übernommen"); $("importBox").classList.add("hidden"); }
+  catch(e){ toast("Code ungültig"); }
+};
+$("resetBtn").onclick = () => confirmBox("Fortschritt zurücksetzen?", "Alle Karten kommen zurück in „Neu“. Das kann nicht rückgängig gemacht werden.", "Zurücksetzen", () => { S.c = {}; save(); renderHome(); toast("Zurückgesetzt"); });
+
+
+// ---------- Version, Versionen, Installation ----------
+const APP_VERSION = 2, APP_FILE = "Lernkartei_2.html";
+const VERSIONEN = [
+  [1, "17.12.2026", "Erste Fassung: 314 Karteikarten zu allen 9 Kapiteln des Münchner Skripts in 43 Lernpaketen, 6-Phasen-System mit sofortiger Wiederholung, Freies Üben, Rückgängig, Sicherungscode, App-Icon und installierbar."],
+  [2, "17.12.2026", "Fehler behoben: Wurde die Karte nach dem Umdrehen noch einmal angetippt (oder auf dem iPhone doppelt erkannt), drehte sie zurück und „Gewusst“/„Nicht gewusst“ reagierten nicht mehr. Die Knöpfe bleiben jetzt aktiv, doppelte Tipps werden abgefangen."]
+];
+let deferredPrompt = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function badge(){
+  $("verBadge").innerHTML = `<span><b>Version ${APP_VERSION}</b> · ${APP_FILE}</span><button id="versB">Versionen</button>${isStandalone() ? "" : '<button id="instB" class="inst">📲 Installieren</button>'}`;
+  $("versB").onclick = showVersions;
+  const ib = $("instB"); if (ib) ib.onclick = installApp;
+}
+function showVersions(){
+  $("vlist").innerHTML = VERSIONEN.slice().reverse().map(([n,d,txt]) => `<div class="vi ${n===APP_VERSION?"cur":""}"><div class="vn">${n}</div><div><b>Lernkartei_${n}.html</b> · <span class="sub">${d}</span>${n===APP_VERSION?' · <b style="color:var(--accent)">aktuell</b>':""}<div>${esc(txt)}</div>${location.protocol==="https:" && n!==APP_VERSION ? `<a href="Lernkartei_${n}.html">Diese Version öffnen</a>` : ""}</div></div>`).join("");
+  $("verModal").classList.remove("hidden");
+}
+async function installApp(){
+  if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch(e){} deferredPrompt = null; badge(); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $("instText").textContent = ios ? "In Safari unten auf „Teilen“ (Quadrat mit Pfeil) tippen und „Zum Home-Bildschirm“ wählen. Dann liegt die Lernkartei mit eigenem Icon auf dem Startbildschirm."
+    : "Im Browser-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen. Dann liegt die Lernkartei mit eigenem Icon auf dem Startbildschirm.";
+  $("instModal").classList.remove("hidden");
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+window.addEventListener("appinstalled", () => { deferredPrompt = null; badge(); });
+$("verClose").onclick = () => $("verModal").classList.add("hidden");
+$("instClose").onclick = () => $("instModal").classList.add("hidden");
+["verModal","instModal"].forEach(id => $(id).addEventListener("click", e => { if (e.target.id === id) $(id).classList.add("hidden"); }));
+badge();
+if ("serviceWorker" in navigator && location.protocol === "https:" && location.hostname.endsWith("github.io")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+renderHome();
+connectRemote();
+})();
+</script>
+</body>
+</html>
