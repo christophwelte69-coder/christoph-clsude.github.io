@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<link rel="icon" type="image/png" href="icon-192.png?v=13">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=13">
-<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="icon" type="image/png" href="icon-192.png?v=14">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -136,7 +136,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .li .w{font-size:11px;color:#888;cursor:pointer;white-space:nowrap;text-decoration:underline}
 .li.ap .t{font-family:inherit;font-size:14px;color:#333}
 .badge{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;color:#fff}
-.bA{background:#c0392b}.bB{background:#d68910}.bC{background:#2e86c1}
+.bA{background:#c0392b}.bB{background:#d68910}.bC{background:#2e86c1}.bN{background:#6b7380}
+.nlist{min-height:190px;padding-top:2px;background-image:radial-gradient(#c6cad1 1px,transparent 1.3px);background-size:13px 13px}
+.nlist .task{border-bottom-color:transparent}
 .year{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .mon h5{margin:0 0 4px;color:var(--red);font-size:13px}
 .mon table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}
@@ -188,8 +190,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'13', file:'planer-13.html'};
+const APP = {version:'14', file:'planer-14.html'};
 const VERSIONS = [
+  {v:'14', date:'17.12.2026', text:'Notizen als einzelne Punkte: „Ziele, Prioritäten, Notizen“ besteht jetzt aus einzelnen Einträgen mit denselben Funktionen wie die Aufgaben (abhaken, Kategorie Prio A/B/C/Notiz, verschieben, nächste Woche, Übertrag, Listen). Neu für alle Aufgaben und Notizen: „📅 als Termin“ legt den Punkt als Termin an einem Tag an (mit Kalender-Eintrag).'},
   {v:'13', date:'17.12.2026', text:'Speichern auf GitHub: Alle Einträge und Änderungen werden automatisch in ein privates GitHub-Repository (planer-daten) gespeichert und beim Öffnen von dort geladen – Handy und PC bleiben gleich. Anzeige ☁ oben: ✓ gespeichert, • Änderung wartet, ! Fehler. Einrichtung unter ⋯ Mehr.'},
   {v:'12', date:'17.12.2026', text:'Termine: Jeder Eintrag kann als Termin markiert werden (Beginn, Dauer, Ort). Beim Speichern wird er in den gewählten Kalender übertragen: Google Kalender oder als .ics-Datei für Apple/Outlook/andere. 📅 zeigt Termine in der Woche, ✓ in der Liste = schon im Kalender. In „Listen → Termine“ alle kommenden Termine als eine Kalenderdatei.'},
   {v:'11', date:'17.12.2026', text:'Spruch der Woche: 112 Sinnsprüche aus allen Jahrhunderten (Philosophen, Heilige, Bibel, Dichter, Ingenieure), jede Woche automatisch ein neuer, mit „↻ anderer Spruch“. Verschieben: Einträge und Aufgaben lassen sich direkt in der Wochenansicht greifen und an eine andere Stelle ziehen (Handy: lange drücken und ziehen, PC: mit der Maus ziehen).'},
@@ -453,6 +456,12 @@ let S = load();
   S.fixW51g=true; localStorage.setItem(KEY, JSON.stringify(S));
 })();
 (function(){ const W = S.weeks['2026-W51']; if(W && W.quote && W.quote.startsWith('Leere Eimer eignen sich')) { W.quote = ''; localStorage.setItem(KEY, JSON.stringify(S)); } })();
+/* Notizen sind einzelne Punkte (Kategorie N) wie die Aufgaben */
+function migrateNotes(){ let ch = false;
+  for(const k in S.weeks){ const W = S.weeks[k]; W.tasks ||= [];
+    if(W.notes && W.notes.trim()){ W.notes.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{ const t = l.replace(/^[–\-•*]\s*/,'').trim(); if(t && !W.tasks.some(x=>x.prio==='N' && x.text===t)) W.tasks.push({id:uid(), prio:'N', text:t, status:'open'}); }); W.notes = ''; ch = true; } }
+  return ch; }
+if(migrateNotes()) localStorage.setItem(KEY, JSON.stringify(S));
 let BOOT = true, saveT;
 function touch(){ if(!BOOT){ S.updated = Date.now(); ghSchedule(); } }
 function save(){ touch(); clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
@@ -488,7 +497,7 @@ async function ghPull(){
     const rUp = remote.updated || 0, lUp = S.updated || 0, lSync = S.synced || 0;
     if(rUp > lUp){
       if(lUp > lSync) localStorage.setItem('planer.backup', JSON.stringify(S));   // ungesicherte lokale Änderungen vorsichtshalber sichern
-      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {};
+      const settings = S.settings; S = Object.assign({}, rd, {settings, updated:rUp, synced:rUp}); S.weeks ||= {}; S.days ||= {}; migrateNotes();
       persist(); render(); ghSet('ok', 'geladen ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
       GH.busy = false;
     } else if(lUp > rUp){ GH.busy = false; return ghPush(true); }
@@ -596,7 +605,7 @@ function render(){
   </section>`;
   const right = `<section class="page right">
     <div class="rtop">
-      <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><textarea class="ink" data-notes="${k}"${RO}>${esc(W.notes)}</textarea></div>
+      <div class="notes"><h4>Ziele, Prioritäten, Notizen</h4><div class="nlist">${taskRows(W,'N')}</div></div>
       <div><div class="quote"><textarea data-quote="${k}" placeholder="Spruch der Woche …"${RO}>${esc(quoteText(k))}</textarea><button class="qbtn" data-act="nextQuote" title="anderen Spruch zeigen">↻ anderer Spruch</button></div>${sunBox(days[6])}</div>
     </div>
     <div class="days">${days.slice(3,6).map(dayCol).join('')}</div>
@@ -864,22 +873,40 @@ function editSlot(d, h){
   $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
   if($('#evagain')) $('#evagain').onclick = ()=>{ const tmp = {t:$('#et').value.trim()||s.t, ev:Object.assign({}, s.ev, {time:$('#evt').value, dur:$('#evd').value, loc:$('#evl').value.trim()})}; sendToCal(d, tmp, $('#evc').value); };
 }
-const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C']];
+const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']];
+function taskToTermin(f, text, keep){
+  const mon = monOfKey(f.k), today = ymd(new Date()), def = (today>=ymd(mon) && today<=ymd(addDays(mon,6))) ? today : ymd(mon);
+  const gh = guessTime(text, 9).slice(0,2), h0 = HOURS.includes(+gh) ? +gh : 9;
+  openModal('Als Termin anlegen', `<div class="li"><span class="t">${esc(text)}</span></div>
+    <div class="erow">Tag <input type="date" id="tdd" value="${def}"> Zeile <select id="th">${HOURS.map(x=>`<option value="${x}"${x===h0?' selected':''}>${x==='n'?'unterste Zeile':x+' Uhr'}</option>`).join('')}</select></div>
+    <label class="erow"><input type="checkbox" id="tkeep"${keep?' checked':''}> Punkt zusätzlich in der Liste behalten</label>
+    <div class="small">Im nächsten Schritt legst du Uhrzeit, Dauer, Ort und Kalender fest.</div>
+    <div class="ebtn"><button class="btn pri" id="tgo">Weiter</button><button class="btn" id="tno">Abbrechen</button></div>`);
+  $('#tno').onclick = closeModal;
+  $('#tgo').onclick = ()=>{
+    const d = $('#tdd').value; if(!d) return; let h = $('#th').value; const D = day(d); D.slots ||= {};
+    if(D.slots[h] && D.slots[h].t){ const i = HOURS.map(String).indexOf(String(h)); const free = HOURS.slice(i).concat(HOURS.slice(0,i)).find(x=>!(D.slots[x]&&D.slots[x].t)); if(free!==undefined) h = String(free); }
+    D.slots[h] = {t:text, c:'', done:false, ev:{time:guessTime(text,h), dur:'60', loc:'', cal:S.settings.cal||'google'}};
+    if(!$('#tkeep').checked) S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t);
+    saveNow(); closeModal(); curMon = monday(parseD(d)); render(); editSlot(d, h);
+  };
+}
 function editTask(id){
   const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status;
-  editor({title:'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
+  editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
     extra: segBtns('ep', PRIOS, prio) + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
-    more:'<button class="btn" id="enext">→ nächste Woche</button>',
+    more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
     onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
   segPick('ep', v=>prio=v); segPick('es', v=>st=v);
+  $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; taskToTermin(f, t, false); };
   $('#enext').onclick = ()=>{ f.t.text = $('#et').value.trim() || f.t.text; f.t.prio = prio;
     wk(wkKey(addDays(monOfKey(f.k),7))).tasks.push({id:uid(), prio, text:f.t.text, status:'open', from:f.k}); f.t.status = 'moved';
     saveNow(); closeModal(); render(); toast('In die nächste Woche übertragen.'); };
 }
 function newTask(p){
   let prio = p;
-  editor({title:'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio),
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio),
     onSave: t=>{ if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, status:'open'}); } });
   segPick('ep', v=>prio=v);
 }
@@ -920,7 +947,7 @@ function renderList(){
   const L = $('#lbody'); if(!L) return; let h = '';
   if(listMode==='prio'){
     const ot = openTasks(); h = `<div class="small">${ot.length} offene Aufgaben</div>`;
-    ['A','B','C'].forEach(p=>{ const a = ot.filter(x=>x.t.prio===p); h += `<div class="grp">Prio ${p} (${a.length})</div>` + (a.map(tRow).join('')||'<div class="small">keine</div>'); });
+    ['A','B','C','N'].forEach(p=>{ const a = ot.filter(x=>x.t.prio===p); h += `<div class="grp">${p==='N'?'Notizen':'Prio '+p} (${a.length})</div>` + (a.map(tRow).join('')||'<div class="small">keine</div>'); });
   } else if(listMode==='proj'){
     const ot = openTasks(), g = {};
     ot.forEach(x=>{ const p = projOf(x.t)||'ohne Projekt-Nr.'; (g[p] ||= []).push(x); });
@@ -1055,7 +1082,7 @@ function mergeDialog(data){
     if(d.note) items.push({type:'sun', d, dup:(D.note||'').includes(d.note), label:`${d.date.split('-').reverse().join('.')} (Notiz): ${esc(d.note)}`});
     (d.entries||[]).forEach(en=>{ const h = HOURS.includes(+en.hour) ? +en.hour : 'n'; const ex = (D.slots||{})[h]; items.push({type:'slot', d, en, h, dup: ex && ex.t && ex.t.toLowerCase().includes(String(en.text).toLowerCase()), label:`${DN[parseD(d.date).getDay()]} ${d.date.split('-').reverse().join('.')} · ${h==='n'?'':h+' Uhr'} · ${esc(en.text)}${en.color?` <span style="background:${({yellow:'#fff15a',blue:'#5fd3f3',green:'#9ef08a',pink:'#ffa6d6'})[en.color]||'#eee'};padding:0 4px">■</span>`:''}${en.done?' ✓':''}`}); });
   });
-  if(data.notes) items.push({type:'notes', dup:(W.notes||'').includes(data.notes), label:`Notizen: ${esc(data.notes)}`});
+  if(data.notes) String(data.notes).split('\n').map(l=>l.trim().replace(/^[–\-•*]\s*/,'').trim()).filter(Boolean).forEach(t=>items.push({type:'note', t, dup:W.tasks.some(x=>x.prio==='N' && x.text===t), label:`<span class="badge bN">N</span> ${esc(t)}`}));
   openModal(`Übernehmen in Wo ${isoWeek(mon).week}`, `<div class="note">Haken setzen = übernehmen. Bereits vorhandene Einträge sind abgewählt. Vorhandene Termine in derselben Stunde werden ergänzt, nicht überschrieben.</div>
     ${items.map((it,i)=>`<label class="li ap"><input type="checkbox" data-i="${i}" ${it.dup?'':'checked'}><span class="t">${it.label}${it.dup?' <span class="small">(schon vorhanden)</span>':''}</span></label>`).join('') || '<div class="small">Keine Einträge erkannt.</div>'}
     <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" id="mgo">Übernehmen</button><button class="btn" id="mno">Abbrechen</button></div>`);
@@ -1066,7 +1093,7 @@ function mergeDialog(data){
       if(it.type==='task') W.tasks.push({id:uid(), prio:it.p, text:String(it.t.text), status:it.t.done?'done':'open'});
       else if(it.type==='sun'){ const D = day(it.d.date); D.note = D.note ? D.note+'\n'+it.d.note : it.d.note; }
       else if(it.type==='slot'){ const D = day(it.d.date); D.slots ||= {}; const ex = D.slots[it.h]; if(ex && ex.t) ex.t += ' · ' + it.en.text; else D.slots[it.h] = {t:String(it.en.text), c:it.en.color||'', done:!!it.en.done}; if(it.en.color && D.slots[it.h]) D.slots[it.h].c = it.en.color; }
-      else if(it.type==='notes') W.notes = W.notes ? W.notes+'\n'+data.notes : data.notes;
+      else if(it.type==='note') W.tasks.push({id:uid(), prio:'N', text:it.t, status:'open'});
     });
     W.init = true; saveNow(); curMon = mon; closeModal(); render(); toast(`${n} Einträge übernommen.`);
   };
@@ -1102,7 +1129,7 @@ $('#bMore').onclick = ()=>{
   $('#ex2').onclick = async ()=>dl({app:'planer', v:APP.version, data:{...S, settings:{model:S.settings.model}}, photos:await idb.all()}, `planer-sicherung-fotos-${stamp}.json`);
   $('#im').onclick = ()=>$('#imf').click();
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
-      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep;
+      if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes();
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
   $('#ghsave').onclick = async ()=>{
     S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:$('#ghon').checked};
