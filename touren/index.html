@@ -42,7 +42,8 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .hwrap{max-width:1280px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
 .sub{color:var(--text-2);font-size:13px}
-.hright{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hright{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){.hright .btn{padding:5px 9px;font-size:13px}}
 .ver{font-size:12px;color:var(--text-2);text-align:right;line-height:1.25}
 .ver b{color:var(--text);font-weight:600}
 button{font:inherit;cursor:pointer}
@@ -144,8 +145,8 @@ svg.mini:hover{outline:2px solid var(--s1)}
     <div class="sub" id="sub"></div>
   </div>
   <div class="hright">
-    <button class="btn" id="btnInst" style="display:none">📲 App installieren</button><button class="btn" id="btnData" style="display:none">📂 Daten</button><button class="btn" id="btnVer">Versionen</button>
-    <div class="ver"><b>Version 17</b><br>komoot-touren-17.html</div>
+    <button class="btn" id="btnInst" style="display:none">📲 App installieren</button><button class="btn" id="btnSave">💾 Daten sichern</button><button class="btn" id="btnData">📥 Daten einlesen</button><button class="btn" id="btnVer">Versionen</button>
+    <div class="ver"><b>Version 18</b><br>komoot-touren-18.html</div>
   </div>
 </div><nav id="vtabs"><button data-v="t" class="on">🚲 Touren</button><button data-v="ges">🩺 Gesundheit</button></nav></header>
 
@@ -308,7 +309,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 <div class="modal" id="dataModal"><div class="mbox">
   <h3>📂 Deine Daten</h3>
   <div id="dataInfo" class="hint" style="margin-bottom:10px"></div>
-  <p style="margin:0 0 10px">Diese App enthält selbst keine persönlichen Daten. Lade einmal deine Datei <b>komoot-daten.json</b> – sie wird nur hier in diesem Browser gespeichert und nirgends hochgeladen.</p>
+  <p style="margin:0 0 10px">Wähle eine Datendatei (z. B. <b>komoot-daten.json</b> oder eine mit „💾 Daten sichern“ erstellte Sicherung). Sie wird nur hier in diesem Browser gespeichert und nirgends hochgeladen.</p>
   <label class="btn" style="display:inline-block;cursor:pointer">Datei auswählen …<input type="file" id="dataFile" accept=".json,application/json" style="display:none"></label>
   <div id="dataMsg" class="hint" style="margin-top:10px"></div>
   <div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn" id="dataDel">Gespeicherte Daten löschen</button><button class="btn" id="dataClose">Schließen</button></div>
@@ -325,6 +326,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 <script>
 function BOOT(){
 const VERSIONS=[
+  {v:18,file:'komoot-touren-18.html',date:'19.12.2026',text:'Oben zwei neue Knöpfe: „💾 Daten sichern“ speichert alle Daten (Touren, Gesundheit, Score-Einstellungen) als JSON-Datei, „📥 Daten einlesen“ lädt eine solche Datei wieder ein. Eingelesene Daten haben Vorrang vor den eingebauten.'},
   {v:17,file:'komoot-touren-17.html',date:'19.12.2026',text:'Knopf „📲 App installieren“ jetzt immer oben sichtbar (außer in der bereits installierten App). Außerhalb der Online-Version führt er zur Adresse auf GitHub, wo die Installation möglich ist.'},
   {v:16,file:'komoot-touren-16.html',date:'19.12.2026',text:'Neuer Gesundheitsscore (0–100) aus Schritten, Intensitätsminuten, Training aus den Touren, Ruhepuls, Schlaf, Stress und Body Battery: Verlauf mit Trendlinie, Zusammensetzung nach Bausteinen, Vergleich zum Zeitraum davor, Spalte im Jahres-/Monatsvergleich. Unten eine Erklärung der Berechnung mit einstellbaren Gewichten, Zielen und Grenzwerten.'},
   {v:15,file:'komoot-touren-15.html',date:'19.12.2026',text:'Eigenes App-Icon, installierbar als App (Knopf „📲 App installieren“) und auf GitHub unter touren/. Die GitHub-Version enthält keine persönlichen Daten: Beim ersten Öffnen lädst du einmal deine Datendatei (📂 Daten), sie bleibt nur in deinem Browser gespeichert.'},
@@ -932,17 +934,17 @@ document.getElementById('dataClose').onclick=()=>dataModal(false);
 document.getElementById('dataModal').onclick=e=>{if(e.target.id==='dataModal'&&document.getElementById('data').textContent.trim())dataModal(false)};
 document.getElementById('dataDel').onclick=async()=>{try{await IDB.del('daten')}catch(e){}document.getElementById('dataMsg').textContent='Gespeicherte Daten gelöscht.';setTimeout(()=>location.reload(),800)};
 document.getElementById('dataFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const msg=document.getElementById('dataMsg');msg.textContent='Lese Datei …';
-  try{const s=JSON.parse(await f.text());if(!s||typeof s.t!=='string'||!s.t.includes('\n')||!s.h)throw 'Format';await IDB.set('daten',{t:s.t,h:s.h,stand:s.stand||'',geladen:new Date().toISOString()});msg.textContent='✓ Daten gespeichert – App wird neu geladen …';setTimeout(()=>location.reload(),600)}
+  try{const s=JSON.parse(await f.text());if(!s||typeof s.t!=='string'||!s.t.includes('\n')||!s.h)throw 'Format';await IDB.set('daten',{t:s.t,h:s.h,stand:s.stand||'',score:s.score||null,geladen:new Date().toISOString()});msg.textContent='✓ Daten gespeichert – App wird neu geladen …';setTimeout(()=>location.reload(),600)}
   catch(err){msg.textContent='Diese Datei passt nicht. Bitte die Datei komoot-daten.json auswählen.'}};
 (async()=>{
-  if(EMBED){BOOT();return}
-  document.getElementById('btnData').style.display='';
   document.getElementById('btnData').onclick=()=>dataModal(true);
   let s=null;try{s=await IDB.get('daten')}catch(e){}
-  if(s){fillData(s);document.getElementById('dataInfo').textContent='Geladen: Datenstand '+(s.stand||'?')+' · gespeichert am '+new Date(s.geladen).toLocaleDateString('de-DE');BOOT()}
+  if(!s&&EMBED){document.getElementById('dataInfo').textContent='Es werden die in dieser Datei eingebauten Daten verwendet. Eine eingelesene Datei hat Vorrang.';BOOT();return}
+  if(s){fillData(s);if(s.score){try{localStorage.setItem('touren-score',JSON.stringify(s.score))}catch(e){}}document.getElementById('dataInfo').textContent='Geladen: Datenstand '+(s.stand||'?')+' · gespeichert am '+new Date(s.geladen).toLocaleDateString('de-DE');BOOT()}
   else{document.getElementById('dataInfo').textContent='Noch keine Daten geladen.';document.getElementById('dataClose').style.display='none';dataModal(true)}
 })();
 // ---------- App installieren ----------
+
 let deferredPrompt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const APP_URL='https://christophwelte69-coder.github.io/christoph-clsude.github.io/touren/';
@@ -956,6 +958,23 @@ document.getElementById('btnInst').onclick=async()=>{if(deferredPrompt){deferred
    :and?'<ol><li>Seite direkt in <b>Chrome</b> öffnen (nicht aus WhatsApp o. Ä.).</li><li>Oben rechts auf <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li></ol>'
    :'<ol><li>In <b>Chrome</b> oder <b>Edge</b> öffnen.</li><li>Rechts in der Adressleiste auf das Installieren-Symbol klicken – oder Menü ⋮ → „Speichern und teilen“ → „Installieren“.</li></ol>';
   document.getElementById('instBody').innerHTML=b+'<p class="hint">Adresse: '+APP_URL+'</p>';document.getElementById('instModal').classList.add('open')};
+
+// ---------- Daten sichern ----------
+document.getElementById('btnSave').onclick=async()=>{
+  const tx=document.getElementById('data').textContent,hx=document.getElementById('hdata').textContent;
+  if(!tx.trim()){alertBox('Noch keine Daten vorhanden – erst „📥 Daten einlesen“.');return}
+  let sc=null;try{sc=JSON.parse(localStorage.getItem('touren-score')||'null')}catch(e){}
+  const now=new Date();const stand=now.toLocaleDateString('de-DE');
+  const json=JSON.stringify({v:1,stand,t:tx,h:JSON.parse(hx),score:sc});
+  const name='komoot-daten-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'.json';
+  const canDownload=location.protocol==='file:'||location.host.endsWith('github.io')||isStandalone();
+  if(canDownload){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return}
+  alertBox('Hier in der Vorschau sind Downloads gesperrt. In der Online-Version oder der heruntergeladenen HTML-Datei speichert der Knopf direkt eine Datei <b>'+name+'</b>.<br><br>Alternativ alles in die Zwischenablage kopieren und in eine Textdatei mit Endung .json einfügen:<br><br><button class="btn" id="cpData">📋 Daten kopieren</button>');
+  document.getElementById('cpData').onclick=async()=>{try{await navigator.clipboard.writeText(json);document.getElementById('cpData').textContent='✓ Kopiert'}catch(e){document.getElementById('cpData').textContent='Kopieren nicht möglich'}};
+};
+function alertBox(html){document.getElementById('instBody').innerHTML='<p>'+html+'</p>';document.querySelector('#instModal h3').textContent='💾 Daten sichern';document.getElementById('instModal').classList.add('open')}
+document.getElementById('btnInst').addEventListener('click',()=>{document.querySelector('#instModal h3').textContent='📲 App installieren'},true);
+
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.host.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
 </script>
