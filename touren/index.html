@@ -145,7 +145,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
   </div>
   <div class="hright">
     <button class="btn" id="btnInst" style="display:none">📲 App installieren</button><button class="btn" id="btnData" style="display:none">📂 Daten</button><button class="btn" id="btnVer">Versionen</button>
-    <div class="ver"><b>Version 16</b><br>komoot-touren-16.html</div>
+    <div class="ver"><b>Version 17</b><br>komoot-touren-17.html</div>
   </div>
 </div><nav id="vtabs"><button data-v="t" class="on">🚲 Touren</button><button data-v="ges">🩺 Gesundheit</button></nav></header>
 
@@ -325,6 +325,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 <script>
 function BOOT(){
 const VERSIONS=[
+  {v:17,file:'komoot-touren-17.html',date:'19.12.2026',text:'Knopf „📲 App installieren“ jetzt immer oben sichtbar (außer in der bereits installierten App). Außerhalb der Online-Version führt er zur Adresse auf GitHub, wo die Installation möglich ist.'},
   {v:16,file:'komoot-touren-16.html',date:'19.12.2026',text:'Neuer Gesundheitsscore (0–100) aus Schritten, Intensitätsminuten, Training aus den Touren, Ruhepuls, Schlaf, Stress und Body Battery: Verlauf mit Trendlinie, Zusammensetzung nach Bausteinen, Vergleich zum Zeitraum davor, Spalte im Jahres-/Monatsvergleich. Unten eine Erklärung der Berechnung mit einstellbaren Gewichten, Zielen und Grenzwerten.'},
   {v:15,file:'komoot-touren-15.html',date:'19.12.2026',text:'Eigenes App-Icon, installierbar als App (Knopf „📲 App installieren“) und auf GitHub unter touren/. Die GitHub-Version enthält keine persönlichen Daten: Beim ersten Öffnen lädst du einmal deine Datendatei (📂 Daten), sie bleibt nur in deinem Browser gespeichert.'},
   {v:14,file:'komoot-touren-14.html',date:'19.12.2026',text:'Gesundheit: In allen Diagrammen eine Trendlinie (gleitender Durchschnitt), einstellbar über „Trendlinie“ – bei Tagen 7/14/30/90 Tage, bei Wochen 4/8/13/26/52 Wochen, bei Monaten 3/6/12 Monate, oder aus. Bei Body Battery Trend für Höchst- und Tiefstwert, beim Schlaf für die Schlafdauer, bei den Schlafenszeiten für Einschlafen und Aufwachen.'},
@@ -945,10 +946,11 @@ document.getElementById('dataFile').onchange=async e=>{const f=e.target.files[0]
 let deferredPrompt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const APP_URL='https://christophwelte69-coder.github.io/christoph-clsude.github.io/touren/';
-if(location.protocol==='https:'&&location.host.endsWith('github.io')&&!isStandalone()){document.getElementById('btnInst').style.display=''}
+if(!isStandalone()){document.getElementById('btnInst').style.display=''}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
 window.addEventListener('appinstalled',()=>{document.getElementById('btnInst').style.display='none'});
 document.getElementById('btnInst').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;return}
+  if(!(location.protocol==='https:'&&location.host.endsWith('github.io'))){document.getElementById('instBody').innerHTML='<p>Installieren geht nur über die Online-Adresse der App:</p><p><a class="btn" href="'+APP_URL+'" target="_blank" rel="noopener" style="text-decoration:none">Online-Version öffnen ↗</a></p><p class="hint">Dort nochmal auf „📲 App installieren“ tippen. Beim ersten Öffnen einmal die Datei komoot-daten.json laden.</p><p class="hint">Adresse: '+APP_URL+'</p>';document.getElementById('instModal').classList.add('open');return}
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(navigator.userAgent);
   const b=ios?'<ol><li>Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil) tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>„Hinzufügen“</b> tippen.</li></ol>'
    :and?'<ol><li>Seite direkt in <b>Chrome</b> öffnen (nicht aus WhatsApp o. Ä.).</li><li>Oben rechts auf <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li></ol>'
