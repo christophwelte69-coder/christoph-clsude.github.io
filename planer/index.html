@@ -214,8 +214,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'29', file:'planer-29.html'};
+const APP = {version:'30', file:'planer-30.html'};
 const VERSIONS = [
+  {v:'30', date:'20.12.2026', text:'Listen-Filter „🎂 Geburtstage“: alle Einträge / ohne Geburtstage / nur Geburtstage – gilt für offene Aufgaben, Termine, Suche und die .ics-Ausgabe. Erkannt an 🎂🎁🥳 oder Wörtern wie „Geburtstag“, „Geb.“, „Birthday“, „wird 50“.'},
   {v:'29', date:'20.12.2026', text:'Termine: Haken „Ganztägig“ wie im Google Kalender – blendet Beginn und Dauer aus; auch in der Prüfliste der Spracheingabe.'},
   {v:'28', date:'20.12.2026', text:'Mehrtägige Einträge: im Eingabefenster „📆 bis“ (leer = nur dieser Tag); der Eintrag erscheint an jedem Tag des Zeitraums (↔), als Termin wird ein durchgehender Kalendertermin angelegt. Per Sprache: „vom 27. bis 30. Dezember …“, „27.12. bis 30.12. …“, „Montag bis Mittwoch …“.'},
   {v:'27', date:'20.12.2026', text:'Erinnerung per Sprache: „… erinnere mich zwei Tage vorher“, „eine Stunde vorher erinnern“, „ohne Erinnerung“ usw. wird erkannt; in der Prüfliste hat jeder Termin eine 🔔-Auswahl (vorgeschlagen 1 Tag vorher).'},
@@ -1122,8 +1123,15 @@ function taskMenu(id){
 
 /* Listen */
 let listMode = 'prio';
-function openLists(){ openModal('Listen', `<div class="seg" id="lseg">${[['prio','Offen nach Prio'],['proj','Offen nach Projekt'],['week','Offen nach Woche'],['dates','Termine'],['search','Suche']].map(([m,l])=>`<button data-m="${m}" class="${m===listMode?'on':''}">${l}</button>`).join('')}</div><div id="lbody"></div>`);
+/* Geburtstage erkennen */
+const BDAY_RE = /🎂|🎁|🥳|🎈|🍰|\bgeburtstag|\bgeb(?:\.|\s*[:\-]|(?![a-zäöüß]))|\bbirthday\b|\bb-?day\b|\bgeburtstagsfeier|\bwird\s+\d{1,3}\b|\d{1,3}\.\s*geb/i;
+const isBday = t => BDAY_RE.test(String(t||''));
+const keepBd = t => { const f = S.settings.bdFilter || 'all'; return f==='all' ? true : f==='only' ? isBday(t) : !isBday(t); };
+function openLists(){ const bf = S.settings.bdFilter || 'all';
+  openModal('Listen', `<div class="seg" id="lseg">${[['prio','Offen nach Prio'],['proj','Offen nach Projekt'],['week','Offen nach Woche'],['dates','Termine'],['search','Suche']].map(([m,l])=>`<button data-m="${m}" class="${m===listMode?'on':''}">${l}</button>`).join('')}</div>
+    <div class="seg" id="lbd" style="align-items:center"><span class="small">🎂 Geburtstage:</span>${[['all','alle Einträge'],['no','ohne Geburtstage'],['only','nur Geburtstage']].map(([v,l])=>`<button data-bf="${v}" class="${v===bf?'on':''}">${l}</button>`).join('')}</div><div id="lbody"></div>`);
   $('#lseg').onclick = e=>{ const b = e.target.closest('button'); if(b){ listMode = b.dataset.m; openLists(); } };
+  $('#lbd').onclick = e=>{ const b = e.target.closest('[data-bf]'); if(b){ S.settings.bdFilter = b.dataset.bf; persist(); openLists(); } };
   renderList();
   $('#lbody').onclick = e=>{
     const c = e.target.closest('[data-lck]'), g = e.target.closest('[data-lgo]');
@@ -1131,7 +1139,7 @@ function openLists(){ openModal('Listen', `<div class="seg" id="lseg">${[['prio'
     else if(g){ curMon = monday(parseD(g.dataset.lgo)); closeModal(); render(); scrollTo(0,0); }
   };
 }
-function openTasks(){ const out = []; Object.keys(S.weeks).sort().forEach(k=>S.weeks[k].tasks.forEach(t=>{ if(t.status==='open') out.push({k,t}); })); return out; }
+function openTasks(){ const out = []; Object.keys(S.weeks).sort().forEach(k=>S.weeks[k].tasks.forEach(t=>{ if(t.status==='open' && keepBd(t.text)) out.push({k,t}); })); return out; }
 const projOf = t => (t.text.match(/^\s*(\d{3,5})/)||[])[1] || '';
 function tRow({k,t}){ const w = isoWeek(monOfKey(k)); return `<div class="li"><button class="ck" data-lck="${t.id}">${t.status==='done'?'✓':''}</button><span class="badge b${t.prio}">${t.prio}</span><span class="t${t.c?' c-'+t.c:''}">${esc(t.text)}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">Wo ${w.week}/${String(w.year).slice(2)}</span></div>`; }
 function renderList(){
@@ -1153,23 +1161,23 @@ function renderList(){
     const today = ymd(new Date());
     const ks = Object.keys(S.days).filter(d=>d>=today).sort();
     ks.forEach(d=>{
-      const D = S.days[d], sl = Object.entries(D.slots||{}).filter(([,s])=>s.t).sort((a,b)=>hourKey(a[0])-hourKey(b[0]));
+      const D = S.days[d], sl = Object.entries(D.slots||{}).filter(([,s])=>s.t && keepBd(s.t)).sort((a,b)=>hourKey(a[0])-hourKey(b[0]));
       if(!sl.length && !D.note) return;
       const dt = parseD(d);
       h += `<div class="grp">${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()} <span class="w" data-lgo="${d}" style="float:right">öffnen</span></div>`;
       if(D.note) h += `<div class="li"><span class="small">So</span><span class="t">${esc(D.note)}</span></div>`;
       sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${(hr==='n'||SUNK.includes(hr))?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
     });
-    if(!h) h = '<div class="small">Keine kommenden Termine eingetragen.</div>';
-    const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t) evs.push([d,s]); }));
+    if(!h) h = `<div class="small">${(S.settings.bdFilter||'all')==='only' ? 'Keine kommenden Geburtstage gefunden. Erkannt werden Einträge mit 🎂/🎁 oder „Geburtstag“, „Geb.“, „wird 50“ …' : 'Keine kommenden Termine eingetragen.'}</div>`;
+    const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t && !s.part && keepBd(s.t)) evs.push([d,s]); }));
     if(evs.length) h = `<div class="note">📅 = als Termin markiert, ✓ = schon im Kalender.<br><button class="btn" id="icsall" style="margin-top:6px">Alle ${evs.length} kommenden Termine als Kalenderdatei (.ics)</button></div>` + h;
     L.innerHTML = h; if($('#icsall')) $('#icsall').onclick = ()=>downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'wochenplaner-termine.ics'); saveNow(); return;
   } else {
     h = `<label class="field"><input id="q" placeholder="Suchbegriff (Aufgaben, Termine, Notizen) …"></label><div id="qres"></div>`;
     L.innerHTML = h; const q = $('#q'); q.focus();
     q.oninput = ()=>{ const s = q.value.trim().toLowerCase(); let r = ''; if(s.length<2){ $('#qres').innerHTML=''; return; }
-      Object.keys(S.weeks).sort().forEach(k=>{ const W = S.weeks[k]; W.tasks.filter(t=>t.text.toLowerCase().includes(s)).forEach(t=>{ r += tRow({k,t}).replace('class="li"', `class="li" title="${t.status}"`); }); if((W.notes||'').toLowerCase().includes(s)) r += `<div class="li ap"><span class="t">Notiz: ${esc(W.notes.slice(0,120))}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">${k}</span></div>`; });
-      Object.keys(S.days).sort().forEach(d=>{ const D = S.days[d]; Object.entries(D.slots||{}).forEach(([hr,sl])=>{ if((sl.t||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')} ${hr==='n'?'':hr}</span><span class="t">${esc(sl.t)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; }); if((D.note||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')}</span><span class="t">${esc(D.note)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; });
+      Object.keys(S.weeks).sort().forEach(k=>{ const W = S.weeks[k]; W.tasks.filter(t=>t.text.toLowerCase().includes(s) && keepBd(t.text)).forEach(t=>{ r += tRow({k,t}).replace('class="li"', `class="li" title="${t.status}"`); }); if((W.notes||'').toLowerCase().includes(s)) r += `<div class="li ap"><span class="t">Notiz: ${esc(W.notes.slice(0,120))}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">${k}</span></div>`; });
+      Object.keys(S.days).sort().forEach(d=>{ const D = S.days[d]; Object.entries(D.slots||{}).forEach(([hr,sl])=>{ if((sl.t||'').toLowerCase().includes(s) && keepBd(sl.t)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')} ${hr==='n'?'':hr}</span><span class="t">${esc(sl.t)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; }); if((D.note||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')}</span><span class="t">${esc(D.note)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; });
       $('#qres').innerHTML = r || '<div class="small">Nichts gefunden.</div>'; };
     return;
   }
