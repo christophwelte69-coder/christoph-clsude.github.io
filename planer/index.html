@@ -17,6 +17,10 @@
 :root{--paper:#fbfaf5;--line:#d6dbe2;--line2:#b9c0ca;--red:#c0392b;--ink:#1c3a9c;--grey:#80868e;--dark:#2a2c30}
 *{box-sizing:border-box}
 body{margin:0;background:#2b2c30;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#333}
+#rembar{margin:0 10px}
+#rembar .rem{display:flex;align-items:center;gap:8px;background:#fff4c2;border:1px solid #e8c84a;border-radius:10px;padding:8px 10px;margin-top:8px;box-shadow:0 3px 10px #0004;font-size:14px}
+#rembar .rem .t{flex:1}
+#rembar .rem button{border:1px solid #c9b25a;background:#fff;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:13px}
 header#bar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#1d1e21;color:#eee}
 header button,header input{background:#34363b;color:#eee;border:1px solid #4a4d54;border-radius:7px;padding:6px 10px;font-size:14px;cursor:pointer}
 header button:hover{background:#43464d}
@@ -195,6 +199,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
   <button id="bSync" title="Speicherort">💾</button>
   <div class="ver" id="ver"></div>
 </header>
+<div id="rembar"></div>
 <main id="spread"></main>
 <div id="slotbar" class="hidden">
   <button class="cn" data-col="" title="ohne Farbe">⌀</button>
@@ -209,8 +214,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'25', file:'planer-25.html'};
+const APP = {version:'26', file:'planer-26.html'};
 const VERSIONS = [
+  {v:'26', date:'20.12.2026', text:'Erinnerungen für Termine: im Termin-Fenster „🔔 Erinnerung“ (vorgeschlagen 1 Tag vorher, wählbar keine/15 Min./1 Std./3 Std./1–3 Tage/1 Woche). Fällige Erinnerungen erscheinen oben als gelber Hinweis mit „Öffnen“ und „✓ OK“, auf Wunsch auch als Benachrichtigung; in .ics-Dateien wird die Erinnerung mitgegeben.'},
   {v:'25', date:'17.12.2026', text:'🎤 Spracheingabe überall: Roter Mikrofon-Knopf unten rechts auf jeder Seite und „🎤 Sprechen“ oben. Einfach sagen, was in den Planer soll – z. B. „Termin morgen um 10 Uhr Zahnarzt und dann Aufgabe Prio A Rechnung schreiben außerdem Notiz Geschenk für Mutti“. Termine (mit Datum, Uhrzeit, Dauer, Ort), Tag-Einträge, Aufgaben, Notizen und „… ist erledigt“ werden erkannt, vorher kommt eine Liste zum Prüfen und Korrigieren. Mit API-Schlüssel versteht die KI auch freie Sätze. In jedem Eingabefenster diktiert der Knopf direkt ins Textfeld.'},
   {v:'24', date:'17.12.2026', text:'📌 Pro Eintrag wählbar: Jeder Termin, jede Aufgabe und Notiz hat im Eingabefenster den Haken „📌 oben im Wochenreiter anzeigen“. Markierte Einträge erscheinen immer in den Reitern der nächsten Wochen; der Haken oben zeigt zusätzlich alle Einträge.'},
   {v:'23', date:'17.12.2026', text:'Im Modus „💾 Nur in diesem Browser“: Knopf „🧹 Alle Einträge in diesem Browser löschen“ – leert den Planer auf diesem Gerät, GitHub bleibt unverändert. Beim Zurückwechseln auf GitHub wird der GitHub-Stand geladen (der Browser-Stand wird vorher als Sicherung abgelegt).'},
@@ -941,12 +947,42 @@ function icsEvent(d, s){
   ev.uid ||= uid();
   return ['BEGIN:VEVENT','UID:'+ev.uid+'@wochenplaner','DTSTAMP:'+ufmt(new Date()),
     x.allDay ? 'DTSTART;VALUE=DATE:'+dfmt(x.s) : 'DTSTART:'+ufmt(x.s), x.allDay ? 'DTEND;VALUE=DATE:'+dfmt(x.e) : 'DTEND:'+ufmt(x.e),
-    'SUMMARY:'+e2(evTitle(s.t)), ev.loc ? 'LOCATION:'+e2(ev.loc) : '', 'DESCRIPTION:'+e2('Aus dem Wochenplaner: '+s.t), 'END:VEVENT'].filter(Boolean).join('\r\n');
+    'SUMMARY:'+e2(evTitle(s.t)), ev.loc ? 'LOCATION:'+e2(ev.loc) : '', 'DESCRIPTION:'+e2('Aus dem Wochenplaner: '+s.t), ...(remOf(ev) ? ['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e2(evTitle(s.t)),'TRIGGER:-PT'+remOf(ev)+'M','END:VALARM'] : []), 'END:VEVENT'].filter(Boolean).join('\r\n');
 }
 function downloadIcs(events, name){
   const txt = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Wochenplaner//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH',...events,'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt],{type:'text/calendar;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
 }
+const REMS = [['0','keine Erinnerung'],['15','15 Min. vorher'],['60','1 Std. vorher'],['180','3 Std. vorher'],['1440','1 Tag vorher'],['2880','2 Tage vorher'],['4320','3 Tage vorher'],['10080','1 Woche vorher']];
+const remLabel = m => (REMS.find(r=>r[0]===String(m))||['',m+' Min. vorher'])[1];
+const remOf = ev => ev.rem!=null ? +ev.rem : (ev.sent==='import' ? 0 : 1440);
+function evStart(d, ev){ const x = evDates(d, ev); if(x.allDay){ const a = new Date(x.s); a.setHours(9,0,0,0); return a; } return x.s; }
+function dueReminders(){
+  const now = Date.now(), out = [];
+  for(const d in S.days){ const sl = S.days[d].slots || {};
+    for(const k in sl){ const s = sl[k]; if(!s.t || !s.ev || s.done) continue; const m = remOf(s.ev); if(!m) continue;
+      const st = evStart(d, s.ev).getTime(), due = st - m*60000;
+      if(now >= due && now < st + 2*3600000 && s.ev.remAck !== st) out.push({d, k, s, st}); } }
+  return out.sort((a,b)=>a.st-b.st);
+}
+function notifiedSet(){ try{ return new Set(JSON.parse(localStorage.getItem('planer.notified')||'[]')); }catch(e){ return new Set(); } }
+async function checkReminders(){
+  const list = dueReminders(), bar = document.getElementById('rembar'); if(!bar) return;
+  bar.innerHTML = list.slice(0,4).map((r,i)=>{ const x = new Date(r.st), when = r.s.ev.dur==='day' ? 'ganztägig' : pad(x.getHours())+':'+pad(x.getMinutes());
+    return `<div class="rem"><span>🔔</span><span class="t"><b>${DN[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}. ${when}</b> – ${esc(evTitle(r.s.t))}${r.s.loc?` · 📍 ${esc(r.s.loc)}`:''}</span><button data-rgo="${r.d}">Öffnen</button><button data-rok="${i}">✓ OK</button></div>`; }).join('')
+    + (list.length>4 ? `<div class="rem"><span class="t">+ ${list.length-4} weitere Erinnerungen</span></div>` : '');
+  bar.onclick = e=>{ const g = e.target.closest('[data-rgo]'), o = e.target.closest('[data-rok]');
+    if(g){ curMon = monday(parseD(g.dataset.rgo)); render(); scrollTo(0,0); }
+    else if(o){ const r = list[+o.dataset.rok]; r.s.ev.remAck = r.st; saveNow(); checkReminders(); } };
+  if(window.Notification && Notification.permission==='granted'){
+    const seen = notifiedSet(); let ch = false;
+    for(const r of list){ const id = r.d+'|'+r.k+'|'+r.st; if(seen.has(id)) continue; seen.add(id); ch = true;
+      const x = new Date(r.st), body = `${DN[x.getDay()]} ${x.getDate()}.${x.getMonth()+1}. ${r.s.ev.dur==='day'?'ganztägig':pad(x.getHours())+':'+pad(x.getMinutes())}${r.s.loc?' · '+r.s.loc:''}`;
+      try{ const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if(reg) reg.showNotification('🔔 '+evTitle(r.s.t), {body, icon:'icon-192.png', tag:id}); else new Notification('🔔 '+evTitle(r.s.t), {body, icon:'icon-192.png'}); }catch(e){} }
+    if(ch) localStorage.setItem('planer.notified', JSON.stringify([...seen].slice(-300)));
+  }
+}
+async function askNotify(){ if(!window.Notification) return toast('Dieser Browser kann keine Benachrichtigungen.'); const p = await Notification.requestPermission(); toast(p==='granted' ? 'Benachrichtigungen erlaubt ✓' : 'Benachrichtigungen nicht erlaubt.'); if(p==='granted') checkReminders(); }
 const evSig = (d, s) => JSON.stringify([d, s.t, s.ev.time, s.ev.dur, s.ev.loc]);
 function sendToCal(d, s, which){
   which ||= s.ev.cal || S.settings.cal || 'google'; if(which==='none') return false;
@@ -974,6 +1010,7 @@ function editSlot(d, h){
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
       <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
         <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="erow">🔔 Erinnerung <select id="evr">${REMS.map(([v,l])=>`<option value="${v}"${String(remOf(ev0))===v?' selected':''}>${l}</option>`).join('')}</select>${window.Notification && Notification.permission!=='granted' ? ' <a href="#" id="evnot" class="small">Benachrichtigungen erlauben</a>' : ''}</div>
         <div class="erow">Kalender <select id="evc">${CALS.map(([v,l])=>`<option value="${v}"${ev0.cal===v?' selected':''}>${l}</option>`).join('')}</select></div>
         <div class="small" id="evinfo">${s.ev&&s.ev.sent?`✓ Schon eingetragen (${s.ev.sent==='google'?'Google':'Kalenderdatei'}). Nach Änderungen wird er beim Speichern neu übertragen.`:'Beim Speichern wird der Termin in den gewählten Kalender übertragen.'}</div>
         ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
@@ -985,13 +1022,13 @@ function editSlot(d, h){
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
       const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true;
       if(isEv){
-        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value});
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value, rem:$('#evr').value}); if(s.ev && (s.ev.rem!==ns.ev.rem || s.ev.time!==ns.ev.time)) delete ns.ev.remAck; setTimeout(checkReminders, 300);
         S.settings.cal = ns.ev.cal;
         if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
       } },
     onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
-  phWire(ph); segPick('ek', v=>kat=v);
+  phWire(ph); segPick('ek', v=>kat=v); if($('#evnot')) $('#evnot').onclick = e=>{ e.preventDefault(); askNotify(); };
   $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
   $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
   $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
@@ -1386,6 +1423,9 @@ $('#bMore').onclick = ()=>{
     <div class="grp">Sichern & Laden</div>
     <div class="note">Die Daten liegen nur in diesem Browser auf diesem Gerät. Für ein anderes Gerät oder als Sicherung: Datei sichern und dort laden.</div>
     <div class="seg"><button id="ex1">Sichern (ohne Fotos)</button><button id="ex2">Sichern (mit Fotos)</button><button id="im">Sicherung laden …</button><input type="file" id="imf" accept=".json,application/json" hidden></div>
+    <div class="grp">Erinnerungen</div>
+    <div class="note">Beim Öffnen des Planers erscheinen fällige Erinnerungen oben als gelber Hinweis. Mit erlaubten Benachrichtigungen meldet sich der Planer zusätzlich, solange er geöffnet oder im Hintergrund aktiv ist. Zuverlässig auch bei geschlossenem Planer erinnert der Kalender selbst (Apple/Outlook übernehmen die Erinnerung aus der .ics-Datei; bei Google im Termin-Fenster „Benachrichtigung hinzufügen“).</div>
+    <div class="seg"><button id="remperm">🔔 Benachrichtigungen erlauben</button></div>
     <div class="grp">Termine importieren</div>
     <div class="seg"><button id="icsimp">📥 Kalenderdatei importieren (Google, Outlook, Apple)</button></div>
     <div class="grp" id="stgrp">Speicherort</div>
@@ -1418,7 +1458,7 @@ $('#bMore').onclick = ()=>{
   $('#imf').onchange = async e=>{ const f = e.target.files[0]; if(!f) return; try{ const j = JSON.parse(await f.text()); if(!j.data || !j.data.weeks) throw new Error('keine Planer-Sicherung');
       if(!confirm('Aktuelle Daten durch die Sicherung ersetzen?')) return; const keep = S.settings; S = j.data; S.days ||= {}; S.settings = keep; migrateNotes(); migrateSun();
       if(j.photos) for(const p of j.photos) await idb.put(p); saveNow(); closeModal(); render(); toast('Sicherung geladen.'); }catch(err){ alert('Fehler: '+err.message); } };
-  $('#icsimp').onclick = openIcsImport;
+  $('#icsimp').onclick = openIcsImport; $('#remperm').onclick = askNotify;
   $('#ghsave').onclick = async ()=>{
     S.settings.gh = {owner:$('#gho').value.trim(), repo:$('#ghr').value.trim(), path:$('#ghp').value.trim()||'planer-daten.json', token:$('#ght').value.trim(), on:true};
     if(S.localMode){ localStorage.setItem('planer.backup', JSON.stringify(S)); S.updated = 0; S.synced = 0; S.localMode = false; }
@@ -1452,6 +1492,8 @@ $('#bVers').onclick = ()=>openModal('Versionen', VERSIONS.slice().reverse().map(
 
 render();
 persist(); BOOT = false; undoReset();
+checkReminders(); setInterval(checkReminders, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') setTimeout(checkReminders, 1500); });
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
 document.addEventListener('keydown', e=>{
   if(!(e.ctrlKey||e.metaKey) || e.altKey) return;
