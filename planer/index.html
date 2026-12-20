@@ -214,8 +214,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'28', file:'planer-28.html'};
+const APP = {version:'29', file:'planer-29.html'};
 const VERSIONS = [
+  {v:'29', date:'20.12.2026', text:'Termine: Haken „Ganztägig“ wie im Google Kalender – blendet Beginn und Dauer aus; auch in der Prüfliste der Spracheingabe.'},
   {v:'28', date:'20.12.2026', text:'Mehrtägige Einträge: im Eingabefenster „📆 bis“ (leer = nur dieser Tag); der Eintrag erscheint an jedem Tag des Zeitraums (↔), als Termin wird ein durchgehender Kalendertermin angelegt. Per Sprache: „vom 27. bis 30. Dezember …“, „27.12. bis 30.12. …“, „Montag bis Mittwoch …“.'},
   {v:'27', date:'20.12.2026', text:'Erinnerung per Sprache: „… erinnere mich zwei Tage vorher“, „eine Stunde vorher erinnern“, „ohne Erinnerung“ usw. wird erkannt; in der Prüfliste hat jeder Termin eine 🔔-Auswahl (vorgeschlagen 1 Tag vorher).'},
   {v:'26', date:'20.12.2026', text:'Erinnerungen für Termine: im Termin-Fenster „🔔 Erinnerung“ (vorgeschlagen 1 Tag vorher, wählbar keine/15 Min./1 Std./3 Std./1–3 Tage/1 Woche). Fällige Erinnerungen erscheinen oben als gelber Hinweis mit „Öffnen“ und „✓ OK“, auf Wunsch auch als Benachrichtigung; in .ics-Dateien wird die Erinnerung mitgegeben.'},
@@ -1027,7 +1028,8 @@ function editSlot(d, h){
       ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
       <div class="evbox" id="evbox" style="display:${s.ev?'block':'none'}">
-        <div class="erow">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['480','8 Std.'],['day','ganztägig']].map(([v,l])=>`<option value="${v}"${String(ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <label class="erow" style="font-weight:600"><input type="checkbox" id="evall"${ev0.dur==='day'?' checked':''} style="width:20px;height:20px"> Ganztägig</label>
+        <div class="erow" id="evtime" style="display:${ev0.dur==='day'?'none':'flex'}">Beginn <input type="time" id="evt" value="${ev0.time}"> Dauer <select id="evd">${[['15','15 Min.'],['30','30 Min.'],['45','45 Min.'],['60','1 Std.'],['90','1½ Std.'],['120','2 Std.'],['180','3 Std.'],['240','4 Std.'],['300','5 Std.'],['360','6 Std.'],['480','8 Std.'],['600','10 Std.']].map(([v,l])=>`<option value="${v}"${String(ev0.dur==='day'?'60':ev0.dur)===v?' selected':''}>${l}</option>`).join('')}</select></div>
         <div class="erow">🔔 Erinnerung <select id="evr">${REMS.map(([v,l])=>`<option value="${v}"${String(remOf(ev0))===v?' selected':''}>${l}</option>`).join('')}</select>${window.Notification && Notification.permission!=='granted' ? ' <a href="#" id="evnot" class="small">Benachrichtigungen erlauben</a>' : ''}</div>
         <div class="erow">Kalender <select id="evc">${CALS.map(([v,l])=>`<option value="${v}"${ev0.cal===v?' selected':''}>${l}</option>`).join('')}</select></div>
         <div class="small" id="evinfo">${s.ev&&s.ev.sent?`✓ Schon eingetragen (${s.ev.sent==='google'?'Google':'Kalenderdatei'}). Nach Änderungen wird er beim Speichern neu übertragen.`:'Beim Speichern wird der Termin in den gewählten Kalender übertragen.'}</div>
@@ -1043,7 +1045,7 @@ function editSlot(d, h){
       if(s.part){ ns.grp = s.grp; ns.part = true; }
       else { const end = $('#eve') ? $('#eve').value : ''; if(end && end > d){ ns.end = end; ns.grp = s.grp || uid(); } }
       if(isEv){
-        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value, rem:$('#evr').value}); if(ns.end) ns.ev.end = ns.end; else delete ns.ev.end; if(s.ev && (s.ev.rem!==ns.ev.rem || s.ev.time!==ns.ev.time)) delete ns.ev.remAck; setTimeout(checkReminders, 300);
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evall').checked ? 'day' : $('#evd').value, loc, cal:$('#evc').value, rem:$('#evr').value}); if(ns.end) ns.ev.end = ns.end; else delete ns.ev.end; if(s.ev && (s.ev.rem!==ns.ev.rem || s.ev.time!==ns.ev.time)) delete ns.ev.remAck; setTimeout(checkReminders, 300);
         S.settings.cal = ns.ev.cal;
         if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
       }
@@ -1052,10 +1054,11 @@ function editSlot(d, h){
   const gf = document.querySelector('[data-gofirst]'); if(gf) gf.onclick = e=>{ e.preventDefault(); closeModal(); curMon = monday(parseD(gf.dataset.gofirst)); render(); };
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
   phWire(ph); segPick('ek', v=>kat=v); if($('#evnot')) $('#evnot').onclick = e=>{ e.preventDefault(); askNotify(); };
+  $('#evall').onchange = ()=>{ $('#evtime').style.display = $('#evall').checked ? 'none' : 'flex'; };
   $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
   $('#et').addEventListener('input', ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); });
   $('#eh').onchange = ()=>{ if(!s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
-  if($('#evagain')) $('#evagain').onclick = ()=>{ const tmp = {t:$('#et').value.trim()||s.t, ev:Object.assign({}, s.ev, {time:$('#evt').value, dur:$('#evd').value, loc:$('#evl').value.trim()})}; sendToCal(d, tmp, $('#evc').value); };
+  if($('#evagain')) $('#evagain').onclick = ()=>{ const tmp = {t:$('#et').value.trim()||s.t, ev:Object.assign({}, s.ev, {time:$('#evt').value, dur:$('#evall').checked ? 'day' : $('#evd').value, loc:$('#evl').value.trim()})}; sendToCal(d, tmp, $('#evc').value); };
 }
 const PRIOS = [['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']];
 function taskToTermin(f, text, keep){
@@ -1683,6 +1686,7 @@ function vReview(items, raw){
     <select data-p style="${fs}">${[['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']].map(([v,l])=>`<option value="${v}"${v===it.prio?' selected':''}>${l}</option>`).join('')}</select>
     <input type="date" data-d value="${it.date}" style="${fs}">
     <span data-ew style="display:inline-flex;align-items:center;gap:3px"><span class="small">bis</span><input type="date" data-e value="${it.end||''}" style="${fs}"></span>
+    <label data-aw class="small" style="display:inline-flex;align-items:center;gap:3px"><input type="checkbox" data-all${it.dur==='day'?' checked':''}> ganztägig</label>
     <input type="time" data-t value="${it.time}" style="${fs}">
     <input class="mt" data-x value="${esc(it.text)}" style="flex:1;min-width:170px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);${fs}">
     <input data-l value="${esc(it.loc)}" placeholder="📍 Ort" style="width:110px;${fs}">
@@ -1694,14 +1698,14 @@ function vReview(items, raw){
     ${items.map(row).join('')}
     ${cal!=='none'?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
     <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button><button class="btn" id="vagain">🎤 nochmal</button><button class="btn" id="vno2">Abbrechen</button></div>`);
-  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-ew]').style.display = (k==='termin'||k==='tag')?'inline-flex':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
-  document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
+  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-aw]').style.display = (k==='termin')?'inline-flex':'none'; r.querySelector('[data-t]').style.display = (k==='termin' && !r.querySelector('[data-all]').checked)?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-ew]').style.display = (k==='termin'||k==='tag')?'inline-flex':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
+  document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-all]').onchange = ()=>sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
   $('#vno2').onclick = closeModal; $('#vagain').onclick = ()=>openVoice(true);
   $('#vok').onclick = ()=>{
     let n = 0; const evs = [], miss = [];
     document.querySelectorAll('#mBody .vrow').forEach(r=>{
       if(!r.querySelector('[data-on]').checked) return;
-      const k = r.querySelector('[data-k]').value, text = r.querySelector('[data-x]').value.trim(), d = r.querySelector('[data-d]').value, tm = r.querySelector('[data-t]').value, loc = r.querySelector('[data-l]').value.trim();
+      const k = r.querySelector('[data-k]').value, text = r.querySelector('[data-x]').value.trim(), d = r.querySelector('[data-d]').value, tm = r.querySelector('[data-all]').checked ? '' : r.querySelector('[data-t]').value, loc = r.querySelector('[data-l]').value.trim();
       let p = r.querySelector('[data-p]').value; if(!text) return;
       if(k==='erledigt'){ if(vDone(text)) n++; else miss.push(text); return; }
       if(k==='aufgabe' || k==='notiz'){ if(k==='notiz') p = 'N'; else if(p==='N') p = 'C'; wk(wkKey(d ? monday(parseD(d)) : curMon)).tasks.push({id:uid(), prio:p, text, status:'open', ...(loc?{loc}:{})}); n++; return; }
