@@ -214,8 +214,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'26', file:'planer-26.html'};
+const APP = {version:'27', file:'planer-27.html'};
 const VERSIONS = [
+  {v:'27', date:'20.12.2026', text:'Erinnerung per Sprache: „… erinnere mich zwei Tage vorher“, „eine Stunde vorher erinnern“, „ohne Erinnerung“ usw. wird erkannt; in der Prüfliste hat jeder Termin eine 🔔-Auswahl (vorgeschlagen 1 Tag vorher).'},
   {v:'26', date:'20.12.2026', text:'Erinnerungen für Termine: im Termin-Fenster „🔔 Erinnerung“ (vorgeschlagen 1 Tag vorher, wählbar keine/15 Min./1 Std./3 Std./1–3 Tage/1 Woche). Fällige Erinnerungen erscheinen oben als gelber Hinweis mit „Öffnen“ und „✓ OK“, auf Wunsch auch als Benachrichtigung; in .ics-Dateien wird die Erinnerung mitgegeben.'},
   {v:'25', date:'17.12.2026', text:'🎤 Spracheingabe überall: Roter Mikrofon-Knopf unten rechts auf jeder Seite und „🎤 Sprechen“ oben. Einfach sagen, was in den Planer soll – z. B. „Termin morgen um 10 Uhr Zahnarzt und dann Aufgabe Prio A Rechnung schreiben außerdem Notiz Geschenk für Mutti“. Termine (mit Datum, Uhrzeit, Dauer, Ort), Tag-Einträge, Aufgaben, Notizen und „… ist erledigt“ werden erkannt, vorher kommt eine Liste zum Prüfen und Korrigieren. Mit API-Schlüssel versteht die KI auch freie Sätze. In jedem Eingabefenster diktiert der Knopf direkt ins Textfeld.'},
   {v:'24', date:'17.12.2026', text:'📌 Pro Eintrag wählbar: Jeder Termin, jede Aufgabe und Notiz hat im Eingabefenster den Haken „📌 oben im Wochenreiter anzeigen“. Markierte Einträge erscheinen immer in den Reitern der nächsten Wochen; der Haken oben zeigt zusätzlich alle Einträge.'},
@@ -1533,7 +1534,7 @@ function vFab(){
 function openVoice(autostart){
   const hasKey = !!S.settings.apiKey;
   openModal('🎤 Sprechen', `<div class="note">Einfach sagen, was in den Planer soll – mehrere Dinge nacheinander, getrennt mit „und dann“, „außerdem“ oder „nächster Punkt“. Beispiele:<br>
-    <i>„Termin morgen um 10 Uhr Zahnarzt“ · „Freitag 14:30 Besprechung Statik, Ort Büro“ · „Aufgabe Prio A Rechnung schreiben“ · „Notiz Geschenk für Mutti“ · „am 23.12. Weihnachtsfeier“ · „Rechnung schreiben ist erledigt“</i></div>
+    <i>„Termin morgen um 10 Uhr Zahnarzt, erinnere mich zwei Tage vorher“ · „Freitag 14:30 Besprechung Statik, Ort Büro“ · „Aufgabe Prio A Rechnung schreiben“ · „Notiz Geschenk für Mutti“ · „am 23.12. Weihnachtsfeier“ · „Rechnung schreiben ist erledigt“</i></div>
     <div style="display:flex;gap:8px;align-items:flex-start;margin:8px 0">
       <button type="button" class="vmic big" id="vmic" title="Sprechen">🎤</button>
       <textarea id="vtxt" rows="5" style="flex:1;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="${VSR?'Hier erscheint, was du sagst – du kannst es auch tippen oder korrigieren.':'Hier tippen oder das 🎤 der Tastatur benutzen.'}"></textarea>
@@ -1561,7 +1562,14 @@ function vParse(all){
   return segs.map(seg=>{
     let s = ' ' + seg + ' ', kind = '', prio = '', date = '', time = '', dur = '60', loc = '', week = false;
     const cut = re => { const m = s.match(re); if(m) s = s.replace(re, ' '); return m; };
-    let m;
+    let m, rem = '';
+    const NUM = {ein:1,eine:1,einen:1,einem:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,zehn:10,fünfzehn:15,zwanzig:20,dreißig:30,halbe:0.5};
+    const UNIT = u => /^min/i.test(u) ? 1 : /^(std|stunde)/i.test(u) ? 60 : /^tag/i.test(u) ? 1440 : 10080;
+    if(cut(/,?\s*\b(?:ohne|keine)\s+erinnerung\b/i)) rem = '0';
+    else if((m = cut(/,?\s*\b(?:mit\s+)?(?:erinnerung|erinnere mich|erinnern|erinner mich)\s*(?:mich\s+)?(?:bitte\s+)?(\d+|ein|eine|einen|einem|zwei|drei|vier|fünf|sechs|sieben|zehn|fünfzehn|zwanzig|dreißig|halbe)\s*(minuten?|min\.?|stunden?|std\.?|tage?n?|wochen?)\s*(?:vorher|davor|zuvor|früher)?\b/i))
+         || (m = cut(/,?\s*\b(\d+|ein|eine|einen|einem|zwei|drei|vier|fünf|sechs|sieben|zehn|fünfzehn|zwanzig|dreißig|halbe)\s*(minuten?|min\.?|stunden?|std\.?|tage?n?|wochen?)\s*(?:vorher|davor|zuvor)\s*(?:erinnern|erinnerung|erinnert werden|bescheid)?\b/i))){
+      const n = NUM[m[1].toLowerCase()] ?? +m[1]; rem = String(Math.round(n * UNIT(m[2]))); }
+    else if(cut(/,?\s*\b(?:am\s+)?vortag\s*(?:erinnern|erinnerung)?\b/i)) rem = '1440';
     if(cut(/^\s*(?:neuer|neue|noch ein|noch eine|ein|eine)?\s*termin\b[:,]?/i)) kind = 'termin';
     else if(cut(/^\s*(?:neue|noch eine|eine)?\s*aufgabe\b[:,]?/i)) kind = 'aufgabe';
     else if(cut(/^\s*(?:neue|noch eine|eine)?\s*notiz\b[:,]?|^\s*notiere\b[:,]?/i)) kind = 'notiz';
@@ -1599,12 +1607,13 @@ function vParse(all){
     if(hh!==null && hh<24 && mm<60){ if(hh<12 && (pm || (!am && hh>=1 && hh<=5))) hh += 12; time = pad(hh)+':'+pad(mm); }
     // Art festlegen
     if(!kind) kind = time ? 'termin' : (date && !week) ? 'tag' : 'aufgabe';
+    if(rem && !kind) kind = 'termin';
     if(kind==='termin' && !date) setD(today);
     if((kind==='aufgabe' || kind==='notiz') && !prio) prio = kind==='notiz' ? 'N' : 'C';
     if(kind==='notiz') prio = 'N';
     let text = s.replace(/\s+/g,' ').replace(/^[\s,:–-]*(?:am|um|bis|und|dass)\b\s*/i,'').replace(/^[\s,:–-]+|[\s,:–-]+$/g,'').trim();
     text = text.charAt(0).toUpperCase() + text.slice(1);
-    return {kind, prio: prio || 'C', date, time, dur: kind==='termin' && !time ? 'day' : dur, loc, text};
+    return {kind, prio: prio || 'C', date, time, dur: kind==='termin' && !time ? 'day' : dur, loc, text, rem};
   }).filter(it=>it.text);
 }
 
@@ -1615,18 +1624,18 @@ async function vAI(txt){
 Der Nutzer hat Folgendes gesprochen (Spracherkennung, kann Fehler enthalten):
 """${txt}"""
 Zerlege das in einzelne Planer-Einträge. Arten:
-- "termin": etwas mit Uhrzeit oder ausdrücklich ein Termin (date, time HH:MM, dur in Minuten als Text oder "day" für ganztägig, loc = Ort falls genannt)
+- "termin": etwas mit Uhrzeit oder ausdrücklich ein Termin (date, time HH:MM, dur in Minuten als Text oder "day" für ganztägig, loc = Ort falls genannt, rem = Erinnerung in Minuten vorher als Text, z. B. "1440" für einen Tag vorher, "2880" zwei Tage, "60" eine Stunde, "0" für keine Erinnerung, "" wenn nichts gesagt)
 - "tag": Eintrag an einem bestimmten Tag ohne Uhrzeit
 - "aufgabe": etwas zu erledigen, prio "A" (wichtig/dringend), "B" oder "C" (Standard C); date nur falls eine Woche/ein Tag genannt ist
 - "notiz": Gedanke, Idee, Ziel, Notiz (prio "N")
 - "erledigt": etwas Vorhandenes ist erledigt; text = Stichworte der Aufgabe
 Relative Angaben (morgen, Freitag, nächste Woche) in echte Daten umrechnen. "um 3" am Nachmittag ist 15:00. Texte kurz und sauber formulieren wie im Papierplaner, Datum/Uhrzeit nicht im Text wiederholen. Rechtschreibfehler der Spracherkennung korrigieren.
-Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD","time":"HH:MM","dur":"60","loc":"","text":"…"}]}`;
+Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD","time":"HH:MM","dur":"60","loc":"","rem":"","text":"…"}]}`;
   const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:S.settings.model||'claude-sonnet-5-5', max_tokens:2000, messages:[{role:'user', content:prompt}]})});
   const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || ('HTTP '+r.status));
   const d = parseJSON(j.content.map(c=>c.text||'').join(''));
-  return (d.items||[]).map(x=>({kind:['termin','tag','aufgabe','notiz','erledigt'].includes(x.kind)?x.kind:'aufgabe', prio:String(x.prio||(x.kind==='notiz'?'N':'C')).toUpperCase(), date:x.date||'', time:x.time||'', dur:String(x.dur||'60'), loc:x.loc||'', text:String(x.text||'').trim()})).filter(x=>x.text);
+  return (d.items||[]).map(x=>({kind:['termin','tag','aufgabe','notiz','erledigt'].includes(x.kind)?x.kind:'aufgabe', prio:String(x.prio||(x.kind==='notiz'?'N':'C')).toUpperCase(), date:x.date||'', time:x.time||'', dur:String(x.dur||'60'), loc:x.loc||'', rem:x.rem!=null&&x.rem!==''?String(x.rem):'', text:String(x.text||'').trim()})).filter(x=>x.text);
 }
 
 /* --- Prüfen & übernehmen --- */
@@ -1642,6 +1651,7 @@ function vReview(items, raw){
     <input type="time" data-t value="${it.time}" style="${fs}">
     <input class="mt" data-x value="${esc(it.text)}" style="flex:1;min-width:170px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);${fs}">
     <input data-l value="${esc(it.loc)}" placeholder="📍 Ort" style="width:110px;${fs}">
+    <select data-r title="Erinnerung" style="${fs}">${REMS.map(([v,l])=>`<option value="${v}"${v===(it.rem||'1440')?' selected':''}>🔔 ${l}</option>`).join('')}</select>
     <input type="hidden" data-u value="${it.dur}"></div>`;
   const cal = S.settings.cal || 'google';
   openModal('Gesprochenes übernehmen', `<div class="note">Das habe ich verstanden. Haken = übernehmen. Art, Datum, Uhrzeit und Text kannst du noch ändern.</div>
@@ -1649,7 +1659,7 @@ function vReview(items, raw){
     ${items.map(row).join('')}
     ${cal!=='none'?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
     <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button><button class="btn" id="vagain">🎤 nochmal</button><button class="btn" id="vno2">Abbrechen</button></div>`);
-  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
+  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
   document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
   $('#vno2').onclick = closeModal; $('#vagain').onclick = ()=>openVoice(true);
   $('#vok').onclick = ()=>{
@@ -1670,14 +1680,14 @@ function vReview(items, raw){
       let s;
       if(ex && ex.t){ ex.t += ' · ' + t; s = ex; } else { s = D.slots[key] = {t, c:'', done:false}; }
       if(loc) s.loc = loc;
-      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal}; evs.push([date, s]); }
+      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal, rem: r.querySelector('[data-r]').value}; evs.push([date, s]); }
       n++;
     });
     if($('#vcal') && $('#vcal').checked && evs.length){
       if(cal==='ics'){ downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'termine.ics'); evs.forEach(([d,s])=>{ s.ev.sent = 'ics'; s.ev.sig = evSig(d,s); }); }
       else evs.forEach(([d,s])=>sendToCal(d, s, 'google'));
     }
-    saveNow(); closeModal(); render();
+    saveNow(); closeModal(); render(); setTimeout(checkReminders, 300);
     toast(`${n} Einträge übernommen.` + (miss.length ? ` Nicht gefunden: ${miss.join(', ')}` : ''));
   };
 }
