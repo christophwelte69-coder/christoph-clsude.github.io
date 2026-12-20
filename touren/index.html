@@ -133,6 +133,21 @@ svg.mini:hover{outline:2px solid var(--s1)}
 .scnum{font-variant-numeric:tabular-nums;text-align:right}.scnum small{color:var(--text-3)}
 .scdesc{margin:2px 0 6px}
 @media (max-width:560px){.scrow{grid-template-columns:1fr 70px}.scrow label{grid-column:1/3}.scrow input[type=number]{grid-column:1/3}}
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.hero-main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
+.gauge{width:100%;max-width:300px;display:block;margin:0 auto}
+.heroTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.sct{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.sct-h{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.sct-w{color:var(--text-3);font-weight:500}
+.sct-v{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.sct-v b{font-size:26px;font-variant-numeric:tabular-nums}
+.sct-p{font-size:12px;color:var(--text-2)}
+.sct-d{font-size:12px;margin-left:auto}
+.sct-bar{height:6px;border-radius:3px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+.sct-bar i{display:block;height:100%;border-radius:3px}
+.sct-raw{font-size:11.5px;color:var(--text-3);margin-top:5px}
+@media (max-width:760px){.hero-main{grid-template-columns:1fr}.heroTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sct-v b{font-size:22px}}
 .note{font-size:12px;color:var(--text-3);margin-top:16px}
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.flabel{width:auto;padding-top:0}.frow{flex-direction:column}.recs{grid-template-columns:1fr}.hwrap{padding:10px 12px}h1{font-size:18px}.ver{font-size:11px}.hright{gap:8px}}
@@ -146,7 +161,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
   </div>
   <div class="hright">
     <button class="btn" id="btnInst" style="display:none">📲 App installieren</button><button class="btn" id="btnSave">💾 Daten sichern</button><button class="btn" id="btnData">📥 Daten einlesen</button><button class="btn" id="btnVer">Versionen</button>
-    <div class="ver"><b>Version 18</b><br>komoot-touren-18.html</div>
+    <div class="ver"><b>Version 19</b><br>komoot-touren-19.html</div>
   </div>
 </div><nav id="vtabs"><button data-v="t" class="on">🚲 Touren</button><button data-v="ges">🩺 Gesundheit</button></nav></header>
 
@@ -250,8 +265,16 @@ svg.mini:hover{outline:2px solid var(--s1)}
   <div class="note">Daten: dein Komoot-Konto (aufgezeichnete Touren, ohne geplante) und Garmin Connect (seit 08/2024). Stand <span id="stand"></span>. Zeiten = Bewegungszeit laut Komoot.</div>
 </main>
 <main id="vG" style="display:none">
+  <section class="hero">
+    <div class="hero-top"><div><h2 style="margin:0;font-size:20px">🧮 Dein Gesundheitsscore</h2><div class="hint" id="heroRange"></div></div></div>
+    <div class="chips" id="gRange" style="margin:10px 0 4px"></div>
+    <div class="hero-main">
+      <div class="hero-g"><div id="heroGauge"></div><div class="cv" style="height:110px;margin-top:-6px"><canvas id="heroSpark"></canvas></div></div>
+      <div class="hero-r"><div class="hint" id="heroTxt" style="font-size:13.5px;color:var(--text);margin-bottom:10px"></div><div class="heroTiles" id="heroTiles"></div>
+      <div class="hint" style="margin-top:8px">Wert je Baustein 0–100 · Prozent = Gewicht · Punkte = Anteil am Gesamtscore · Pfeil = Veränderung zum gleich langen Zeitraum davor. <a href="#scExpl" onclick="document.getElementById('scExpl').scrollIntoView({behavior:'smooth'});return false" style="color:var(--s1)">Berechnung & Einstellungen ↓</a></div></div>
+    </div>
+  </section>
   <section class="filters">
-    <div class="frow"><div class="flabel">Zeitraum</div><div class="chips" id="gRange"></div></div>
     <div class="frow"><div class="flabel">Auflösung</div><div class="chips" id="gRes"></div></div>
     <div class="frow"><div class="flabel">Trendlinie</div><div class="chips" id="gTrend"></div><div class="status" id="gStatus"></div></div>
   </section>
@@ -260,7 +283,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 
   <section class="grid">
     <div class="card c12" id="scCard">
-      <div class="chead"><div><h2>🧮 Gesundheitsscore</h2><div class="hint">Ein Wert von 0 bis 100 aus Bewegung, Training, Ruhepuls, Schlaf, Stress und Body Battery – wie er berechnet wird und was du einstellen kannst, steht ganz unten.</div></div>
+      <div class="chead"><div><h2>🧮 Score-Verlauf und Zusammensetzung</h2><div class="hint">Ein Wert von 0 bis 100 aus Bewegung, Training, Ruhepuls, Schlaf, Stress und Body Battery – wie er berechnet wird und was du einstellen kannst, steht ganz unten.</div></div>
         <div style="margin-left:auto;text-align:right"><div id="scVal" style="font-size:44px;font-weight:800;line-height:1;color:var(--s6)"></div><div id="scLab" class="hint" style="margin-top:4px"></div></div></div>
       <div class="cv"><canvas id="gScore"></canvas></div>
       <h3 style="margin:14px 0 4px;font-size:14px">Zusammensetzung – Punkte je Baustein</h3><div class="legend" id="gScLg"></div>
@@ -326,6 +349,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 <script>
 function BOOT(){
 const VERSIONS=[
+  {v:19,file:'komoot-touren-19.html',date:'20.12.2026',text:'Gesundheit beginnt jetzt mit einer Übersicht des Gesundheitsscores: großer Ring mit Gesamtwert, farbig nach Anteil der Bausteine, Vergleich zum Zeitraum davor, Kacheln je Baustein (Wert, Gewicht, Punkte, Veränderung, Messwert), kurze Auswertung und Mini-Verlauf. Zeitraum direkt dort wählbar.'},
   {v:18,file:'komoot-touren-18.html',date:'19.12.2026',text:'Oben zwei neue Knöpfe: „💾 Daten sichern“ speichert alle Daten (Touren, Gesundheit, Score-Einstellungen) als JSON-Datei, „📥 Daten einlesen“ lädt eine solche Datei wieder ein. Eingelesene Daten haben Vorrang vor den eingebauten.'},
   {v:17,file:'komoot-touren-17.html',date:'19.12.2026',text:'Knopf „📲 App installieren“ jetzt immer oben sichtbar (außer in der bereits installierten App). Außerhalb der Online-Version führt er zur Adresse auf GitHub, wo die Installation möglich ist.'},
   {v:16,file:'komoot-touren-16.html',date:'19.12.2026',text:'Neuer Gesundheitsscore (0–100) aus Schritten, Intensitätsminuten, Training aus den Touren, Ruhepuls, Schlaf, Stress und Body Battery: Verlauf mit Trendlinie, Zusammensetzung nach Bausteinen, Vergleich zum Zeitraum davor, Spalte im Jahres-/Monatsvergleich. Unten eine Erklärung der Berechnung mit einstellbaren Gewichten, Zielen und Grenzwerten.'},
@@ -793,7 +817,7 @@ function renderHealth(){
   document.getElementById('gStatus').textContent=dk(days[0].d)+' – '+dk(days[days.length-1].d)+' · '+days.length+' Tage · je '+({day:'Tag',week:'Woche',month:'Monat'})[res];
   gKpi(days);if(!document.getElementById('scSet').innerHTML)renderScoreSettings();renderAno(days);
   const hl=hlBg(gr);const hc=(col)=>hl?hl.map(x=>x?col:col+'55'):col;
-  renderScore(days,gr,labels,res);
+  renderScore(days,gr,labels,res);renderHero(days);
   const per=res==='day'?'pro Tag':'Ø pro Tag je '+({week:'Woche',month:'Monat'})[res];
   // Schritte
   const st=P(gr,o=>o.steps);document.getElementById('hStepsHint').textContent=per+' · gestrichelt = Garmin-Tagesziel · dicke Linie = Trend';
@@ -911,6 +935,48 @@ function renderScoreSettings(){
 }
 function saveScore(){if(SS.rhrWorst<=SS.rhrBest)SS.rhrWorst=SS.rhrBest+5;if(SS.sleepMax<SS.sleepMin)SS.sleepMax=SS.sleepMin;try{localStorage.setItem('touren-score',JSON.stringify(SS))}catch(e){}computeScore();renderScoreSettings();renderHealth()}
 
+
+// ================= Score-Übersicht (Hero) =================
+const RAW={
+ steps:a=>{const v=mean(a.map(o=>o.steps));return v==null?'':'Ø '+fmt(v)+' Schritte/Tag'},
+ im:a=>{const v=mean(a.map(o=>o.im));return v==null?'':'Ø '+fmt(v*7)+' min/Woche'},
+ train:a=>{const TM={};T.forEach(t=>{if(t.ex||t.sp==='breath')return;const k=t.day;TM[k]=(TM[k]||0)+t.tm});const s=a.reduce((x,o)=>x+(TM[o.d.getFullYear()*10000+(o.d.getMonth()+1)*100+o.d.getDate()]||0),0);return a.length?'Ø '+fmt(s/a.length*7)+' min Training/Woche':''},
+ rhr:a=>{const v=mean(a.map(o=>o.rhr));return v==null?'':'Ø Ruhepuls '+fmt(v,1)+' bpm'},
+ sleep:a=>{const v=mean(a.map(o=>o.ss)),h=mean(a.map(o=>o.slh));return v==null?'':'Schlafscore '+fmt(v)+' · '+hm(h).replace(':',' h ')+' min'},
+ stress:a=>{const v=mean(a.map(o=>o.stv));return v==null?'':'Ø Stresslevel '+fmt(v)},
+ bb:a=>{const v=mean(a.map(o=>o.bbh));return v==null?'':'Ø Höchstwert '+fmt(v)},
+ weight:a=>{const v=mean(a.map(o=>o.kg));return v==null?'':'Ø '+fmt(v,1)+' kg'}};
+function arcPath(cx,cy,r,a0,a1){const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return 'M'+x0.toFixed(2)+' '+y0.toFixed(2)+' A'+r+' '+r+' 0 '+((a1-a0)>Math.PI?1:0)+' 1 '+x1.toFixed(2)+' '+y1.toFixed(2)}
+function renderHero(days){
+  const n=days.length;const prev=HD.filter(o=>o.i<days[0].i&&o.i>=days[0].i-n);
+  const comps=SCOMP.filter(m=>SS.w[m.k]>0);const sw=comps.reduce((s,m)=>s+SS.w[m.k],0)||1;
+  const rows=comps.map(m=>{const v=mean(days.map(p=>p.sc&&p.sc[m.k]));const vp=mean(prev.map(p=>p.sc&&p.sc[m.k]));const pts=v==null?0:v*SS.w[m.k]/sw;return {m,v,vp,pts,w:SS.w[m.k]/sw}});
+  const score=mean(days.map(o=>o.score)),pscore=mean(prev.map(o=>o.score));
+  // Gauge: 240°-Bogen, farbige Segmente = Punkte je Baustein
+  const cx=130,cy=128,r=100,A0=Math.PI*5/6,SPAN=Math.PI*4/3;let a=A0;const tot=rows.reduce((s,x)=>s+x.pts,0)||1;const scale=(score||0)/tot;
+  let seg='';rows.forEach(x=>{const span=SPAN*(x.pts*scale)/100;if(span>0.004){seg+='<path d="'+arcPath(cx,cy,r,a+0.006,a+span-0.006)+'" stroke="'+css(x.m.c)+'" stroke-width="22" fill="none" stroke-linecap="butt"><title>'+x.m.n+': '+fmt(x.pts,1)+' Punkte</title></path>';a+=span}});
+  const ticks=[0,25,50,75,100].map(v=>{const an=A0+SPAN*v/100;return '<text x="'+(cx+(r+24)*Math.cos(an)).toFixed(1)+'" y="'+(cy+(r+24)*Math.sin(an)+4).toFixed(1)+'" text-anchor="middle" font-size="11" fill="var(--text-3)">'+v+'</text>'}).join('');
+  const d=score!=null&&pscore!=null?score-pscore:null;
+  const gauge='<svg viewBox="0 0 260 230" class="gauge"><path d="'+arcPath(cx,cy,r,A0,A0+SPAN)+'" stroke="var(--surface-2)" stroke-width="22" fill="none"/>'+seg+ticks+
+    '<text x="'+cx+'" y="'+(cy+6)+'" text-anchor="middle" font-size="58" font-weight="800" fill="var(--text)">'+(score==null?'–':fmt(score))+'</text>'+
+    '<text x="'+cx+'" y="'+(cy+32)+'" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text-2)">'+scoreLabel(score)+'</text>'+
+    (d!=null?'<text x="'+cx+'" y="'+(cy+56)+'" text-anchor="middle" font-size="13" fill="'+(d>=0?'var(--s6)':'var(--s8)')+'">'+(d>=0?'▲ +':'▼ ')+fmt(d,1)+' ggü. davor</text>':'')+'</svg>';
+  const tiles=rows.map(x=>{const dd=x.v!=null&&x.vp!=null?x.v-x.vp:null;
+    return '<div class="sct"><div class="sct-h"><span>'+x.m.n+'</span><span class="sct-w">'+fmt(x.w*100)+' %</span></div>'+
+      '<div class="sct-v"><b>'+(x.v==null?'–':fmt(x.v))+'</b><span class="sct-p">= '+fmt(x.pts,1)+' Pkt</span>'+(dd!=null&&Math.abs(dd)>=0.5?'<span class="'+(dd>0?'up':'down')+' sct-d">'+(dd>0?'▲':'▼')+' '+fmt(Math.abs(dd))+'</span>':'')+'</div>'+
+      '<div class="sct-bar"><i style="width:'+(x.v||0)+'%;background:'+css(x.m.c)+'"></i></div><div class="sct-raw">'+(RAW[x.m.k]?RAW[x.m.k](days):'')+'</div></div>'}).join('');
+  const best=[...rows].filter(x=>x.v!=null).sort((p,q)=>q.v-p.v),up=[...rows].filter(x=>x.v!=null&&x.vp!=null).sort((p,q)=>(q.v-q.vp)-(p.v-p.vp));
+  const txt=best.length?'Stärkster Baustein: <b>'+best[0].m.n+'</b> ('+fmt(best[0].v)+'), größtes Potenzial: <b>'+best[best.length-1].m.n+'</b> ('+fmt(best[best.length-1].v)+').'+(up.length&&up[0].v-up[0].vp>=1?' Am meisten verbessert: '+up[0].m.n+' (+'+fmt(up[0].v-up[0].vp)+').':'')+(up.length&&up[up.length-1].v-up[up.length-1].vp<=-1?' Am meisten verschlechtert: '+up[up.length-1].m.n+' ('+fmt(up[up.length-1].v-up[up.length-1].vp)+').':''):'';
+  document.getElementById('heroGauge').innerHTML=gauge;
+  document.getElementById('heroTiles').innerHTML=tiles;
+  document.getElementById('heroTxt').innerHTML=txt;
+  document.getElementById('heroRange').textContent=dk(days[0].d)+' – '+dk(days[days.length-1].d)+' · '+days.length+' Tage';
+  // Mini-Verlauf
+  const res=days.length<=100?'day':days.length<=400?'week':'month';const gr=groupDays(days,res);
+  draw('heroSpark',{type:'line',data:{labels:gr.map(g=>g.lab),datasets:[{label:'Score',data:P(gr,o=>o.score),borderColor:css('--s6'),backgroundColor:css('--s6')+'22',fill:'origin',borderWidth:2,pointRadius:0,tension:.35}]},
+    options:(()=>{const o=lineOpts('',0,Math.max(0,Math.floor(Math.min(...P(gr,o=>o.score).filter(v=>v!=null))/10)*10-10),100);o.scales.x.ticks.maxTicksLimit=6;o.scales.y.ticks.maxTicksLimit=4;return o})()});
+}
+
 // ---------- Ansichten ----------
 function setView(v){document.getElementById('vT').style.display=v==='ges'?'none':'';document.getElementById('vG').style.display=v==='ges'?'':'none';
   document.querySelectorAll('#vtabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -968,6 +1034,7 @@ document.getElementById('btnSave').onclick=async()=>{
   const json=JSON.stringify({v:1,stand,t:tx,h:JSON.parse(hx),score:sc});
   const name='komoot-daten-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'.json';
   const canDownload=location.protocol==='file:'||location.host.endsWith('github.io')||isStandalone();
+  if(!canDownload&&window.claude&&window.claude.use){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:json});return}}catch(e){}}
   if(canDownload){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return}
   alertBox('Hier in der Vorschau sind Downloads gesperrt. In der Online-Version oder der heruntergeladenen HTML-Datei speichert der Knopf direkt eine Datei <b>'+name+'</b>.<br><br>Alternativ alles in die Zwischenablage kopieren und in eine Textdatei mit Endung .json einfügen:<br><br><button class="btn" id="cpData">📋 Daten kopieren</button>');
   document.getElementById('cpData').onclick=async()=>{try{await navigator.clipboard.writeText(json);document.getElementById('cpData').textContent='✓ Kopiert'}catch(e){document.getElementById('cpData').textContent='Kopieren nicht möglich'}};
