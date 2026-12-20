@@ -214,8 +214,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'27', file:'planer-27.html'};
+const APP = {version:'28', file:'planer-28.html'};
 const VERSIONS = [
+  {v:'28', date:'20.12.2026', text:'Mehrtägige Einträge: im Eingabefenster „📆 bis“ (leer = nur dieser Tag); der Eintrag erscheint an jedem Tag des Zeitraums (↔), als Termin wird ein durchgehender Kalendertermin angelegt. Per Sprache: „vom 27. bis 30. Dezember …“, „27.12. bis 30.12. …“, „Montag bis Mittwoch …“.'},
   {v:'27', date:'20.12.2026', text:'Erinnerung per Sprache: „… erinnere mich zwei Tage vorher“, „eine Stunde vorher erinnern“, „ohne Erinnerung“ usw. wird erkannt; in der Prüfliste hat jeder Termin eine 🔔-Auswahl (vorgeschlagen 1 Tag vorher).'},
   {v:'26', date:'20.12.2026', text:'Erinnerungen für Termine: im Termin-Fenster „🔔 Erinnerung“ (vorgeschlagen 1 Tag vorher, wählbar keine/15 Min./1 Std./3 Std./1–3 Tage/1 Woche). Fällige Erinnerungen erscheinen oben als gelber Hinweis mit „Öffnen“ und „✓ OK“, auf Wunsch auch als Benachrichtigung; in .ics-Dateien wird die Erinnerung mitgegeben.'},
   {v:'25', date:'17.12.2026', text:'🎤 Spracheingabe überall: Roter Mikrofon-Knopf unten rechts auf jeder Seite und „🎤 Sprechen“ oben. Einfach sagen, was in den Planer soll – z. B. „Termin morgen um 10 Uhr Zahnarzt und dann Aufgabe Prio A Rechnung schreiben außerdem Notiz Geschenk für Mutti“. Termine (mit Datum, Uhrzeit, Dauer, Ort), Tag-Einträge, Aufgaben, Notizen und „… ist erledigt“ werden erkannt, vorher kommt eine Liste zum Prüfen und Korrigieren. Mit API-Schlüssel versteht die KI auch freie Sätze. In jedem Eingabefenster diktiert der Knopf direkt ins Textfeld.'},
@@ -666,7 +667,7 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -675,7 +676,7 @@ function sunBox(d){
   const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
   let h = `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
   for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
-    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
+    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${spanIcon(e)}${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
   return h + '</div>';
 }
 const hourKey = k => k==='n' ? 99 : SUNK.includes(k) ? 50+SUNK.indexOf(k) : +k;
@@ -930,8 +931,9 @@ function guessTime(t, h){
 }
 const evTitle = t => ((t||'').replace(/^\s*\d{1,2}([:.]\d{2})?\s*(h|Uhr)?\s*/,'').replace(/^[–\-·:]\s*/,'').replace(/\s*[↓→]\s*$/,'').trim()) || t;
 function evDates(d, ev){
-  const [y,mo,da] = d.split('-').map(Number);
-  if(ev.dur==='day'){ const a = new Date(y,mo-1,da); return {allDay:true, s:a, e:addDays(a,1)}; }
+  const [y,mo,da] = d.split('-').map(Number), endD = (ev.end && ev.end > d) ? ev.end : null;
+  if(ev.dur==='day'){ const a = new Date(y,mo-1,da); return {allDay:true, s:a, e:addDays(endD ? new Date(...endD.split('-').map((v,i)=>i===1?v-1:+v)) : a, 1)}; }
+  if(endD){ const [hh,mm] = (ev.time||'08:00').split(':').map(Number), a = new Date(y,mo-1,da,hh,mm), [ey,em,ed] = endD.split('-').map(Number); return {s:a, e:new Date(new Date(ey,em-1,ed,hh,mm).getTime() + (+ev.dur||60)*60000)}; }
   const [hh,mm] = (ev.time||'08:00').split(':').map(Number), a = new Date(y,mo-1,da,hh,mm);
   return {s:a, e:new Date(a.getTime() + (+ev.dur||60)*60000)};
 }
@@ -984,13 +986,26 @@ async function checkReminders(){
   }
 }
 async function askNotify(){ if(!window.Notification) return toast('Dieser Browser kann keine Benachrichtigungen.'); const p = await Notification.requestPermission(); toast(p==='granted' ? 'Benachrichtigungen erlaubt ✓' : 'Benachrichtigungen nicht erlaubt.'); if(p==='granted') checkReminders(); }
-const evSig = (d, s) => JSON.stringify([d, s.t, s.ev.time, s.ev.dur, s.ev.loc]);
+const evSig = (d, s) => JSON.stringify([d, s.t, s.ev.time, s.ev.dur, s.ev.loc, s.ev.end||'']);
 function sendToCal(d, s, which){
   which ||= s.ev.cal || S.settings.cal || 'google'; if(which==='none') return false;
   if(which==='google') window.open(googleUrl(d, s), '_blank');
   else downloadIcs([icsEvent(d, s)], `termin-${d}.ics`);
   s.ev.sent = which; s.ev.sig = evSig(d, s); saveNow(); return true;
 }
+
+/* mehrtägige Einträge: Folgetage als verknüpfte Kopien (part) */
+function removeParts(grp){ if(!grp) return; for(const d in S.days){ const sl = S.days[d].slots || {}; for(const k in sl) if(sl[k] && sl[k].grp===grp && sl[k].part) delete sl[k]; } }
+function pickKey(D, date, pref){ const free = k => !(D.slots[k] && D.slots[k].t);
+  if(date.getDay()===0) return SUNK.find(free) ?? null;
+  let i = HOURS.map(String).indexOf(String(pref)); if(i<0) i = HOURS.indexOf(8);
+  return HOURS.slice(i).concat(HOURS.slice(0,i)).find(free) ?? null; }
+function makeParts(d, end, base, pref){
+  let x = addDays(parseD(d),1), n = 0; const last = parseD(end);
+  while(x <= last && n < 62){ const D = day(ymd(x)); D.slots ||= {}; const k = pickKey(D, x, pref);
+    if(k!==null) D.slots[k] = {t:base.t, c:base.c||'', done:false, grp:base.grp, part:true, ...(base.loc?{loc:base.loc}:{}), ...(base.pin?{pin:true}:{})};
+    x = addDays(x,1); n++; } }
+const spanIcon = o => o.part ? '<span class="evi" title="Fortsetzung eines mehrtägigen Eintrags">↔</span>' : (o.end ? `<span class="evi" title="mehrtägig bis ${o.end.split('-').reverse().join('.')}">↔</span>` : '');
 
 function editSlot(d, h){
   const D = day(d); D.slots ||= {}; const s = D.slots[h] || {t:'',c:'',done:false}, dt = parseD(d), ph = [...(s.ph||[])];
@@ -1003,6 +1018,8 @@ function editSlot(d, h){
     extra:`<div class="erow">Zeile: <select id="eh">${hrs}</select></div>
       <div class="erow" id="ecol">${[['','ohne Farbe'],['yellow','gelb'],['blue','blau'],['green','grün'],['pink','rosa']].map(([c,l])=>`<button type="button" data-c="${c}" class="cbtn c-${c||'none'}${c===col?' on':''}">${l}</button>`).join('')}</div>
       <label class="erow"><input type="checkbox" id="edone"${s.done?' checked':''}> erledigt / durchgestrichen</label>
+      ${s.part ? `<div class="note" style="margin:6px 0">↔ Fortsetzung eines mehrtägigen Eintrags. Zeitraum am ersten Tag ändern${(()=>{ for(const dd in S.days){ const sl = S.days[dd].slots||{}; for(const k in sl) if(sl[k].grp===s.grp && !sl[k].part) return ` (<a href="#" data-gofirst="${dd}">${dd.split('-').reverse().join('.')}</a>)`; } return ''; })()}.</div>`
+        : `<div class="erow">📆 bis <input type="date" id="eve" value="${s.end||''}" min="${d}" style="padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"> <span class="small">mehrtägig – leer = nur dieser Tag</span></div>`}
       <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
       ${pinRow(s.pin)}
@@ -1017,17 +1034,22 @@ function editSlot(d, h){
         ${s.ev&&s.ev.sent?'<button type="button" class="btn" id="evagain" style="margin:6px 0">Nochmal in den Kalender eintragen</button>':''}
       </div>`,
     onSave: t=>{ const nh = $('#eh').value, dn = $('#edone').checked, isEv = $('#eev').checked; delete D.slots[h];
+      if(!s.part && s.grp) removeParts(s.grp);
       if(!t && !col && !ph.length) return;
       const loc = $('#evl').value.trim();
       if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
       const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true;
+      if(s.part){ ns.grp = s.grp; ns.part = true; }
+      else { const end = $('#eve') ? $('#eve').value : ''; if(end && end > d){ ns.end = end; ns.grp = s.grp || uid(); } }
       if(isEv){
-        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value, rem:$('#evr').value}); if(s.ev && (s.ev.rem!==ns.ev.rem || s.ev.time!==ns.ev.time)) delete ns.ev.remAck; setTimeout(checkReminders, 300);
+        ns.ev = Object.assign({}, s.ev||{}, {time:$('#evt').value || guessTime(t,nh), dur:$('#evd').value, loc, cal:$('#evc').value, rem:$('#evr').value}); if(ns.end) ns.ev.end = ns.end; else delete ns.ev.end; if(s.ev && (s.ev.rem!==ns.ev.rem || s.ev.time!==ns.ev.time)) delete ns.ev.remAck; setTimeout(checkReminders, 300);
         S.settings.cal = ns.ev.cal;
         if(ns.ev.cal!=='none' && (!ns.ev.sent || ns.ev.sig !== evSig(d, ns))){ ns.ev.sent = false; if(sendToCal(d, ns)) toast(ns.ev.cal==='google' ? 'Google Kalender geöffnet – dort „Speichern“ tippen.' : 'Kalenderdatei erstellt – öffnen, um den Termin zu übernehmen.'); }
-      } },
-    onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; } : null });
+      }
+      if(ns.end) makeParts(d, ns.end, ns, nh); },
+    onDelete: (s.t||s.c) ? ()=>{ delete D.slots[h]; if(!s.part && s.grp) removeParts(s.grp); } : null });
+  const gf = document.querySelector('[data-gofirst]'); if(gf) gf.onclick = e=>{ e.preventDefault(); closeModal(); curMon = monday(parseD(gf.dataset.gofirst)); render(); };
   $('#ecol').onclick = e=>{ const b = e.target.closest('[data-c]'); if(!b) return; col = b.dataset.c; $('#ecol').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); };
   phWire(ph); segPick('ek', v=>kat=v); if($('#evnot')) $('#evnot').onclick = e=>{ e.preventDefault(); askNotify(); };
   $('#eev').onchange = ()=>{ $('#evbox').style.display = $('#eev').checked ? 'block' : 'none'; if($('#eev').checked && !s.ev) $('#evt').value = guessTime($('#et').value, $('#eh').value); };
@@ -1534,7 +1556,7 @@ function vFab(){
 function openVoice(autostart){
   const hasKey = !!S.settings.apiKey;
   openModal('🎤 Sprechen', `<div class="note">Einfach sagen, was in den Planer soll – mehrere Dinge nacheinander, getrennt mit „und dann“, „außerdem“ oder „nächster Punkt“. Beispiele:<br>
-    <i>„Termin morgen um 10 Uhr Zahnarzt, erinnere mich zwei Tage vorher“ · „Freitag 14:30 Besprechung Statik, Ort Büro“ · „Aufgabe Prio A Rechnung schreiben“ · „Notiz Geschenk für Mutti“ · „am 23.12. Weihnachtsfeier“ · „Rechnung schreiben ist erledigt“</i></div>
+    <i>„Termin morgen um 10 Uhr Zahnarzt, erinnere mich zwei Tage vorher“ · „vom 27. bis 30. Dezember Skiurlaub“ · „Freitag 14:30 Besprechung Statik, Ort Büro“ · „Aufgabe Prio A Rechnung schreiben“ · „Notiz Geschenk für Mutti“ · „am 23.12. Weihnachtsfeier“ · „Rechnung schreiben ist erledigt“</i></div>
     <div style="display:flex;gap:8px;align-items:flex-start;margin:8px 0">
       <button type="button" class="vmic big" id="vmic" title="Sprechen">🎤</button>
       <textarea id="vtxt" rows="5" style="flex:1;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="${VSR?'Hier erscheint, was du sagst – du kannst es auch tippen oder korrigieren.':'Hier tippen oder das 🎤 der Tastatur benutzen.'}"></textarea>
@@ -1584,12 +1606,24 @@ function vParse(all){
     else if((m = cut(/\b(?:für\s+)?(\d+)\s*min(?:uten|\.)?\b/i))) dur = String(+m[1]);
     // Datum
     const setD = d => { date = ymd(d); };
+    let end = '';
+    const MONRE = VMON.join('|');
+    if(!date && (m = cut(new RegExp('\\b(?:vom|von|ab)?\\s*(\\d{1,2})\\.?\\s*(?:(\\d{1,2})\\.|(' + MONRE + '))?\\s*(?:bis(?:\\s+(?:zum|einschließlich))?|–|-)\\s*(?:zum\\s+)?(\\d{1,2})\\.?\\s*(?:(\\d{1,2})\\.(?!\\d)|(' + MONRE + '))(?:\\s*(\\d{4}))?','i')))){
+      const em = m[5] ? +m[5]-1 : VMON.indexOf(m[6].toLowerCase()), sm = m[2] ? +m[2]-1 : m[3] ? VMON.indexOf(m[3].toLowerCase()) : em;
+      let y = m[7] ? +m[7] : today.getFullYear(), a = new Date(y, sm, +m[1], 12), z = new Date(y, em, +m[4], 12);
+      if(!m[7] && z < addDays(today,-30)){ a = new Date(y+1, sm, +m[1], 12); z = new Date(y+1, em, +m[4], 12); }
+      if(a > z) a = new Date(a.getFullYear()-1, sm, +m[1], 12);
+      setD(a); end = ymd(z); }
     if(cut(/(?:am\s+)?übermorgen\b/i)) setD(addDays(today,2));
     else if(cut(/\b(?:am\s+)?morgen(?!s)\b(?:\s+früh)?/i)) setD(addDays(today,1));
     else if(cut(/\b(?:am\s+)?heute\b/i)) setD(today);
     if(!date && (m = cut(/(?<!um\s)\b(?:am\s+)?(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}|\d{2})\b)?/))){ let y = m[3] ? +m[3] : today.getFullYear(); if(y<100) y += 2000; let d = new Date(y, +m[2]-1, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, +m[2]-1, +m[1], 12); setD(d); }
     if(!date && (m = cut(new RegExp('\\b(?:am\\s+)?(\\d{1,2})\\.?\\s*(?:ten|ter|sten)?\\s*(' + VMON.join('|') + ')\\b(?:\\s*(\\d{4}))?','i')))){ const mo = VMON.indexOf(m[2].toLowerCase()); let y = m[3] ? +m[3] : today.getFullYear(); let d = new Date(y, mo, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, mo, +m[1], 12); setD(d); }
     const nw = !!cut(/\b(?:in der )?nächste[nr]? woche\b/i);
+    if(!date && (m = cut(new RegExp('\\b(?:vom|von|ab)?\\s*(' + VWD.join('|') + ')\\s*(?:bis(?:\\s+(?:zum|einschließlich))?|–|-)\\s*(?:zum\\s+)?(' + VWD.join('|') + ')\\b','i')))){
+      const ws = VWD.indexOf(m[1].toLowerCase()), we = VWD.indexOf(m[2].toLowerCase());
+      let a; if(nw) a = addDays(addDays(monday(today),7), (ws+6)%7); else { let n = (ws - today.getDay() + 7) % 7; a = addDays(today, n); }
+      setD(a); end = ymd(addDays(a, (we - ws + 7) % 7 || 7)); }
     if(!date && (m = cut(new RegExp('\\b(?:am\\s+|nächsten\\s+|kommenden\\s+|diesen\\s+|nächster\\s+)*(' + VWD.join('|') + ')s?\\b','i')))){
       const wd = VWD.indexOf(m[1].toLowerCase());
       if(nw){ const mon = addDays(monday(today),7); setD(addDays(mon, (wd+6)%7)); }
@@ -1607,13 +1641,13 @@ function vParse(all){
     if(hh!==null && hh<24 && mm<60){ if(hh<12 && (pm || (!am && hh>=1 && hh<=5))) hh += 12; time = pad(hh)+':'+pad(mm); }
     // Art festlegen
     if(!kind) kind = time ? 'termin' : (date && !week) ? 'tag' : 'aufgabe';
-    if(rem && !kind) kind = 'termin';
+    if((rem || end) && (!kind || kind==='tag')) kind = 'termin';
     if(kind==='termin' && !date) setD(today);
     if((kind==='aufgabe' || kind==='notiz') && !prio) prio = kind==='notiz' ? 'N' : 'C';
     if(kind==='notiz') prio = 'N';
     let text = s.replace(/\s+/g,' ').replace(/^[\s,:–-]*(?:am|um|bis|und|dass)\b\s*/i,'').replace(/^[\s,:–-]+|[\s,:–-]+$/g,'').trim();
     text = text.charAt(0).toUpperCase() + text.slice(1);
-    return {kind, prio: prio || 'C', date, time, dur: kind==='termin' && !time ? 'day' : dur, loc, text, rem};
+    return {kind, prio: prio || 'C', date, end: end && end > date ? end : '', time, dur: kind==='termin' && !time ? 'day' : dur, loc, text, rem};
   }).filter(it=>it.text);
 }
 
@@ -1624,18 +1658,18 @@ async function vAI(txt){
 Der Nutzer hat Folgendes gesprochen (Spracherkennung, kann Fehler enthalten):
 """${txt}"""
 Zerlege das in einzelne Planer-Einträge. Arten:
-- "termin": etwas mit Uhrzeit oder ausdrücklich ein Termin (date, time HH:MM, dur in Minuten als Text oder "day" für ganztägig, loc = Ort falls genannt, rem = Erinnerung in Minuten vorher als Text, z. B. "1440" für einen Tag vorher, "2880" zwei Tage, "60" eine Stunde, "0" für keine Erinnerung, "" wenn nichts gesagt)
+- "termin": etwas mit Uhrzeit oder ausdrücklich ein Termin (date, time HH:MM, dur in Minuten als Text oder "day" für ganztägig, loc = Ort falls genannt, end = letzter Tag YYYY-MM-DD bei mehrtägigen Angaben wie „vom 27. bis 30.12.“ oder „Montag bis Mittwoch“, sonst "", rem = Erinnerung in Minuten vorher als Text, z. B. "1440" für einen Tag vorher, "2880" zwei Tage, "60" eine Stunde, "0" für keine Erinnerung, "" wenn nichts gesagt)
 - "tag": Eintrag an einem bestimmten Tag ohne Uhrzeit
 - "aufgabe": etwas zu erledigen, prio "A" (wichtig/dringend), "B" oder "C" (Standard C); date nur falls eine Woche/ein Tag genannt ist
 - "notiz": Gedanke, Idee, Ziel, Notiz (prio "N")
 - "erledigt": etwas Vorhandenes ist erledigt; text = Stichworte der Aufgabe
 Relative Angaben (morgen, Freitag, nächste Woche) in echte Daten umrechnen. "um 3" am Nachmittag ist 15:00. Texte kurz und sauber formulieren wie im Papierplaner, Datum/Uhrzeit nicht im Text wiederholen. Rechtschreibfehler der Spracherkennung korrigieren.
-Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD","time":"HH:MM","dur":"60","loc":"","rem":"","text":"…"}]}`;
+Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD","time":"HH:MM","dur":"60","loc":"","rem":"","end":"","text":"…"}]}`;
   const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':S.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:S.settings.model||'claude-sonnet-5-5', max_tokens:2000, messages:[{role:'user', content:prompt}]})});
   const j = await r.json(); if(!r.ok) throw new Error(j.error?.message || ('HTTP '+r.status));
   const d = parseJSON(j.content.map(c=>c.text||'').join(''));
-  return (d.items||[]).map(x=>({kind:['termin','tag','aufgabe','notiz','erledigt'].includes(x.kind)?x.kind:'aufgabe', prio:String(x.prio||(x.kind==='notiz'?'N':'C')).toUpperCase(), date:x.date||'', time:x.time||'', dur:String(x.dur||'60'), loc:x.loc||'', rem:x.rem!=null&&x.rem!==''?String(x.rem):'', text:String(x.text||'').trim()})).filter(x=>x.text);
+  return (d.items||[]).map(x=>({kind:['termin','tag','aufgabe','notiz','erledigt'].includes(x.kind)?x.kind:'aufgabe', prio:String(x.prio||(x.kind==='notiz'?'N':'C')).toUpperCase(), date:x.date||'', time:x.time||'', dur:String(x.dur||'60'), loc:x.loc||'', rem:x.rem!=null&&x.rem!==''?String(x.rem):'', end:x.end||'', text:String(x.text||'').trim()})).filter(x=>x.text);
 }
 
 /* --- Prüfen & übernehmen --- */
@@ -1648,6 +1682,7 @@ function vReview(items, raw){
     <select data-k style="${fs}">${VKINDS.map(([v,l])=>`<option value="${v}"${v===it.kind?' selected':''}>${l}</option>`).join('')}</select>
     <select data-p style="${fs}">${[['A','Prio A'],['B','Prio B'],['C','Prio C'],['N','Notiz']].map(([v,l])=>`<option value="${v}"${v===it.prio?' selected':''}>${l}</option>`).join('')}</select>
     <input type="date" data-d value="${it.date}" style="${fs}">
+    <span data-ew style="display:inline-flex;align-items:center;gap:3px"><span class="small">bis</span><input type="date" data-e value="${it.end||''}" style="${fs}"></span>
     <input type="time" data-t value="${it.time}" style="${fs}">
     <input class="mt" data-x value="${esc(it.text)}" style="flex:1;min-width:170px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);${fs}">
     <input data-l value="${esc(it.loc)}" placeholder="📍 Ort" style="width:110px;${fs}">
@@ -1659,7 +1694,7 @@ function vReview(items, raw){
     ${items.map(row).join('')}
     ${cal!=='none'?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
     <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button><button class="btn" id="vagain">🎤 nochmal</button><button class="btn" id="vno2">Abbrechen</button></div>`);
-  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
+  const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-t]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-ew]').style.display = (k==='termin'||k==='tag')?'inline-flex':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
   document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
   $('#vno2').onclick = closeModal; $('#vagain').onclick = ()=>openVoice(true);
   $('#vok').onclick = ()=>{
@@ -1680,7 +1715,10 @@ function vReview(items, raw){
       let s;
       if(ex && ex.t){ ex.t += ' · ' + t; s = ex; } else { s = D.slots[key] = {t, c:'', done:false}; }
       if(loc) s.loc = loc;
-      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal, rem: r.querySelector('[data-r]').value}; evs.push([date, s]); }
+      const e2 = r.querySelector('[data-e]').value;
+      if(e2 && e2 > date && s.t===t){ s.end = e2; s.grp = uid(); }
+      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal, rem: r.querySelector('[data-r]').value, ...(s.end?{end:s.end}:{})}; evs.push([date, s]); }
+      if(s.end) makeParts(date, s.end, s, key);
       n++;
     });
     if($('#vcal') && $('#vcal').checked && evs.length){
