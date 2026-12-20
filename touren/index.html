@@ -148,6 +148,12 @@ svg.mini:hover{outline:2px solid var(--s1)}
 .sct-bar i{display:block;height:100%;border-radius:3px}
 .sct-raw{font-size:11.5px;color:var(--text-3);margin-top:5px}
 @media (max-width:760px){.hero-main{grid-template-columns:1fr}.heroTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.sct-v b{font-size:22px}}
+.sct{cursor:pointer;transition:border-color .15s}
+.sct:hover{border-color:var(--text-3)}
+.sct.on{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
+.gauge path[data-k]{cursor:pointer}
+.gauge path[data-k]:hover{opacity:.8}
+#heroDet{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .note{font-size:12px;color:var(--text-3);margin-top:16px}
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}.flabel{width:auto;padding-top:0}.frow{flex-direction:column}.recs{grid-template-columns:1fr}.hwrap{padding:10px 12px}h1{font-size:18px}.ver{font-size:11px}.hright{gap:8px}}
@@ -161,7 +167,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
   </div>
   <div class="hright">
     <button class="btn" id="btnInst" style="display:none">📲 App installieren</button><button class="btn" id="btnSave">💾 Daten sichern</button><button class="btn" id="btnData">📥 Daten einlesen</button><button class="btn" id="btnVer">Versionen</button>
-    <div class="ver"><b>Version 20</b><br>komoot-touren-20.html</div>
+    <div class="ver"><b>Version 21</b><br>komoot-touren-21.html</div>
   </div>
 </div><nav id="vtabs"><button data-v="t" class="on">🚲 Touren</button><button data-v="ges">🩺 Gesundheit</button></nav></header>
 
@@ -271,8 +277,9 @@ svg.mini:hover{outline:2px solid var(--s1)}
     <div class="hero-main">
       <div class="hero-g"><div id="heroGauge"></div><div class="cv" style="height:110px;margin-top:-6px"><canvas id="heroSpark"></canvas></div></div>
       <div class="hero-r"><div class="hint" id="heroTxt" style="font-size:13.5px;color:var(--text);margin-bottom:10px"></div><div class="heroTiles" id="heroTiles"></div>
-      <div class="hint" style="margin-top:8px">Wert je Baustein 0–100 · Prozent = Gewicht · Punkte = Anteil am Gesamtscore · Pfeil = Veränderung zum gleich langen Zeitraum davor. <a href="#scExpl" onclick="document.getElementById('scExpl').scrollIntoView({behavior:'smooth'});return false" style="color:var(--s1)">Berechnung & Einstellungen ↓</a></div></div>
+      <div class="hint" style="margin-top:8px">👆 Segment im Ring oder Kachel antippen für den Verlauf dieses Bausteins. Wert je Baustein 0–100 · Prozent = Gewicht · Punkte = Anteil am Gesamtscore · Pfeil = Veränderung zum gleich langen Zeitraum davor. <a href="#scExpl" onclick="document.getElementById('scExpl').scrollIntoView({behavior:'smooth'});return false" style="color:var(--s1)">Berechnung & Einstellungen ↓</a></div></div>
     </div>
+    <div id="heroDet" style="display:none"></div>
   </section>
   <section class="filters">
     <div class="frow"><div class="flabel">Auflösung</div><div class="chips" id="gRes"></div></div>
@@ -352,6 +359,7 @@ svg.mini:hover{outline:2px solid var(--s1)}
 <script>
 function BOOT(){
 const VERSIONS=[
+  {v:21,file:'komoot-touren-21.html',date:'20.12.2026',text:'Gewicht zählt jetzt im Gesundheitsscore mit (10 %): halb BMI im Zielbereich, halb Gewichtsstabilität (Veränderung des 7-Tage-Schnitts gegenüber vor 4 Wochen). Tippen auf ein Segment im Score-Ring oder auf eine Kachel öffnet darunter die Detailgrafik dieses Bausteins (Bausteinwert und Messwert mit Trend).'},
   {v:20,file:'komoot-touren-20.html',date:'20.12.2026',text:'Gewichtsdaten aus Garmin Connect (558 Messungen seit August 2024): Diagramm mit Einzelmessungen, Durchschnitt und Trendlinie, BMI, Kennzahl mit Veränderung, Spalte im Jahres-/Monatsvergleich und Wochentag-Muster. Gewicht als optionaler Baustein im Gesundheitsscore (BMI im Zielbereich = 100 Punkte; Gewichtung standardmäßig 0, in den Einstellungen zuschaltbar).'},
   {v:19,file:'komoot-touren-19.html',date:'20.12.2026',text:'Gesundheit beginnt jetzt mit einer Übersicht des Gesundheitsscores: großer Ring mit Gesamtwert, farbig nach Anteil der Bausteine, Vergleich zum Zeitraum davor, Kacheln je Baustein (Wert, Gewicht, Punkte, Veränderung, Messwert), kurze Auswertung und Mini-Verlauf. Zeitraum direkt dort wählbar.'},
   {v:18,file:'komoot-touren-18.html',date:'19.12.2026',text:'Oben zwei neue Knöpfe: „💾 Daten sichern“ speichert alle Daten (Touren, Gesundheit, Score-Einstellungen) als JSON-Datei, „📥 Daten einlesen“ lädt eine solche Datei wieder ein. Eingelesene Daten haben Vorrang vor den eingebauten.'},
@@ -892,7 +900,7 @@ function renderYearTab(){
 
 // ================= Gesundheitsscore =================
 const HEIGHT=1.71;
-const SCORE_DEF={w:{steps:10,im:15,train:10,rhr:20,sleep:20,stress:10,bb:15,weight:0},goalSteps:10000,goalIm:300,goalTrain:300,rhrBest:45,rhrWorst:70,sleepMin:7,sleepMax:9,bmiMin:18.5,bmiMax:25};
+const SCORE_DEF={ver:2,w:{steps:10,im:10,train:10,rhr:20,sleep:20,stress:10,bb:10,weight:10},goalSteps:10000,goalIm:300,goalTrain:300,rhrBest:45,rhrWorst:70,sleepMin:7,sleepMax:9,bmiMin:18.5,bmiMax:25,kgTol:1};
 const SCOMP=[
  {k:'steps',n:'👣 Schritte',c:'--s1',d:'Ø Schritte der letzten 7 Tage im Verhältnis zum Ziel. Ziel erreicht = 100 Punkte.'},
  {k:'im',n:'💪 Intensitätsminuten',c:'--s3',d:'Summe der letzten 7 Tage (intensiv zählt doppelt) im Verhältnis zum Wochenziel. WHO-Empfehlung 150 min = halbes Ziel bei Standardwert 300.'},
@@ -901,8 +909,8 @@ const SCOMP=[
  {k:'sleep',n:'😴 Schlaf',c:'--s7',d:'70 % Garmin-Schlafscore + 30 % Schlafdauer (im Zielbereich = 100, darunter bis 4 h linear auf 0, darüber bis 11 h linear auf 70).'},
  {k:'stress',n:'😓 Stress',c:'--s4',d:'100 – 2 × (Ø Stresslevel – 15). Stress 15 oder weniger = 100, Stress 40 = 50, Stress 65 = 0.'},
  {k:'bb',n:'🔋 Body Battery',c:'--s6',d:'Höchster Wert des Tages (bei vorhandenem Wert beim Aufwachen der Mittelwert aus beiden) – direkt als Punkte 0–100.'},
- {k:'weight',n:'⚖️ Gewicht',c:'--s5',d:'BMI aus dem letzten gemessenen Gewicht (höchstens 14 Tage alt, Körpergröße 1,71 m aus Garmin): im Zielbereich = 100, je BMI-Punkt außerhalb –25 Punkte. Standardmäßig mit Gewicht 0 (zählt nicht mit) – zum Mitzählen hochstellen.'}];
-let SS=(()=>{try{const s=JSON.parse(localStorage.getItem('touren-score')||'null');if(s)return {...SCORE_DEF,...s,w:{...SCORE_DEF.w,...(s.w||{})}}}catch(e){}return JSON.parse(JSON.stringify(SCORE_DEF))})();
+ {k:'weight',n:'⚖️ Gewicht',c:'--s5',d:'Halb BMI (letzte Messung, höchstens 14 Tage alt, Größe 1,71 m): im Zielbereich = 100, je BMI-Punkt außerhalb –25. Halb Stabilität: Ø der letzten 7 Tage gegenüber dem Ø vor 4 Wochen – bis zur eingestellten Toleranz = 100, je weiteres kg –25 (schnelle Zu- oder Abnahme senkt den Wert).'}];
+let SS=(()=>{try{const s=JSON.parse(localStorage.getItem('touren-score')||'null');if(s)return {...SCORE_DEF,...s,ver:2,w:s.ver===2?{...SCORE_DEF.w,...(s.w||{})}:{...SCORE_DEF.w}}}catch(e){}return JSON.parse(JSON.stringify(SCORE_DEF))})();
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 function computeScore(){
   // Trainingsminuten je Tag aus den Touren
@@ -915,7 +923,8 @@ function computeScore(){
     if(o.ss!=null){let d=100;if(o.slh!=null){const h=o.slh;d=h<SS.sleepMin?clamp((h-4)/(SS.sleepMin-4)*100):h>SS.sleepMax?clamp(100-(h-SS.sleepMax)/(11-SS.sleepMax)*30,70,100):100}c.sleep=0.7*o.ss+0.3*d}
     if(o.stv!=null&&o.stv>0)c.stress=clamp(100-2*(o.stv-15));
     if(o.bbh!=null)c.bb=o.bbw!=null?(o.bbh+o.bbw)/2:o.bbh;
-    {let kg=null;for(let j=i;j>=Math.max(0,i-14);j--){if(HD[j].kg!=null){kg=HD[j].kg;break}}if(kg!=null){const b=kg/(HEIGHT*HEIGHT);c.weight=b<SS.bmiMin?clamp(100-(SS.bmiMin-b)*25):b>SS.bmiMax?clamp(100-(b-SS.bmiMax)*25):100}}
+    {let kg=null;for(let j=i;j>=Math.max(0,i-14);j--){if(HD[j].kg!=null){kg=HD[j].kg;break}}if(kg!=null){const b=kg/(HEIGHT*HEIGHT);const sb=b<SS.bmiMin?clamp(100-(SS.bmiMin-b)*25):b>SS.bmiMax?clamp(100-(b-SS.bmiMax)*25):100;
+      const now=mean(HD.slice(Math.max(0,i-6),i+1).map(p=>p.kg)),bef=mean(HD.slice(Math.max(0,i-34),Math.max(0,i-27)).map(p=>p.kg));const st=now!=null&&bef!=null?clamp(100-Math.max(0,Math.abs(now-bef)-SS.kgTol)*25):sb;c.weight=0.5*sb+0.5*st}}
     let sw=0,sv=0;SCOMP.forEach(m=>{if(c[m.k]!=null&&SS.w[m.k]>0){sw+=SS.w[m.k];sv+=SS.w[m.k]*c[m.k]}});
     o.sc=c;o.score=sw?Math.round(sv/sw*10)/10:null;o.scw=sw;});
 }
@@ -945,11 +954,11 @@ function renderScoreSettings(){
   el.innerHTML='<h3 style="margin:14px 0 6px;font-size:14px">Gewichtung (Summe: '+sw+' – wird automatisch auf 100 % umgerechnet)</h3>'+
    SCOMP.map(m=>'<div class="scrow"><label for="w_'+m.k+'">'+m.n+'</label><input type="range" min="0" max="40" step="1" id="w_'+m.k+'" value="'+SS.w[m.k]+'"><span class="scnum">'+SS.w[m.k]+' <small>('+(sw?fmt(SS.w[m.k]/sw*100):0)+' %)</small></span></div><div class="hint scdesc">'+m.d+'</div>').join('')+
    '<h3 style="margin:16px 0 6px;font-size:14px">Ziele und Grenzwerte</h3>'+
-   [['goalSteps','Schritte pro Tag (Ziel = 100 Punkte)',2000,20000,500],['goalIm','Intensitätsminuten pro Woche (Ziel = 100 Punkte)',75,900,25],['goalTrain','Trainingsminuten pro Woche aus Touren (Ziel = 100 Punkte)',60,1200,30],['rhrBest','Ruhepuls Bestwert (= 100 Punkte), bpm',35,65,1],['bmiMin','BMI Zielbereich ab',16,25,0.5],['bmiMax','BMI Zielbereich bis',20,32,0.5],['rhrWorst','Ruhepuls Schlechtwert (= 0 Punkte), bpm',55,100,1],['sleepMin','Schlafdauer Zielbereich ab (h)',5,9,0.25],['sleepMax','Schlafdauer Zielbereich bis (h)',7,11,0.25]]
+   [['goalSteps','Schritte pro Tag (Ziel = 100 Punkte)',2000,20000,500],['goalIm','Intensitätsminuten pro Woche (Ziel = 100 Punkte)',75,900,25],['goalTrain','Trainingsminuten pro Woche aus Touren (Ziel = 100 Punkte)',60,1200,30],['rhrBest','Ruhepuls Bestwert (= 100 Punkte), bpm',35,65,1],['bmiMin','BMI Zielbereich ab',16,25,0.5],['bmiMax','BMI Zielbereich bis',20,32,0.5],['kgTol','Gewicht: erlaubte Veränderung in 4 Wochen ohne Abzug (kg)',0,5,0.5],['rhrWorst','Ruhepuls Schlechtwert (= 0 Punkte), bpm',55,100,1],['sleepMin','Schlafdauer Zielbereich ab (h)',5,9,0.25],['sleepMax','Schlafdauer Zielbereich bis (h)',7,11,0.25]]
    .map(([k,l,a,b,s])=>'<div class="scrow"><label for="p_'+k+'">'+l+'</label><input type="number" id="p_'+k+'" min="'+a+'" max="'+b+'" step="'+s+'" value="'+SS[k]+'"></div>').join('')+
    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="scReset">Standardwerte wiederherstellen</button></div>';
   SCOMP.forEach(m=>{const i=document.getElementById('w_'+m.k);i.oninput=()=>{i.nextElementSibling.firstChild.textContent=i.value+' '};i.onchange=()=>{SS.w[m.k]=+i.value;saveScore()}});
-  ['goalSteps','goalIm','goalTrain','rhrBest','rhrWorst','sleepMin','sleepMax','bmiMin','bmiMax'].forEach(k=>{const i=document.getElementById('p_'+k);i.onchange=()=>{const v=parseFloat(i.value);if(!isNaN(v)){SS[k]=v;saveScore()}}});
+  ['goalSteps','goalIm','goalTrain','rhrBest','rhrWorst','sleepMin','sleepMax','bmiMin','bmiMax','kgTol'].forEach(k=>{const i=document.getElementById('p_'+k);i.onchange=()=>{const v=parseFloat(i.value);if(!isNaN(v)){SS[k]=v;saveScore()}}});
   document.getElementById('scReset').onclick=()=>{SS=JSON.parse(JSON.stringify(SCORE_DEF));saveScore()};
 }
 function saveScore(){if(SS.rhrWorst<=SS.rhrBest)SS.rhrWorst=SS.rhrBest+5;if(SS.sleepMax<SS.sleepMin)SS.sleepMax=SS.sleepMin;try{localStorage.setItem('touren-score',JSON.stringify(SS))}catch(e){}computeScore();renderScoreSettings();renderHealth()}
@@ -973,7 +982,7 @@ function renderHero(days){
   const score=mean(days.map(o=>o.score)),pscore=mean(prev.map(o=>o.score));
   // Gauge: 240°-Bogen, farbige Segmente = Punkte je Baustein
   const cx=130,cy=128,r=100,A0=Math.PI*5/6,SPAN=Math.PI*4/3;let a=A0;const tot=rows.reduce((s,x)=>s+x.pts,0)||1;const scale=(score||0)/tot;
-  let seg='';rows.forEach(x=>{const span=SPAN*(x.pts*scale)/100;if(span>0.004){seg+='<path d="'+arcPath(cx,cy,r,a+0.006,a+span-0.006)+'" stroke="'+css(x.m.c)+'" stroke-width="22" fill="none" stroke-linecap="butt"><title>'+x.m.n+': '+fmt(x.pts,1)+' Punkte</title></path>';a+=span}});
+  let seg='';rows.forEach(x=>{const span=SPAN*(x.pts*scale)/100;if(span>0.004){seg+='<path data-k="'+x.m.k+'" d="'+arcPath(cx,cy,r,a+0.006,a+span-0.006)+'" stroke="'+css(x.m.c)+'" stroke-width="'+(gst.det===x.m.k?30:22)+'" fill="none" stroke-linecap="butt"><title>'+x.m.n+': '+fmt(x.pts,1)+' Punkte</title></path>';a+=span}});
   const ticks=[0,25,50,75,100].map(v=>{const an=A0+SPAN*v/100;return '<text x="'+(cx+(r+24)*Math.cos(an)).toFixed(1)+'" y="'+(cy+(r+24)*Math.sin(an)+4).toFixed(1)+'" text-anchor="middle" font-size="11" fill="var(--text-3)">'+v+'</text>'}).join('');
   const d=score!=null&&pscore!=null?score-pscore:null;
   const gauge='<svg viewBox="0 0 260 230" class="gauge"><path d="'+arcPath(cx,cy,r,A0,A0+SPAN)+'" stroke="var(--surface-2)" stroke-width="22" fill="none"/>'+seg+ticks+
@@ -981,7 +990,7 @@ function renderHero(days){
     '<text x="'+cx+'" y="'+(cy+32)+'" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text-2)">'+scoreLabel(score)+'</text>'+
     (d!=null?'<text x="'+cx+'" y="'+(cy+56)+'" text-anchor="middle" font-size="13" fill="'+(d>=0?'var(--s6)':'var(--s8)')+'">'+(d>=0?'▲ +':'▼ ')+fmt(d,1)+' ggü. davor</text>':'')+'</svg>';
   const tiles=rows.map(x=>{const dd=x.v!=null&&x.vp!=null?x.v-x.vp:null;
-    return '<div class="sct"><div class="sct-h"><span>'+x.m.n+'</span><span class="sct-w">'+fmt(x.w*100)+' %</span></div>'+
+    return '<div class="sct'+(gst.det===x.m.k?' on':'')+'" data-k="'+x.m.k+'"><div class="sct-h"><span>'+x.m.n+'</span><span class="sct-w">'+fmt(x.w*100)+' %</span></div>'+
       '<div class="sct-v"><b>'+(x.v==null?'–':fmt(x.v))+'</b><span class="sct-p">= '+fmt(x.pts,1)+' Pkt</span>'+(dd!=null&&Math.abs(dd)>=0.5?'<span class="'+(dd>0?'up':'down')+' sct-d">'+(dd>0?'▲':'▼')+' '+fmt(Math.abs(dd))+'</span>':'')+'</div>'+
       '<div class="sct-bar"><i style="width:'+(x.v||0)+'%;background:'+css(x.m.c)+'"></i></div><div class="sct-raw">'+(RAW[x.m.k]?RAW[x.m.k](days):'')+'</div></div>'}).join('');
   const best=[...rows].filter(x=>x.v!=null).sort((p,q)=>q.v-p.v),up=[...rows].filter(x=>x.v!=null&&x.vp!=null).sort((p,q)=>(q.v-q.vp)-(p.v-p.vp));
@@ -994,6 +1003,21 @@ function renderHero(days){
   const res=days.length<=100?'day':days.length<=400?'week':'month';const gr=groupDays(days,res);
   draw('heroSpark',{type:'line',data:{labels:gr.map(g=>g.lab),datasets:[{label:'Score',data:P(gr,o=>o.score),borderColor:css('--s6'),backgroundColor:css('--s6')+'22',fill:'origin',borderWidth:2,pointRadius:0,tension:.35}]},
     options:(()=>{const o=lineOpts('',0,Math.max(0,Math.floor(Math.min(...P(gr,o=>o.score).filter(v=>v!=null))/10)*10-10),100);o.scales.x.ticks.maxTicksLimit=6;o.scales.y.ticks.maxTicksLimit=4;return o})()});
+  document.querySelectorAll('#heroGauge path[data-k],#heroTiles .sct').forEach(el=>el.onclick=()=>{const k=el.dataset.k;gst.det=gst.det===k?null:k;renderHero(days);if(gst.det)setTimeout(()=>document.getElementById('heroDet').scrollIntoView({behavior:'smooth',block:'nearest'}),50)});
+  renderHeroDet(days);
+}
+const DETRAW={steps:['Schritte pro Tag','',o=>o.steps,0],im:['Intensitätsminuten (Wochenwert)','min',o=>o.im!=null?o.im*7:null,0],train:['Trainingszeit (Wochenwert)','min',null,0],rhr:['Ruhepuls','bpm',o=>o.rhr,1],sleep:['Schlafscore','',o=>o.ss,0],stress:['Ø Stresslevel','',o=>o.stv,0],bb:['Body Battery Höchstwert','',o=>o.bbh,0],weight:['Gewicht','kg',o=>o.kg,1]};
+function renderHeroDet(days){const el=document.getElementById('heroDet');const k=gst.det;if(!k){el.style.display='none';el.innerHTML='';return}
+  const m=SCOMP.find(x=>x.k===k);el.style.display='';
+  el.innerHTML='<div class="chead"><div><h3 style="margin:0;font-size:16px">'+m.n+' – Verlauf</h3><div class="hint">'+m.d+'</div></div><button class="btn" id="detClose" style="margin-left:auto">✕ schließen</button></div>'+
+   '<div class="grid" style="margin-top:8px"><div class="c6" style="min-width:0"><div class="hint">Bausteinwert 0–100 (fließt in den Score)</div><div class="cv s"><canvas id="detA"></canvas></div></div><div class="c6" style="min-width:0"><div class="hint">Messwert: '+DETRAW[k][0]+'</div><div class="cv s"><canvas id="detB"></canvas></div></div></div>';
+  document.getElementById('detClose').onclick=()=>{gst.det=null;renderHero(days)};
+  const res=gResolved(days);const gr=groupDays(days,res);const labels=gr.map(g=>g.lab);const col=css(m.c);
+  draw('detA',{data:{labels,datasets:[{type:'line',label:m.n,data:P(gr,o=>o.sc&&o.sc[k]),borderColor:col,backgroundColor:col+'22',fill:'origin',borderWidth:2,pointRadius:res==='day'?1.5:3,tension:.25,spanGaps:true},...trendDs(gr,o=>o.sc&&o.sc[k])]},options:lineOpts('',0,0,100)});
+  let f=DETRAW[k][2];if(k==='train'){const TM={};T.forEach(t=>{if(t.ex||t.sp==='breath')return;TM[t.day]=(TM[t.day]||0)+t.tm});f=o=>(TM[o.d.getFullYear()*10000+(o.d.getMonth()+1)*100+o.d.getDate()]||0)*7}
+  const vals=days.map(f).filter(v=>v!=null);const tight=['rhr','weight'].includes(k);
+  const ob=lineOpts(DETRAW[k][1],DETRAW[k][3],tight&&vals.length?Math.floor(Math.min(...vals))-1:0,tight&&vals.length?Math.ceil(Math.max(...vals))+1:undefined);
+  draw('detB',{data:{labels,datasets:[{type:res==='day'&&!tight?'bar':'line',label:DETRAW[k][0],data:P(gr,f),borderColor:col,backgroundColor:res==='day'&&!tight?col+'aa':col,borderWidth:2,pointRadius:3,tension:.25,spanGaps:true,maxBarThickness:18},...trendDs(gr,f)]},options:ob});
 }
 
 // ---------- Ansichten ----------
