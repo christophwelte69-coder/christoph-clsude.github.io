@@ -262,6 +262,12 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 .qd{flex:1 0 48px;width:48px;min-height:150px;display:flex;flex-direction:column;border-right:1px dashed #e0a49b;background:repeating-linear-gradient(transparent 0 21px,#e6e8ec 21px 22px);cursor:pointer}
 .qd.sa{background-color:#eceef1}.qd.so{background-color:#d9dce1;border-right:1px solid #9aa1ab}.qd.out{opacity:.35;cursor:default}
 .qd.today{outline:2px solid var(--red);outline-offset:-2px}
+.qbars{display:flex;flex-direction:column;gap:2px;padding-top:2px}
+.qbar{height:15px}
+.qbar.on{position:relative;border-top:2px solid;border-bottom:0;cursor:pointer;margin:0 -1px}
+.qbar.st{border-left:3px solid;border-radius:4px 0 0 4px;margin-left:2px}
+.qbar.en{border-radius:0 4px 4px 0;margin-right:2px}
+.qbar span{position:absolute;left:3px;top:0;z-index:3;font-size:10px;line-height:13px;font-weight:600;color:#222;white-space:nowrap;pointer-events:none}
 .qents{flex:1;padding:2px;display:flex;flex-direction:column;gap:2px}
 .qe{font-size:10.5px;line-height:1.2;color:#222;background:#fff;border:1px solid #c8ccd3;border-left:3px solid #8a9099;border-radius:3px;padding:1px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}
 .qe.ev{border-left-color:var(--red);background:#fff7f5}.qe b{display:block;color:var(--red);font-size:10px}
@@ -308,8 +314,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'42', file:'planer-42.html'};
+const APP = {version:'43', file:'planer-43.html'};
 const VERSIONS = [
+  {v:'43', date:'21.12.2026', text:'Quartal beobachten: Mehrtägige Termine (und markierte Aufgaben mit von–bis) laufen jetzt als durchgehender Balken über alle ihre Tage, in derselben Farbe wie im Tagesquadrat – so sieht man auf einen Blick, wie lange sie dauern. Der Name steht am ersten Tag und am Wochenanfang; Antippen öffnet den Eintrag. Termine mit Quadrat-Markierung erscheinen dort automatisch.'},
   {v:'42', date:'21.12.2026', text:'Einträge mit Tagesquadrat-Markierung zeigen das kleine farbige Quadrat jetzt auch direkt vor dem Text in ihrer Zeile – so ist klar, zu welchem Eintrag das Feld im Quadrat gehört.'},
   {v:'41', date:'21.12.2026', text:'Mehrtägige Termine mit Tagesquadrat-Markierung stehen nur noch am ersten Tag in den Zeilen – an den übrigen Tagen zeigt das farbige Feld im Quadrat den Termin, die Legende oben erklärt ihn (antippen öffnet ihn). Wird die Markierung entfernt, erscheinen die Folgetage wieder als Einträge.'},
   {v:'40', date:'21.12.2026', text:'Tagesquadrat mit Farben: Jeder Termin, Tages-Eintrag, jede Aufgabe und Notiz kann im Eingabefenster eines der 4 Felder des Tagesquadrats (oben links/rechts, unten links/rechts) und eine Farbe bekommen. Das Feld wird an allen Tagen des Eintrags eingefärbt (bei mehrtägigen Terminen über den ganzen Zeitraum, bei Aufgaben von–bis wählbar). Oben auf der Seite erklärt eine kleine Legende, welche Farbe zu welchem Eintrag gehört.'},
@@ -1522,13 +1529,18 @@ const qKey = (y,q) => `${y}-Q${q}`;
 let QG = {};
 function qEntries(ds){ const D = S.days[ds]; if(!D) return [];
   const onlyEv = S.settings.qOnlyEv;
-  return Object.entries(D.slots||{}).filter(([,s])=>s.t && s.t.trim() && (s.q || (s.part && QG[s.grp])) && (!onlyEv || s.ev)).sort((a,b)=>{
+  return Object.entries(D.slots||{}).filter(([,s])=>s.t && s.t.trim() && s.q && !s.part && !(s.end && s.end > ds) && (!onlyEv || s.ev)).sort((a,b)=>{
     const ta = a[1].ev&&a[1].ev.time || (String(hourKey(a[0])).padStart(2,'0')), tb = b[1].ev&&b[1].ev.time || (String(hourKey(b[0])).padStart(2,'0')); return String(ta).localeCompare(String(tb)); }); }
 function openQuarter(){
   if(!qView){ const d = curMon || new Date(); qView = {y:addDays(d,3).getFullYear(), q:Math.floor(addDays(d,3).getMonth()/3)+1}; }
   const {y,q} = qView, Q = (S.quarters ||= {})[qKey(y,q)] || {}, today = ymd(new Date());
   QG = {}; for(const d in S.days) for(const s of Object.values(S.days[d].slots||{})) if(s && s.q && s.grp && !s.part) QG[s.grp] = true;
   const QN = {}; NL().forEach(x=>{ if(x.q && x.date) (QN[x.date] ||= []).push(x); });
+  // mehrtägige Einträge als Balken über alle ihre Tage, in der Farbe des Tagesquadrats
+  const SP = [];
+  for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const k in sl){ const x = sl[k]; if(x && x.t && !x.part && x.end && x.end > d && (x.q || x.mk) && (!S.settings.qOnlyEv || x.ev)) SP.push({from:d, to:x.end, c:(x.mk&&x.mk.c)||'#b0302a', text:x.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*/,''), ref:`e|${d}|${k}`}); } }
+  if(!S.settings.qOnlyEv) for(const wkk in S.weeks) for(const t of S.weeks[wkk].tasks||[]) if(t.mk && t.mk.from && t.mk.to > t.mk.from && t.status!=='dropped') SP.push({from:t.mk.from, to:t.mk.to, c:t.mk.c, text:t.text, ref:`t|${t.id}`});
+  SP.sort((a,b)=>a.from.localeCompare(b.from) || b.to.localeCompare(a.to));
   let h = `<div class="qtop"><div class="qtitle"><span class="qq">Q${q}</span><span class="ql">Quartal<br>beobachten<small>${y}</small></span></div>
     <div class="seg qnav"><button data-qn="-1">◀</button><button data-qn="0">Heute</button><button data-qn="1">▶</button>
     <label class="small" style="display:flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" id="qonly"${S.settings.qOnlyEv?' checked':''}> nur 📅 Termine</label></div></div>
@@ -1536,20 +1548,25 @@ function openQuarter(){
   for(let m=(q-1)*3; m<q*3; m++){
     const first = new Date(y,m,1,12), last = new Date(y,m+1,0,12);
     let mon = monday(first), weeks = '';
+    const r0 = ymd(mon), r1 = ymd(addDays(monday(last),6)), sps = SP.filter(x=>x.to >= r0 && x.from <= r1), lanes = [];
+    sps.forEach(x=>{ let i = lanes.findIndex(e=>e < x.from); if(i<0){ i = lanes.length; lanes.push(''); } lanes[i] = x.to; x.lane = i; });
     while(mon <= last){
       const iw = isoWeek(mon), W = S.weeks[wkKey(mon)], tops = W ? W.tasks.filter(t=>t.q && t.status!=='dropped' && t.status!=='moved') : [];
       let cols = '';
       for(let i=0;i<7;i++){ const d = addDays(mon,i), ds = ymd(d), inM = d.getMonth()===m, hol = holiday(d), wd = d.getDay();
         const ents = inM ? qEntries(ds) : [], nts = inM && !S.settings.qOnlyEv ? (QN[ds]||[]) : [];
+        const bars = lanes.length ? `<div class="qbars">${lanes.map((_,li)=>{ const x = sps.find(z=>z.lane===li && z.from<=ds && z.to>=ds); if(!x) return '<div class="qbar"></div>';
+          const st = x.from===ds, en = x.to===ds, lab = st || i===0 || d.getDate()===1;
+          return `<div class="qbar on${st?' st':''}${en?' en':''}" data-qsp="${x.ref}" title="${esc(x.text)} · ${x.from.split('-').reverse().join('.')}–${x.to.split('-').reverse().join('.')}" style="background:${x.c}55;border-color:${x.c}">${lab?`<span>${esc(x.text)}</span>`:''}</div>`; }).join('')}</div>` : '';
         cols += `<div class="qd${inM?'':' out'}${wd===6?' sa':''}${wd===0?' so':''}${ds===today?' today':''}${hol?' hol':''}" data-qd="${ds}"${hol?` title="${esc(hol)}"`:''}>
-          <div class="qents">${nts.map(x=>`<div class="qe nte" data-qnote="${x.n}" title="${esc(nNum(x.n)+' '+(x.title||''))}"><b>📝 ${nNum(x.n)}</b>${esc(x.title||'')}</div>`).join('')}${ents.map(([k,s])=>`<div class="qe${s.ev?' ev':''}${s.c?' c-'+s.c:''}${s.done?' done':''}" data-qe="${ds}|${k}" title="${esc((s.ev&&s.ev.time&&s.ev.dur!=='day'?s.ev.time+' ':'')+s.t+(s.loc?' · '+s.loc:''))}">${s.ev&&s.ev.time&&s.ev.dur!=='day'&&!s.part?`<b>${esc(s.ev.time)}</b>`:''}${s.part?'↔ ':''}${esc(s.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''))}</div>`).join('')}</div>
+          ${bars}<div class="qents">${nts.map(x=>`<div class="qe nte" data-qnote="${x.n}" title="${esc(nNum(x.n)+' '+(x.title||''))}"><b>📝 ${nNum(x.n)}</b>${esc(x.title||'')}</div>`).join('')}${ents.map(([k,s])=>`<div class="qe${s.ev?' ev':''}${s.c?' c-'+s.c:''}${s.done?' done':''}" data-qe="${ds}|${k}" title="${esc((s.ev&&s.ev.time&&s.ev.dur!=='day'?s.ev.time+' ':'')+s.t+(s.loc?' · '+s.loc:''))}">${s.ev&&s.ev.time&&s.ev.dur!=='day'&&!s.part?`<b>${esc(s.ev.time)}</b>`:''}${s.part?'↔ ':''}${esc(s.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''))}</div>`).join('')}</div>
           <div class="qlab"><span>${DN[wd]}</span><b>${String(d.getDate()).padStart(2,'0')}</b></div>${inM&&hol?`<div class="qhol">${esc(hol)}</div>`:''}</div>`; }
       weeks += `<div class="qw"><div class="qtab" data-qg="${ymd(mon)}"><span class="qkw">${iw.week}</span>${tops.map(t=>`<div class="qt${t.status==='done'?' done':''}" data-qtk="${t.id}"><span class="badge b${t.prio}">${t.prio==='N'?'N':t.prio}</span> ${esc(t.text)}</div>`).join('')}</div><div class="qdays">${cols}</div></div>`;
       mon = addDays(mon,7);
     }
     h += `<div class="qmon"><div class="qmlab"><b>${MN[m]}</b><small>${DN[first.getDay()]} 01 – ${DN[last.getDay()]} ${last.getDate()}</small></div><div class="qscroll">${weeks}</div></div>`;
   }
-  h += `<div class="small" style="margin-top:8px">Hier erscheinen nur Einträge mit dem Haken „📊 im Quartalsbeobachter anzeigen“ (im Eingabefenster jedes Termins, jeder Aufgabe und Notiz). Antippen: bearbeiten · leere Stelle eines Tages: neuer Eintrag (Haken schon gesetzt) · Wochenreiter: zur Woche.</div>`;
+  h += `<div class="small" style="margin-top:8px">Mehrtägige Einträge erscheinen als Balken über alle ihre Tage – in der Farbe ihres Tagesquadrats (sonst rot), auch wenn nur das Quadrat markiert ist. Sonst erscheinen nur Einträge mit dem Haken „📊 im Quartalsbeobachter anzeigen“ (im Eingabefenster jedes Termins, jeder Aufgabe und Notiz). Antippen: bearbeiten · leere Stelle eines Tages: neuer Eintrag (Haken schon gesetzt) · Wochenreiter: zur Woche.</div>`;
   openModal(`Quartal ${q}/${y}`, h); wideBox(true);
   $('#qonly').onchange = e=>{ S.settings.qOnlyEv = e.target.checked; persist(); openQuarter(); };
   let tm = null;
@@ -1557,6 +1574,7 @@ function openQuarter(){
   $('#mBody').onclick = e=>{
     const n = e.target.closest('[data-qn]'), en = e.target.closest('[data-qe]'), g = e.target.closest('[data-qg]'), dd = e.target.closest('[data-qd]');
     if(n){ const v = +n.dataset.qn; if(v===0){ const t = new Date(); qView = {y:t.getFullYear(), q:Math.floor(t.getMonth()/3)+1}; } else { let qq = q+v, yy = y; if(qq<1){qq=4;yy--;} if(qq>4){qq=1;yy++;} qView = {y:yy,q:qq}; } openQuarter(); }
+    else if(e.target.closest('[data-qsp]')){ const r = e.target.closest('[data-qsp]').dataset.qsp.split('|'); qReturn = true; if(r[0]==='t') editTask(r[1]); else editSlot(r[1], r[2]); }
     else if(en){ const [d,k] = en.dataset.qe.split('|'); qReturn = true; editSlot(d, k); }
     else if(e.target.closest('[data-qnote]')){ qReturn = true; openNote(+e.target.closest('[data-qnote]').dataset.qnote); }
     else if(e.target.closest('[data-qtk]')){ qReturn = true; editTask(e.target.closest('[data-qtk]').dataset.qtk); }
