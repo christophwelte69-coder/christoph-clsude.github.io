@@ -183,6 +183,17 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 @media print{#vfab{display:none}}
 
 /* v31 Notizen + Quartal */
+.ntool{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #d6dbe2}
+.ntool button{min-width:34px;height:30px;border:1px solid #c8ccd3;background:#fff;border-radius:6px;cursor:pointer;font-size:16px}
+.ntool button.on{background:var(--red);border-color:var(--red);color:#fff}
+.nlines{padding-bottom:6px}
+.nl{display:flex;align-items:flex-end;gap:6px;height:36px;border-bottom:1px solid #c9ced6;cursor:text}
+.nl .nb{flex:0 0 auto;min-width:16px;font-family:'Caveat',cursive;font-size:22px;color:var(--ink);text-align:right;padding-bottom:2px}
+.nl .nck{cursor:pointer;font-family:system-ui;font-size:17px}
+.nl input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:23px;height:34px;padding:0 2px}
+.nl input:focus{background:#fff8d6}
+.nl.ndone input{text-decoration:line-through;opacity:.6}
+
 .box.wide{max-width:min(1700px,98vw)}
 .hand{font-family:'Caveat','Segoe Print',cursive;color:var(--ink)}
 .nover{border:1px solid #9aa1ab;border-radius:4px 24px 4px 4px;padding:10px 14px 14px;background:var(--paper)}
@@ -263,8 +274,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'33', file:'planer-33.html'};
+const APP = {version:'34', file:'planer-34.html'};
 const VERSIONS = [
+  {v:'34', date:'21.12.2026', text:'Notizseiten mit einzelnen Zeilen: Zeile antippen und direkt hineinschreiben, Enter beginnt eine neue Zeile, Tab rückt ein. Oben Aufzählungszeichen wählbar (–, •, 1., →, ☐ zum Abhaken, ohne) und ⇤/⇥ zum Ein- und Ausrücken. Per 🎤: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Bisherige Notizen werden übernommen.'},
   {v:'33', date:'21.12.2026', text:'„↻ anderer Spruch“ holt jetzt einen ganz neuen Spruch aus einem eigenen Vorrat von 95 Sprüchen (Bibel, Heilige, Dichter, Denker, Ingenieure, Sprichwörter), die in keiner Woche automatisch vorkommen – nicht mehr die Sprüche der folgenden Wochen. Bereits gewählte Sprüche werden nicht wiederholt, solange der Vorrat reicht.'},
   {v:'32', date:'21.12.2026', text:'Quartalsbeobachter wählbar: Jeder Termin, Tages-Eintrag, jede Aufgabe, Notiz und Notizseite (#01 …) hat den Haken „📊 im Quartalsbeobachter anzeigen“ – anfangs ist nichts angehakt. Im Quartal erscheinen nur angehakte Einträge (Aufgaben im Wochenreiter, Notizseiten am Datum). Neu im Quartal angelegte Einträge haben den Haken schon gesetzt.'},
   {v:'31', date:'21.12.2026', text:'Zwei neue Bereiche oben: „Notizen“ – Übersicht Listen und Notizen wie im Papierplaner (#01, #02 … mit Thema / Notizen und Datum, je 18 pro Seite), jede Nummer öffnet eine linierte Notizseite. „Quartal“ – Quartal beobachten: drei Monate als Zeitleiste mit Wochenreitern (KW, offene Prio-A- und 📌-Aufgaben), allen Tagen mit ihren Terminen und Einträgen, Feiertagen und den Feldern ❗ / ＋ / －; Eintrag antippen bearbeitet ihn, leere Stelle legt einen neuen an.'},
@@ -1263,26 +1275,81 @@ function openNotes(page){
   $('#mBody').onclick = e=>{ const r = e.target.closest('[data-nn]'), p = e.target.closest('[data-np]'), nw = e.target.closest('[data-nnew]');
     if(r) openNote(+r.dataset.nn); else if(p) openNotes(+p.dataset.np); else if(nw) openNote(maxN+1); };
 }
+const NBUL = {'':'', '-':'–', '*':'•', '1':'1.', '>':'→', 'c':'☐'};
+const NCMD = /[\s,.;:]*\b(neue zeile|neuer punkt|nächster punkt|neuer absatz|neuer spiegelstrich|neues aufzählungszeichen|neue aufzählung)\b[\s,.;:]*/i;
+function noteLinesOf(x){
+  if(Array.isArray(x.lines)) return x.lines;
+  return (x.text||'').split('\n').map(l=>{ const m = l.match(/^(\s*)([-–]|•|\*|→|☐|☑|\d+[.)])\s+(.*)$/); const ind = Math.min(4, Math.floor(((l.match(/^\s*/)||[''])[0].length)/2));
+    if(!m) return {t:l.trim(), b:'', i:ind}; const s = m[2]; return {t:m[3], b: s==='•'||s==='*'?'*' : s==='→'?'>' : s==='☐'?'c' : s==='☑'?'c' : /\d/.test(s)?'1' : '-', i:ind, ...(s==='☑'?{d:true}:{})}; });
+}
+function noteText(lines){ const out = []; let num = {};
+  lines.forEach(l=>{ if(l.b!=='1') num[l.i] = 0; const p = l.b==='1' ? (num[l.i] = (num[l.i]||0)+1)+'.' : l.b==='c' ? (l.d?'☑':'☐') : NBUL[l.b]||''; out.push('  '.repeat(l.i||0) + (p?p+' ':'') + (l.t||'')); });
+  return out.join('\n').replace(/\s+$/,''); }
 function openNote(n){
   const L = NL(); let x = L.find(e=>e.n===n);
   const isNew = !x; if(!x) x = {id:uid(), n, title:'', date:ymd(new Date()), text:''};
-  const maxN = L.reduce((m,y)=>Math.max(m,y.n),0);
+  let lines = noteLinesOf(x).map(l=>({...l})); let cur = 0, curBul = '-', tm = null;
   openModal(`Notiz ${nNum(n)}`, `<div class="npage"><div class="nph"><span class="big">${nNum(n)}</span>
       <input id="ntit" class="hand" placeholder="Thema" value="${esc(x.title)}"><input id="ndat" type="date" value="${x.date||''}"></div>
-      <textarea id="ntxt" class="hand lined" placeholder="Notizen …">${esc(x.text)}</textarea></div>
+      <div class="ntool" id="ntool"><span class="small">Zeichen:</span>${[['','ohne'],['-','–'],['*','•'],['1','1.'],['>','→'],['c','☐']].map(([k,v])=>`<button data-nbul="${k}" title="${k===''?'ohne Aufzählungszeichen':'Aufzählungszeichen '+v}">${v}</button>`).join('')}<button data-nind="-1" title="ausrücken (Umschalt+Tab)">⇤</button><button data-nind="1" title="einrücken (Tab)">⇥</button></div>
+      <div id="nlines" class="nlines"></div></div>
     <label class="erow" style="margin-top:8px"><input type="checkbox" id="nq"${x.q?' checked':''}> 📊 im Quartalsbeobachter am Datum anzeigen</label>
     <div class="seg" style="margin-top:10px"><button data-nb="list">← Übersicht</button>${n>1?`<button data-nb="prev">‹ ${nNum(n-1)}</button>`:''}<button data-nb="next">${nNum(n+1)} ›</button><button data-nb="del" style="margin-left:auto">🗑 löschen</button></div>
-    <div class="small">Wird automatisch gespeichert. 🎤 diktiert ins Textfeld.</div>`);
+    <div class="small">Zeile antippen und schreiben · Enter = neue Zeile (mit gleichem Zeichen) · Tab = einrücken. Per 🎤 sagen: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Wird automatisch gespeichert.</div>`);
   wideBox(false);
-  const ta = $('#ntxt'); const grow = ()=>{ ta.style.height = 'auto'; ta.style.height = Math.max(420, ta.scrollHeight+30)+'px'; }; grow();
-  let tm = null;
-  const upd = ()=>{ x.title = $('#ntit').value; x.date = $('#ndat').value; x.text = ta.value;
-    const has = (x.title+x.text).trim(); const i = L.indexOf(x);
+  const box = $('#nlines');
+  const save = ()=>{ x.title = $('#ntit').value; x.date = $('#ndat').value;
+    let last = lines.length; while(last>0 && !(lines[last-1].t||'').trim() && !lines[last-1].b) last--;
+    x.lines = lines.slice(0,last).map(l=>({t:l.t||'', b:l.b||'', i:l.i||0, ...(l.d?{d:true}:{})})); x.text = noteText(x.lines);
+    const has = (x.title + x.text).trim(), i = L.indexOf(x);
     if(has && i<0){ L.push(x); L.sort((a,b)=>a.n-b.n); } else if(!has && i>=0 && isNew) L.splice(i,1);
     clearTimeout(tm); tm = setTimeout(saveNow, 700); };
-  ['ntit','ndat','ntxt'].forEach(id=>$('#'+id).addEventListener('input', ()=>{ upd(); if(id==='ntxt') grow(); }));
-  $('#ndat').addEventListener('change', upd);
-  $('#nq').addEventListener('change', e=>{ if(e.target.checked) x.q = true; else delete x.q; upd(); });
+  const draw = (focus, caret)=>{
+    while(lines.length < 18) lines.push({t:'', b:'', i:0}); if((lines[lines.length-1].t||'') || lines[lines.length-1].b) lines.push({t:'', b:'', i:0});
+    const num = {};
+    box.innerHTML = lines.map((l,i)=>{ if(l.b!=='1') num[l.i] = 0; const sym = l.b==='1' ? (num[l.i] = (num[l.i]||0)+1)+'.' : l.b==='c' ? (l.d?'☑':'☐') : NBUL[l.b]||'';
+      return `<div class="nl${l.d?' ndone':''}" data-ln="${i}" style="padding-left:${10+(l.i||0)*26}px"><span class="nb${l.b==='c'?' nck':''}" data-nck="${i}">${sym}</span><input class="hand" data-li="${i}" value="${esc(l.t||'')}" autocomplete="off"></div>`; }).join('');
+    if(focus!=null){ const inp = box.querySelector(`[data-li="${focus}"]`); if(inp){ inp.focus(); const c = caret==null ? inp.value.length : caret; inp.setSelectionRange(c,c); cur = focus; } }
+    $('#ntool').querySelectorAll('[data-nbul]').forEach(b=>b.classList.toggle('on', lines[cur] && b.dataset.nbul===(lines[cur].b||'')));
+  };
+  const split = (i, at)=>{ const l = lines[i], rest = (l.t||'').slice(at); l.t = (l.t||'').slice(0,at).replace(/\s+$/,''); lines.splice(i+1, 0, {t:rest.replace(/^\s+/,''), b:l.b, i:l.i}); return i+1; };
+  draw(null);
+  box.addEventListener('click', e=>{
+    const ck = e.target.closest('.nck'); if(ck){ const i = +ck.dataset.nck; lines[i].d = !lines[i].d; save(); draw(); return; }
+    const row = e.target.closest('[data-ln]'); if(row && !e.target.matches('input')){ const inp = row.querySelector('input'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  });
+  box.addEventListener('focusin', e=>{ const t = e.target.closest('[data-li]'); if(t){ cur = +t.dataset.li; $('#ntool').querySelectorAll('[data-nbul]').forEach(b=>b.classList.toggle('on', b.dataset.nbul===(lines[cur].b||''))); } });
+  box.addEventListener('input', e=>{ const t = e.target.closest('[data-li]'); if(!t) return; const i = +t.dataset.li; lines[i].t = t.value.replace(/^\s+/,'');
+    const voice = typeof V!=='undefined' && V.on && V.field===t;
+    if(voice && NCMD.test(V.fin)){
+      const parts = []; let rest = t.value, m, force = [];
+      while((m = rest.match(NCMD))){ parts.push(rest.slice(0, m.index)); force.push(/spiegelstrich/i.test(m[1]) ? '-' : /aufzählung/i.test(m[1]) ? '*' : null); rest = rest.slice(m.index + m[0].length); }
+      parts.push(rest);
+      lines[i].t = parts[0].trim(); let k = i;
+      for(let p=1;p<parts.length;p++){ const f = force[p-1]; lines.splice(k+1, 0, {t:parts[p].trim(), b: f ?? (lines[k].b || ''), i:lines[k].i}); k++; }
+      if(!lines[i].t && !lines[i].b && force[0]==null) {}
+      save(); draw(k);
+      if(voice){ const nf = box.querySelector(`[data-li="${k}"]`); V.field = nf; V.base = nf.value ? nf.value + ' ' : ''; V.fin = ''; }
+      return; }
+    if(i >= lines.length-1 && t.value) { save(); draw(i, t.selectionStart); if(voice) V.field = box.querySelector(`[data-li="${i}"]`); return; }
+    save(); });
+  box.addEventListener('keydown', e=>{ const t = e.target.closest('[data-li]'); if(!t) return; const i = +t.dataset.li, pos = t.selectionStart, endSel = t.selectionEnd;
+    if(e.key==='Enter'){ e.preventDefault(); lines[i].t = t.value; const k = split(i, pos); save(); draw(k, 0); }
+    else if(e.key==='Backspace' && pos===0 && endSel===0){
+      if(lines[i].b){ e.preventDefault(); lines[i].b = ''; save(); draw(i, 0); }
+      else if(lines[i].i){ e.preventDefault(); lines[i].i--; save(); draw(i, 0); }
+      else if(i>0){ e.preventDefault(); const p = lines[i-1], c = (p.t||'').length; p.t = (p.t||'') + (t.value? (p.t?' ':'')+t.value : ''); lines.splice(i,1); save(); draw(i-1, c + (p.t.length>c && c? 1:0)); } }
+    else if(e.key==='Tab'){ e.preventDefault(); lines[i].i = Math.max(0, Math.min(4, (lines[i].i||0) + (e.shiftKey?-1:1))); save(); draw(i, pos); }
+    else if(e.key==='ArrowUp' && i>0){ e.preventDefault(); draw(i-1, Math.min(pos, (lines[i-1].t||'').length)); }
+    else if(e.key==='ArrowDown' && i<lines.length-1){ e.preventDefault(); draw(i+1, Math.min(pos, (lines[i+1].t||'').length)); }
+  });
+  $('#ntool').addEventListener('mousedown', e=>e.preventDefault());
+  $('#ntool').addEventListener('click', e=>{ const b = e.target.closest('[data-nbul]'), d = e.target.closest('[data-nind]'); const inp = box.querySelector(`[data-li="${cur}"]`), pos = inp ? inp.selectionStart : null;
+    if(b){ lines[cur].b = b.dataset.nbul; if(b.dataset.nbul) curBul = b.dataset.nbul; if(lines[cur].b!=='c') delete lines[cur].d; }
+    if(d){ lines[cur].i = Math.max(0, Math.min(4, (lines[cur].i||0) + +d.dataset.nind)); }
+    if(b||d){ save(); draw(cur, pos); } });
+  $('#ntit').addEventListener('input', save); $('#ndat').addEventListener('input', save); $('#ndat').addEventListener('change', save);
+  $('#nq').addEventListener('change', e=>{ if(e.target.checked) x.q = true; else delete x.q; save(); });
   $('#mBody').onclick = e=>{ const b = e.target.closest('[data-nb]'); if(!b) return; clearTimeout(tm);
     if(NL().includes(x)) saveNow();
     const a = b.dataset.nb;
