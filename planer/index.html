@@ -288,8 +288,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'38', file:'planer-38.html'};
+const APP = {version:'39', file:'planer-39.html'};
 const VERSIONS = [
+  {v:'39', date:'21.12.2026', text:'Ganztägige Termine und die Tage mehrtägiger Einträge stehen jetzt immer oben am Tag (statt in der untersten Zeile), markiert mit ☀ statt einer Uhrzeit. Bestehende Einträge werden automatisch nach oben sortiert; was dort stand, rückt in die nächste freie Zeile.'},
   {v:'38', date:'21.12.2026', text:'Neuer Knopf „📋 Einfügen“: Termin aus dem Google Kalender übernehmen – Text aus der Termin-Ansicht (Titel, Datum, Uhrzeit von–bis, Ort) oder ein Kalender-Link einfügen; Vorlagen-Links mit Daten werden komplett gelesen. Danach wie beim Sprechen prüfen und korrigieren. Der Link wird beim Termin gespeichert („🔗 Im Google Kalender öffnen“). Als installierte App erscheint der Planer außerdem im Android-Teilen-Menü.'},
   {v:'37', date:'21.12.2026', text:'Neuer Knopf „📤 Widget“: schickt die Termine der nächsten 7 Tage und die offenen Prio-A/B/C-Aufgaben als einen Text (höchstens 500 Zeichen) über das Android-Teilen-Menü an ein Claude-Widget – für Handys, auf denen der Planer nur im Browser speichert. Ohne Teilen-Funktion wird der Text kopiert.'},
   {v:'36', date:'21.12.2026', text:'Skizzen in Notizseiten: „✏️ Skizze hinzufügen“ öffnet eine Zeichenfläche (Finger, Stift oder Maus) mit 6 Farben (blau, schwarz, rot, grün, orange, gelber Marker), 4 Stiftdicken, Radierer, ↶ letzten Strich zurück, ↕ Fläche vergrößern, Leeren und Entfernen. Mehrere Skizzen pro Seite möglich; sie werden mitgespeichert und passen sich jeder Bildschirmgröße an.'},
@@ -613,7 +614,22 @@ function undoApply(from, to, msg){
 function undo(){ undoApply(UNDO, REDO, 'Rückgängig gemacht'); }
 function redo(){ undoApply(REDO, UNDO, 'Wiederhergestellt'); }
 function save(){ touch(); clearTimeout(saveT); saveT = setTimeout(()=>localStorage.setItem(KEY, JSON.stringify(S)), 150); }
-function saveNow(){ touch(); clearTimeout(saveT); localStorage.setItem(KEY, JSON.stringify(S)); }
+/* ganztägige Einträge immer oben am Tag */
+const isAllDay = s => !!(s && s.t && s.t.trim() && ((s.ev && s.ev.dur==='day') || s.part));
+function allDayTop(){ let ch = false;
+  for(const ds in S.days){ const D = S.days[ds]; if(!D || !D.slots) continue; const sl = D.slots;
+    const order = (parseD(ds).getDay()===0 ? SUNK : HOURS.filter(x=>x!=='n')).map(String);
+    const all = Object.keys(sl).filter(k=>isAllDay(sl[k])); if(!all.length) continue;
+    all.sort((a,b)=>{ const ia = order.indexOf(a), ib = order.indexOf(b); return (ia<0?999:ia) - (ib<0?999:ib); });
+    const want = order.slice(0, Math.min(all.length, order.length));
+    if(all.slice(0, want.length).every((k,i)=>k===want[i])) continue;
+    const items = all.map(k=>sl[k]); all.forEach(k=>{ delete sl[k]; });
+    // andere Einträge aus den oberen Zeilen nach unten auf die nächste freie Zeile schieben
+    want.forEach(k=>{ const o = sl[k]; if(o && o.t){ delete sl[k]; const i = order.indexOf(k); const free = order.slice(want.length).concat(['n']).find(x=>x!==k && !(sl[x] && sl[x].t) && order.indexOf(x)>=Math.max(i, want.length) || x==='n' && !(sl.n && sl.n.t)); if(free) sl[free] = o; else { sl.n = sl.n && sl.n.t ? {...sl.n, t: sl.n.t + ' · ' + o.t} : o; } } });
+    items.forEach((it,i)=>{ if(i < want.length) sl[want[i]] = it; else { const free = order.concat(['n']).find(x=>!(sl[x] && sl[x].t)); if(free) sl[free] = it; } });
+    ch = true; }
+  return ch; }
+function saveNow(){ touch(); clearTimeout(saveT); if(allDayTop()) setTimeout(()=>{ try{ render(); }catch(e){} }, 0); localStorage.setItem(KEY, JSON.stringify(S)); }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 
 /* ===== Speicherung auf GitHub (privates Daten-Repository) ===== */
@@ -755,7 +771,8 @@ function dayCol(d){
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    if(isAllDay(s)) cls.push('allday');
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':isAllDay(s)?'☀':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -2150,6 +2167,7 @@ function vDone(text){
   const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
   if(shared){ history.replaceState(null, '', location.pathname); setTimeout(()=>openPaste(shared), 400); }
 })();
+if(allDayTop()){ persist(); render(); }
 if(ghCfg()) ghPull(); else ghSet('off','Nur im Browser gespeichert');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
