@@ -266,6 +266,7 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
   <button id="bLists">Listen</button>
   <button id="bNotes">Notizen</button>
   <button id="bQuart">Quartal</button>
+  <button id="bShareW" title="Woche als Text an das Claude-Widget senden">📤 Widget</button>
   <button id="bPhoto">📷 Foto</button>
   <button id="bMore">⋯ Mehr</button>
   <button id="bVers">Versionen</button>
@@ -287,8 +288,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'36', file:'planer-36.html'};
+const APP = {version:'37', file:'planer-37.html'};
 const VERSIONS = [
+  {v:'37', date:'21.12.2026', text:'Neuer Knopf „📤 Widget“: schickt die Termine der nächsten 7 Tage und die offenen Prio-A/B/C-Aufgaben als einen Text (höchstens 500 Zeichen) über das Android-Teilen-Menü an ein Claude-Widget – für Handys, auf denen der Planer nur im Browser speichert. Ohne Teilen-Funktion wird der Text kopiert.'},
   {v:'36', date:'21.12.2026', text:'Skizzen in Notizseiten: „✏️ Skizze hinzufügen“ öffnet eine Zeichenfläche (Finger, Stift oder Maus) mit 6 Farben (blau, schwarz, rot, grün, orange, gelber Marker), 4 Stiftdicken, Radierer, ↶ letzten Strich zurück, ↕ Fläche vergrößern, Leeren und Entfernen. Mehrere Skizzen pro Seite möglich; sie werden mitgespeichert und passen sich jeder Bildschirmgröße an.'},
   {v:'35', date:'21.12.2026', text:'Notizseiten flüssiger diktieren: eigener Knopf „🎤 Mikrofon an / ⏹ aus“ oben mit deutlicher Anzeige (rot blinkend + „Mikrofon ist AN – spricht in Zeile …“), die Sprech-Zeile ist rot markiert. Das Mikrofon bleibt an, auch bei Enter, „neue Zeile“ oder Pausen, bis man es ausschaltet. Das gewählte Aufzählungszeichen bleibt fest markiert und gilt für alle neuen Zeilen.'},
   {v:'34', date:'21.12.2026', text:'Notizseiten mit einzelnen Zeilen: Zeile antippen und direkt hineinschreiben, Enter beginnt eine neue Zeile, Tab rückt ein. Oben Aufzählungszeichen wählbar (–, •, 1., →, ☐ zum Abhaken, ohne) und ⇤/⇥ zum Ein- und Ausrücken. Per 🎤: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Bisherige Notizen werden übernommen.'},
@@ -1483,6 +1485,35 @@ function openQuarter(){
   };
 }
 $('#bQuart').onclick = ()=>{ qView = null; openQuarter(); };
+
+
+/* ===== Woche an Claude-Widget senden (ein Text, max. 500 Zeichen) ===== */
+function widgetText(){
+  const MAX = 500, now = new Date(), cut = (t,n)=>{ t = String(t).replace(/[‖;|\n\r]+/g,' ').replace(/\s+/g,' ').trim(); return t.length>n ? t.slice(0,n-1).trim()+'…' : t; };
+  const wkNo = isoWeek(monday(now)).week;
+  let out = `📅 Planer Wo ${wkNo} · ${now.getDate()}.${now.getMonth()+1}. ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const add = seg => { if((out + ' ‖ ' + seg).length > MAX) return false; out += ' ‖ ' + seg; return true; };
+  const segs = [];
+  for(let i=0;i<7;i++){ const d = addDays(now,i), ds = ymd(d), D = S.days[ds]; if(!D) continue;
+    const ents = Object.entries(D.slots||{}).filter(([,x])=>x && x.t && x.t.trim() && !x.done).sort((a,b)=>{
+      const ta = a[1].ev&&a[1].ev.time || String(hourKey(a[0])).padStart(2,'0'), tb = b[1].ev&&b[1].ev.time || String(hourKey(b[0])).padStart(2,'0'); return String(ta).localeCompare(String(tb)); });
+    if(!ents.length) continue;
+    const items = ents.map(([,x])=>{ const t = x.ev&&x.ev.time&&x.ev.dur!=='day' ? x.ev.time+' ' : ''; return cut(t + x.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''), 30); });
+    segs.push([(i===0?'Heute ':'') + DN[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth()+1) + '.', items]); }
+  const W = S.weeks[wkKey(monday(now))];
+  for(const p of ['A','B','C']){ const ts = W ? W.tasks.filter(t=>t.prio===p && t.status==='open').map(t=>cut(t.text,30)) : []; if(ts.length) segs.push([p, ts]); }
+  let full = true;
+  for(const [lab, items] of segs){ let seg = lab + ': ' + items[0]; if(!add(seg)){ full = false; break; }
+    for(const it of items.slice(1)){ const next = out + '; ' + it; if(next.length > MAX - 2){ full = false; break; } out = next; } if(!full) break; }
+  if(!full && out.length < MAX - 2) out += ' …';
+  if(!segs.length) add('Keine Einträge');
+  return out;
+}
+$('#bShareW').onclick = async ()=>{
+  const text = widgetText();
+  if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  try{ await navigator.clipboard.writeText(text); toast('Text kopiert – im Widget einfügen.'); }catch(e){ prompt('Diesen Text kopieren:', text); }
+};
 
 /* Jahresübersicht */
 let yearView = new Date().getFullYear();
