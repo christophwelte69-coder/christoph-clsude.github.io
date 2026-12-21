@@ -183,6 +183,10 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 @media print{#vfab{display:none}}
 
 /* v31 Notizen + Quartal */
+.nmic{min-width:150px!important;font-size:14px!important;font-weight:600;background:#f1f2f4!important;color:#333}
+.nmic.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;animation:vpulse 1.2s infinite}
+.nmst{font-size:13px;color:#666;padding:4px 0;min-height:22px}.nmst .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:4px;animation:vpulse 1.2s infinite}
+.nl.nrec{background:#fdecea;box-shadow:inset 3px 0 0 var(--red)}
 .ntool{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #d6dbe2}
 .ntool button{min-width:34px;height:30px;border:1px solid #c8ccd3;background:#fff;border-radius:6px;cursor:pointer;font-size:16px}
 .ntool button.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -274,8 +278,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'34', file:'planer-34.html'};
+const APP = {version:'35', file:'planer-35.html'};
 const VERSIONS = [
+  {v:'35', date:'21.12.2026', text:'Notizseiten flüssiger diktieren: eigener Knopf „🎤 Mikrofon an / ⏹ aus“ oben mit deutlicher Anzeige (rot blinkend + „Mikrofon ist AN – spricht in Zeile …“), die Sprech-Zeile ist rot markiert. Das Mikrofon bleibt an, auch bei Enter, „neue Zeile“ oder Pausen, bis man es ausschaltet. Das gewählte Aufzählungszeichen bleibt fest markiert und gilt für alle neuen Zeilen.'},
   {v:'34', date:'21.12.2026', text:'Notizseiten mit einzelnen Zeilen: Zeile antippen und direkt hineinschreiben, Enter beginnt eine neue Zeile, Tab rückt ein. Oben Aufzählungszeichen wählbar (–, •, 1., →, ☐ zum Abhaken, ohne) und ⇤/⇥ zum Ein- und Ausrücken. Per 🎤: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Bisherige Notizen werden übernommen.'},
   {v:'33', date:'21.12.2026', text:'„↻ anderer Spruch“ holt jetzt einen ganz neuen Spruch aus einem eigenen Vorrat von 95 Sprüchen (Bibel, Heilige, Dichter, Denker, Ingenieure, Sprichwörter), die in keiner Woche automatisch vorkommen – nicht mehr die Sprüche der folgenden Wochen. Bereits gewählte Sprüche werden nicht wiederholt, solange der Vorrat reicht.'},
   {v:'32', date:'21.12.2026', text:'Quartalsbeobachter wählbar: Jeder Termin, Tages-Eintrag, jede Aufgabe, Notiz und Notizseite (#01 …) hat den Haken „📊 im Quartalsbeobachter anzeigen“ – anfangs ist nichts angehakt. Im Quartal erscheinen nur angehakte Einträge (Aufgaben im Wochenreiter, Notizseiten am Datum). Neu im Quartal angelegte Einträge haben den Haken schon gesetzt.'},
@@ -973,8 +978,8 @@ $('#jump').onchange = e=>{ if(e.target.value){ curMon = monday(parseD(e.target.v
 
 /* ===== Dialoge ===== */
 const modal = $('#modal');
-function openModal(title, html){ $('#mBody').onclick = null; $('#modal .box').classList.remove('wide'); $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
-function closeModal(){ modal.classList.add('hidden'); $('#mBody').innerHTML = ''; if(typeof qReturn!=='undefined' && qReturn){ qReturn = false; setTimeout(openQuarter, 0); } }
+function openModal(title, html){ if(typeof nmStopAll==='function') nmStopAll(); $('#mBody').onclick = null; $('#modal .box').classList.remove('wide'); $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
+function closeModal(){ if(typeof nmStopAll==='function') nmStopAll(); modal.classList.add('hidden'); $('#mBody').innerHTML = ''; if(typeof qReturn!=='undefined' && qReturn){ qReturn = false; setTimeout(openQuarter, 0); } }
 $('#mClose').onclick = closeModal;
 modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
 function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px #0006'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
@@ -1275,6 +1280,8 @@ function openNotes(page){
   $('#mBody').onclick = e=>{ const r = e.target.closest('[data-nn]'), p = e.target.closest('[data-np]'), nw = e.target.closest('[data-nnew]');
     if(r) openNote(+r.dataset.nn); else if(p) openNotes(+p.dataset.np); else if(nw) openNote(maxN+1); };
 }
+const NM = {on:false, rec:null, base:'', fin:'', toggle:null};
+function nmStopAll(){ NM.on = false; const r = NM.rec; NM.rec = null; if(r){ try{ r.abort(); }catch(e){} } }
 const NBUL = {'':'', '-':'–', '*':'•', '1':'1.', '>':'→', 'c':'☐'};
 const NCMD = /[\s,.;:]*\b(neue zeile|neuer punkt|nächster punkt|neuer absatz|neuer spiegelstrich|neues aufzählungszeichen|neue aufzählung)\b[\s,.;:]*/i;
 function noteLinesOf(x){
@@ -1288,14 +1295,15 @@ function noteText(lines){ const out = []; let num = {};
 function openNote(n){
   const L = NL(); let x = L.find(e=>e.n===n);
   const isNew = !x; if(!x) x = {id:uid(), n, title:'', date:ymd(new Date()), text:''};
-  let lines = noteLinesOf(x).map(l=>({...l})); let cur = 0, curBul = '-', tm = null;
+  let lines = noteLinesOf(x).map(l=>({...l})); let cur = 0, tm = null;
+  const defB = () => S.settings.noteBul ?? '-';
   openModal(`Notiz ${nNum(n)}`, `<div class="npage"><div class="nph"><span class="big">${nNum(n)}</span>
       <input id="ntit" class="hand" placeholder="Thema" value="${esc(x.title)}"><input id="ndat" type="date" value="${x.date||''}"></div>
-      <div class="ntool" id="ntool"><span class="small">Zeichen:</span>${[['','ohne'],['-','–'],['*','•'],['1','1.'],['>','→'],['c','☐']].map(([k,v])=>`<button data-nbul="${k}" title="${k===''?'ohne Aufzählungszeichen':'Aufzählungszeichen '+v}">${v}</button>`).join('')}<button data-nind="-1" title="ausrücken (Umschalt+Tab)">⇤</button><button data-nind="1" title="einrücken (Tab)">⇥</button></div>
-      <div id="nlines" class="nlines"></div></div>
+      <div class="ntool" id="ntool"><button type="button" id="nmic" class="nmic" title="Mikrofon an/aus">🎤 Mikrofon einschalten</button><span class="small" style="margin-left:6px">Zeichen:</span>${[['','ohne'],['-','–'],['*','•'],['1','1.'],['>','→'],['c','☐']].map(([k,v])=>`<button data-nbul="${k}" title="${k===''?'ohne Aufzählungszeichen':'Aufzählungszeichen '+v}">${v}</button>`).join('')}<button data-nind="-1" title="ausrücken (Umschalt+Tab)">⇤</button><button data-nind="1" title="einrücken (Tab)">⇥</button></div>
+      <div id="nmst" class="nmst"></div><div id="nlines" class="nlines"></div></div>
     <label class="erow" style="margin-top:8px"><input type="checkbox" id="nq"${x.q?' checked':''}> 📊 im Quartalsbeobachter am Datum anzeigen</label>
     <div class="seg" style="margin-top:10px"><button data-nb="list">← Übersicht</button>${n>1?`<button data-nb="prev">‹ ${nNum(n-1)}</button>`:''}<button data-nb="next">${nNum(n+1)} ›</button><button data-nb="del" style="margin-left:auto">🗑 löschen</button></div>
-    <div class="small">Zeile antippen und schreiben · Enter = neue Zeile (mit gleichem Zeichen) · Tab = einrücken. Per 🎤 sagen: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Wird automatisch gespeichert.</div>`);
+    <div class="small">Zeile antippen und schreiben · Enter = neue Zeile (mit gleichem Zeichen) · Tab = einrücken. Das gewählte Zeichen bleibt fest für alle neuen Zeilen. 🎤 Mikrofon an: in die angetippte Zeile sprechen, „neue Zeile“ / „neuer Punkt“ oder Enter beginnt den nächsten Punkt – das Mikrofon bleibt an, bis du „aus“ tippst. Wird automatisch gespeichert.</div>`);
   wideBox(false);
   const box = $('#nlines');
   const save = ()=>{ x.title = $('#ntit').value; x.date = $('#ndat').value;
@@ -1308,35 +1316,27 @@ function openNote(n){
     while(lines.length < 18) lines.push({t:'', b:'', i:0}); if((lines[lines.length-1].t||'') || lines[lines.length-1].b) lines.push({t:'', b:'', i:0});
     const num = {};
     box.innerHTML = lines.map((l,i)=>{ if(l.b!=='1') num[l.i] = 0; const sym = l.b==='1' ? (num[l.i] = (num[l.i]||0)+1)+'.' : l.b==='c' ? (l.d?'☑':'☐') : NBUL[l.b]||'';
-      return `<div class="nl${l.d?' ndone':''}" data-ln="${i}" style="padding-left:${10+(l.i||0)*26}px"><span class="nb${l.b==='c'?' nck':''}" data-nck="${i}">${sym}</span><input class="hand" data-li="${i}" value="${esc(l.t||'')}" autocomplete="off"></div>`; }).join('');
+      return `<div class="nl${l.d?' ndone':''}${NM.on&&i===cur?' nrec':''}" data-ln="${i}" style="padding-left:${10+(l.i||0)*26}px"><span class="nb${l.b==='c'?' nck':''}" data-nck="${i}">${sym}</span><input class="hand" data-li="${i}" value="${esc(l.t||'')}" autocomplete="off"></div>`; }).join('');
     if(focus!=null){ const inp = box.querySelector(`[data-li="${focus}"]`); if(inp){ inp.focus(); const c = caret==null ? inp.value.length : caret; inp.setSelectionRange(c,c); cur = focus; } }
-    $('#ntool').querySelectorAll('[data-nbul]').forEach(b=>b.classList.toggle('on', lines[cur] && b.dataset.nbul===(lines[cur].b||'')));
+    $('#ntool').querySelectorAll('[data-nbul]').forEach(b=>b.classList.toggle('on', b.dataset.nbul===defB()));
+    nmShow();
   };
-  const split = (i, at)=>{ const l = lines[i], rest = (l.t||'').slice(at); l.t = (l.t||'').slice(0,at).replace(/\s+$/,''); lines.splice(i+1, 0, {t:rest.replace(/^\s+/,''), b:l.b, i:l.i}); return i+1; };
+  const split = (i, at)=>{ const l = lines[i], rest = (l.t||'').slice(at); l.t = (l.t||'').slice(0,at).replace(/\s+$/,''); lines.splice(i+1, 0, {t:rest.replace(/^\s+/,''), b:defB(), i:l.i}); return i+1; };
   draw(null);
   box.addEventListener('click', e=>{
     const ck = e.target.closest('.nck'); if(ck){ const i = +ck.dataset.nck; lines[i].d = !lines[i].d; save(); draw(); return; }
     const row = e.target.closest('[data-ln]'); if(row && !e.target.matches('input')){ const inp = row.querySelector('input'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
   });
-  box.addEventListener('focusin', e=>{ const t = e.target.closest('[data-li]'); if(t){ cur = +t.dataset.li; $('#ntool').querySelectorAll('[data-nbul]').forEach(b=>b.classList.toggle('on', b.dataset.nbul===(lines[cur].b||''))); } });
+  box.addEventListener('focusin', e=>{ const t = e.target.closest('[data-li]'); if(t){ const i = +t.dataset.li; if(i!==cur){ cur = i; nmTarget(); box.querySelectorAll('.nl').forEach(r=>r.classList.toggle('nrec', NM.on && +r.dataset.ln===cur)); } } });
   box.addEventListener('input', e=>{ const t = e.target.closest('[data-li]'); if(!t) return; const i = +t.dataset.li; lines[i].t = t.value.replace(/^\s+/,'');
-    const voice = typeof V!=='undefined' && V.on && V.field===t;
-    if(voice && NCMD.test(V.fin)){
-      const parts = []; let rest = t.value, m, force = [];
-      while((m = rest.match(NCMD))){ parts.push(rest.slice(0, m.index)); force.push(/spiegelstrich/i.test(m[1]) ? '-' : /aufzählung/i.test(m[1]) ? '*' : null); rest = rest.slice(m.index + m[0].length); }
-      parts.push(rest);
-      lines[i].t = parts[0].trim(); let k = i;
-      for(let p=1;p<parts.length;p++){ const f = force[p-1]; lines.splice(k+1, 0, {t:parts[p].trim(), b: f ?? (lines[k].b || ''), i:lines[k].i}); k++; }
-      if(!lines[i].t && !lines[i].b && force[0]==null) {}
-      save(); draw(k);
-      if(voice){ const nf = box.querySelector(`[data-li="${k}"]`); V.field = nf; V.base = nf.value ? nf.value + ' ' : ''; V.fin = ''; }
-      return; }
-    if(i >= lines.length-1 && t.value) { save(); draw(i, t.selectionStart); if(voice) V.field = box.querySelector(`[data-li="${i}"]`); return; }
+    if(t.value.trim() && !lines[i].b && !lines[i].bset && defB()){ lines[i].b = defB(); save(); draw(i, t.selectionStart); return; }
+    if(NM.on && i===cur){ NM.base = lines[i].t ? lines[i].t + ' ' : ''; NM.fin = ''; }
+    if(i >= lines.length-1 && t.value) { save(); draw(i, t.selectionStart); return; }
     save(); });
   box.addEventListener('keydown', e=>{ const t = e.target.closest('[data-li]'); if(!t) return; const i = +t.dataset.li, pos = t.selectionStart, endSel = t.selectionEnd;
-    if(e.key==='Enter'){ e.preventDefault(); lines[i].t = t.value; const k = split(i, pos); save(); draw(k, 0); }
+    if(e.key==='Enter'){ e.preventDefault(); lines[i].t = t.value; const k = split(i, pos); cur = k; save(); draw(k, 0); nmTarget(); }
     else if(e.key==='Backspace' && pos===0 && endSel===0){
-      if(lines[i].b){ e.preventDefault(); lines[i].b = ''; save(); draw(i, 0); }
+      if(lines[i].b){ e.preventDefault(); lines[i].b = ''; lines[i].bset = true; save(); draw(i, 0); }
       else if(lines[i].i){ e.preventDefault(); lines[i].i--; save(); draw(i, 0); }
       else if(i>0){ e.preventDefault(); const p = lines[i-1], c = (p.t||'').length; p.t = (p.t||'') + (t.value? (p.t?' ':'')+t.value : ''); lines.splice(i,1); save(); draw(i-1, c + (p.t.length>c && c? 1:0)); } }
     else if(e.key==='Tab'){ e.preventDefault(); lines[i].i = Math.max(0, Math.min(4, (lines[i].i||0) + (e.shiftKey?-1:1))); save(); draw(i, pos); }
@@ -1344,8 +1344,31 @@ function openNote(n){
     else if(e.key==='ArrowDown' && i<lines.length-1){ e.preventDefault(); draw(i+1, Math.min(pos, (lines[i+1].t||'').length)); }
   });
   $('#ntool').addEventListener('mousedown', e=>e.preventDefault());
+  /* Notiz-Mikrofon */
+  function nmTarget(){ NM.base = (lines[cur] && lines[cur].t) ? lines[cur].t + ' ' : ''; NM.fin = ''; }
+  function nmShow(){ const b = $('#nmic'), st = $('#nmst'); if(!b) return; b.classList.toggle('on', NM.on); b.textContent = NM.on ? '⏹ Mikrofon ausschalten' : '🎤 Mikrofon einschalten';
+    st.innerHTML = NM.on ? `<span class="dot"></span> Mikrofon ist <b>AN</b> – spricht in Zeile ${cur+1}. „neue Zeile“ oder Enter = nächster Punkt.` : (VSR ? 'Mikrofon ist aus.' : 'Dieser Browser hat keine eingebaute Spracherkennung – das 🎤 der Tastatur benutzen.'); }
+  function nmApply(inter){ const inp = box.querySelector(`[data-li="${cur}"]`);
+    if(NCMD.test(NM.fin)){ const parts = []; let rest = NM.fin, m; const force = [];
+      while((m = rest.match(NCMD))){ parts.push(rest.slice(0, m.index)); force.push(/spiegelstrich/i.test(m[1]) ? '-' : /aufzählung/i.test(m[1]) ? '*' : null); rest = rest.slice(m.index + m[0].length); }
+      lines[cur].t = (NM.base + parts[0]).trim(); if(lines[cur].t && !lines[cur].b && !lines[cur].bset) lines[cur].b = defB();
+      let k = cur; for(let p=1;p<parts.length;p++){ lines.splice(k+1, 0, {t:parts[p].trim(), b:force[p-1] ?? defB(), i:lines[k].i}); k++; }
+      lines.splice(k+1, 0, {t:'', b:force[parts.length-1] ?? defB(), i:lines[k].i}); k++;
+      lines[k].t = rest.trim(); cur = k; NM.base = lines[k].t ? lines[k].t + ' ' : ''; NM.fin = ''; save(); draw(k); return; }
+    const v = (NM.base + NM.fin + inter).replace(/\s+/g,' ').replace(/^\s/,'');
+    lines[cur].t = v; if(v.trim() && !lines[cur].b && !lines[cur].bset && defB()){ lines[cur].b = defB(); save(); draw(cur); return; }
+    if(inp){ inp.value = v; inp.setSelectionRange(v.length, v.length); } if(cur >= lines.length-1 && v){ save(); draw(cur); return; } save(); }
+  function nmRun(){ if(!NM.on) return; const r = NM.rec = new VSR(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true;
+    r.onresult = e=>{ let inter = ''; for(let i=e.resultIndex;i<e.results.length;i++){ const z = e.results[i]; if(z.isFinal) NM.fin += z[0].transcript.trim() + ' '; else inter += z[0].transcript; } nmApply(inter); };
+    r.onerror = e=>{ if(e.error==='not-allowed' || e.error==='service-not-allowed'){ NM.on = false; toast('Mikrofon ist nicht erlaubt – bitte in den Browser-Einstellungen freigeben.'); nmShow(); } };
+    r.onend = ()=>{ if(NM.on && NM.rec===r){ NM.base = (lines[cur] && lines[cur].t) ? lines[cur].t + ' ' : ''; NM.fin = ''; setTimeout(nmRun, 150); } };
+    try{ r.start(); }catch(e){ setTimeout(nmRun, 400); } }
+  NM.toggle = ()=>{ if(!VSR){ toast('Dieser Browser hat keine eingebaute Spracherkennung – bitte das 🎤 der Tastatur benutzen.'); return; }
+    if(NM.on){ nmStopAll(); draw(cur); return; }
+    NM.on = true; nmTarget(); draw(cur); nmRun(); };
+  $('#nmic').addEventListener('click', ()=>NM.toggle());
   $('#ntool').addEventListener('click', e=>{ const b = e.target.closest('[data-nbul]'), d = e.target.closest('[data-nind]'); const inp = box.querySelector(`[data-li="${cur}"]`), pos = inp ? inp.selectionStart : null;
-    if(b){ lines[cur].b = b.dataset.nbul; if(b.dataset.nbul) curBul = b.dataset.nbul; if(lines[cur].b!=='c') delete lines[cur].d; }
+    if(b){ S.settings.noteBul = b.dataset.nbul; persist(); lines[cur].b = b.dataset.nbul; if(lines[cur].b!=='c') delete lines[cur].d; }
     if(d){ lines[cur].i = Math.max(0, Math.min(4, (lines[cur].i||0) + +d.dataset.nind)); }
     if(b||d){ save(); draw(cur, pos); } });
   $('#ntit').addEventListener('input', save); $('#ndat').addEventListener('input', save); $('#ndat').addEventListener('change', save);
@@ -1782,6 +1805,7 @@ function vStart(field){
   try{ r.start(); V.on = true; vSetBtn(); }catch(e){ toast('Spracherkennung konnte nicht starten.'); }
 }
 function vFab(){
+  if($('#nlines') && NM.toggle){ NM.toggle(); return; }
   if(V.on){ vStop(); return; }
   const open = !modal.classList.contains('hidden');
   if(open){
