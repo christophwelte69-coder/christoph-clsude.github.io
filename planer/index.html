@@ -189,8 +189,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .mark .quad i{background:#fff}.mark .quad i[style]{opacity:1}
 .mark .mk-ok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);text-shadow:0 0 2px #fff}
 .sun .lbl .quad{display:inline-grid;width:14px;height:14px;vertical-align:-1px;background:#ccc;margin-right:4px}.sun .lbl .quad i{background:#fff}
-.quad.sm{display:inline-grid;width:12px;height:12px;background:#bbb;vertical-align:-1px;margin-right:4px}.quad.sm i{background:#fff}
+.quad.sm{display:inline-grid;width:14px;height:14px;background:#8a8f98;border:1px solid #8a8f98;border-radius:2px;vertical-align:-2px;margin-right:4px;box-sizing:border-box}.quad.sm i{background:#fff}
 .mkleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0 2px;padding:4px 0;border-bottom:1px dashed #ddd}
+.quad.lnq{flex:0 0 auto;width:15px;height:15px;margin:0 3px 0 0;align-self:center}
 .mkleg small{color:#888}.mkleg .mki{cursor:pointer}.mkleg .mki:hover{text-decoration:underline}
 .mkrow{flex-wrap:wrap;gap:6px}.mkq,.mkc{display:inline-flex;gap:4px}
 .mkq button{width:28px;height:28px;border:1px solid #bbb;border-radius:4px;background:#fff;padding:3px;cursor:pointer}
@@ -307,8 +308,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'41', file:'planer-41.html'};
+const APP = {version:'42', file:'planer-42.html'};
 const VERSIONS = [
+  {v:'42', date:'21.12.2026', text:'Einträge mit Tagesquadrat-Markierung zeigen das kleine farbige Quadrat jetzt auch direkt vor dem Text in ihrer Zeile – so ist klar, zu welchem Eintrag das Feld im Quadrat gehört.'},
   {v:'41', date:'21.12.2026', text:'Mehrtägige Termine mit Tagesquadrat-Markierung stehen nur noch am ersten Tag in den Zeilen – an den übrigen Tagen zeigt das farbige Feld im Quadrat den Termin, die Legende oben erklärt ihn (antippen öffnet ihn). Wird die Markierung entfernt, erscheinen die Folgetage wieder als Einträge.'},
   {v:'40', date:'21.12.2026', text:'Tagesquadrat mit Farben: Jeder Termin, Tages-Eintrag, jede Aufgabe und Notiz kann im Eingabefenster eines der 4 Felder des Tagesquadrats (oben links/rechts, unten links/rechts) und eine Farbe bekommen. Das Feld wird an allen Tagen des Eintrags eingefärbt (bei mehrtägigen Terminen über den ganzen Zeitraum, bei Aufgaben von–bis wählbar). Oben auf der Seite erklärt eine kleine Legende, welche Farbe zu welchem Eintrag gehört.'},
   {v:'39', date:'21.12.2026', text:'Ganztägige Termine und die Tage mehrtägiger Einträge stehen jetzt immer oben am Tag (statt in der untersten Zeile), markiert mit ☀ statt einer Uhrzeit. Bestehende Einträge werden automatisch nach oben sortiert; was dort stand, rückt in die nächste freie Zeile.'},
@@ -709,6 +711,7 @@ function mkOfDay(ds){ const out = [];
   for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const x of Object.values(sl)){ if(!x || !x.mk || x.part || !x.t) continue; const end = x.end || d; if(ds >= d && ds <= end) out.push({...x.mk, text:x.t, from:d, to:end, d, k:Object.keys(sl).find(kk=>sl[kk]===x)}); } }
   for(const wkk in S.weeks) for(const t of S.weeks[wkk].tasks||[]) if(t.mk && t.mk.from && ds >= t.mk.from && ds <= t.mk.to && t.status!=='dropped') out.push({...t.mk, text:t.text, tid:t.id});
   return out; }
+const mkIcon = mk => mk && mk.c ? `<span class="quad sm lnq" title="im Tagesquadrat markiert">${[0,1,2,3].map(i=>`<i class="q${i}"${i===mk.q?` style="background:${mk.c}"`:''}></i>`).join('')}</span>` : '';
 function mkQuad(ds){ const m = mkOfDay(ds), f = [0,1,2,3].map(i=>m.find(x=>x.q===i));
   return `<span class="quad">${f.map((x,i)=>`<i class="q${i}"${x?` style="background:${x.c}" title="${esc(x.text)}"`:''}></i>`).join('')}</span>`; }
 function mkLegend(days){ const seen = new Map();
@@ -829,7 +832,7 @@ function dayCol(d){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
     if(isAllDay(s)) cls.push('allday');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':isAllDay(s)?'☀':hr}</span><input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':isAllDay(s)?'☀':hr}</span>${mkIcon(s.mk)}<input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
@@ -838,7 +841,7 @@ function sunBox(d){
   const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
   let h = `<div class="sun"><div class="lbl">${mkQuad(k)} So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
   for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
-    h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${spanIcon(e)}${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
+    h += `<div class="${cls.join(' ')}"><span class="h"></span>${mkIcon(e.mk)}<input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${spanIcon(e)}${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
   return h + '</div>';
 }
 const hourKey = k => k==='n' ? 99 : SUNK.includes(k) ? 50+SUNK.indexOf(k) : +k;
