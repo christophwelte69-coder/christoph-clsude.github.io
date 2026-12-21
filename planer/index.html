@@ -314,8 +314,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'43', file:'planer-43.html'};
+const APP = {version:'44', file:'planer-44.html'};
 const VERSIONS = [
+  {v:'44', date:'21.12.2026', text:'Wochenreiter: Mehrtägige Einträge, die in eine spätere Woche hineinreichen (z. B. Osterferien 22.3.–3.4.), stehen jetzt auch im Reiter dieser Wochen – mit ↔, ihrem Tagesquadrat und „bis …“. Es gilt dieselbe Auswahl wie sonst (📌 oder „alle Einträge“).'},
   {v:'43', date:'21.12.2026', text:'Quartal beobachten: Mehrtägige Termine (und markierte Aufgaben mit von–bis) laufen jetzt als durchgehender Balken über alle ihre Tage, in derselben Farbe wie im Tagesquadrat – so sieht man auf einen Blick, wie lange sie dauern. Der Name steht am ersten Tag und am Wochenanfang; Antippen öffnet den Eintrag. Termine mit Quadrat-Markierung erscheinen dort automatisch.'},
   {v:'42', date:'21.12.2026', text:'Einträge mit Tagesquadrat-Markierung zeigen das kleine farbige Quadrat jetzt auch direkt vor dem Text in ihrer Zeile – so ist klar, zu welchem Eintrag das Feld im Quadrat gehört.'},
   {v:'41', date:'21.12.2026', text:'Mehrtägige Termine mit Tagesquadrat-Markierung stehen nur noch am ersten Tag in den Zeilen – an den übrigen Tagen zeigt das farbige Feld im Quadrat den Termin, die Legende oben erklärt ihn (antippen öffnet ihn). Wird die Markierung entfernt, erscheinen die Folgetage wieder als Einträge.'},
@@ -861,9 +862,14 @@ function migrateSun(){ let ch = false;
   return ch; }
 function weekPreview(mon, all){
   const rows = [], pin = x => x.pin ? '📌' : '';
+  // mehrtägige Einträge, die vor dieser Woche beginnen und in sie hineinreichen
+  const w0 = ymd(mon), w6 = ymd(addDays(mon,6)), dm = s => s.slice(8,10).replace(/^0/,'')+'.'+s.slice(5,7).replace(/^0/,'')+'.';
+  for(const d in S.days){ if(d >= w0) continue; const sl = (S.days[d]||{}).slots || {};
+    for(const x of Object.values(sl)) if(x && x.t && !x.part && x.end && x.end >= w0 && (all || x.pin))
+      rows.push(`<div title="${esc(x.t)} · ${dm(d)}–${dm(x.end)}">${pin(x)}${mkIcon(x.mk)}↔ ${esc(x.t)} <small>bis ${x.end > w6 ? "" : DN[parseD(x.end).getDay()] + " "}${dm(x.end)}</small></div>`); }
   for(let i=0;i<7;i++){ const d = addDays(mon,i), D = S.days[ymd(d)]; if(!D || !D.slots) continue;
     Object.entries(D.slots).filter(([,x])=>x.t && (all || x.pin)).sort((a,b)=>hourKey(a[0])-hourKey(b[0]))
-      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}">${pin(x)}<b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
+      .forEach(([,x])=>rows.push(`<div title="${esc(x.t)}">${pin(x)}${mkIcon(x.mk)}<b>${DN[d.getDay()]}</b> ${x.ev?'📅':''}${esc(x.t)}</div>`)); }
   const W = S.weeks[wkKey(mon)], open = W ? W.tasks.filter(t=> all ? t.status==='open' : (t.pin && t.status!=='moved' && t.status!=='dropped')) : [];
   open.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)).forEach(t=>rows.push(`<div class="tk" title="${esc(t.text)}">${pin(t)}${t.prio==='N'?'•':t.prio+':'} ${esc(t.text)}</div>`));
   if(!rows.length) return all ? '<div class="tprev"><span class="more">– frei –</span></div>' : '';
