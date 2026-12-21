@@ -288,8 +288,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'37', file:'planer-37.html'};
+const APP = {version:'38', file:'planer-38.html'};
 const VERSIONS = [
+  {v:'38', date:'21.12.2026', text:'Neuer Knopf „📋 Einfügen“: Termin aus dem Google Kalender übernehmen – Text aus der Termin-Ansicht (Titel, Datum, Uhrzeit von–bis, Ort) oder ein Kalender-Link einfügen; Vorlagen-Links mit Daten werden komplett gelesen. Danach wie beim Sprechen prüfen und korrigieren. Der Link wird beim Termin gespeichert („🔗 Im Google Kalender öffnen“). Als installierte App erscheint der Planer außerdem im Android-Teilen-Menü.'},
   {v:'37', date:'21.12.2026', text:'Neuer Knopf „📤 Widget“: schickt die Termine der nächsten 7 Tage und die offenen Prio-A/B/C-Aufgaben als einen Text (höchstens 500 Zeichen) über das Android-Teilen-Menü an ein Claude-Widget – für Handys, auf denen der Planer nur im Browser speichert. Ohne Teilen-Funktion wird der Text kopiert.'},
   {v:'36', date:'21.12.2026', text:'Skizzen in Notizseiten: „✏️ Skizze hinzufügen“ öffnet eine Zeichenfläche (Finger, Stift oder Maus) mit 6 Farben (blau, schwarz, rot, grün, orange, gelber Marker), 4 Stiftdicken, Radierer, ↶ letzten Strich zurück, ↕ Fläche vergrößern, Leeren und Entfernen. Mehrere Skizzen pro Seite möglich; sie werden mitgespeichert und passen sich jeder Bildschirmgröße an.'},
   {v:'35', date:'21.12.2026', text:'Notizseiten flüssiger diktieren: eigener Knopf „🎤 Mikrofon an / ⏹ aus“ oben mit deutlicher Anzeige (rot blinkend + „Mikrofon ist AN – spricht in Zeile …“), die Sprech-Zeile ist rot markiert. Das Mikrofon bleibt an, auch bei Enter, „neue Zeile“ oder Pausen, bis man es ausschaltet. Das gewählte Aufzählungszeichen bleibt fest markiert und gilt für alle neuen Zeilen.'},
@@ -1109,7 +1110,7 @@ function editSlot(d, h){
         : `<div class="erow">📆 bis <input type="date" id="eve" value="${s.end||''}" min="${d}" style="padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"> <span class="small">mehrtägig – leer = nur dieser Tag</span></div>`}
       <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
-      ${pinRow(s.pin, s.t ? s.q : qPre)}
+      ${s.link?`<div class="erow"><a href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Im Google Kalender öffnen</a> <button type="button" class="btn" style="padding:2px 8px;font-size:12px" onclick="this.parentNode.remove();window.__dropLink=1">Link entfernen</button></div>`:''}${pinRow(s.pin, s.t ? s.q : qPre)}
       <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
       ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
@@ -1127,7 +1128,7 @@ function editSlot(d, h){
       const loc = $('#evl').value.trim();
       if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true; if(qOn()) ns.q = true;
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true; if(qOn()) ns.q = true; if(s.link && !window.__dropLink) ns.link = s.link; window.__dropLink = 0;
       if(s.part){ ns.grp = s.grp; ns.part = true; }
       else { const end = $('#eve') ? $('#eve').value : ''; if(end && end > d){ ns.end = end; ns.grp = s.grp || uid(); } }
       if(isEv){
@@ -2016,7 +2017,64 @@ Antworte NUR mit JSON: {"items":[{"kind":"termin","prio":"","date":"YYYY-MM-DD",
 
 /* --- Prüfen & übernehmen --- */
 const VKINDS = [['termin','📅 Termin'],['tag','Tag-Eintrag'],['aufgabe','Aufgabe'],['notiz','Notiz'],['erledigt','✓ erledigt']];
-function vReview(items, raw){
+/* ===== Termin aus Google Kalender einfügen (Text, Link oder Teilen) ===== */
+const MONS = {jan:0,feb:1,'mär':2,mar:2,apr:3,mai:4,jun:5,jul:6,aug:7,sep:8,okt:9,oct:9,nov:10,dez:11,dec:11};
+const GJUNK = /^(ganztägig|ganztags|über link einladen|mein kalender|benachrichtigung|einladen|teilnehmer|gäste|termin bearbeiten|google kalender|google calendar|\d+\s*(min|minuten|stunden?|tage?)\s*(vorher)?|.*@.*\.[a-z]{2,})$/i;
+function gcalDateFrom(str, today){
+  let m = str.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}|\d{2})?/);
+  if(m){ let y = m[3] ? +m[3] : today.getFullYear(); if(y<100) y += 2000; let d = new Date(y, +m[2]-1, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, +m[2]-1, +m[1], 12); return {d, len:m.index+m[0].length, at:m.index}; }
+  m = str.match(/(\d{1,2})\.?\s*(jan|feb|mär|mar|apr|mai|jun|jul|aug|sep|okt|oct|nov|dez|dec)[a-zä]*\.?(?:\s*(\d{4}))?/i);
+  if(m){ const mo = MONS[m[2].toLowerCase()]; let y = m[3] ? +m[3] : today.getFullYear(); let d = new Date(y, mo, +m[1], 12); if(!m[3] && d < addDays(today,-30)) d = new Date(y+1, mo, +m[1], 12); return {d, len:m.index+m[0].length, at:m.index}; }
+  return null;
+}
+function gcalParse(raw){
+  const today = new Date(); today.setHours(12,0,0,0);
+  const it = {kind:'termin', prio:'C', date:'', end:'', time:'', dur:'60', loc:'', text:'', rem:'', link:''};
+  const links = raw.match(/https?:\/\/[^\s<>"]+/g) || [];
+  it.link = links.find(l=>/calendar|goo\.gl|google/i.test(l)) || links[0] || '';
+  // Vorlagen-Link mit Daten (calendar.google.com/...?action=TEMPLATE&text=…&dates=…)
+  for(const l of links){ try{ const u = new URL(l), q = u.searchParams;
+    if(q.get('text') || q.get('dates')){ it.text = q.get('text') || ''; it.loc = q.get('location') || '';
+      const ds = (q.get('dates')||'').split('/'), pt = s=>{ const m = s.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/); if(!m) return null; return m[4] ? (m[7] ? new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])) : new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5])) : {day:new Date(+m[1],+m[2]-1,+m[3],12)}; };
+      const a = pt(ds[0]||''), b = pt(ds[1]||'');
+      if(a && a.day){ it.date = ymd(a.day); it.dur = 'day'; if(b && b.day){ const e = addDays(b.day,-1); if(ymd(e) > it.date) it.end = ymd(e); } }
+      else if(a){ it.date = ymd(a); it.time = pad(a.getHours())+':'+pad(a.getMinutes()); if(b && !b.day){ it.dur = String(Math.max(15, Math.round((b-a)/60000))); if(ymd(b) > it.date && (b-a) > 86400000) it.end = ymd(b); } }
+      return it; } }catch(e){} }
+  // Text aus der Termin-Ansicht oder dem Teilen-Menü
+  const lines = raw.replace(/https?:\/\/\S+/g,'').split(/\n+/).map(l=>l.replace(/[•·]/g,' · ').replace(/\s+/g,' ').trim()).filter(l=>l && !GJUNK.test(l));
+  let di = -1;
+  for(let i=0;i<lines.length;i++){ const L = lines[i], dt = gcalDateFrom(L, today); if(!dt) continue; di = i; it.date = ymd(dt.d);
+    const rest = L.slice(dt.len);
+    const tr = rest.match(/(\d{1,2})[:.](\d{2})\s*(?:uhr)?\s*(?:–|-|bis)\s*(?:(\d{1,2})\.\s*(?:\d{1,2}\.|[a-zä]+\.?)?\s*)?(\d{1,2})[:.](\d{2})/i) || L.match(/(\d{1,2})[:.](\d{2})\s*(?:uhr)?\s*(?:–|-|bis)\s*()(\d{1,2})[:.](\d{2})/i);
+    const t1 = tr ? null : (rest.match(/(\d{1,2})[:.](\d{2})/) || L.slice(0, dt.at).match(/(\d{1,2})[:.](\d{2})/));
+    if(tr){ it.time = pad(+tr[1])+':'+tr[2]; const mins = (+tr[4]*60 + +tr[5]) - (+tr[1]*60 + +tr[2]); it.dur = String(mins > 0 ? mins : mins + 1440); }
+    else if(t1){ it.time = pad(+t1[1])+':'+t1[2]; }
+    else it.dur = 'day';
+    const d2 = gcalDateFrom(rest.replace(/\d{1,2}[:.]\d{2}/g,''), today); if(d2 && ymd(d2.d) > it.date){ it.end = ymd(d2.d); if(!it.time) it.dur = 'day'; }
+    if(/ganztägig/i.test(L)) { it.time = ''; it.dur = 'day'; }
+    break; }
+  const others = lines.filter((_,i)=>i!==di);
+  const ti = di > 0 ? di-1 : 0;
+  it.text = (di > 0 ? lines[ti] : others[0] || '').trim();
+  if(di >= 0){ const after = lines.slice(di+1).filter(l=>l!==it.text); if(after[0] && after[0].length <= 60 && !/[.!?]$/.test(after[0]) && after.length >= 1 && !/^(treffen|bitte|hinweis|beschreibung)/i.test(after[0])) it.loc = after[0]; }
+  if(!it.text && it.link) it.text = '';
+  return it;
+}
+function openPaste(pre){
+  openModal('📋 Termin einfügen', `<div class="note">Termin aus dem Google Kalender übernehmen: In der Kalender-App den Termin öffnen und den Text (Titel, Datum, Uhrzeit, Ort) kopieren – oder dort „Über Link einladen“ bzw. Teilen wählen und den Text hier einfügen. Ein Kalender-Link wird beim Eintrag gespeichert.</div>
+    <textarea id="pin" style="width:100%;min-height:150px;font-size:15px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="Hier einfügen …">${esc(pre||'')}</textarea>
+    <div class="ebtn"><button class="btn" id="pclip">📋 Aus Zwischenablage</button><button class="btn pri" id="pgo">Auswerten</button><button class="btn" id="pno">Abbrechen</button></div>`);
+  $('#pno').onclick = closeModal;
+  $('#pclip').onclick = async ()=>{ try{ $('#pin').value = await navigator.clipboard.readText(); }catch(e){ toast('Zwischenablage nicht lesbar – bitte lange tippen und „Einfügen“ wählen.'); } };
+  $('#pgo').onclick = ()=>{ const raw = $('#pin').value.trim(); if(!raw){ toast('Bitte zuerst Text oder Link einfügen.'); return; }
+    const it = gcalParse(raw);
+    if(!it.date && !it.text){ toast('Aus dem Link allein gibt Google keine Termindaten heraus – bitte Titel, Datum und Uhrzeit ergänzen.'); }
+    if(!it.date) it.date = ymd(new Date());
+    vReview([it], raw, '📋 Termin übernehmen'); };
+  if(pre) setTimeout(()=>$('#pgo').click(), 50);
+}
+
+function vReview(items, raw, title){
   if(!items.length){ toast('Nichts erkannt – bitte nochmal.'); return; }
   const fs = 'padding:5px;border:1px solid #ccc;border-radius:6px;font-size:14px';
   const row = (it,i)=>`<div class="li ap vrow" data-i="${i}" style="flex-wrap:wrap;gap:6px;align-items:center">
@@ -2030,16 +2088,16 @@ function vReview(items, raw){
     <input class="mt" data-x value="${esc(it.text)}" style="flex:1;min-width:170px;font-family:Caveat,cursive;font-size:20px;color:var(--ink);${fs}">
     <input data-l value="${esc(it.loc)}" placeholder="📍 Ort" style="width:110px;${fs}">
     <select data-r title="Erinnerung" style="${fs}">${REMS.map(([v,l])=>`<option value="${v}"${v===(it.rem||'1440')?' selected':''}>🔔 ${l}</option>`).join('')}</select>
-    <input type="hidden" data-u value="${it.dur}"></div>`;
+    <input type="hidden" data-u value="${it.dur}"><input type="hidden" data-g value="${esc(it.link||'')}">${it.link?`<span class="small" title="${esc(it.link)}">🔗 Kalender-Link wird gespeichert</span>`:''}</div>`;
   const cal = S.settings.cal || 'google';
-  openModal('Gesprochenes übernehmen', `<div class="note">Das habe ich verstanden. Haken = übernehmen. Art, Datum, Uhrzeit und Text kannst du noch ändern.</div>
+  openModal(title || 'Gesprochenes übernehmen', `<div class="note">Das habe ich verstanden. Haken = übernehmen. Art, Datum, Uhrzeit und Text kannst du noch ändern.</div>
     <div class="small" style="margin-bottom:6px">„${esc(raw)}“</div>
     ${items.map(row).join('')}
-    ${cal!=='none'?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
-    <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button><button class="btn" id="vagain">🎤 nochmal</button><button class="btn" id="vno2">Abbrechen</button></div>`);
+    ${cal!=='none' && !title?`<label class="erow"><input type="checkbox" id="vcal"> Termine gleich in den Kalender eintragen (${cal==='google'?'Google Kalender':'Kalenderdatei'})</label>`:''}
+    <div class="ebtn"><button class="btn pri" id="vok">Übernehmen</button>${title?'':'<button class="btn" id="vagain">🎤 nochmal</button>'}<button class="btn" id="vno2">Abbrechen</button></div>`);
   const sync = r=>{ const k = r.querySelector('[data-k]').value; r.querySelector('[data-p]').style.display = (k==='aufgabe')?'':'none'; r.querySelector('[data-aw]').style.display = (k==='termin')?'inline-flex':'none'; r.querySelector('[data-t]').style.display = (k==='termin' && !r.querySelector('[data-all]').checked)?'':'none'; r.querySelector('[data-l]').style.display = (k==='termin'||k==='tag')?'':'none'; r.querySelector('[data-r]').style.display = (k==='termin')?'':'none'; r.querySelector('[data-ew]').style.display = (k==='termin'||k==='tag')?'inline-flex':'none'; r.querySelector('[data-d]').style.display = (k==='erledigt')?'none':''; };
   document.querySelectorAll('#mBody .vrow').forEach(r=>{ sync(r); r.querySelector('[data-all]').onchange = ()=>sync(r); r.querySelector('[data-k]').onchange = ()=>{ if(r.querySelector('[data-k]').value==='notiz') r.querySelector('[data-p]').value = 'N'; sync(r); }; });
-  $('#vno2').onclick = closeModal; $('#vagain').onclick = ()=>openVoice(true);
+  $('#vno2').onclick = closeModal; if($('#vagain')) $('#vagain').onclick = ()=>openVoice(true);
   $('#vok').onclick = ()=>{
     let n = 0; const evs = [], miss = [];
     document.querySelectorAll('#mBody .vrow').forEach(r=>{
@@ -2058,9 +2116,10 @@ function vReview(items, raw){
       let s;
       if(ex && ex.t){ ex.t += ' · ' + t; s = ex; } else { s = D.slots[key] = {t, c:'', done:false}; }
       if(loc) s.loc = loc;
+      const lk = r.querySelector('[data-g]') && r.querySelector('[data-g]').value; if(lk) s.link = lk;
       const e2 = r.querySelector('[data-e]').value;
       if(e2 && e2 > date && s.t===t){ s.end = e2; s.grp = uid(); }
-      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal, rem: r.querySelector('[data-r]').value, ...(s.end?{end:s.end}:{})}; evs.push([date, s]); }
+      if(k==='termin'){ s.ev = {time: tm || guessTime(t, key), dur: tm ? (r.querySelector('[data-u]').value||'60') : 'day', loc, cal, rem: r.querySelector('[data-r]').value, ...(s.end?{end:s.end}:{})}; if(title){ s.ev.cal = 'none'; s.ev.sent = 'import'; } evs.push([date, s]); }
       if(s.end) makeParts(date, s.end, s, key);
       n++;
     });
@@ -2086,6 +2145,10 @@ function vDone(text){
   b.addEventListener('pointerdown', e=>e.preventDefault()); b.onclick = vFab; document.body.appendChild(b);
   const h = document.createElement('button'); h.id = 'bVoice'; h.textContent = '🎤 Sprechen'; h.onclick = ()=>openVoice(true);
   $('#bPhoto').before(h);
+  const pb = document.createElement('button'); pb.id = 'bPaste'; pb.textContent = '📋 Einfügen'; pb.title = 'Termin aus Google Kalender einfügen'; pb.onclick = ()=>openPaste(); $('#bPhoto').before(pb);
+  // vom Android-Teilen-Menü (installierte App): ?title=…&text=…&url=…
+  const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
+  if(shared){ history.replaceState(null, '', location.pathname); setTimeout(()=>openPaste(shared), 400); }
 })();
 if(ghCfg()) ghPull(); else ghSet('off','Nur im Browser gespeichert');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
