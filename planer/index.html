@@ -181,6 +181,52 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .vmic.rec{animation:vpulse 1s infinite;background:#e74c3c}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 #e74c3caa}70%{box-shadow:0 0 0 16px #e74c3c00}100%{box-shadow:0 0 0 0 #e74c3c00}}
 @media print{#vfab{display:none}}
+
+/* v31 Notizen + Quartal */
+.box.wide{max-width:min(1700px,98vw)}
+.hand{font-family:'Caveat','Segoe Print',cursive;color:var(--ink)}
+.nover{border:1px solid #9aa1ab;border-radius:4px 24px 4px 4px;padding:10px 14px 14px;background:var(--paper)}
+.nhead h3{margin:0 0 8px;font-weight:500;font-size:22px;color:#333}.nhead h3 span{font-size:15px;color:#555;margin-left:8px}
+.ncols,.nrow{display:grid;grid-template-columns:52px 1fr 120px;gap:10px;align-items:end}
+.ncols{font-size:11px;color:#777;padding-bottom:2px}.ncols em{color:var(--red);font-style:normal;font-weight:700}
+.nrow{min-height:36px;border-bottom:1px solid #8f969f;cursor:pointer;padding:2px 0}
+.nrow .nn{font-size:16px;color:#333}.nrow .nt{font-family:'Caveat',cursive;font-size:21px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow .nt b{font-weight:600}.nrow .nt i{font-style:normal;opacity:.75}.nrow .nd{font-family:'Caveat',cursive;font-size:19px;color:var(--ink);border-left:1px solid #ccc;padding-left:6px}
+.nrow:hover{background:#f3f1e8}.nrow.empty .nn{color:#999}
+.npage{border:1px solid #9aa1ab;border-radius:4px;padding:10px 14px;background:var(--paper)}
+.nph{display:flex;gap:10px;align-items:flex-end;border-bottom:1px solid #8f969f;padding-bottom:4px;flex-wrap:wrap}
+.nph .big{font-size:24px;color:#333}.nph input{border:0;background:transparent;outline:none}
+#ntit{flex:1;min-width:160px;font-size:28px}#ndat{font-size:14px;color:var(--ink);width:140px}
+textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-height:34px;padding:2px 4px 0 18px;min-height:420px;
+ background:repeating-linear-gradient(transparent 0 33px,#c9ced6 33px 34px),linear-gradient(90deg,transparent 8px,#b9c0ca 8px 9px,transparent 9px);background-attachment:local;background-color:transparent}
+.qtop{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.qtitle{display:flex;align-items:center;gap:8px;border:1px solid #9aa1ab;border-radius:4px 22px 4px 4px;padding:4px 16px}
+.qq{font-size:44px;font-weight:300;color:#333}.ql{font-size:15px;line-height:1.15;color:#333;text-align:center}.ql small{display:block;color:var(--red);font-size:12px}
+.qnav{margin:0}
+.qboxes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.qbox{position:relative;border:1px solid #9aa1ab;border-radius:4px 18px 4px 4px;background:var(--paper)}
+.qbox .qi{position:absolute;left:8px;top:5px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.qbox textarea{width:100%;min-height:64px;border:0;background:transparent;outline:none;resize:vertical;font-size:19px;padding:4px 8px 4px 32px}
+.qmon{display:flex;gap:6px;border-top:1px solid #9aa1ab;padding:8px 0}
+.qmlab{flex:0 0 64px}.qmlab b{display:block;color:var(--red);font-size:20px}.qmlab small{color:var(--red);font-size:10px}
+.qscroll{flex:1;display:flex;gap:0;overflow-x:auto;padding-bottom:4px}
+.qw{flex:1 0 auto;display:flex;flex-direction:column;border-left:2px solid #7b8189}
+.qtab{position:relative;min-height:44px;margin:0 4px 3px;border:1px solid #aab0b8;border-bottom:0;border-radius:2px 14px 0 0;padding:2px 5px;cursor:pointer;overflow:hidden;background:#fff}
+.qkw{position:absolute;right:4px;top:-6px;font-size:38px;font-weight:800;color:#0000000f;pointer-events:none}
+.qt{position:relative;font-family:'Caveat',cursive;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.qdays{display:flex;flex:1}
+.qd{flex:1 0 48px;width:48px;min-height:150px;display:flex;flex-direction:column;border-right:1px dashed #e0a49b;background:repeating-linear-gradient(transparent 0 21px,#e6e8ec 21px 22px);cursor:pointer}
+.qd.sa{background-color:#eceef1}.qd.so{background-color:#d9dce1;border-right:1px solid #9aa1ab}.qd.out{opacity:.35;cursor:default}
+.qd.today{outline:2px solid var(--red);outline-offset:-2px}
+.qents{flex:1;padding:2px;display:flex;flex-direction:column;gap:2px}
+.qe{font-size:10.5px;line-height:1.2;color:#222;background:#fff;border:1px solid #c8ccd3;border-left:3px solid #8a9099;border-radius:3px;padding:1px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}
+.qe.ev{border-left-color:var(--red);background:#fff7f5}.qe b{display:block;color:var(--red);font-size:10px}
+.qe.done{text-decoration:line-through;opacity:.6}
+.qe.c-yellow{background:#fff7a8}.qe.c-blue{background:#c4effb}.qe.c-green{background:#d2f7c8}.qe.c-pink{background:#ffd6ec}
+.qlab{text-align:center;background:#f6dede;border-top:1px solid #d9a9a2;font-size:10px;color:#666;line-height:1.15;padding:2px 0}
+.qlab b{display:block;font-size:12px;color:#444}.qd.sa .qlab{background:#e9d3d3}.qd.so .qlab{background:#cfb5b5}.qd.hol .qlab b{color:var(--red)}
+.qhol{font-size:8.5px;line-height:1.1;color:#777;text-align:center;min-height:10px;padding:1px}
+@media(max-width:700px){.qboxes{grid-template-columns:1fr}.qmon{flex-direction:column}.qmlab{flex:none}}
 </style>
 </head>
 <body>
@@ -193,6 +239,8 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
   <input type="date" id="jump" title="Zu Datum springen">
   <button id="bYear">Jahr</button>
   <button id="bLists">Listen</button>
+  <button id="bNotes">Notizen</button>
+  <button id="bQuart">Quartal</button>
   <button id="bPhoto">📷 Foto</button>
   <button id="bMore">⋯ Mehr</button>
   <button id="bVers">Versionen</button>
@@ -214,8 +262,9 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'30', file:'planer-30.html'};
+const APP = {version:'31', file:'planer-31.html'};
 const VERSIONS = [
+  {v:'31', date:'21.12.2026', text:'Zwei neue Bereiche oben: „Notizen“ – Übersicht Listen und Notizen wie im Papierplaner (#01, #02 … mit Thema / Notizen und Datum, je 18 pro Seite), jede Nummer öffnet eine linierte Notizseite. „Quartal“ – Quartal beobachten: drei Monate als Zeitleiste mit Wochenreitern (KW, offene Prio-A- und 📌-Aufgaben), allen Tagen mit ihren Terminen und Einträgen, Feiertagen und den Feldern ❗ / ＋ / －; Eintrag antippen bearbeitet ihn, leere Stelle legt einen neuen an.'},
   {v:'30', date:'20.12.2026', text:'Listen-Filter „🎂 Geburtstage“: alle Einträge / ohne Geburtstage / nur Geburtstage – gilt für offene Aufgaben, Termine, Suche und die .ics-Ausgabe. Erkannt an 🎂🎁🥳 oder Wörtern wie „Geburtstag“, „Geb.“, „Birthday“, „wird 50“.'},
   {v:'29', date:'20.12.2026', text:'Termine: Haken „Ganztägig“ wie im Google Kalender – blendet Beginn und Dauer aus; auch in der Prüfliste der Spracheingabe.'},
   {v:'28', date:'20.12.2026', text:'Mehrtägige Einträge: im Eingabefenster „📆 bis“ (leer = nur dieser Tag); der Eintrag erscheint an jedem Tag des Zeitraums (↔), als Termin wird ein durchgehender Kalendertermin angelegt. Per Sprache: „vom 27. bis 30. Dezember …“, „27.12. bis 30.12. …“, „Montag bis Mittwoch …“.'},
@@ -905,8 +954,8 @@ $('#jump').onchange = e=>{ if(e.target.value){ curMon = monday(parseD(e.target.v
 
 /* ===== Dialoge ===== */
 const modal = $('#modal');
-function openModal(title, html){ $('#mBody').onclick = null; $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
-function closeModal(){ modal.classList.add('hidden'); $('#mBody').innerHTML = ''; }
+function openModal(title, html){ $('#mBody').onclick = null; $('#modal .box').classList.remove('wide'); $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
+function closeModal(){ modal.classList.add('hidden'); $('#mBody').innerHTML = ''; if(typeof qReturn!=='undefined' && qReturn){ qReturn = false; setTimeout(openQuarter, 0); } }
 $('#mClose').onclick = closeModal;
 modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
 function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px #0006'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
@@ -1184,6 +1233,102 @@ function renderList(){
   L.innerHTML = h;
 }
 $('#bLists').onclick = openLists;
+
+/* ===== Listen & Notizen (#01, #02 …) ===== */
+const NPP = 18; let notePage = 0, noteRet = null;
+const NL = () => (S.lists ||= []);
+const nNum = n => '#' + String(n).padStart(2,'0');
+const dDE = d => d ? d.split('-').reverse().join('.') : '';
+function wideBox(on){ $('#modal .box').classList.toggle('wide', !!on); }
+function openNotes(page){
+  if(page!=null) notePage = page;
+  const L = NL(), maxN = L.reduce((m,x)=>Math.max(m,x.n),0), pages = Math.max(1, Math.ceil((maxN+1)/NPP));
+  if(notePage>=pages) notePage = pages-1;
+  const a = notePage*NPP+1, b = a+NPP-1;
+  let rows = '';
+  for(let n=a;n<=b;n++){ const x = L.find(e=>e.n===n), first = x ? (x.text||'').split('\n').find(l=>l.trim())||'' : '';
+    rows += `<div class="nrow${x?'':' empty'}" data-nn="${n}"><span class="nn">${nNum(n)}</span><span class="nt">${x?`<b>${esc(x.title||'(ohne Thema)')}</b>${first?` <i>/ ${esc(first.slice(0,80))}</i>`:''}`:''}</span><span class="nd">${x?dDE(x.date):''}</span></div>`; }
+  openModal('Listen und Notizen', `<div class="nover"><div class="nhead"><h3>Übersicht Listen und Notizen <span>${nNum(a)} – ${nNum(b)}</span></h3>
+     <div class="ncols"><span class="nn"></span><span class="nt"><em>Thema</em> / Notizen</span><span class="nd"><em>Datum</em></span></div></div>${rows}</div>
+   <div class="seg" style="margin-top:12px">${[...Array(pages)].map((_,i)=>`<button data-np="${i}" class="${i===notePage?'on':''}">${nNum(i*NPP+1)}–${nNum(i*NPP+NPP)}</button>`).join('')}<button data-nnew="1">＋ Neue Notiz ${nNum(maxN+1)}</button></div>
+   <div class="small">Tippe auf eine Nummer, um die Seite zu öffnen oder eine neue anzulegen.</div>`);
+  wideBox(false);
+  $('#mBody').onclick = e=>{ const r = e.target.closest('[data-nn]'), p = e.target.closest('[data-np]'), nw = e.target.closest('[data-nnew]');
+    if(r) openNote(+r.dataset.nn); else if(p) openNotes(+p.dataset.np); else if(nw) openNote(maxN+1); };
+}
+function openNote(n){
+  const L = NL(); let x = L.find(e=>e.n===n);
+  const isNew = !x; if(!x) x = {id:uid(), n, title:'', date:ymd(new Date()), text:''};
+  const maxN = L.reduce((m,y)=>Math.max(m,y.n),0);
+  openModal(`Notiz ${nNum(n)}`, `<div class="npage"><div class="nph"><span class="big">${nNum(n)}</span>
+      <input id="ntit" class="hand" placeholder="Thema" value="${esc(x.title)}"><input id="ndat" type="date" value="${x.date||''}"></div>
+      <textarea id="ntxt" class="hand lined" placeholder="Notizen …">${esc(x.text)}</textarea></div>
+    <div class="seg" style="margin-top:10px"><button data-nb="list">← Übersicht</button>${n>1?`<button data-nb="prev">‹ ${nNum(n-1)}</button>`:''}<button data-nb="next">${nNum(n+1)} ›</button><button data-nb="del" style="margin-left:auto">🗑 löschen</button></div>
+    <div class="small">Wird automatisch gespeichert. 🎤 diktiert ins Textfeld.</div>`);
+  wideBox(false);
+  const ta = $('#ntxt'); const grow = ()=>{ ta.style.height = 'auto'; ta.style.height = Math.max(420, ta.scrollHeight+30)+'px'; }; grow();
+  let tm = null;
+  const upd = ()=>{ x.title = $('#ntit').value; x.date = $('#ndat').value; x.text = ta.value;
+    const has = (x.title+x.text).trim(); const i = L.indexOf(x);
+    if(has && i<0){ L.push(x); L.sort((a,b)=>a.n-b.n); } else if(!has && i>=0 && isNew) L.splice(i,1);
+    clearTimeout(tm); tm = setTimeout(saveNow, 700); };
+  ['ntit','ndat','ntxt'].forEach(id=>$('#'+id).addEventListener('input', ()=>{ upd(); if(id==='ntxt') grow(); }));
+  $('#ndat').addEventListener('change', upd);
+  $('#mBody').onclick = e=>{ const b = e.target.closest('[data-nb]'); if(!b) return; clearTimeout(tm);
+    if(NL().includes(x)) saveNow();
+    const a = b.dataset.nb;
+    if(a==='list') openNotes(Math.floor((n-1)/NPP));
+    else if(a==='prev') openNote(n-1);
+    else if(a==='next') openNote(n+1);
+    else if(a==='del'){ if(!NL().includes(x) || confirm(`${nNum(n)} „${x.title||'ohne Thema'}“ wirklich löschen?`)){ const i = NL().indexOf(x); if(i>=0){ NL().splice(i,1); saveNow(); } openNotes(Math.floor((n-1)/NPP)); } }
+  };
+}
+$('#bNotes').onclick = ()=>openNotes();
+
+/* ===== Quartal beobachten ===== */
+let qView = null, qReturn = false;
+const qKey = (y,q) => `${y}-Q${q}`;
+function qEntries(ds){ const D = S.days[ds]; if(!D) return [];
+  const onlyEv = S.settings.qOnlyEv;
+  return Object.entries(D.slots||{}).filter(([,s])=>s.t && s.t.trim() && (!onlyEv || s.ev)).sort((a,b)=>{
+    const ta = a[1].ev&&a[1].ev.time || (String(hourKey(a[0])).padStart(2,'0')), tb = b[1].ev&&b[1].ev.time || (String(hourKey(b[0])).padStart(2,'0')); return String(ta).localeCompare(String(tb)); }); }
+function openQuarter(){
+  if(!qView){ const d = curMon || new Date(); qView = {y:addDays(d,3).getFullYear(), q:Math.floor(addDays(d,3).getMonth()/3)+1}; }
+  const {y,q} = qView, Q = (S.quarters ||= {})[qKey(y,q)] || {}, today = ymd(new Date());
+  let h = `<div class="qtop"><div class="qtitle"><span class="qq">Q${q}</span><span class="ql">Quartal<br>beobachten<small>${y}</small></span></div>
+    <div class="seg qnav"><button data-qn="-1">◀</button><button data-qn="0">Heute</button><button data-qn="1">▶</button>
+    <label class="small" style="display:flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" id="qonly"${S.settings.qOnlyEv?' checked':''}> nur 📅 Termine</label></div></div>
+    <div class="qboxes">${[['imp','❗','Wichtig'],['plus','＋','Gut gelaufen'],['minus','－','Verbessern']].map(([k,i,l])=>`<label class="qbox"><span class="qi">${i}</span><textarea class="hand" data-qf="${k}" placeholder="${l}">${esc(Q[k]||'')}</textarea></label>`).join('')}</div>`;
+  for(let m=(q-1)*3; m<q*3; m++){
+    const first = new Date(y,m,1,12), last = new Date(y,m+1,0,12);
+    let mon = monday(first), weeks = '';
+    while(mon <= last){
+      const iw = isoWeek(mon), W = S.weeks[wkKey(mon)], tops = W ? W.tasks.filter(t=>t.status==='open' && (t.prio==='A' || t.pin)).slice(0,3) : [];
+      let cols = '';
+      for(let i=0;i<7;i++){ const d = addDays(mon,i), ds = ymd(d), inM = d.getMonth()===m, hol = holiday(d), wd = d.getDay();
+        const ents = inM ? qEntries(ds) : [];
+        cols += `<div class="qd${inM?'':' out'}${wd===6?' sa':''}${wd===0?' so':''}${ds===today?' today':''}${hol?' hol':''}" data-qd="${ds}"${hol?` title="${esc(hol)}"`:''}>
+          <div class="qents">${ents.map(([k,s])=>`<div class="qe${s.ev?' ev':''}${s.c?' c-'+s.c:''}${s.done?' done':''}" data-qe="${ds}|${k}" title="${esc((s.ev&&s.ev.time&&s.ev.dur!=='day'?s.ev.time+' ':'')+s.t+(s.loc?' · '+s.loc:''))}">${s.ev&&s.ev.time&&s.ev.dur!=='day'&&!s.part?`<b>${esc(s.ev.time)}</b>`:''}${s.part?'↔ ':''}${esc(s.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''))}</div>`).join('')}</div>
+          <div class="qlab"><span>${DN[wd]}</span><b>${String(d.getDate()).padStart(2,'0')}</b></div>${inM&&hol?`<div class="qhol">${esc(hol)}</div>`:''}</div>`; }
+      weeks += `<div class="qw"><div class="qtab" data-qg="${ymd(mon)}"><span class="qkw">${iw.week}</span>${tops.map(t=>`<div class="qt">${t.pin?'📌':'A'} ${esc(t.text)}</div>`).join('')}</div><div class="qdays">${cols}</div></div>`;
+      mon = addDays(mon,7);
+    }
+    h += `<div class="qmon"><div class="qmlab"><b>${MN[m]}</b><small>${DN[first.getDay()]} 01 – ${DN[last.getDay()]} ${last.getDate()}</small></div><div class="qscroll">${weeks}</div></div>`;
+  }
+  h += `<div class="small" style="margin-top:8px">Antippen: Eintrag bearbeiten · leere Stelle eines Tages: neuer Eintrag · Wochenreiter: zur Woche.</div>`;
+  openModal(`Quartal ${q}/${y}`, h); wideBox(true);
+  $('#qonly').onchange = e=>{ S.settings.qOnlyEv = e.target.checked; persist(); openQuarter(); };
+  let tm = null;
+  $('#mBody').querySelectorAll('[data-qf]').forEach(ta=>ta.addEventListener('input', ()=>{ const o = (S.quarters[qKey(y,q)] ||= {}); o[ta.dataset.qf] = ta.value; clearTimeout(tm); tm = setTimeout(saveNow, 700); }));
+  $('#mBody').onclick = e=>{
+    const n = e.target.closest('[data-qn]'), en = e.target.closest('[data-qe]'), g = e.target.closest('[data-qg]'), dd = e.target.closest('[data-qd]');
+    if(n){ const v = +n.dataset.qn; if(v===0){ const t = new Date(); qView = {y:t.getFullYear(), q:Math.floor(t.getMonth()/3)+1}; } else { let qq = q+v, yy = y; if(qq<1){qq=4;yy--;} if(qq>4){qq=1;yy++;} qView = {y:yy,q:qq}; } openQuarter(); }
+    else if(en){ const [d,k] = en.dataset.qe.split('|'); qReturn = true; editSlot(d, k); }
+    else if(g){ curMon = monday(parseD(g.dataset.qg)); closeModal(); render(); scrollTo(0,0); }
+    else if(dd && !dd.classList.contains('out')){ const d = dd.dataset.qd, D = day(d); D.slots ||= {}; const k = pickKey(D, parseD(d), 8); if(k==null){ alert('An diesem Tag sind alle Zeilen belegt.'); return; } qReturn = true; editSlot(d, String(k)); }
+  };
+}
+$('#bQuart').onclick = ()=>{ qView = null; openQuarter(); };
 
 /* Jahresübersicht */
 let yearView = new Date().getFullYear();
