@@ -192,6 +192,8 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .quad.sm{display:inline-grid;width:14px;height:14px;background:#8a8f98;border:1px solid #8a8f98;border-radius:2px;vertical-align:-2px;margin-right:4px;box-sizing:border-box}.quad.sm i{background:#fff}
 .mkleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0 2px;padding:4px 0;border-bottom:1px dashed #ddd}
 .quad.lnq{flex:0 0 auto;width:15px;height:15px;margin:0 3px 0 0;align-self:center}
+.limp{border:1px solid #e2e2e2;border-radius:8px;padding:6px 10px;background:#fafafa}.lprev{max-height:50vh;overflow:auto;border:1px solid #e2e2e2;border-radius:8px}
+.lrow{display:flex;gap:6px;align-items:center;padding:4px 6px;border-bottom:1px solid #eee}.lrow input[data-lt]{flex:1;min-width:120px;padding:4px;border:1px solid #ccc;border-radius:5px}.lrow input[type=date]{padding:3px}
 .mkleg small{color:#888}.mkleg .mki{cursor:pointer}.mkleg .mki:hover{text-decoration:underline}
 .mkrow{flex-wrap:wrap;gap:6px}.mkq,.mkc{display:inline-flex;gap:4px}
 .mkq button{width:28px;height:28px;border:1px solid #bbb;border-radius:4px;background:#fff;padding:3px;cursor:pointer}
@@ -314,8 +316,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'44', file:'planer-44.html'};
+const APP = {version:'45', file:'planer-45.html'};
 const VERSIONS = [
+  {v:'45', date:'21.12.2026', text:'„📋 Einfügen“ → „📄 Liste einlesen“: ganze Listen von Terminen (z. B. Geburtstagslisten) auf einmal übernehmen – je Zeile Datum und Text, aus der Zwischenablage oder einer .txt/.csv-Datei. Eigenschaften für alle auf einmal: Geburtstagsliste (🎂, Alter in Klammern, für mehrere Jahre), Vorsatz/Zusatz, Termin oder Tageseintrag, Erinnerung, Farbe, 📌, 📊 Quartal und Tagesquadrat. Danach Vorschau zum Korrigieren und Abwählen; schon vorhandene Einträge werden erkannt.'},
   {v:'44', date:'21.12.2026', text:'Wochenreiter: Mehrtägige Einträge, die in eine spätere Woche hineinreichen (z. B. Osterferien 22.3.–3.4.), stehen jetzt auch im Reiter dieser Wochen – mit ↔, ihrem Tagesquadrat und „bis …“. Es gilt dieselbe Auswahl wie sonst (📌 oder „alle Einträge“).'},
   {v:'43', date:'21.12.2026', text:'Quartal beobachten: Mehrtägige Termine (und markierte Aufgaben mit von–bis) laufen jetzt als durchgehender Balken über alle ihre Tage, in derselben Farbe wie im Tagesquadrat – so sieht man auf einen Blick, wie lange sie dauern. Der Name steht am ersten Tag und am Wochenanfang; Antippen öffnet den Eintrag. Termine mit Quadrat-Markierung erscheinen dort automatisch.'},
   {v:'42', date:'21.12.2026', text:'Einträge mit Tagesquadrat-Markierung zeigen das kleine farbige Quadrat jetzt auch direkt vor dem Text in ihrer Zeile – so ist klar, zu welchem Eintrag das Feld im Quadrat gehört.'},
@@ -2163,11 +2166,88 @@ function gcalParse(raw){
   if(!it.text && it.link) it.text = '';
   return it;
 }
+/* ===== Listen einlesen (z. B. Geburtstagslisten): viele Termine auf einmal ===== */
+const LMON = {januar:1,jan:1,februar:2,feb:2,'märz':3,maerz:3,mrz:3,'mär':3,april:4,apr:4,mai:5,juni:6,jun:6,juli:7,jul:7,august:8,aug:8,september:9,sept:9,sep:9,oktober:10,okt:10,november:11,nov:11,dezember:12,dez:12};
+function listParseLine(line){
+  let L = line.replace(/\t/g,' ').trim(); if(!L) return null;
+  let d, m, y = null, at, len;
+  let r = L.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(r){ y = +r[1]; m = +r[2]; d = +r[3]; at = r.index; len = r[0].length; }
+  else if((r = L.match(/(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}|\d{2})(?!\d|[:.]\d))?/))){ d = +r[1]; m = +r[2]; if(r[3]){ y = +r[3]; if(y<100) y += y > 30 ? 1900 : 2000; } at = r.index; len = r[0].length; }
+  else if((r = L.match(/(\d{1,2})\.?\s*(januar|jan|februar|feb|märz|maerz|mrz|mär|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez)\.?(?:\s*(\d{4}))?/i))){ d = +r[1]; m = LMON[r[2].toLowerCase()]; if(r[3]) y = +r[3]; at = r.index; len = r[0].length; }
+  else return {bad:line};
+  if(!(m>=1 && m<=12 && d>=1 && d<=31)) return {bad:line};
+  let rest = (L.slice(0,at) + ' ' + L.slice(at+len)).trim();
+  let time = '', tr = rest.match(/(?:^|\s)(\d{1,2})[:.](\d{2})(?:\s*uhr)?(?=\s|$)/i);
+  if(tr && +tr[1] < 24){ time = pad(+tr[1])+':'+tr[2]; rest = rest.replace(tr[0],' '); }
+  rest = rest.replace(/^[\s;,:|\-–—*•]+|[\s;,:|\-–—]+$/g,'').replace(/\s{2,}/g,' ');
+  return {d, m, y, time, text: rest};
+}
+function openListImport(pre){
+  const thisY = new Date().getFullYear(), set = S.settings.listImp || {};
+  openModal('📄 Liste einlesen', `<div class="note">Eine Liste von Terminen auf einmal übernehmen, z. B. eine Geburtstagsliste. Je Zeile ein Termin mit Datum und Text – z. B. „Mike 12.03.1975“, „12. März Melli“, „2027-05-04; Zahnarzt; 10:30“. Text einfügen oder eine Datei (.txt, .csv) laden.</div>
+    <textarea id="lin" style="width:100%;min-height:140px;font-size:15px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="Mike 12.03.1975&#10;Melli 4. Mai&#10;Oma Leni 23.11.1941">${esc(pre||'')}</textarea>
+    <div class="ebtn" style="justify-content:flex-start"><button class="btn" id="lclip">📋 Aus Zwischenablage</button><label class="btn" style="cursor:pointer">📁 Datei laden<input type="file" id="lfile" accept=".txt,.csv,text/plain,text/csv" hidden></label></div>
+    <h4 style="margin:12px 0 4px">Eigenschaften für alle Einträge</h4>
+    <div class="limp">
+      <label class="erow"><input type="checkbox" id="lbday"${set.bday!==false?' checked':''}> 🎂 Geburtstagsliste (Vorsatz 🎂, Alter in Klammern, jedes Jahr)</label>
+      <div class="erow">Vorsatz <input id="lpre" value="${esc(set.pre ?? '🎂')}" style="width:70px;padding:5px;border:1px solid #ccc;border-radius:6px"> Zusatz hinten <input id="lsuf" value="${esc(set.suf ?? '')}" placeholder="z. B. Geburtstag" style="width:140px;padding:5px;border:1px solid #ccc;border-radius:6px"></div>
+      <div class="erow">Jahre: von <input id="ly0" type="number" value="${thisY}" style="width:80px"> bis <input id="ly1" type="number" value="${set.years ? thisY + set.years - 1 : thisY+1}" style="width:80px"> <span class="small">(Zeilen mit Jahr außerhalb der Geburtstagsliste: nur dieses Jahr)</span></div>
+      <div class="erow"><label><input type="radio" name="lkind" value="termin"${(set.kind||'termin')==='termin'?' checked':''}> 📅 Termin</label> <label><input type="radio" name="lkind" value="eintrag"${set.kind==='eintrag'?' checked':''}> ✎ Tageseintrag</label>
+        <span class="small">· ohne Uhrzeit in der Liste: ganztägig</span></div>
+      <div class="erow">🔔 <select id="lrem">${REMS.map(([v,n])=>`<option value="${v}"${(set.rem ?? '1440')===v?' selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="erow">Farbe</div>${colBtns(set.c||'')}
+      <label class="erow"><input type="checkbox" id="epin"${set.pin?' checked':''}> 📌 oben im Wochenreiter anzeigen</label>
+      <label class="erow"><input type="checkbox" id="eq"${set.q?' checked':''}> 📊 im Quartalsbeobachter anzeigen</label>
+      ${mkRow(set.mk, false)}
+    </div>
+    <div class="ebtn"><button class="btn pri" id="lgo">Vorschau</button><button class="btn" id="lno">Abbrechen</button></div>`);
+  let col = set.c || ''; colPick(c=>{ col = c; });
+  const bdSync = ()=>{ if($('#lbday').checked){ if(!$('#lpre').value) $('#lpre').value = '🎂'; } };
+  $('#lbday').onchange = bdSync;
+  $('#lno').onclick = closeModal;
+  $('#lclip').onclick = async ()=>{ try{ $('#lin').value = await navigator.clipboard.readText(); }catch(e){ toast('Zwischenablage nicht lesbar – bitte lange tippen und „Einfügen“ wählen.'); } };
+  $('#lfile').onchange = async e=>{ const f = e.target.files[0]; if(f) $('#lin').value = await f.text(); };
+  $('#lgo').onclick = ()=>{
+    const lines = $('#lin').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(!lines.length){ toast('Bitte zuerst eine Liste einfügen.'); return; }
+    const o = {bday:$('#lbday').checked, pre:$('#lpre').value.trim(), suf:$('#lsuf').value.trim(), y0:+$('#ly0').value||thisY, y1:+$('#ly1').value||thisY,
+      kind:document.querySelector('[name=lkind]:checked').value, all:true, rem:$('#lrem').value, c:col, pin:$('#epin').checked, q:qOn(), mk:mkRead(false)};
+    if(o.y1 < o.y0) o.y1 = o.y0; if(o.y1 - o.y0 > 9) o.y1 = o.y0 + 9;
+    S.settings.listImp = {bday:o.bday, pre:o.pre, suf:o.suf, years:o.y1-o.y0+1, kind:o.kind, rem:o.rem, c:o.c, pin:o.pin, q:o.q, mk:o.mk}; persist();
+    const rows = [], bad = [];
+    for(const l of lines){ const p = listParseLine(l); if(!p) continue; if(p.bad){ bad.push(p.bad); continue; }
+      const years = (o.bday || !p.y) ? Array.from({length:o.y1-o.y0+1}, (_,i)=>o.y0+i) : [p.y];
+      for(const yy of years){ const dt = new Date(yy, p.m-1, p.d, 12); if(dt.getMonth() !== p.m-1) continue;
+        let t = p.text || '(ohne Text)';
+        if(o.bday && p.y && p.y < yy) t += ` (${yy - p.y})`;
+        if(o.suf) t += ' ' + o.suf; if(o.pre) t = o.pre + ' ' + t;
+        const ds = ymd(dt), D = S.days[ds], dup = D && Object.values(D.slots||{}).some(x=>x && x.t && x.t.trim().toLowerCase() === t.toLowerCase());
+        rows.push({ds, t, time:p.time, dup}); } }
+    rows.sort((a,b)=>a.ds.localeCompare(b.ds));
+    openModal('📄 Liste einlesen – Vorschau', `<div class="note">${rows.length} Einträge erkannt${rows.some(r=>r.dup)?' – bereits vorhandene sind abgewählt':''}. Texte und Daten kannst du hier noch ändern.</div>
+      ${bad.length?`<div class="note" style="background:#fdecea">Nicht erkannt (kein Datum): ${bad.map(esc).join(' · ')}</div>`:''}
+      <div class="lprev">${rows.map((r,i)=>`<div class="lrow"><input type="checkbox" data-li="${i}"${r.dup?'':' checked'}><input type="date" data-ld="${i}" value="${r.ds}"><input data-lt="${i}" value="${esc(r.t)}"><input data-lh="${i}" value="${r.time}" placeholder="${o.all?'ganzt.':'Zeit'}" style="width:62px">${r.dup?'<span class="small">schon da</span>':''}</div>`).join('')}</div>
+      <div class="ebtn"><button class="btn pri" id="lok">✓ ${rows.length} übernehmen</button><button class="btn" id="lback">← zurück</button></div>`);
+    const upd = ()=>{ if(!$('#lok') || !$('.lprev')) return; const n = $('#mBody').querySelectorAll('[data-li]:checked').length; $('#lok').textContent = `✓ ${n} übernehmen`; };
+    $('.lprev').addEventListener('change', upd); upd();
+    $('#lback').onclick = ()=>openListImport(lines.join('\n'));
+    $('#lok').onclick = ()=>{ let n = 0;
+      rows.forEach((r,i)=>{ if(!$(`[data-li="${i}"]`).checked) return; const ds = $(`[data-ld="${i}"]`).value, t = $(`[data-lt="${i}"]`).value.trim(), tm = ($(`[data-lh="${i}"]`).value||'').trim().replace('.',':'); if(!ds || !t) return;
+        const dt = parseD(ds), D = day(ds); D.slots ||= {}; const timed = /^\d{1,2}:\d{2}$/.test(tm);
+        const key = pickKey(D, dt, timed ? +tm.split(':')[0] : 6); if(key==null) return;
+        const s = {t, c:o.c, done:false}; if(o.pin) s.pin = true; if(o.q) s.q = true; if(o.mk) s.mk = {...o.mk};
+        if(o.kind==='termin') s.ev = {time: timed ? pad(+tm.split(':')[0])+':'+tm.split(':')[1] : '', dur: timed ? '60' : 'day', cal:'none', sent:'import', rem:o.rem};
+        D.slots[key] = s; n++; });
+      saveNow(); closeModal(); render(); toast(`${n} Einträge übernommen.`); };
+  };
+}
+
 function openPaste(pre){
   openModal('📋 Termin einfügen', `<div class="note">Termin aus dem Google Kalender übernehmen: In der Kalender-App den Termin öffnen und den Text (Titel, Datum, Uhrzeit, Ort) kopieren – oder dort „Über Link einladen“ bzw. Teilen wählen und den Text hier einfügen. Ein Kalender-Link wird beim Eintrag gespeichert.</div>
     <textarea id="pin" style="width:100%;min-height:150px;font-size:15px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="Hier einfügen …">${esc(pre||'')}</textarea>
-    <div class="ebtn"><button class="btn" id="pclip">📋 Aus Zwischenablage</button><button class="btn pri" id="pgo">Auswerten</button><button class="btn" id="pno">Abbrechen</button></div>`);
-  $('#pno').onclick = closeModal;
+    <div class="ebtn"><button class="btn" id="pclip">📋 Aus Zwischenablage</button><button class="btn pri" id="pgo">Auswerten</button><button class="btn" id="plist">📄 Liste einlesen (viele Termine)</button><button class="btn" id="pno">Abbrechen</button></div>`);
+  $('#pno').onclick = closeModal; $('#plist').onclick = ()=>openListImport($('#pin').value.trim());
   $('#pclip').onclick = async ()=>{ try{ $('#pin').value = await navigator.clipboard.readText(); }catch(e){ toast('Zwischenablage nicht lesbar – bitte lange tippen und „Einfügen“ wählen.'); } };
   $('#pgo').onclick = ()=>{ const raw = $('#pin').value.trim(); if(!raw){ toast('Bitte zuerst Text oder Link einfügen.'); return; }
     const it = gcalParse(raw);
