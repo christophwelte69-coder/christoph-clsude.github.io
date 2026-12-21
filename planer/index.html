@@ -191,7 +191,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .sun .lbl .quad{display:inline-grid;width:14px;height:14px;vertical-align:-1px;background:#ccc;margin-right:4px}.sun .lbl .quad i{background:#fff}
 .quad.sm{display:inline-grid;width:12px;height:12px;background:#bbb;vertical-align:-1px;margin-right:4px}.quad.sm i{background:#fff}
 .mkleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0 2px;padding:4px 0;border-bottom:1px dashed #ddd}
-.mkleg small{color:#888}
+.mkleg small{color:#888}.mkleg .mki{cursor:pointer}.mkleg .mki:hover{text-decoration:underline}
 .mkrow{flex-wrap:wrap;gap:6px}.mkq,.mkc{display:inline-flex;gap:4px}
 .mkq button{width:28px;height:28px;border:1px solid #bbb;border-radius:4px;background:#fff;padding:3px;cursor:pointer}
 .mkq button i{display:block;width:100%;height:100%;background:linear-gradient(#ddd,#ddd)}
@@ -307,8 +307,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'40', file:'planer-40.html'};
+const APP = {version:'41', file:'planer-41.html'};
 const VERSIONS = [
+  {v:'41', date:'21.12.2026', text:'Mehrtägige Termine mit Tagesquadrat-Markierung stehen nur noch am ersten Tag in den Zeilen – an den übrigen Tagen zeigt das farbige Feld im Quadrat den Termin, die Legende oben erklärt ihn (antippen öffnet ihn). Wird die Markierung entfernt, erscheinen die Folgetage wieder als Einträge.'},
   {v:'40', date:'21.12.2026', text:'Tagesquadrat mit Farben: Jeder Termin, Tages-Eintrag, jede Aufgabe und Notiz kann im Eingabefenster eines der 4 Felder des Tagesquadrats (oben links/rechts, unten links/rechts) und eine Farbe bekommen. Das Feld wird an allen Tagen des Eintrags eingefärbt (bei mehrtägigen Terminen über den ganzen Zeitraum, bei Aufgaben von–bis wählbar). Oben auf der Seite erklärt eine kleine Legende, welche Farbe zu welchem Eintrag gehört.'},
   {v:'39', date:'21.12.2026', text:'Ganztägige Termine und die Tage mehrtägiger Einträge stehen jetzt immer oben am Tag (statt in der untersten Zeile), markiert mit ☀ statt einer Uhrzeit. Bestehende Einträge werden automatisch nach oben sortiert; was dort stand, rückt in die nächste freie Zeile.'},
   {v:'38', date:'21.12.2026', text:'Neuer Knopf „📋 Einfügen“: Termin aus dem Google Kalender übernehmen – Text aus der Termin-Ansicht (Titel, Datum, Uhrzeit von–bis, Ort) oder ein Kalender-Link einfügen; Vorlagen-Links mit Daten werden komplett gelesen. Danach wie beim Sprechen prüfen und korrigieren. Der Link wird beim Termin gespeichert („🔗 Im Google Kalender öffnen“). Als installierte App erscheint der Planer außerdem im Android-Teilen-Menü.'},
@@ -649,7 +650,12 @@ function allDayTop(){ let ch = false;
     items.forEach((it,i)=>{ if(i < want.length) sl[want[i]] = it; else { const free = order.concat(['n']).find(x=>!(sl[x] && sl[x].t)); if(free) sl[free] = it; } });
     ch = true; }
   return ch; }
-function saveNow(){ touch(); clearTimeout(saveT); if(allDayTop()) setTimeout(()=>{ try{ render(); }catch(e){} }, 0); localStorage.setItem(KEY, JSON.stringify(S)); }
+function mkParts(){ let ch = false; const marked = new Set(), mains = [];
+  for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const k in sl){ const x = sl[k]; if(x && x.grp && !x.part && x.end){ mains.push([d,k,x]); if(x.mk) marked.add(x.grp); } } }
+  if(marked.size) for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const k in sl) if(sl[k] && sl[k].part && marked.has(sl[k].grp)){ delete sl[k]; ch = true; } }
+  for(const [d,k,x] of mains) if(!x.mk){ let has = false; for(const dd in S.days){ if(dd<=d || dd>x.end) continue; const sl = S.days[dd].slots||{}; if(Object.values(sl).some(y=>y && y.part && y.grp===x.grp)){ has = true; break; } } if(!has && x.end > d){ makeParts(d, x.end, x, k); ch = true; } }
+  return ch; }
+function saveNow(){ touch(); clearTimeout(saveT); if(mkParts() | allDayTop()) setTimeout(()=>{ try{ render(); }catch(e){} }, 0); localStorage.setItem(KEY, JSON.stringify(S)); }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 
 /* ===== Speicherung auf GitHub (privates Daten-Repository) ===== */
@@ -691,6 +697,7 @@ function mkRow(mk, task){ mk = mk || {};
     <span class="mkc">${MKCOL.map(([c,n])=>`<button type="button" data-mkc="${c}" title="${n}" style="background:${c}" class="${mk.c===c?'on':''}"></button>`).join('')}<button type="button" data-mkc="" title="keine Markierung" class="${mk.c?'':'on'}">✕</button></span>
     ${task?`<span class="small">von <input type="date" id="mkf" value="${mk.from||def[0]}"> bis <input type="date" id="mkt" value="${mk.to||def[1]}"></span>`:''}
     <input type="hidden" id="mkqv" value="${mk.c?mk.q:0}"><input type="hidden" id="mkcv" value="${mk.c||''}"></div>`; }
+document.addEventListener('click', e=>{ const li = e.target.closest('[data-mke],[data-mkt]'); if(li){ if(li.dataset.mkt) editTask(li.dataset.mkt); else { const [d,k] = li.dataset.mke.split('|'); editSlot(d,k); } return; } });
 document.addEventListener('click', e=>{ const q = e.target.closest('[data-mkq]'), c = e.target.closest('[data-mkc]'); if(!q && !c) return; const row = e.target.closest('.mkrow'); if(!row) return;
   if(q){ $('#mkqv').value = q.dataset.mkq; row.querySelectorAll('[data-mkq]').forEach(b=>b.classList.toggle('on', b===q)); if(!$('#mkcv').value){ $('#mkcv').value = MKCOL[4][0]; row.querySelectorAll('[data-mkc]').forEach(b=>b.classList.toggle('on', b.dataset.mkc===MKCOL[4][0])); } }
   if(c){ $('#mkcv').value = c.dataset.mkc; row.querySelectorAll('[data-mkc]').forEach(b=>b.classList.toggle('on', b===c)); row.querySelectorAll('[data-mkq]').forEach(b=>b.classList.toggle('on', !!c.dataset.mkc && b.dataset.mkq===$('#mkqv').value)); }
@@ -699,8 +706,8 @@ function mkRead(task){ const c = $('#mkcv') && $('#mkcv').value; if(!c) return n
   if(task){ o.from = $('#mkf').value; o.to = $('#mkt').value || o.from; if(o.to < o.from) [o.from, o.to] = [o.to, o.from]; } return o; }
 // alle Markierungen, die einen Tag betreffen: [{q,c,text}]
 function mkOfDay(ds){ const out = [];
-  for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const x of Object.values(sl)){ if(!x || !x.mk || x.part || !x.t) continue; const end = x.end || d; if(ds >= d && ds <= end) out.push({...x.mk, text:x.t, from:d, to:end}); } }
-  for(const wkk in S.weeks) for(const t of S.weeks[wkk].tasks||[]) if(t.mk && t.mk.from && ds >= t.mk.from && ds <= t.mk.to && t.status!=='dropped') out.push({...t.mk, text:t.text});
+  for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const x of Object.values(sl)){ if(!x || !x.mk || x.part || !x.t) continue; const end = x.end || d; if(ds >= d && ds <= end) out.push({...x.mk, text:x.t, from:d, to:end, d, k:Object.keys(sl).find(kk=>sl[kk]===x)}); } }
+  for(const wkk in S.weeks) for(const t of S.weeks[wkk].tasks||[]) if(t.mk && t.mk.from && ds >= t.mk.from && ds <= t.mk.to && t.status!=='dropped') out.push({...t.mk, text:t.text, tid:t.id});
   return out; }
 function mkQuad(ds){ const m = mkOfDay(ds), f = [0,1,2,3].map(i=>m.find(x=>x.q===i));
   return `<span class="quad">${f.map((x,i)=>`<i class="q${i}"${x?` style="background:${x.c}" title="${esc(x.text)}"`:''}></i>`).join('')}</span>`; }
@@ -708,7 +715,7 @@ function mkLegend(days){ const seen = new Map();
   days.forEach(d=>mkOfDay(ymd(d)).forEach(x=>{ const key = x.c+'|'+x.q+'|'+x.text; if(!seen.has(key)) seen.set(key, x); }));
   if(!seen.size) return '';
   const dm = s => s ? s.slice(8,10).replace(/^0/,'')+'.'+s.slice(5,7).replace(/^0/,'')+'.' : '';
-  return `<div class="mkleg">${[...seen.values()].map(x=>`<span><span class="quad sm">${[0,1,2,3].map(i=>`<i class="q${i}"${i===x.q?` style="background:${x.c}"`:''}></i>`).join('')}</span>${esc(x.text.replace(/^\s*\d{1,2}[:.]\d{2}\s*/,''))}${x.from&&x.to&&x.to!==x.from?` <small>${dm(x.from)}–${dm(x.to)}</small>`:''}</span>`).join('')}</div>`; }
+  return `<div class="mkleg">${[...seen.values()].map(x=>`<span class="mki" ${x.tid?`data-mkt="${x.tid}"`:`data-mke="${x.d}|${x.k}"`} title="bearbeiten"><span class="quad sm">${[0,1,2,3].map(i=>`<i class="q${i}"${i===x.q?` style="background:${x.c}"`:''}></i>`).join('')}</span>${esc(x.text.replace(/^\s*\d{1,2}[:.]\d{2}\s*/,''))}${x.from&&x.to&&x.to!==x.from?` <small>${dm(x.from)}–${dm(x.to)}</small>`:''}</span>`).join('')}</div>`; }
 
 const pinRow = (on, q) => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label><label class="erow"><input type="checkbox" id="eq"${q?' checked':''}> 📊 im Quartalsbeobachter anzeigen</label>`;
 const qOn = () => !!($('#eq') && $('#eq').checked);
@@ -1157,6 +1164,7 @@ function pickKey(D, date, pref){ const free = k => !(D.slots[k] && D.slots[k].t)
   let i = HOURS.map(String).indexOf(String(pref)); if(i<0) i = HOURS.indexOf(8);
   return HOURS.slice(i).concat(HOURS.slice(0,i)).find(free) ?? null; }
 function makeParts(d, end, base, pref){
+  if(base.mk) return;   // mit Tagesquadrat-Markierung: nur am ersten Tag eintragen, die übrigen Tage zeigt das Quadrat
   let x = addDays(parseD(d),1), n = 0; const last = parseD(end);
   while(x <= last && n < 62){ const D = day(ymd(x)); D.slots ||= {}; const k = pickKey(D, x, pref);
     if(k!==null) D.slots[k] = {t:base.t, c:base.c||'', done:false, grp:base.grp, part:true, ...(base.loc?{loc:base.loc}:{}), ...(base.pin?{pin:true}:{})};
@@ -2218,7 +2226,7 @@ function vDone(text){
   const q = new URLSearchParams(location.search), shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
   if(shared){ history.replaceState(null, '', location.pathname); setTimeout(()=>openPaste(shared), 400); }
 })();
-if(allDayTop()){ persist(); render(); }
+if(mkParts() | allDayTop()){ persist(); render(); }
 if(ghCfg()) ghPull(); else ghSet('off','Nur im Browser gespeichert');
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
