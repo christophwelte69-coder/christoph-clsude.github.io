@@ -187,6 +187,15 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .nmic.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;animation:vpulse 1.2s infinite}
 .nmst{font-size:13px;color:#666;padding:4px 0;min-height:22px}.nmst .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:4px;animation:vpulse 1.2s infinite}
 .nl.nrec{background:#fdecea;box-shadow:inset 3px 0 0 var(--red)}
+.skwrap{margin-top:10px;border:1px solid #c8ccd3;border-radius:8px;background:#fff;overflow:hidden}
+.sktool{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:6px;background:#f4f5f7;border-bottom:1px solid #dde0e5}
+.sktool button{height:32px;min-width:32px;border:1px solid #c8ccd3;border-radius:6px;background:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.sktool button[data-skc]{width:30px;min-width:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #aaa}
+.sktool button[data-skc].on{box-shadow:0 0 0 3px var(--red)}
+.sktool button[data-skw] i{display:block;border-radius:50%;background:#333}
+.sktool button.on{border-color:var(--red);background:#fdecea}
+.sksep{width:1px;height:24px;background:#ccc;margin:0 3px}
+.skcv{display:block;width:100%;touch-action:none;cursor:crosshair;background-image:radial-gradient(#cfd4db 1px,transparent 1.3px);background-size:20px 20px}
 .ntool{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #d6dbe2}
 .ntool button{min-width:34px;height:30px;border:1px solid #c8ccd3;background:#fff;border-radius:6px;cursor:pointer;font-size:16px}
 .ntool button.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -278,8 +287,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'35', file:'planer-35.html'};
+const APP = {version:'36', file:'planer-36.html'};
 const VERSIONS = [
+  {v:'36', date:'21.12.2026', text:'Skizzen in Notizseiten: „✏️ Skizze hinzufügen“ öffnet eine Zeichenfläche (Finger, Stift oder Maus) mit 6 Farben (blau, schwarz, rot, grün, orange, gelber Marker), 4 Stiftdicken, Radierer, ↶ letzten Strich zurück, ↕ Fläche vergrößern, Leeren und Entfernen. Mehrere Skizzen pro Seite möglich; sie werden mitgespeichert und passen sich jeder Bildschirmgröße an.'},
   {v:'35', date:'21.12.2026', text:'Notizseiten flüssiger diktieren: eigener Knopf „🎤 Mikrofon an / ⏹ aus“ oben mit deutlicher Anzeige (rot blinkend + „Mikrofon ist AN – spricht in Zeile …“), die Sprech-Zeile ist rot markiert. Das Mikrofon bleibt an, auch bei Enter, „neue Zeile“ oder Pausen, bis man es ausschaltet. Das gewählte Aufzählungszeichen bleibt fest markiert und gilt für alle neuen Zeilen.'},
   {v:'34', date:'21.12.2026', text:'Notizseiten mit einzelnen Zeilen: Zeile antippen und direkt hineinschreiben, Enter beginnt eine neue Zeile, Tab rückt ein. Oben Aufzählungszeichen wählbar (–, •, 1., →, ☐ zum Abhaken, ohne) und ⇤/⇥ zum Ein- und Ausrücken. Per 🎤: „neue Zeile“ oder „neuer Punkt“ beginnt den nächsten Punkt, „neuer Spiegelstrich“ einen Punkt mit –. Bisherige Notizen werden übernommen.'},
   {v:'33', date:'21.12.2026', text:'„↻ anderer Spruch“ holt jetzt einen ganz neuen Spruch aus einem eigenen Vorrat von 95 Sprüchen (Bibel, Heilige, Dichter, Denker, Ingenieure, Sprichwörter), die in keiner Woche automatisch vorkommen – nicht mehr die Sprüche der folgenden Wochen. Bereits gewählte Sprüche werden nicht wiederholt, solange der Vorrat reicht.'},
@@ -1271,7 +1281,7 @@ function openNotes(page){
   const a = notePage*NPP+1, b = a+NPP-1;
   let rows = '';
   for(let n=a;n<=b;n++){ const x = L.find(e=>e.n===n), first = x ? (x.text||'').split('\n').find(l=>l.trim())||'' : '';
-    rows += `<div class="nrow${x?'':' empty'}" data-nn="${n}"><span class="nn">${nNum(n)}</span><span class="nt">${x?`<b>${esc(x.title||'(ohne Thema)')}</b>${first?` <i>/ ${esc(first.slice(0,80))}</i>`:''}`:''}</span><span class="nd">${x?dDE(x.date):''}</span></div>`; }
+    rows += `<div class="nrow${x?'':' empty'}" data-nn="${n}"><span class="nn">${nNum(n)}</span><span class="nt">${x?`${x.sketches&&x.sketches.length?'✏️ ':''}<b>${esc(x.title||'(ohne Thema)')}</b>${first?` <i>/ ${esc(first.slice(0,80))}</i>`:''}`:''}</span><span class="nd">${x?dDE(x.date):''}</span></div>`; }
   openModal('Listen und Notizen', `<div class="nover"><div class="nhead"><h3>Übersicht Listen und Notizen <span>${nNum(a)} – ${nNum(b)}</span></h3>
      <div class="ncols"><span class="nn"></span><span class="nt"><em>Thema</em> / Notizen</span><span class="nd"><em>Datum</em></span></div></div>${rows}</div>
    <div class="seg" style="margin-top:12px">${[...Array(pages)].map((_,i)=>`<button data-np="${i}" class="${i===notePage?'on':''}">${nNum(i*NPP+1)}–${nNum(i*NPP+NPP)}</button>`).join('')}<button data-nnew="1">＋ Neue Notiz ${nNum(maxN+1)}</button></div>
@@ -1280,6 +1290,41 @@ function openNotes(page){
   $('#mBody').onclick = e=>{ const r = e.target.closest('[data-nn]'), p = e.target.closest('[data-np]'), nw = e.target.closest('[data-nnew]');
     if(r) openNote(+r.dataset.nn); else if(p) openNotes(+p.dataset.np); else if(nw) openNote(maxN+1); };
 }
+/* Skizzen in Notizen (Vektor-Striche, geräteunabhängig) */
+const SKW = 1000, SKCOLS = [['#1c3a9c','blau'],['#222222','schwarz'],['#c0392b','rot'],['#1e8449','grün'],['#e67e22','orange'],['#f1c40f','gelb (Marker)']], SKSIZES = [[2,'fein'],[4,'mittel'],[8,'dick'],[16,'sehr dick']];
+function skPaint(cv, sk){ const g = cv.getContext('2d'), k = cv.width / SKW; g.clearRect(0,0,cv.width,cv.height);
+  for(const st of sk.s){ const p = st.p; if(!p || p.length<2) continue; g.save(); g.globalCompositeOperation = st.e ? 'destination-out' : 'source-over'; g.globalAlpha = (!st.e && st.c==='#f1c40f') ? .45 : 1;
+    g.strokeStyle = st.c || '#000'; g.fillStyle = st.c || '#000'; g.lineWidth = st.w * k * (st.e?2.5:1); g.lineCap = 'round'; g.lineJoin = 'round';
+    if(p.length===2){ g.beginPath(); g.arc(p[0]*k, p[1]*k, g.lineWidth/2, 0, 7); g.fill(); g.restore(); continue; }
+    g.beginPath(); g.moveTo(p[0]*k, p[1]*k); for(let i=2;i<p.length;i+=2) g.lineTo(p[i]*k, p[i+1]*k); g.stroke(); g.restore(); } }
+function skMount(wrap, sk, onChange, onDelete){
+  const tool = S.settings.skTool || {c:'#1c3a9c', w:4, e:false};
+  wrap.innerHTML = `<div class="sktool">${SKCOLS.map(([c,n])=>`<button data-skc="${c}" title="${n}" style="background:${c}"></button>`).join('')}
+    <span class="sksep"></span>${SKSIZES.map(([w,n])=>`<button data-skw="${w}" title="${n}"><i style="width:${Math.max(3,w)}px;height:${Math.max(3,w)}px"></i></button>`).join('')}
+    <span class="sksep"></span><button data-ska="eraser" title="Radierer">🧽 Radierer</button><button data-ska="undo" title="letzten Strich zurück">↶</button><button data-ska="taller" title="Fläche vergrößern">↕</button><button data-ska="clear" title="alles wegwischen">Leeren</button><button data-ska="del" title="Skizze entfernen">🗑</button></div>
+    <canvas class="skcv"></canvas>`;
+  const cv = wrap.querySelector('canvas'), T = wrap.querySelector('.sktool');
+  const mark = ()=>{ T.querySelectorAll('[data-skc]').forEach(b=>b.classList.toggle('on', !tool.e && b.dataset.skc===tool.c)); T.querySelectorAll('[data-skw]').forEach(b=>b.classList.toggle('on', +b.dataset.skw===tool.w)); T.querySelector('[data-ska="eraser"]').classList.toggle('on', !!tool.e); };
+  const size = ()=>{ const w = cv.clientWidth || 600, dpr = window.devicePixelRatio || 1; cv.style.height = (w * sk.h / SKW) + 'px'; cv.width = Math.round(w*dpr); cv.height = Math.round(w*sk.h/SKW*dpr); skPaint(cv, sk); };
+  requestAnimationFrame(size); new ResizeObserver(()=>{ if(Math.abs(cv.width - cv.clientWidth*(window.devicePixelRatio||1)) > 2) size(); }).observe(cv);
+  mark();
+  T.addEventListener('click', e=>{ const c = e.target.closest('[data-skc]'), w = e.target.closest('[data-skw]'), a = e.target.closest('[data-ska]');
+    if(c){ tool.c = c.dataset.skc; tool.e = false; } if(w) tool.w = +w.dataset.skw;
+    if(a){ const x = a.dataset.ska;
+      if(x==='eraser') tool.e = !tool.e;
+      if(x==='undo'){ sk.s.pop(); skPaint(cv, sk); onChange(); }
+      if(x==='taller'){ sk.h = Math.min(2400, sk.h + 300); size(); onChange(); }
+      if(x==='clear' && sk.s.length && confirm('Skizze leeren?')){ sk.s = []; skPaint(cv, sk); onChange(); }
+      if(x==='del' && (!sk.s.length || confirm('Skizze entfernen?'))){ onDelete(); return; } }
+    S.settings.skTool = {...tool}; persist(); mark(); });
+  let st = null;
+  const pt = e=>{ const r = cv.getBoundingClientRect(); return [Math.round((e.clientX-r.left)/r.width*SKW*10)/10, Math.round((e.clientY-r.top)/r.width*SKW*10)/10]; };
+  cv.addEventListener('pointerdown', e=>{ if(e.button>0) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); st = {c:tool.c, w:tool.w, ...(tool.e?{e:true}:{}), p:pt(e)}; sk.s.push(st); skPaint(cv, sk); });
+  cv.addEventListener('pointermove', e=>{ if(!st) return; e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for(const ev of evs){ const [x,y] = pt(ev), n = st.p.length; if(Math.hypot(x-st.p[n-2], y-st.p[n-1]) > 1.2) st.p.push(x,y); } skPaint(cv, sk); });
+  const end = ()=>{ if(st){ st = null; onChange(); } };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+
 const NM = {on:false, rec:null, base:'', fin:'', toggle:null};
 function nmStopAll(){ NM.on = false; const r = NM.rec; NM.rec = null; if(r){ try{ r.abort(); }catch(e){} } }
 const NBUL = {'':'', '-':'–', '*':'•', '1':'1.', '>':'→', 'c':'☐'};
@@ -1295,12 +1340,12 @@ function noteText(lines){ const out = []; let num = {};
 function openNote(n){
   const L = NL(); let x = L.find(e=>e.n===n);
   const isNew = !x; if(!x) x = {id:uid(), n, title:'', date:ymd(new Date()), text:''};
-  let lines = noteLinesOf(x).map(l=>({...l})); let cur = 0, tm = null;
+  let lines = noteLinesOf(x).map(l=>({...l})); let cur = 0, tm = null; const sks = (x.sketches||[]).map(k=>({...k, s:[...k.s]}));
   const defB = () => S.settings.noteBul ?? '-';
   openModal(`Notiz ${nNum(n)}`, `<div class="npage"><div class="nph"><span class="big">${nNum(n)}</span>
       <input id="ntit" class="hand" placeholder="Thema" value="${esc(x.title)}"><input id="ndat" type="date" value="${x.date||''}"></div>
       <div class="ntool" id="ntool"><button type="button" id="nmic" class="nmic" title="Mikrofon an/aus">🎤 Mikrofon einschalten</button><span class="small" style="margin-left:6px">Zeichen:</span>${[['','ohne'],['-','–'],['*','•'],['1','1.'],['>','→'],['c','☐']].map(([k,v])=>`<button data-nbul="${k}" title="${k===''?'ohne Aufzählungszeichen':'Aufzählungszeichen '+v}">${v}</button>`).join('')}<button data-nind="-1" title="ausrücken (Umschalt+Tab)">⇤</button><button data-nind="1" title="einrücken (Tab)">⇥</button></div>
-      <div id="nmst" class="nmst"></div><div id="nlines" class="nlines"></div></div>
+      <div id="nmst" class="nmst"></div><div id="nlines" class="nlines"></div><div id="nsk"></div><button type="button" class="btn" id="nskadd" style="margin-top:8px">✏️ Skizze hinzufügen</button></div>
     <label class="erow" style="margin-top:8px"><input type="checkbox" id="nq"${x.q?' checked':''}> 📊 im Quartalsbeobachter am Datum anzeigen</label>
     <div class="seg" style="margin-top:10px"><button data-nb="list">← Übersicht</button>${n>1?`<button data-nb="prev">‹ ${nNum(n-1)}</button>`:''}<button data-nb="next">${nNum(n+1)} ›</button><button data-nb="del" style="margin-left:auto">🗑 löschen</button></div>
     <div class="small">Zeile antippen und schreiben · Enter = neue Zeile (mit gleichem Zeichen) · Tab = einrücken. Das gewählte Zeichen bleibt fest für alle neuen Zeilen. 🎤 Mikrofon an: in die angetippte Zeile sprechen, „neue Zeile“ / „neuer Punkt“ oder Enter beginnt den nächsten Punkt – das Mikrofon bleibt an, bis du „aus“ tippst. Wird automatisch gespeichert.</div>`);
@@ -1308,8 +1353,9 @@ function openNote(n){
   const box = $('#nlines');
   const save = ()=>{ x.title = $('#ntit').value; x.date = $('#ndat').value;
     let last = lines.length; while(last>0 && !(lines[last-1].t||'').trim() && !lines[last-1].b) last--;
+    if(sks.length) x.sketches = sks; else delete x.sketches;
     x.lines = lines.slice(0,last).map(l=>({t:l.t||'', b:l.b||'', i:l.i||0, ...(l.d?{d:true}:{})})); x.text = noteText(x.lines);
-    const has = (x.title + x.text).trim(), i = L.indexOf(x);
+    const has = (x.title + x.text).trim() || sks.some(k=>k.s.length), i = L.indexOf(x);
     if(has && i<0){ L.push(x); L.sort((a,b)=>a.n-b.n); } else if(!has && i>=0 && isNew) L.splice(i,1);
     clearTimeout(tm); tm = setTimeout(saveNow, 700); };
   const draw = (focus, caret)=>{
@@ -1371,6 +1417,10 @@ function openNote(n){
     if(b){ S.settings.noteBul = b.dataset.nbul; persist(); lines[cur].b = b.dataset.nbul; if(lines[cur].b!=='c') delete lines[cur].d; }
     if(d){ lines[cur].i = Math.max(0, Math.min(4, (lines[cur].i||0) + +d.dataset.nind)); }
     if(b||d){ save(); draw(cur, pos); } });
+  const skBox = $('#nsk');
+  const skAdd = sk=>{ const w = document.createElement('div'); w.className = 'skwrap'; skBox.appendChild(w); skMount(w, sk, save, ()=>{ sks.splice(sks.indexOf(sk),1); w.remove(); save(); }); };
+  sks.forEach(skAdd);
+  $('#nskadd').onclick = ()=>{ const sk = {id:uid(), h:550, s:[]}; sks.push(sk); skAdd(sk); };
   $('#ntit').addEventListener('input', save); $('#ndat').addEventListener('input', save); $('#ndat').addEventListener('change', save);
   $('#nq').addEventListener('change', e=>{ if(e.target.checked) x.q = true; else delete x.q; save(); });
   $('#mBody').onclick = e=>{ const b = e.target.closest('[data-nb]'); if(!b) return; clearTimeout(tm);

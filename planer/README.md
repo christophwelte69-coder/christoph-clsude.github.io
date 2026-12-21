@@ -1,6 +1,6 @@
 # Wochenplaner
 
 - Aufruf immer über `planer/` (`index.html` ist eine Kopie der neuesten Version).
-- `planer-35.html`: aktuelle Version 35 (Knopf „Versionen“ oben). Bei jeder neuen Version die Liste VERSIONS in der Datei ergänzen; jede neue Version bekommt die nächste Nummer.
+- `planer-36.html`: aktuelle Version 36 (Knopf „Versionen“ oben). Bei jeder neuen Version die Liste VERSIONS in der Datei ergänzen; jede neue Version bekommt die nächste Nummer.
 - App-Icon: `icon-*.png` (Planer-Seite mit Häkchen und Lesebändchen). Installierbar über „Zum Startbildschirm hinzufügen“.
 - Daten liegen lokal im Browser (localStorage `planer.data.v1`, Fotos in IndexedDB `planer-fotos`). Sicherung über „⋯ Mehr“.
