@@ -182,6 +182,25 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 #e74c3caa}70%{box-shadow:0 0 0 16px #e74c3c00}100%{box-shadow:0 0 0 0 #e74c3c00}}
 @media print{#vfab{display:none}}
 
+/* v40 Tagesquadrat */
+.quad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;gap:1px}
+.quad i{display:block;background:transparent}
+.mark{position:relative;background:#ddd!important;padding:1px!important;overflow:hidden}
+.mark .quad i{background:#fff}.mark .quad i[style]{opacity:1}
+.mark .mk-ok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);text-shadow:0 0 2px #fff}
+.sun .lbl .quad{display:inline-grid;width:14px;height:14px;vertical-align:-1px;background:#ccc;margin-right:4px}.sun .lbl .quad i{background:#fff}
+.quad.sm{display:inline-grid;width:12px;height:12px;background:#bbb;vertical-align:-1px;margin-right:4px}.quad.sm i{background:#fff}
+.mkleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:6px 0 2px;padding:4px 0;border-bottom:1px dashed #ddd}
+.mkleg small{color:#888}
+.mkrow{flex-wrap:wrap;gap:6px}.mkq,.mkc{display:inline-flex;gap:4px}
+.mkq button{width:28px;height:28px;border:1px solid #bbb;border-radius:4px;background:#fff;padding:3px;cursor:pointer}
+.mkq button i{display:block;width:100%;height:100%;background:linear-gradient(#ddd,#ddd)}
+.mkq button i.q0{background:linear-gradient(90deg,#555 50%,#e5e5e5 50%) top/100% 50% no-repeat,#e5e5e5}
+.mkq button i.q1{background:linear-gradient(90deg,#e5e5e5 50%,#555 50%) top/100% 50% no-repeat,#e5e5e5}
+.mkq button i.q2{background:linear-gradient(90deg,#555 50%,#e5e5e5 50%) bottom/100% 50% no-repeat,#e5e5e5}
+.mkq button i.q3{background:linear-gradient(90deg,#e5e5e5 50%,#555 50%) bottom/100% 50% no-repeat,#e5e5e5}
+.mkq button.on,.mkc button.on{outline:3px solid var(--red);outline-offset:1px}
+.mkc button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #aaa;cursor:pointer;padding:0;font-size:12px;background:#fff}
 /* v31 Notizen + Quartal */
 .nmic{min-width:150px!important;font-size:14px!important;font-weight:600;background:#f1f2f4!important;color:#333}
 .nmic.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;animation:vpulse 1.2s infinite}
@@ -288,8 +307,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'39', file:'planer-39.html'};
+const APP = {version:'40', file:'planer-40.html'};
 const VERSIONS = [
+  {v:'40', date:'21.12.2026', text:'Tagesquadrat mit Farben: Jeder Termin, Tages-Eintrag, jede Aufgabe und Notiz kann im Eingabefenster eines der 4 Felder des Tagesquadrats (oben links/rechts, unten links/rechts) und eine Farbe bekommen. Das Feld wird an allen Tagen des Eintrags eingefärbt (bei mehrtägigen Terminen über den ganzen Zeitraum, bei Aufgaben von–bis wählbar). Oben auf der Seite erklärt eine kleine Legende, welche Farbe zu welchem Eintrag gehört.'},
   {v:'39', date:'21.12.2026', text:'Ganztägige Termine und die Tage mehrtägiger Einträge stehen jetzt immer oben am Tag (statt in der untersten Zeile), markiert mit ☀ statt einer Uhrzeit. Bestehende Einträge werden automatisch nach oben sortiert; was dort stand, rückt in die nächste freie Zeile.'},
   {v:'38', date:'21.12.2026', text:'Neuer Knopf „📋 Einfügen“: Termin aus dem Google Kalender übernehmen – Text aus der Termin-Ansicht (Titel, Datum, Uhrzeit von–bis, Ort) oder ein Kalender-Link einfügen; Vorlagen-Links mit Daten werden komplett gelesen. Danach wie beim Sprechen prüfen und korrigieren. Der Link wird beim Termin gespeichert („🔗 Im Google Kalender öffnen“). Als installierte App erscheint der Planer außerdem im Android-Teilen-Menü.'},
   {v:'37', date:'21.12.2026', text:'Neuer Knopf „📤 Widget“: schickt die Termine der nächsten 7 Tage und die offenen Prio-A/B/C-Aufgaben als einen Text (höchstens 500 Zeichen) über das Android-Teilen-Menü an ein Claude-Widget – für Handys, auf denen der Planer nur im Browser speichert. Ohne Teilen-Funktion wird der Text kopiert.'},
@@ -660,6 +680,36 @@ function lightbox(src){
   d.onclick = e=>{ if(e.target.closest('[data-r]')){ r = (r+90)%360; d.querySelector('img').style.transform = `rotate(${r}deg)`; } else if(e.target.closest('[data-x]') || e.target===d) d.remove(); };
   document.body.appendChild(d);
 }
+
+/* ===== Tagesquadrat: farbige Markierung (4 Felder) für Einträge, über alle ihre Tage ===== */
+const MKCOL = [['#e74c3c','rot'],['#f39c12','orange'],['#f1c40f','gelb'],['#27ae60','grün'],['#2e86de','blau'],['#8e44ad','violett']];
+const MKQ = ['oben links','oben rechts','unten links','unten rechts'];
+function mkRow(mk, task){ mk = mk || {};
+  const def = task ? [ymd(curMon), ymd(addDays(curMon,6))] : null;
+  return `<div class="erow mkrow"><span>▦ Tagesquadrat</span>
+    <span class="mkq">${MKQ.map((n,i)=>`<button type="button" data-mkq="${i}" title="${n}" class="${mk.c&&mk.q===i?'on':''}"><i class="q${i}"></i></button>`).join('')}</span>
+    <span class="mkc">${MKCOL.map(([c,n])=>`<button type="button" data-mkc="${c}" title="${n}" style="background:${c}" class="${mk.c===c?'on':''}"></button>`).join('')}<button type="button" data-mkc="" title="keine Markierung" class="${mk.c?'':'on'}">✕</button></span>
+    ${task?`<span class="small">von <input type="date" id="mkf" value="${mk.from||def[0]}"> bis <input type="date" id="mkt" value="${mk.to||def[1]}"></span>`:''}
+    <input type="hidden" id="mkqv" value="${mk.c?mk.q:0}"><input type="hidden" id="mkcv" value="${mk.c||''}"></div>`; }
+document.addEventListener('click', e=>{ const q = e.target.closest('[data-mkq]'), c = e.target.closest('[data-mkc]'); if(!q && !c) return; const row = e.target.closest('.mkrow'); if(!row) return;
+  if(q){ $('#mkqv').value = q.dataset.mkq; row.querySelectorAll('[data-mkq]').forEach(b=>b.classList.toggle('on', b===q)); if(!$('#mkcv').value){ $('#mkcv').value = MKCOL[4][0]; row.querySelectorAll('[data-mkc]').forEach(b=>b.classList.toggle('on', b.dataset.mkc===MKCOL[4][0])); } }
+  if(c){ $('#mkcv').value = c.dataset.mkc; row.querySelectorAll('[data-mkc]').forEach(b=>b.classList.toggle('on', b===c)); row.querySelectorAll('[data-mkq]').forEach(b=>b.classList.toggle('on', !!c.dataset.mkc && b.dataset.mkq===$('#mkqv').value)); }
+});
+function mkRead(task){ const c = $('#mkcv') && $('#mkcv').value; if(!c) return null; const o = {q:+$('#mkqv').value, c};
+  if(task){ o.from = $('#mkf').value; o.to = $('#mkt').value || o.from; if(o.to < o.from) [o.from, o.to] = [o.to, o.from]; } return o; }
+// alle Markierungen, die einen Tag betreffen: [{q,c,text}]
+function mkOfDay(ds){ const out = [];
+  for(const d in S.days){ const sl = (S.days[d]||{}).slots || {}; for(const x of Object.values(sl)){ if(!x || !x.mk || x.part || !x.t) continue; const end = x.end || d; if(ds >= d && ds <= end) out.push({...x.mk, text:x.t, from:d, to:end}); } }
+  for(const wkk in S.weeks) for(const t of S.weeks[wkk].tasks||[]) if(t.mk && t.mk.from && ds >= t.mk.from && ds <= t.mk.to && t.status!=='dropped') out.push({...t.mk, text:t.text});
+  return out; }
+function mkQuad(ds){ const m = mkOfDay(ds), f = [0,1,2,3].map(i=>m.find(x=>x.q===i));
+  return `<span class="quad">${f.map((x,i)=>`<i class="q${i}"${x?` style="background:${x.c}" title="${esc(x.text)}"`:''}></i>`).join('')}</span>`; }
+function mkLegend(days){ const seen = new Map();
+  days.forEach(d=>mkOfDay(ymd(d)).forEach(x=>{ const key = x.c+'|'+x.q+'|'+x.text; if(!seen.has(key)) seen.set(key, x); }));
+  if(!seen.size) return '';
+  const dm = s => s ? s.slice(8,10).replace(/^0/,'')+'.'+s.slice(5,7).replace(/^0/,'')+'.' : '';
+  return `<div class="mkleg">${[...seen.values()].map(x=>`<span><span class="quad sm">${[0,1,2,3].map(i=>`<i class="q${i}"${i===x.q?` style="background:${x.c}"`:''}></i>`).join('')}</span>${esc(x.text.replace(/^\s*\d{1,2}[:.]\d{2}\s*/,''))}${x.from&&x.to&&x.to!==x.from?` <small>${dm(x.from)}–${dm(x.to)}</small>`:''}</span>`).join('')}</div>`; }
+
 const pinRow = (on, q) => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label><label class="erow"><input type="checkbox" id="eq"${q?' checked':''}> 📊 im Quartalsbeobachter anzeigen</label>`;
 const qOn = () => !!($('#eq') && $('#eq').checked);
 let qPre = false;
@@ -767,7 +817,7 @@ function taskRows(W,p){
 }
 function dayCol(d){
   const k = ymd(d), D = S.days[k] || {slots:{}}, hol = holiday(d), isT = k===ymd(new Date());
-  let h = `<div class="day"><div class="dh${isT?' today':''}"><div><span class="dn">${DN[d.getDay()]} ${d.getDate()}</span>${hol?`<span class="hol">${esc(hol)}</span>`:''}</div><button class="mark" data-mark="${k}" title="Tag markieren">${D.mark?'✓':''}</button></div>`;
+  let h = `<div class="day"><div class="dh${isT?' today':''}"><div><span class="dn">${DN[d.getDay()]} ${d.getDate()}</span>${hol?`<span class="hol">${esc(hol)}</span>`:''}</div><button class="mark" data-mark="${k}" title="Tag markieren">${mkQuad(k)}${D.mark?'<b class="mk-ok">✓</b>':''}</button></div>`;
   for(const hr of HOURS){
     const s = (D.slots||{})[hr] || {};
     const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
@@ -779,7 +829,7 @@ function dayCol(d){
 function sunBox(d){
   const k = ymd(d), hol = holiday(d), D = S.days[k] || {}, sl = D.slots || {};
   const last = SUNK.reduce((m,x,i)=> (sl[x] && sl[x].t) ? i : m, -1), n = Math.min(SUNK.length, Math.max(3, last+2));
-  let h = `<div class="sun"><div class="lbl">So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
+  let h = `<div class="sun"><div class="lbl">${mkQuad(k)} So ${d.getDate()}${hol?`<small>${esc(hol)}</small>`:''}</div>`;
   for(const x of SUNK.slice(0,n)){ const e = sl[x] || {}; const cls = ['ln']; if(e.c) cls.push('c-'+e.c); if(e.done) cls.push('done');
     h += `<div class="${cls.join(' ')}"><span class="h"></span><input class="ink" data-d="${k}" data-h="${x}" value="${esc(e.t||'')}"${RO}>${spanIcon(e)}${pinIcon(e)}${locIcon(e)}${phIcon(e)}${e.ev?`<span class="evi" title="Termin ${esc(e.ev.time||'')}">📅${e.ev.sent?'':'·'}</span>`:''}</div>`; }
   return h + '</div>';
@@ -821,6 +871,7 @@ function render(){
         <div class="mini">${days.map(d=>`<div class="${ymd(d)===today?'today':''}">${DN[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div></div>
       <div class="tabwrap"><div class="tabs prev">${tabs}</div><label class="tprevtog"><input type="checkbox" data-act="tabPrev"${S.settings.tabPrev?' checked':''}> alle Einträge in den Wochenreitern zeigen (sonst nur 📌)</label></div>
     </div>
+    ${mkLegend([addDays(curMon,-1), ...days])}
     <div class="prio">
       <div><h4>Prio A</h4>${taskRows(W,'A')}<h4>Prio B</h4>${taskRows(W,'B')}</div>
       <div><h4>Prio C</h4>${taskRows(W,'C')}
@@ -1127,7 +1178,7 @@ function editSlot(d, h){
         : `<div class="erow">📆 bis <input type="date" id="eve" value="${s.end||''}" min="${d}" style="padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"> <span class="small">mehrtägig – leer = nur dieser Tag</span></div>`}
       <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
-      ${s.link?`<div class="erow"><a href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Im Google Kalender öffnen</a> <button type="button" class="btn" style="padding:2px 8px;font-size:12px" onclick="this.parentNode.remove();window.__dropLink=1">Link entfernen</button></div>`:''}${pinRow(s.pin, s.t ? s.q : qPre)}
+      ${s.link?`<div class="erow"><a href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Im Google Kalender öffnen</a> <button type="button" class="btn" style="padding:2px 8px;font-size:12px" onclick="this.parentNode.remove();window.__dropLink=1">Link entfernen</button></div>`:''}${pinRow(s.pin, s.t ? s.q : qPre)}${mkRow(s.mk, false)}
       <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
       ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
@@ -1143,9 +1194,9 @@ function editSlot(d, h){
       if(!s.part && s.grp) removeParts(s.grp);
       if(!t && !col && !ph.length) return;
       const loc = $('#evl').value.trim();
-      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
+      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{}), ...(mkRead(false)?{mk:{...mkRead(false), from:ymd(dt), to:ymd(dt)}}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true; if(qOn()) ns.q = true; if(s.link && !window.__dropLink) ns.link = s.link; window.__dropLink = 0;
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true; if(qOn()) ns.q = true; const mk = mkRead(false); if(mk) ns.mk = mk; if(s.link && !window.__dropLink) ns.link = s.link; window.__dropLink = 0;
       if(s.part){ ns.grp = s.grp; ns.part = true; }
       else { const end = $('#eve') ? $('#eve').value : ''; if(end && end > d){ ns.end = end; ns.grp = s.grp || uid(); } }
       if(isEv){
@@ -1189,9 +1240,9 @@ function editTask(id){
   const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
   const locRow = `<div class="erow">📍 Ort <input id="tloc" value="${esc(f.t.loc||'')}" placeholder="optional – wird beim Termin übernommen" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>`;
   editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
-    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin, f.t.q) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin, f.t.q) + mkRow(f.t.mk, true) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
     more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
-    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(qOn()) f.t.q = true; else delete f.t.q; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(qOn()) f.t.q = true; else delete f.t.q; const mk = mkRead(true); if(mk) f.t.mk = mk; else delete f.t.mk; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
   segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
   $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; taskToTermin(f, t, false); };
@@ -1201,8 +1252,8 @@ function editTask(id){
 }
 function newTask(p){
   let prio = p, col = '', ph = [];
-  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false, false) + phSection(),
-    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{})}); } });
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false, false) + mkRow(null, true) + phSection(),
+    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{}), ...(mkRead(true)?{mk:mkRead(true)}:{})}); } });
   segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
 }
 function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
