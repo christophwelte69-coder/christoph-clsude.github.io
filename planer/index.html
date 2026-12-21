@@ -221,6 +221,7 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 .qents{flex:1;padding:2px;display:flex;flex-direction:column;gap:2px}
 .qe{font-size:10.5px;line-height:1.2;color:#222;background:#fff;border:1px solid #c8ccd3;border-left:3px solid #8a9099;border-radius:3px;padding:1px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}
 .qe.ev{border-left-color:var(--red);background:#fff7f5}.qe b{display:block;color:var(--red);font-size:10px}
+.qt.done{text-decoration:line-through;opacity:.6}.qt .badge{font-family:system-ui;font-size:9px;vertical-align:2px}.qt{cursor:pointer}.qe.nte{border-left-color:#6b7380;background:#f1f2f4}.qe.nte b{color:#444}
 .qe.done{text-decoration:line-through;opacity:.6}
 .qe.c-yellow{background:#fff7a8}.qe.c-blue{background:#c4effb}.qe.c-green{background:#d2f7c8}.qe.c-pink{background:#ffd6ec}
 .qlab{text-align:center;background:#f6dede;border-top:1px solid #d9a9a2;font-size:10px;color:#666;line-height:1.15;padding:2px 0}
@@ -262,8 +263,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'31', file:'planer-31.html'};
+const APP = {version:'32', file:'planer-32.html'};
 const VERSIONS = [
+  {v:'32', date:'21.12.2026', text:'Quartalsbeobachter wählbar: Jeder Termin, Tages-Eintrag, jede Aufgabe, Notiz und Notizseite (#01 …) hat den Haken „📊 im Quartalsbeobachter anzeigen“ – anfangs ist nichts angehakt. Im Quartal erscheinen nur angehakte Einträge (Aufgaben im Wochenreiter, Notizseiten am Datum). Neu im Quartal angelegte Einträge haben den Haken schon gesetzt.'},
   {v:'31', date:'21.12.2026', text:'Zwei neue Bereiche oben: „Notizen“ – Übersicht Listen und Notizen wie im Papierplaner (#01, #02 … mit Thema / Notizen und Datum, je 18 pro Seite), jede Nummer öffnet eine linierte Notizseite. „Quartal“ – Quartal beobachten: drei Monate als Zeitleiste mit Wochenreitern (KW, offene Prio-A- und 📌-Aufgaben), allen Tagen mit ihren Terminen und Einträgen, Feiertagen und den Feldern ❗ / ＋ / －; Eintrag antippen bearbeitet ihn, leere Stelle legt einen neuen an.'},
   {v:'30', date:'20.12.2026', text:'Listen-Filter „🎂 Geburtstage“: alle Einträge / ohne Geburtstage / nur Geburtstage – gilt für offene Aufgaben, Termine, Suche und die .ics-Ausgabe. Erkannt an 🎂🎁🥳 oder Wörtern wie „Geburtstag“, „Geb.“, „Birthday“, „wird 50“.'},
   {v:'29', date:'20.12.2026', text:'Termine: Haken „Ganztägig“ wie im Google Kalender – blendet Beginn und Dauer aus; auch in der Prüfliste der Spracheingabe.'},
@@ -609,7 +611,9 @@ function lightbox(src){
   d.onclick = e=>{ if(e.target.closest('[data-r]')){ r = (r+90)%360; d.querySelector('img').style.transform = `rotate(${r}deg)`; } else if(e.target.closest('[data-x]') || e.target===d) d.remove(); };
   document.body.appendChild(d);
 }
-const pinRow = on => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label>`;
+const pinRow = (on, q) => `<label class="erow"><input type="checkbox" id="epin"${on?' checked':''}> 📌 oben im Wochenreiter anzeigen</label><label class="erow"><input type="checkbox" id="eq"${q?' checked':''}> 📊 im Quartalsbeobachter anzeigen</label>`;
+const qOn = () => !!($('#eq') && $('#eq').checked);
+let qPre = false;
 const phSection = () => `<div class="erow" style="align-items:flex-start"><div class="thumbs" id="phth" style="margin:0"></div><label class="btn" style="cursor:pointer;align-self:center">📎 Foto anhängen<input type="file" id="phf" accept="image/*" hidden></label></div>`;
 function phWire(ph){
   const draw = async ()=>{ const box = $('#phth'); if(!box) return;
@@ -1073,7 +1077,7 @@ function editSlot(d, h){
         : `<div class="erow">📆 bis <input type="date" id="eve" value="${s.end||''}" min="${d}" style="padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"> <span class="small">mehrtägig – leer = nur dieser Tag</span></div>`}
       <div class="erow">📍 Ort <input id="evl" value="${esc(ev0.loc)}" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>
       ${phSection()}
-      ${pinRow(s.pin)}
+      ${pinRow(s.pin, s.t ? s.q : qPre)}
       <div class="small" style="margin-top:6px">Kategorie – als Aufgabe/Notiz in die Liste der Woche übernehmen:</div>
       ${segBtns('ek', [['','bleibt hier im Tag'], ...PRIOS], '')}
       <label class="erow" style="font-weight:600"><input type="checkbox" id="eev"${s.ev?' checked':''}> 📅 Das ist ein Termin</label>
@@ -1089,9 +1093,9 @@ function editSlot(d, h){
       if(!s.part && s.grp) removeParts(s.grp);
       if(!t && !col && !ph.length) return;
       const loc = $('#evl').value.trim();
-      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
+      if(kat){ wk(wkKey(monday(dt))).tasks.push({id:uid(), prio:kat, text:t, c:col, status:dn?'done':'open', ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{}), ...(ph.length?{ph}:{}), ...(loc?{loc}:{})}); toast(kat==='N'?'Als Notiz übernommen.':'Als Prio '+kat+' übernommen.'); return; }
       const ex = D.slots[nh]; if(ex && ex.t && nh!==String(h)){ ex.t += ' · ' + t; if(col) ex.c = col; if(ph.length) ex.ph = [...(ex.ph||[]), ...ph]; return; }
-      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true;
+      const ns = D.slots[nh] = {t, c:col, done:dn}; if(ph.length) ns.ph = ph; if(loc) ns.loc = loc; if($('#epin').checked) ns.pin = true; if(qOn()) ns.q = true;
       if(s.part){ ns.grp = s.grp; ns.part = true; }
       else { const end = $('#eve') ? $('#eve').value : ''; if(end && end > d){ ns.end = end; ns.grp = s.grp || uid(); } }
       if(isEv){
@@ -1135,9 +1139,9 @@ function editTask(id){
   const f = findTask(id); if(!f) return; let prio = f.t.prio, st = f.t.status, col = f.t.c || '', ph = [...(f.t.ph||[])];
   const locRow = `<div class="erow">📍 Ort <input id="tloc" value="${esc(f.t.loc||'')}" placeholder="optional – wird beim Termin übernommen" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>`;
   editor({title: prio==='N' ? 'Notiz' : 'Aufgabe', sub:`${f.k}${f.t.from?' · übertragen aus '+f.t.from:''}`, text:f.t.text,
-    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
+    extra: segBtns('ep', PRIOS, prio) + colBtns(col) + locRow + pinRow(f.t.pin, f.t.q) + phSection() + segBtns('es', [['open','offen'],['done','✓ erledigt'],['dropped','✕ gestrichen'],['moved','→ übertragen']], st),
     more:'<button class="btn" id="enext">→ nächste Woche</button><button class="btn" id="eterm">📅 als Termin</button>',
-    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
+    onSave: t=>{ if(!t){ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); return; } f.t.text = t; f.t.prio = prio; f.t.status = st; f.t.c = col; if($('#epin').checked) f.t.pin = true; else delete f.t.pin; if(qOn()) f.t.q = true; else delete f.t.q; if(ph.length) f.t.ph = ph; else delete f.t.ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; else delete f.t.loc; },
     onDelete: ()=>{ S.weeks[f.k].tasks = S.weeks[f.k].tasks.filter(x=>x!==f.t); } });
   segPick('ep', v=>prio=v); segPick('es', v=>st=v); colPick(v=>col=v); phWire(ph);
   $('#eterm').onclick = ()=>{ const t = $('#et').value.trim() || f.t.text; f.t.text = t; f.t.prio = prio; f.t.c = col; if(ph.length) f.t.ph = ph; const lo = $('#tloc').value.trim(); if(lo) f.t.loc = lo; taskToTermin(f, t, false); };
@@ -1147,8 +1151,8 @@ function editTask(id){
 }
 function newTask(p){
   let prio = p, col = '', ph = [];
-  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false) + phSection(),
-    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{})}); } });
+  editor({title: p==='N' ? 'Neue Notiz' : 'Neue Aufgabe', sub:`Wo ${isoWeek(curMon).week}`, extra: segBtns('ep', PRIOS, prio) + colBtns(col) + `<div class="erow">📍 Ort <input id="tloc" placeholder="optional" style="flex:1;min-width:160px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px"></div>` + pinRow(false, false) + phSection(),
+    onSave: t=>{ const lo = $('#tloc').value.trim(); if(t) wk(wkKey(curMon)).tasks.push({id:uid(), prio, text:t, c:col, status:'open', ...(ph.length?{ph}:{}), ...(lo?{loc:lo}:{}), ...($('#epin').checked?{pin:true}:{}), ...(qOn()?{q:true}:{})}); } });
   segPick('ep', v=>prio=v); colPick(v=>col=v); phWire(ph);
 }
 function editText(title, sub, text, set){ editor({title, sub, text, multi:true, onSave:set}); }
@@ -1263,6 +1267,7 @@ function openNote(n){
   openModal(`Notiz ${nNum(n)}`, `<div class="npage"><div class="nph"><span class="big">${nNum(n)}</span>
       <input id="ntit" class="hand" placeholder="Thema" value="${esc(x.title)}"><input id="ndat" type="date" value="${x.date||''}"></div>
       <textarea id="ntxt" class="hand lined" placeholder="Notizen …">${esc(x.text)}</textarea></div>
+    <label class="erow" style="margin-top:8px"><input type="checkbox" id="nq"${x.q?' checked':''}> 📊 im Quartalsbeobachter am Datum anzeigen</label>
     <div class="seg" style="margin-top:10px"><button data-nb="list">← Übersicht</button>${n>1?`<button data-nb="prev">‹ ${nNum(n-1)}</button>`:''}<button data-nb="next">${nNum(n+1)} ›</button><button data-nb="del" style="margin-left:auto">🗑 löschen</button></div>
     <div class="small">Wird automatisch gespeichert. 🎤 diktiert ins Textfeld.</div>`);
   wideBox(false);
@@ -1274,6 +1279,7 @@ function openNote(n){
     clearTimeout(tm); tm = setTimeout(saveNow, 700); };
   ['ntit','ndat','ntxt'].forEach(id=>$('#'+id).addEventListener('input', ()=>{ upd(); if(id==='ntxt') grow(); }));
   $('#ndat').addEventListener('change', upd);
+  $('#nq').addEventListener('change', e=>{ if(e.target.checked) x.q = true; else delete x.q; upd(); });
   $('#mBody').onclick = e=>{ const b = e.target.closest('[data-nb]'); if(!b) return; clearTimeout(tm);
     if(NL().includes(x)) saveNow();
     const a = b.dataset.nb;
@@ -1288,13 +1294,16 @@ $('#bNotes').onclick = ()=>openNotes();
 /* ===== Quartal beobachten ===== */
 let qView = null, qReturn = false;
 const qKey = (y,q) => `${y}-Q${q}`;
+let QG = {};
 function qEntries(ds){ const D = S.days[ds]; if(!D) return [];
   const onlyEv = S.settings.qOnlyEv;
-  return Object.entries(D.slots||{}).filter(([,s])=>s.t && s.t.trim() && (!onlyEv || s.ev)).sort((a,b)=>{
+  return Object.entries(D.slots||{}).filter(([,s])=>s.t && s.t.trim() && (s.q || (s.part && QG[s.grp])) && (!onlyEv || s.ev)).sort((a,b)=>{
     const ta = a[1].ev&&a[1].ev.time || (String(hourKey(a[0])).padStart(2,'0')), tb = b[1].ev&&b[1].ev.time || (String(hourKey(b[0])).padStart(2,'0')); return String(ta).localeCompare(String(tb)); }); }
 function openQuarter(){
   if(!qView){ const d = curMon || new Date(); qView = {y:addDays(d,3).getFullYear(), q:Math.floor(addDays(d,3).getMonth()/3)+1}; }
   const {y,q} = qView, Q = (S.quarters ||= {})[qKey(y,q)] || {}, today = ymd(new Date());
+  QG = {}; for(const d in S.days) for(const s of Object.values(S.days[d].slots||{})) if(s && s.q && s.grp && !s.part) QG[s.grp] = true;
+  const QN = {}; NL().forEach(x=>{ if(x.q && x.date) (QN[x.date] ||= []).push(x); });
   let h = `<div class="qtop"><div class="qtitle"><span class="qq">Q${q}</span><span class="ql">Quartal<br>beobachten<small>${y}</small></span></div>
     <div class="seg qnav"><button data-qn="-1">◀</button><button data-qn="0">Heute</button><button data-qn="1">▶</button>
     <label class="small" style="display:flex;align-items:center;gap:4px;margin-left:8px"><input type="checkbox" id="qonly"${S.settings.qOnlyEv?' checked':''}> nur 📅 Termine</label></div></div>
@@ -1303,19 +1312,19 @@ function openQuarter(){
     const first = new Date(y,m,1,12), last = new Date(y,m+1,0,12);
     let mon = monday(first), weeks = '';
     while(mon <= last){
-      const iw = isoWeek(mon), W = S.weeks[wkKey(mon)], tops = W ? W.tasks.filter(t=>t.status==='open' && (t.prio==='A' || t.pin)).slice(0,3) : [];
+      const iw = isoWeek(mon), W = S.weeks[wkKey(mon)], tops = W ? W.tasks.filter(t=>t.q && t.status!=='dropped' && t.status!=='moved') : [];
       let cols = '';
       for(let i=0;i<7;i++){ const d = addDays(mon,i), ds = ymd(d), inM = d.getMonth()===m, hol = holiday(d), wd = d.getDay();
-        const ents = inM ? qEntries(ds) : [];
+        const ents = inM ? qEntries(ds) : [], nts = inM && !S.settings.qOnlyEv ? (QN[ds]||[]) : [];
         cols += `<div class="qd${inM?'':' out'}${wd===6?' sa':''}${wd===0?' so':''}${ds===today?' today':''}${hol?' hol':''}" data-qd="${ds}"${hol?` title="${esc(hol)}"`:''}>
-          <div class="qents">${ents.map(([k,s])=>`<div class="qe${s.ev?' ev':''}${s.c?' c-'+s.c:''}${s.done?' done':''}" data-qe="${ds}|${k}" title="${esc((s.ev&&s.ev.time&&s.ev.dur!=='day'?s.ev.time+' ':'')+s.t+(s.loc?' · '+s.loc:''))}">${s.ev&&s.ev.time&&s.ev.dur!=='day'&&!s.part?`<b>${esc(s.ev.time)}</b>`:''}${s.part?'↔ ':''}${esc(s.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''))}</div>`).join('')}</div>
+          <div class="qents">${nts.map(x=>`<div class="qe nte" data-qnote="${x.n}" title="${esc(nNum(x.n)+' '+(x.title||''))}"><b>📝 ${nNum(x.n)}</b>${esc(x.title||'')}</div>`).join('')}${ents.map(([k,s])=>`<div class="qe${s.ev?' ev':''}${s.c?' c-'+s.c:''}${s.done?' done':''}" data-qe="${ds}|${k}" title="${esc((s.ev&&s.ev.time&&s.ev.dur!=='day'?s.ev.time+' ':'')+s.t+(s.loc?' · '+s.loc:''))}">${s.ev&&s.ev.time&&s.ev.dur!=='day'&&!s.part?`<b>${esc(s.ev.time)}</b>`:''}${s.part?'↔ ':''}${esc(s.t.replace(/^\s*\d{1,2}[:.]\d{2}\s*(Uhr)?\s*/,''))}</div>`).join('')}</div>
           <div class="qlab"><span>${DN[wd]}</span><b>${String(d.getDate()).padStart(2,'0')}</b></div>${inM&&hol?`<div class="qhol">${esc(hol)}</div>`:''}</div>`; }
-      weeks += `<div class="qw"><div class="qtab" data-qg="${ymd(mon)}"><span class="qkw">${iw.week}</span>${tops.map(t=>`<div class="qt">${t.pin?'📌':'A'} ${esc(t.text)}</div>`).join('')}</div><div class="qdays">${cols}</div></div>`;
+      weeks += `<div class="qw"><div class="qtab" data-qg="${ymd(mon)}"><span class="qkw">${iw.week}</span>${tops.map(t=>`<div class="qt${t.status==='done'?' done':''}" data-qtk="${t.id}"><span class="badge b${t.prio}">${t.prio==='N'?'N':t.prio}</span> ${esc(t.text)}</div>`).join('')}</div><div class="qdays">${cols}</div></div>`;
       mon = addDays(mon,7);
     }
     h += `<div class="qmon"><div class="qmlab"><b>${MN[m]}</b><small>${DN[first.getDay()]} 01 – ${DN[last.getDay()]} ${last.getDate()}</small></div><div class="qscroll">${weeks}</div></div>`;
   }
-  h += `<div class="small" style="margin-top:8px">Antippen: Eintrag bearbeiten · leere Stelle eines Tages: neuer Eintrag · Wochenreiter: zur Woche.</div>`;
+  h += `<div class="small" style="margin-top:8px">Hier erscheinen nur Einträge mit dem Haken „📊 im Quartalsbeobachter anzeigen“ (im Eingabefenster jedes Termins, jeder Aufgabe und Notiz). Antippen: bearbeiten · leere Stelle eines Tages: neuer Eintrag (Haken schon gesetzt) · Wochenreiter: zur Woche.</div>`;
   openModal(`Quartal ${q}/${y}`, h); wideBox(true);
   $('#qonly').onchange = e=>{ S.settings.qOnlyEv = e.target.checked; persist(); openQuarter(); };
   let tm = null;
@@ -1324,8 +1333,10 @@ function openQuarter(){
     const n = e.target.closest('[data-qn]'), en = e.target.closest('[data-qe]'), g = e.target.closest('[data-qg]'), dd = e.target.closest('[data-qd]');
     if(n){ const v = +n.dataset.qn; if(v===0){ const t = new Date(); qView = {y:t.getFullYear(), q:Math.floor(t.getMonth()/3)+1}; } else { let qq = q+v, yy = y; if(qq<1){qq=4;yy--;} if(qq>4){qq=1;yy++;} qView = {y:yy,q:qq}; } openQuarter(); }
     else if(en){ const [d,k] = en.dataset.qe.split('|'); qReturn = true; editSlot(d, k); }
+    else if(e.target.closest('[data-qnote]')){ qReturn = true; openNote(+e.target.closest('[data-qnote]').dataset.qnote); }
+    else if(e.target.closest('[data-qtk]')){ qReturn = true; editTask(e.target.closest('[data-qtk]').dataset.qtk); }
     else if(g){ curMon = monday(parseD(g.dataset.qg)); closeModal(); render(); scrollTo(0,0); }
-    else if(dd && !dd.classList.contains('out')){ const d = dd.dataset.qd, D = day(d); D.slots ||= {}; const k = pickKey(D, parseD(d), 8); if(k==null){ alert('An diesem Tag sind alle Zeilen belegt.'); return; } qReturn = true; editSlot(d, String(k)); }
+    else if(dd && !dd.classList.contains('out')){ const d = dd.dataset.qd, D = day(d); D.slots ||= {}; const k = pickKey(D, parseD(d), 8); if(k==null){ alert('An diesem Tag sind alle Zeilen belegt.'); return; } qReturn = true; qPre = true; editSlot(d, String(k)); qPre = false; }
   };
 }
 $('#bQuart').onclick = ()=>{ qView = null; openQuarter(); };
