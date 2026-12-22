@@ -194,6 +194,7 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 .quad.lnq{flex:0 0 auto;width:15px;height:15px;margin:0 3px 0 0;align-self:center}
 .limp{border:1px solid #e2e2e2;border-radius:8px;padding:6px 10px;background:#fafafa}.lprev{max-height:50vh;overflow:auto;border:1px solid #e2e2e2;border-radius:8px}
 .lrow{display:flex;gap:6px;align-items:center;padding:4px 6px;border-bottom:1px solid #eee}.lrow input[data-lt]{flex:1;min-width:120px;padding:4px;border:1px solid #ccc;border-radius:5px}.lrow input[type=date]{padding:3px}
+.lopen{cursor:pointer}.lopen:hover{background:#f6f3ea}
 .mkleg small{color:#888}.mkleg .mki{cursor:pointer}.mkleg .mki:hover{text-decoration:underline}
 .mkrow{flex-wrap:wrap;gap:6px}.mkq,.mkc{display:inline-flex;gap:4px}
 .mkq button{width:28px;height:28px;border:1px solid #bbb;border-radius:4px;background:#fff;padding:3px;cursor:pointer}
@@ -316,8 +317,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'45', file:'planer-45.html'};
+const APP = {version:'46', file:'planer-46.html'};
 const VERSIONS = [
+  {v:'46', date:'22.12.2026', text:'Listen: Ein Tipp auf einen Termin, eine Aufgabe oder Notiz öffnet jetzt direkt diesen Eintrag zum Bearbeiten; nach Speichern oder Schließen geht es zurück in die Liste. „öffnen“ neben dem Datum springt weiterhin in die Woche.'},
   {v:'45', date:'21.12.2026', text:'„📋 Einfügen“ → „📄 Liste einlesen“: ganze Listen von Terminen (z. B. Geburtstagslisten) auf einmal übernehmen – je Zeile Datum und Text, aus der Zwischenablage oder einer .txt/.csv-Datei. Eigenschaften für alle auf einmal: Geburtstagsliste (🎂, Alter in Klammern, für mehrere Jahre), Vorsatz/Zusatz, Termin oder Tageseintrag, Erinnerung, Farbe, 📌, 📊 Quartal und Tagesquadrat. Danach Vorschau zum Korrigieren und Abwählen; schon vorhandene Einträge werden erkannt.'},
   {v:'44', date:'21.12.2026', text:'Wochenreiter: Mehrtägige Einträge, die in eine spätere Woche hineinreichen (z. B. Osterferien 22.3.–3.4.), stehen jetzt auch im Reiter dieser Wochen – mit ↔, ihrem Tagesquadrat und „bis …“. Es gilt dieselbe Auswahl wie sonst (📌 oder „alle Einträge“).'},
   {v:'43', date:'21.12.2026', text:'Quartal beobachten: Mehrtägige Termine (und markierte Aufgaben mit von–bis) laufen jetzt als durchgehender Balken über alle ihre Tage, in derselben Farbe wie im Tagesquadrat – so sieht man auf einen Blick, wie lange sie dauern. Der Name steht am ersten Tag und am Wochenanfang; Antippen öffnet den Eintrag. Termine mit Quadrat-Markierung erscheinen dort automatisch.'},
@@ -1086,7 +1088,7 @@ $('#jump').onchange = e=>{ if(e.target.value){ curMon = monday(parseD(e.target.v
 /* ===== Dialoge ===== */
 const modal = $('#modal');
 function openModal(title, html){ if(typeof nmStopAll==='function') nmStopAll(); $('#mBody').onclick = null; $('#modal .box').classList.remove('wide'); $('#mTitle').textContent = title; $('#mBody').innerHTML = html; modal.classList.remove('hidden'); }
-function closeModal(){ if(typeof nmStopAll==='function') nmStopAll(); modal.classList.add('hidden'); $('#mBody').innerHTML = ''; if(typeof qReturn!=='undefined' && qReturn){ qReturn = false; setTimeout(openQuarter, 0); } }
+function closeModal(){ if(typeof nmStopAll==='function') nmStopAll(); modal.classList.add('hidden'); $('#mBody').innerHTML = ''; if(typeof qReturn!=='undefined' && qReturn){ qReturn = false; setTimeout(openQuarter, 0); } else if(typeof lReturn!=='undefined' && lReturn){ lReturn = false; setTimeout(()=>{ openLists(); }, 0); } }
 $('#mClose').onclick = closeModal;
 modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
 function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.cssText='position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:8px;z-index:60;font-size:14px;box-shadow:0 4px 14px #0006'; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
@@ -1315,14 +1317,17 @@ function openLists(){ const bf = S.settings.bdFilter || 'all';
   $('#lbd').onclick = e=>{ const b = e.target.closest('[data-bf]'); if(b){ S.settings.bdFilter = b.dataset.bf; persist(); openLists(); } };
   renderList();
   $('#lbody').onclick = e=>{
-    const c = e.target.closest('[data-lck]'), g = e.target.closest('[data-lgo]');
+    const c = e.target.closest('[data-lck]'), g = e.target.closest('[data-lgo]'), le = !c && e.target.closest('[data-le]'), lt = !c && e.target.closest('[data-let]');
+    if(le){ const [d,hr] = le.dataset.le.split('|'); lReturn = true; editSlot(d, hr); return; }
+    if(lt){ lReturn = true; editTask(lt.dataset.let); return; }
     if(c){ const f = findTask(c.dataset.lck); if(f){ f.t.status = f.t.status==='open'?'done':'open'; saveNow(); render(); renderList(); } }
     else if(g){ curMon = monday(parseD(g.dataset.lgo)); closeModal(); render(); scrollTo(0,0); }
   };
 }
 function openTasks(){ const out = []; Object.keys(S.weeks).sort().forEach(k=>S.weeks[k].tasks.forEach(t=>{ if(t.status==='open' && keepBd(t.text)) out.push({k,t}); })); return out; }
 const projOf = t => (t.text.match(/^\s*(\d{3,5})/)||[])[1] || '';
-function tRow({k,t}){ const w = isoWeek(monOfKey(k)); return `<div class="li"><button class="ck" data-lck="${t.id}">${t.status==='done'?'✓':''}</button><span class="badge b${t.prio}">${t.prio}</span><span class="t${t.c?' c-'+t.c:''}">${esc(t.text)}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">Wo ${w.week}/${String(w.year).slice(2)}</span></div>`; }
+let lReturn = false;
+function tRow({k,t}){ const w = isoWeek(monOfKey(k)); return `<div class="li lopen" data-let="${t.id}" title="öffnen"><button class="ck" data-lck="${t.id}">${t.status==='done'?'✓':''}</button><span class="badge b${t.prio}">${t.prio}</span><span class="t${t.c?' c-'+t.c:''}">${esc(t.text)}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">Wo ${w.week}/${String(w.year).slice(2)}</span></div>`; }
 function renderList(){
   const L = $('#lbody'); if(!L) return; let h = '';
   if(listMode==='prio'){
@@ -1347,7 +1352,7 @@ function renderList(){
       const dt = parseD(d);
       h += `<div class="grp">${DN[dt.getDay()]} ${dt.getDate()}. ${MNL[dt.getMonth()]} ${dt.getFullYear()} <span class="w" data-lgo="${d}" style="float:right">öffnen</span></div>`;
       if(D.note) h += `<div class="li"><span class="small">So</span><span class="t">${esc(D.note)}</span></div>`;
-      sl.forEach(([hr,s])=>{ h += `<div class="li"><span class="small" style="width:22px">${(hr==='n'||SUNK.includes(hr))?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
+      sl.forEach(([hr,s])=>{ h += `<div class="li lopen" data-le="${d}|${hr}" title="öffnen"><span class="small" style="width:22px">${(hr==='n'||SUNK.includes(hr))?'':hr}</span><span class="t" style="${s.done?'text-decoration:line-through':''}">${s.ev?'📅 ':''}${esc(s.t)}</span>${s.ev?`<span class="small">${s.ev.dur==='day'?'ganztägig':esc(s.ev.time)}${s.ev.sent?' ✓':''}</span>`:''}</div>`; });
     });
     if(!h) h = `<div class="small">${(S.settings.bdFilter||'all')==='only' ? 'Keine kommenden Geburtstage gefunden. Erkannt werden Einträge mit 🎂/🎁 oder „Geburtstag“, „Geb.“, „wird 50“ …' : 'Keine kommenden Termine eingetragen.'}</div>`;
     const evs = []; Object.keys(S.days).filter(d=>d>=today).forEach(d=>Object.values(S.days[d].slots||{}).forEach(s=>{ if(s.ev && s.t && !s.part && keepBd(s.t)) evs.push([d,s]); }));
@@ -1355,11 +1360,12 @@ function renderList(){
     L.innerHTML = h; if($('#icsall')) $('#icsall').onclick = ()=>downloadIcs(evs.map(([d,s])=>icsEvent(d,s)), 'wochenplaner-termine.ics'); saveNow(); return;
   } else {
     h = `<label class="field"><input id="q" placeholder="Suchbegriff (Aufgaben, Termine, Notizen) …"></label><div id="qres"></div>`;
-    L.innerHTML = h; const q = $('#q'); q.focus();
-    q.oninput = ()=>{ const s = q.value.trim().toLowerCase(); let r = ''; if(s.length<2){ $('#qres').innerHTML=''; return; }
+    L.innerHTML = h; const q = $('#q'); q.value = window.__lq || ''; q.focus();
+    q.oninput = ()=>{ window.__lq = q.value; const s = q.value.trim().toLowerCase(); let r = ''; if(s.length<2){ $('#qres').innerHTML=''; return; }
       Object.keys(S.weeks).sort().forEach(k=>{ const W = S.weeks[k]; W.tasks.filter(t=>t.text.toLowerCase().includes(s) && keepBd(t.text)).forEach(t=>{ r += tRow({k,t}).replace('class="li"', `class="li" title="${t.status}"`); }); if((W.notes||'').toLowerCase().includes(s)) r += `<div class="li ap"><span class="t">Notiz: ${esc(W.notes.slice(0,120))}</span><span class="w" data-lgo="${ymd(monOfKey(k))}">${k}</span></div>`; });
-      Object.keys(S.days).sort().forEach(d=>{ const D = S.days[d]; Object.entries(D.slots||{}).forEach(([hr,sl])=>{ if((sl.t||'').toLowerCase().includes(s) && keepBd(sl.t)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')} ${hr==='n'?'':hr}</span><span class="t">${esc(sl.t)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; }); if((D.note||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')}</span><span class="t">${esc(D.note)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; });
+      Object.keys(S.days).sort().forEach(d=>{ const D = S.days[d]; Object.entries(D.slots||{}).forEach(([hr,sl])=>{ if((sl.t||'').toLowerCase().includes(s) && keepBd(sl.t)) r += `<div class="li lopen" data-le="${d}|${hr}" title="öffnen"><span class="small">${d.split('-').reverse().join('.')} ${hr==='n'?'':hr}</span><span class="t">${esc(sl.t)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; }); if((D.note||'').toLowerCase().includes(s)) r += `<div class="li"><span class="small">${d.split('-').reverse().join('.')}</span><span class="t">${esc(D.note)}</span><span class="w" data-lgo="${d}">öffnen</span></div>`; });
       $('#qres').innerHTML = r || '<div class="small">Nichts gefunden.</div>'; };
+    if(q.value) q.oninput();
     return;
   }
   L.innerHTML = h;
