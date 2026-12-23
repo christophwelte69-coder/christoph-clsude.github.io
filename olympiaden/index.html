@@ -67,6 +67,7 @@ table.bt tr:nth-child(even) td{background:rgba(127,127,127,.07)}
 #verBadge{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));right:8px;z-index:40;display:flex;align-items:center;gap:6px;background:rgba(30,70,45,.9);color:#fff;font-size:11px;line-height:1.2;padding:4px 5px 4px 10px;border-radius:99px;backdrop-filter:blur(6px);max-width:calc(100vw - 16px)}
 #verBadge span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #verBadge b{font-weight:800}
+#verLine{font-size:.85rem;font-weight:700;color:var(--ac);margin:2px 0 6px}
 #verBadge button{border:0;background:#fff;color:#1e4a2d;font-size:11px;font-weight:800;border-radius:99px;padding:4px 9px;white-space:nowrap;flex:0 0 auto}
 #verBadge button.inst{background:#ffe9a8}
 body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
@@ -85,6 +86,7 @@ body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
 <body>
 <div id="verBadge"></div>
 <div class="w">
+<div id="verLine"></div>
 <div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><button id="osync" title="Speicherort">💾</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
 <div id="ostat" class="hint" style="margin:2px 0 6px"></div>
 <input class="ot" id="oname" placeholder="Name der Olympiade">
@@ -1549,9 +1551,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=2;
+var APP_VERSION=3;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [3,'23.12.2026','Version und Dateiname stehen jetzt zusätzlich als feste Zeile ganz oben in der Anzeige (nicht nur im kleinen Feld oben rechts), damit man sofort sieht, welche Version läuft'],
  [2,'23.12.2026','Speichern auf GitHub: Knopf „💾/☁“ in der Leiste. Alle Olympiaden werden nach jeder Änderung automatisch in ein privates GitHub-Repository gespeichert und beim Öffnen wieder geholt – so sind Handy und PC gleich. Einmal pro Gerät den Token eintragen. Vor dem Überschreiben wird der alte lokale Stand als Notkopie im Browser gesichert'],
  [1,'15.12.2026','Erste Version auf GitHub mit App-Icon zum Installieren, Versionsanzeige und Chronologie. Enthält: mehrere Olympiaden mit Spielen, Runden und Gästen, Platzpunkte und Bonusregel, drei Gesamtwertungen (Schnitt, Siege, Medaillen) mit Korrekturfaktor, Medaillenspiegel, Platzierungen und Verlaufsgrafik, Spieler und Olympiaden entfernen, Olympiaden aus der Gesamtwertung herausnehmen, PDF-Ausgabe, Sichern und Laden als Datei. Festeingebaut sind die Olympiaden 08/2024 bis 11/2026 inklusive 66-Olympiade (best of 7)']
 ];
@@ -1588,6 +1591,7 @@ async function installApp(){
 function badge(){
   var b=$('verBadge');
   b.innerHTML='<span><b>Version '+APP_VERSION+'</b> · '+APP_FILE+'</span><button id="versB">Versionen</button>'+(isStandalone()?'':'<button id="instB" class="inst">📲 Installieren</button>');
+  $('verLine').textContent='Spiele Olympiaden · Version '+APP_VERSION+' · '+APP_FILE;
   $('versB').onclick=mVersionen;
   var ib=$('instB');if(ib)ib.onclick=installApp;
 }
