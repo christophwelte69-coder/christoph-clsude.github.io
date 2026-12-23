@@ -1,9 +1,10 @@
 {
+ "id": "./",
  "name": "Anstoß",
  "short_name": "Anstoß",
  "description": "Fußball, Eishockey, Tischtennis, Korbball und Tennis – Ergebnisse, Tabellen, Live",
- "start_url": "./",
- "scope": "./",
+ "start_url": "./index.html",
+ "scope": "./index.html",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#f2f2f7",
