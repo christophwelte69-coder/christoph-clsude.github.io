@@ -31,7 +31,8 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:8px 4px;text-align:center}
 th{font-weight:600;color:var(--mu);font-size:.85rem}
 td:first-child,th:first-child{text-align:left}
-td.rl{color:var(--mu);font-size:.9rem;white-space:nowrap}
+td.rl{color:var(--mu);font-size:.9rem;white-space:nowrap;min-width:78px;max-width:120px}
+input.rn{font-size:.85rem;text-align:left;padding:8px 6px;color:var(--mu)}
 input{width:100%;box-sizing:border-box;font-size:1.2rem;text-align:center;padding:10px 4px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
 input.n{font-size:.9rem;font-weight:600;padding:8px 2px}
 input.g{text-align:left;font-size:1rem;padding:10px;margin-bottom:10px}
@@ -312,7 +313,7 @@ function renderGame(g){
   hd.appendChild(gi);hd.appendChild(di);
   v.appendChild(hd);
   var card=el('div','card'),tb=el('table');
-  tb.style.minWidth=(64+np*84)+'px';
+  tb.style.minWidth=(100+np*84)+'px';
   var h=el('tr');h.appendChild(el('th'));
   S.names.forEach(function(_,k){
     var th=el('th'),ni=el('input','n');ni.value=S.names[k];
@@ -324,7 +325,13 @@ function renderGame(g){
   tb.appendChild(h);
   for(var r=0;r<g.r[0].length;r++){
     (function(r){
-      var tr=el('tr');tr.appendChild(el('td','rl','Runde '+(r+1)));
+      var tr=el('tr');
+      var rtd=el('td','rl'),rni=el('input','rn');
+      if(!Array.isArray(g.rn))g.rn=[];
+      rni.value=g.rn[r]||'';rni.placeholder='Runde '+(r+1);rni.maxLength=30;
+      rni.setAttribute('aria-label','Name der Runde '+(r+1));
+      rni.oninput=function(){g.rn[r]=rni.value;save()};
+      rtd.appendChild(rni);tr.appendChild(rtd);
       S.names.forEach(function(_,p){
         var td=el('td'),i=el('input');i.type='number';i.step='any';i.value=g.r[p][r];
         i.oninput=function(){g.r[p][r]=i.value;save();upd()};
@@ -346,7 +353,7 @@ function renderGame(g){
     if(L<=1){rh.textContent='Mindestens eine Runde bleibt stehen.';return}
     var empty=g.r.every(function(a){return a[L-1]===''});
     if(!empty){rh.textContent='Die letzte Runde hat schon Punkte und bleibt erhalten.';return}
-    g.r.forEach(function(a){a.pop()});save();render();
+    g.r.forEach(function(a){a.pop()});if(Array.isArray(g.rn))g.rn.length=Math.min(g.rn.length,g.r[0].length);save();render();
   };
   rb.appendChild(ar);rb.appendChild(dr);
   v.appendChild(rb);v.appendChild(rh);
@@ -1551,9 +1558,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=3;
+var APP_VERSION=4;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [4,'23.12.2026','Jede Runde kann jetzt einen eigenen Namen bekommen (z. B. „Skat“, „Finale“): in der Spalte links neben den Punkten einfach den Namen eintragen. Ohne Namen heißt sie weiter „Runde 1, 2, …“. Der Rundenname wird mitgespeichert, auch auf GitHub'],
  [3,'23.12.2026','Version und Dateiname stehen jetzt zusätzlich als feste Zeile ganz oben in der Anzeige (nicht nur im kleinen Feld oben rechts), damit man sofort sieht, welche Version läuft'],
  [2,'23.12.2026','Speichern auf GitHub: Knopf „💾/☁“ in der Leiste. Alle Olympiaden werden nach jeder Änderung automatisch in ein privates GitHub-Repository gespeichert und beim Öffnen wieder geholt – so sind Handy und PC gleich. Einmal pro Gerät den Token eintragen. Vor dem Überschreiben wird der alte lokale Stand als Notkopie im Browser gesichert'],
  [1,'15.12.2026','Erste Version auf GitHub mit App-Icon zum Installieren, Versionsanzeige und Chronologie. Enthält: mehrere Olympiaden mit Spielen, Runden und Gästen, Platzpunkte und Bonusregel, drei Gesamtwertungen (Schnitt, Siege, Medaillen) mit Korrekturfaktor, Medaillenspiegel, Platzierungen und Verlaufsgrafik, Spieler und Olympiaden entfernen, Olympiaden aus der Gesamtwertung herausnehmen, PDF-Ausgabe, Sichern und Laden als Datei. Festeingebaut sind die Olympiaden 08/2024 bis 11/2026 inklusive 66-Olympiade (best of 7)']
