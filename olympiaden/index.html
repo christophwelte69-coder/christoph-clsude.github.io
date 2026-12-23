@@ -85,7 +85,7 @@ body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
 <body>
 <div id="verBadge"></div>
 <div class="w">
-<div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
+<div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><button id="osync" title="Speicherort">💾</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
 <div id="ostat" class="hint" style="margin:2px 0 6px"></div>
 <input class="ot" id="oname" placeholder="Name der Olympiade">
 <input type="month" id="odate" aria-label="Datum der Olympiade" style="width:auto;font-size:.9rem;padding:6px 8px;margin-bottom:8px;text-align:left">
@@ -128,7 +128,8 @@ function norm(){
     g.r=g.r.map(function(a){while(a.length<L)a.push('');return a});
   });
 }
-function save(){try{if(R)localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}}
+var BOOT=true;
+function save(){try{if(R){if(!BOOT)R.updated=Date.now();localStorage.setItem(KEY4,JSON.stringify(R))}}catch(e){}if(!BOOT&&typeof ghSched==='function')ghSched()}
 function load(){
   var ok=false;
   try{
@@ -1497,7 +1498,7 @@ function loadAll(){
   if(R.korr===undefined)R.korr=!!(R.korrAll||R.owRel||R.medRel);
   if(!R.wmode)R.wmode=R.medPts?'medals':(R.rankWins?'wins':'avg');
   if(added){R.all=false;R.cur=R.olys.indexOf(added);S=added}else{S=R.olys[R.cur]}
-  save();
+  save();BOOT=false;
 }
 function setOly(i){R.all=false;R.cur=i;S=R.olys[i];save();render()}
 function newOly(){
@@ -1548,9 +1549,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=1;
+var APP_VERSION=2;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [2,'23.12.2026','Speichern auf GitHub: Knopf „💾/☁“ in der Leiste. Alle Olympiaden werden nach jeder Änderung automatisch in ein privates GitHub-Repository gespeichert und beim Öffnen wieder geholt – so sind Handy und PC gleich. Einmal pro Gerät den Token eintragen. Vor dem Überschreiben wird der alte lokale Stand als Notkopie im Browser gesichert'],
  [1,'15.12.2026','Erste Version auf GitHub mit App-Icon zum Installieren, Versionsanzeige und Chronologie. Enthält: mehrere Olympiaden mit Spielen, Runden und Gästen, Platzpunkte und Bonusregel, drei Gesamtwertungen (Schnitt, Siege, Medaillen) mit Korrekturfaktor, Medaillenspiegel, Platzierungen und Verlaufsgrafik, Spieler und Olympiaden entfernen, Olympiaden aus der Gesamtwertung herausnehmen, PDF-Ausgabe, Sichern und Laden als Datei. Festeingebaut sind die Olympiaden 08/2024 bis 11/2026 inklusive 66-Olympiade (best of 7)']
 ];
 var APP_URL='https://christophwelte69-coder.github.io/christoph-clsude.github.io/olympiaden/';
@@ -1590,6 +1592,108 @@ function badge(){
   var ib=$('instB');if(ib)ib.onclick=installApp;
 }
 badge();
+
+/* ===== Speichern auf GitHub (privates Daten-Repository) ===== */
+var GHK='kartenspiele-gh';
+var GH={sha:null,timer:null,busy:false,again:false,state:'off',msg:''};
+function ghCfg(){try{var g=JSON.parse(localStorage.getItem(GHK)||'null');return(g&&g.token&&g.owner&&g.repo&&g.on!==false)?g:null}catch(e){return null}}
+function ghSet(state,msg){
+  GH.state=state;GH.msg=msg||'';
+  var b=$('osync');if(!b)return;
+  b.textContent={off:'💾',ok:'☁ ✓',busy:'☁ …',err:'☁ !'}[state]||'☁';
+  b.title=state==='off'?'Speicherort: nur dieser Browser (hier einrichten)':'GitHub-Speicherung: '+(msg||state);
+  b.style.color=state==='err'?'#c0392b':'';
+}
+function b64enc(str){var u=new TextEncoder().encode(str),bin='';for(var i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(bin)}
+function b64dec(b){var bin=atob(b.replace(/\s/g,'')),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+async function ghApi(method,body){
+  var g=ghCfg(),path=(g.path||'olympiaden-daten.json').split('/').map(encodeURIComponent).join('/');
+  var url='https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/contents/'+path+(method==='GET'?'?t='+Date.now():'');
+  var h={'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  if(body)h['Content-Type']='application/json';
+  var r=await fetch(url,{method:method,cache:'no-store',headers:h,body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==='GET')return null;
+  var j=await r.json().catch(function(){return {}});
+  if(!r.ok){var e=new Error(r.status===401?'Token ungültig oder abgelaufen':r.status===403?'Token hat keine Schreibrechte für dieses Repository':r.status===404?'Repository nicht gefunden':(j.message||'HTTP '+r.status));e.status=r.status;throw e}
+  return j;
+}
+function ghSched(){if(!ghCfg())return;clearTimeout(GH.timer);GH.timer=setTimeout(ghSync,3000);ghSet('busy','Änderung wird gleich gespeichert')}
+function hhmm(){return new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+async function ghSync(){
+  if(!ghCfg()){ghSet('off','nicht eingerichtet');return}
+  if(GH.busy){GH.again=true;return}
+  GH.busy=true;ghSet('busy','gleiche ab …');
+  try{
+    var f=await ghApi('GET'),remote=null;
+    if(f){GH.sha=f.sha;remote=JSON.parse(b64dec(f.content||''))}else GH.sha=null;
+    var rUp=(remote&&remote.updated)||0,lUp=R.updated||0;
+    if(remote&&remote.data&&Array.isArray(remote.data.olys)&&rUp>lUp){
+      try{localStorage.setItem('kartenspiele-backup',JSON.stringify(R))}catch(e){}
+      var cname=S&&S.oname,wasAll=R.all,d=remote.data;
+      d.all=wasAll;d.updated=rUp;d.synced=rUp;
+      localStorage.setItem(KEY4,JSON.stringify(d));
+      BOOT=true;loadAll();
+      var i=R.olys.findIndex(function(o){return o.oname===cname});
+      if(i>=0){R.cur=i;S=R.olys[i]}
+      R.updated=rUp;R.synced=rUp;
+      try{localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}
+      render();ghSet('ok','geladen '+hhmm());
+    }else if(!remote||lUp>rUp){
+      if(!R.updated)R.updated=Date.now();
+      var up=R.updated;
+      var body={message:'Olympiaden: Stand '+new Date().toLocaleString('de-DE'),content:b64enc(JSON.stringify({app:'olympiaden',v:APP_VERSION,updated:up,data:R}))};
+      if(GH.sha)body.sha=GH.sha;
+      var r;
+      try{r=await ghApi('PUT',body)}
+      catch(e){
+        if(e.status===409||e.status===422){var f2=await ghApi('GET');GH.sha=f2?f2.sha:null;if(GH.sha)body.sha=GH.sha;else delete body.sha;r=await ghApi('PUT',body)}
+        else throw e;
+      }
+      GH.sha=r.content.sha;R.synced=up;
+      try{localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}
+      ghSet('ok','gespeichert '+hhmm());
+    }else{ghSet('ok','aktuell '+hhmm())}
+  }catch(e){ghSet('err',e.message||String(e))}
+  GH.busy=false;
+  if(GH.again){GH.again=false;ghSched()}
+}
+function mCloud(){
+  var g={};try{g=JSON.parse(localStorage.getItem(GHK)||'{}')||{}}catch(e){}
+  var esc=function(x){return String(x||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')};
+  var m=modal('<h2>Speichern auf GitHub</h2>'
+   +'<p class="small muted" style="margin-top:0">Alle Olympiaden werden nach jeder Änderung automatisch in ein <b>privates</b> GitHub-Repository gespeichert und beim Öffnen wieder geholt. So haben Handy und PC denselben Stand.</p>'
+   +'<p class="small"><b>Einmalig pro Gerät:</b> Repository (privat) und einen Token mit <b>Contents: Read and write</b> eintragen. Du kannst dasselbe Repository wie beim Planer (<b>planer-daten</b>) und denselben Token verwenden, die Daten liegen dann in einer eigenen Datei.</p>'
+   +'<label class="small" style="display:block;margin-top:8px">GitHub-Benutzer<input id="gho" style="width:100%" value="'+esc(g.owner||'christophwelte69-coder')+'"></label>'
+   +'<label class="small" style="display:block;margin-top:8px">Repository (privat!)<input id="ghr" style="width:100%" value="'+esc(g.repo||'planer-daten')+'"></label>'
+   +'<label class="small" style="display:block;margin-top:8px">Datei<input id="ghp" style="width:100%" value="'+esc(g.path||'olympiaden-daten.json')+'"></label>'
+   +'<label class="small" style="display:block;margin-top:8px">Token (bleibt nur in diesem Browser)<input id="ght" type="password" style="width:100%" value="'+esc(g.token||'')+'" placeholder="github_pat_…"></label>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="ghsave">Verbinden &amp; speichern</button><button class="btn" id="ghnow" style="background:var(--bd);color:var(--tx)">Jetzt abgleichen</button><button class="btn" id="ghoff" style="background:var(--bd);color:var(--tx)">Ausschalten</button></div>'
+   +'<div class="small" id="ghstat" style="margin-top:10px">Status: '+esc(GH.msg||(ghCfg()?GH.state:'nur dieser Browser'))+'</div>');
+  var st=m.querySelector('#ghstat');
+  m.querySelector('#ghsave').onclick=async function(){
+    var cfg={owner:m.querySelector('#gho').value.trim(),repo:m.querySelector('#ghr').value.trim(),path:m.querySelector('#ghp').value.trim()||'olympiaden-daten.json',token:m.querySelector('#ght').value.trim(),on:true};
+    if(!cfg.owner||!cfg.repo||!cfg.token){st.textContent='Bitte Benutzer, Repository und Token ausfüllen.';return}
+    st.textContent='Verbinde …';
+    try{
+      var r=await fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.owner)+'/'+encodeURIComponent(cfg.repo),{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json'}});
+      if(!r.ok)throw new Error(r.status===404?'Repository nicht gefunden (Name oder Token-Freigabe prüfen)':r.status===401?'Token ungültig':'HTTP '+r.status);
+      var info=await r.json();
+      if(!info.private&&!confirm('Achtung: Dieses Repository ist ÖFFENTLICH. Jeder könnte die Daten lesen. Trotzdem verwenden?')){st.textContent='Abgebrochen. Bitte ein privates Repository verwenden.';return}
+      localStorage.setItem(GHK,JSON.stringify(cfg));GH.sha=null;
+      await ghSync();st.textContent='Status: '+(GH.msg||GH.state);
+    }catch(e){ghSet('err',e.message);st.textContent='Fehler: '+e.message}
+  };
+  m.querySelector('#ghnow').onclick=async function(){if(!ghCfg()){st.textContent='Erst verbinden.';return}await ghSync();st.textContent='Status: '+(GH.msg||GH.state)};
+  m.querySelector('#ghoff').onclick=function(){
+    var g2={};try{g2=JSON.parse(localStorage.getItem(GHK)||'{}')||{}}catch(e){}
+    g2.on=false;localStorage.setItem(GHK,JSON.stringify(g2));clearTimeout(GH.timer);ghSet('off','ausgeschaltet');st.textContent='Ausgeschaltet. Die Daten bleiben in diesem Browser und auf GitHub.';
+  };
+}
+$('osync').onclick=mCloud;
+ghSet(ghCfg()?'busy':'off',ghCfg()?'startet':'');
+if(ghCfg())ghSync();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&ghCfg())ghSync()});
+
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
