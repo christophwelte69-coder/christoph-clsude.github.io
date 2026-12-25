@@ -90,7 +90,7 @@ body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
 <div id="verBadge"></div>
 <div class="w">
 <div id="verLine"></div>
-<div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><button id="osync" title="Speicherort">💾</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
+<div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><button id="osync" title="Speicherort">💾</button><button id="ofoto">📷 Foto</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
 <div id="ostat" class="hint" style="margin:2px 0 6px"></div>
 <input class="ot" id="oname" placeholder="Name der Olympiade">
 <input type="month" id="odate" aria-label="Datum der Olympiade" style="width:auto;font-size:.9rem;padding:6px 8px;margin-bottom:8px;text-align:left">
@@ -1561,9 +1561,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=5;
+var APP_VERSION=6;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [6,'25.12.2026','Spiel per Foto aufnehmen: Knopf „📷 Foto“ in der Leiste. Foto der Punktetabelle machen oder ein Bild wählen, Claude liest Spielname, Spieler und Punkte aus, du siehst eine Vorschau und übernimmst sie als neues Spiel in die gewählte Olympiade. Dafür einmal den Anthropic-API-Schlüssel eintragen (bleibt nur in diesem Browser)'],
  [5,'24.12.2026','In jedem Spiel gibt es jetzt zwei getrennte Spalten vor den Punkten: „Nr.“ mit der fortlaufenden Nummerierung der Runden und „Bezeichnung“ für den Namen der Runde'],
  [4,'23.12.2026','Jede Runde kann jetzt einen eigenen Namen bekommen (z. B. „Skat“, „Finale“): in der Spalte links neben den Punkten einfach den Namen eintragen. Ohne Namen heißt sie weiter „Runde 1, 2, …“. Der Rundenname wird mitgespeichert, auch auf GitHub'],
  [3,'23.12.2026','Version und Dateiname stehen jetzt zusätzlich als feste Zeile ganz oben in der Anzeige (nicht nur im kleinen Feld oben rechts), damit man sofort sieht, welche Version läuft'],
@@ -1706,6 +1707,101 @@ function mCloud(){
   };
 }
 $('osync').onclick=mCloud;
+
+/* ===== Spiel per Foto aufnehmen ===== */
+var KEYK='kartenspiele-key';
+function getKey(){try{return localStorage.getItem(KEYK)||''}catch(e){return ''}}
+function shrinkImage(file,max){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();
+    fr.onerror=function(){rej(new Error('Bild konnte nicht gelesen werden'))};
+    fr.onload=function(){
+      var im=new Image();
+      im.onerror=function(){rej(new Error('Bild konnte nicht geöffnet werden'))};
+      im.onload=function(){
+        var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+        c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL('image/jpeg',0.85));
+      };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+var PHOTO_PROMPT='Das Bild zeigt die Punktetabelle (Zettel, Block, Bildschirm oder Screenshot) eines Karten- oder Brettspiels. Lies sie aus und antworte NUR mit JSON, ohne Text drumherum, in diesem Format: {"name":"Spielname","date":"JJJJ-MM-TT oder leer","hi":true,"players":[{"name":"Name","rounds":[Zahl,Zahl]}],"roundNames":["Name Runde 1","Name Runde 2"]}. "hi" ist true, wenn die meisten Punkte gewinnen, false, wenn die wenigsten Punkte gewinnen (z. B. Rommé, Schafkopf-Minuspunkte), und null, wenn unklar. "rounds" enthält pro Spieler die Punkte jeder Runde in der Reihenfolge der Runden; nicht lesbare oder leere Felder als leeren String "". Gibt es nur Gesamtsummen, dann eine Runde pro Spieler mit der Summe. "roundNames" nur ausfüllen, wenn die Runden Bezeichnungen haben, sonst leeres Array. Erfinde nichts.';
+async function readPhoto(dataUrl){
+  var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:dataUrl.split(',')[1]}},{type:'text',text:PHOTO_PROMPT}]}]})});
+  var j=await r.json().catch(function(){return {}});
+  if(!r.ok)throw new Error(r.status===401?'API-Schlüssel ungültig':(j.error&&j.error.message)||('HTTP '+r.status));
+  var t=((j.content||[]).filter(function(c){return c.type==='text'})[0]||{}).text||'';
+  var m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error('Keine Tabelle erkannt');
+  var o=JSON.parse(m[0]);
+  if(!o||!Array.isArray(o.players)||!o.players.length)throw new Error('Keine Spieler erkannt');
+  return o;
+}
+var ALIAS={ma:'christiane',pa:'christoph',niki:'ni'};
+function matchPlayer(n){
+  var x=String(n||'').trim().toLowerCase();if(!x)return -1;
+  var al=ALIAS[x],i=S.names.findIndex(function(a){return a.trim().toLowerCase()===x});
+  if(i<0&&al)i=S.names.findIndex(function(a){return a.trim().toLowerCase()===al});
+  return i;
+}
+function photoPreview(o){
+  var h='<div class="small"><b>'+(o.name||'Spiel')+'</b>'+(o.date?' · '+o.date:'')+' · '+(o.hi===false?'wenigste Punkte gewinnt':'meiste Punkte gewinnt')+'</div><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:.85rem">';
+  o.players.forEach(function(p){
+    var rs=(p.rounds||[]).map(function(x){return x===''||x===null||x===undefined?'·':x});
+    var sum=(p.rounds||[]).reduce(function(a,b){var v=parseFloat(String(b).replace(',','.'));return a+(isNaN(v)?0:v)},0);
+    var known=matchPlayer(p.name)>=0;
+    h+='<tr style="border-top:1px solid var(--bd)"><td style="padding:4px 2px"><b>'+String(p.name||'?').replace(/</g,'&lt;')+'</b>'+(known?'':' <span class="muted">(neu)</span>')+'</td><td style="padding:4px 2px">'+rs.join(' · ')+'</td><td style="padding:4px 2px;text-align:right"><b>'+sum+'</b></td></tr>';
+  });
+  return h+'</table>';
+}
+function importPhoto(o){
+  var idx=o.players.map(function(p){
+    var i=matchPlayer(p.name);
+    if(i<0){S.names.push(String(p.name||'Spieler '+(S.names.length+1)).trim());norm();i=S.names.length-1}
+    return i;
+  });
+  var L=Math.max(1,Math.max.apply(null,o.players.map(function(p){return (p.rounds||[]).length})));
+  var g=newGame(o.name||undefined);
+  g.hi=o.hi!==false;if(/^\d{4}-\d{2}-\d{2}$/.test(o.date||''))g.date=o.date;
+  g.r=S.names.map(function(){return Array(L).fill('')});
+  o.players.forEach(function(p,k){
+    (p.rounds||[]).forEach(function(x,r){var v=(x===null||x===undefined)?'':String(x).replace(',','.');g.r[idx[k]][r]=v});
+  });
+  if(Array.isArray(o.roundNames)&&o.roundNames.some(function(x){return x}))g.rn=o.roundNames.map(function(x){return String(x||'')});
+  S.games.push(g);S.active=S.games.length-1;R.all=false;
+  norm();save();render();
+}
+function mPhoto(){
+  var m=modal('<h2>Spiel per Foto aufnehmen</h2>'
+   +'<p class="small muted" style="margin-top:0">Foto der Punktetabelle machen oder ein Bild wählen. Claude liest Spiel, Spieler und Punkte aus. Du siehst vorher eine Vorschau. Das Bild geht dafür an Anthropic.</p>'
+   +'<div id="phkeybox"'+(getKey()?' style="display:none"':'')+'><label class="small" style="display:block">Anthropic-API-Schlüssel (bleibt nur in diesem Browser)<input id="phkey" type="password" style="width:100%" placeholder="sk-ant-…" value="'+getKey().replace(/"/g,'')+'"></label></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><label class="btn" style="cursor:pointer">📷 Foto aufnehmen<input type="file" id="phcam" accept="image/*" capture="environment" hidden></label><label class="btn" style="cursor:pointer;background:var(--bd);color:var(--tx)">🖼 Bild wählen<input type="file" id="phpick" accept="image/*" hidden></label>'+(getKey()?'<button class="btn" id="phchg" style="background:var(--bd);color:var(--tx)">Schlüssel ändern</button>':'')+'</div>'
+   +'<div class="small" id="phst" style="margin-top:10px"></div><div id="phres"></div>');
+  var st=m.querySelector('#phst'),res=m.querySelector('#phres'),cur=null;
+  var chg=m.querySelector('#phchg');if(chg)chg.onclick=function(){m.querySelector('#phkeybox').style.display='block'};
+  async function go(file){
+    if(!file)return;
+    var k=m.querySelector('#phkey').value.trim();
+    if(k){try{localStorage.setItem(KEYK,k)}catch(e){}}
+    if(!getKey()){st.textContent='Bitte zuerst den API-Schlüssel eintragen.';m.querySelector('#phkeybox').style.display='block';return}
+    res.innerHTML='';st.textContent='Bild wird gelesen …';
+    try{
+      var data=await shrinkImage(file,1600);
+      cur=await readPhoto(data);
+      st.textContent='Das habe ich erkannt. Bitte kurz prüfen:';
+      res.innerHTML=photoPreview(cur)+'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="phok">Als neues Spiel übernehmen</button></div><div class="small muted" style="margin-top:6px">Zahlen und Namen lassen sich danach im Spiel noch ändern.</div>';
+      res.querySelector('#phok').onclick=function(){importPhoto(cur);m.remove()};
+    }catch(e){st.textContent='Fehler: '+(e&&e.message||e)}
+  }
+  m.querySelector('#phcam').onchange=function(){go(this.files[0]);this.value=''};
+  m.querySelector('#phpick').onchange=function(){go(this.files[0]);this.value=''};
+}
+$('ofoto').onclick=mPhoto;
+
 ghSet(ghCfg()?'busy':'off',ghCfg()?'startet':'');
 if(ghCfg())ghSync();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&ghCfg())ghSync()});
