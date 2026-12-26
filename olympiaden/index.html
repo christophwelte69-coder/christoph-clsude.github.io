@@ -190,6 +190,22 @@ function gfac(g){
   if(!S.korr)return 1;
   var N=maxN(),n=nPart(g);return(N&&n)?n/N:1;
 }
+function k2on(o){return !!((o&&o.korr2)||(R&&R.korr2))}
+function fillArr(flt){
+  var n=S.names.length,fill=[],fw=[],gl=[];
+  for(var i=0;i<n;i++){fill.push(0);fw.push(0)}
+  S.games.forEach(function(g){
+    if(!played(g)||(flt&&!flt(g)))return;
+    var pt=partOf(g),nr=0;
+    S.names.forEach(function(_,k){if(pt[k]&&!isGuest(k))nr++});
+    gl.push({pt:pt,gf:gfac(g),n:nr});
+  });
+  S.names.forEach(function(_,k){
+    if(isGuest(k)||!gl.some(function(x){return x.pt[k]}))return;
+    gl.forEach(function(x){if(!x.pt[k]&&x.n){fill[k]+=(x.n+1)/2*x.gf;fw[k]+=x.gf}});
+  });
+  return {fill:fill,fw:fw};
+}
 function globalN(list){
   var keep=S,m=0;
   list.forEach(function(o){S=o;var x=maxN();if(x>m)m=x});
@@ -436,6 +452,8 @@ function renderSum(){
     }
     body.appendChild(tr);
   });
+  var F4=null;
+  if(n>0&&k2on(S)){F4=fillArr();tot.forEach(function(x,k){tot[k]=x+F4.fill[k];ws[k]+=F4.fw[k]})}
   var t=el('tr','tot');
   t.appendChild(el('td','','Gesamt'));
   tot.forEach(function(x){t.appendChild(el('td','',f2(x)))});
@@ -464,6 +482,7 @@ function renderSum(){
       var pl2=placesG(g),bo3=bonusesG(g),gf2=gfac(g);
       pl2.forEach(function(x,k){if(x===null)return;base[k]+=x*gf2;bsum[k]+=bo3[k]*gf2;if(x===1)wins[k]++});
     });
+    if(F4)base.forEach(function(x,k){base[k]=x+F4.fill[k]});
     var showB=!!bon().on;
     var regs=[],gst=[];
     S.names.forEach(function(_,k){if(isGuest(k))gst.push(k);else regs.push(k)});
@@ -495,6 +514,10 @@ function renderSum(){
       rtb.appendChild(tr);
     });
     rc.appendChild(rtb);
+    if(F4){
+      var fl=[];S.names.forEach(function(_,k){if(F4.fill[k]>0)fl.push(nm(k)+' +'+f2(F4.fill[k]))});
+      rc.appendChild(el('div','gm','Korrekturfaktor 2 (Teilnahme): Für nicht gespielte Spiele ist der Durchschnittsplatz der Mitspieler in den Platzpunkten enthalten'+(fl.length?' ('+fl.join(', ')+')':'')+'.'));
+    }
     v.appendChild(rc);
   }
   v.appendChild(addBtn());
@@ -513,6 +536,13 @@ function renderSum(){
   klb.appendChild(kcb);klb.appendChild(el('span','','Korrekturfaktor für die Spielerzahl'));
   ac.appendChild(klb);
   ac.appendChild(el('div','gm','Jedes Spiel zählt linear nach Spielerzahl: Faktor = Spieler im Spiel ÷ höchste Spielerzahl der Olympiade. Bei höchstens 4 Spielern zählt ein Spiel mit 2 Spielern also nur halb (Faktor 0,5), eines mit 4 Spielern voll. Im Schnitt werden die Spiele entsprechend gewichtet.'));
+  var k2l=el('label');k2l.style.cssText='display:flex;align-items:center;gap:10px;margin-top:14px';
+  var k2c=el('input');k2c.type='checkbox';k2c.checked=!!S.korr2;
+  k2c.style.cssText='width:22px;height:22px;flex:0 0 auto';
+  k2c.onchange=function(){S.korr2=k2c.checked;save();render()};
+  k2l.appendChild(k2c);k2l.appendChild(el('span','','Korrekturfaktor 2: Teilnahme an den Spielen'));
+  ac.appendChild(k2l);
+  ac.appendChild(el('div','gm','Gerecht, wenn nicht immer dieselben Spieler dabei waren, ohne dass jemand Gast sein muss. Für jedes verpasste Spiel bekommt der Spieler den Durchschnittsplatz der Mitspieler dieses Spiels. Wer nur die Hälfte der Spiele mitgespielt hat, dessen Leistung zählt also zur Hälfte, die andere Hälfte ist neutral. Wer immer dabei war, ist nicht betroffen.'+(R.korr2?' (Gerade für alle Olympiaden eingeschaltet.)':'')));
   v.appendChild(ac);
   var gc=el('div','card');gc.style.marginTop='12px';
   var gt=el('div','','Spieler und Gäste');gt.style.fontWeight='600';
@@ -734,6 +764,10 @@ function oStats(o,flt,gn){
       e.games++;e.pts+=(pl[k]+bo[k])*gf;e.ws+=gf;if(pl[k]===1)e.wins++;
     });
   });
+  if(k2on(o)){
+    var F3=fillArr(flt);
+    S.names.forEach(function(n,k){var key=(n||'').trim().toLowerCase();if(m[key]&&F3.fw[k]){m[key].pts+=F3.fill[k];m[key].ws+=F3.fw[k]}});
+  }
   S=keep;GN=null;
   return m;
 }
@@ -986,6 +1020,15 @@ function renderAll(){
   kl.appendChild(kb);kl.appendChild(ks);
   kbox.appendChild(kl);
   kbox.appendChild(el('div','gm','Gilt für die gewählte Wertung. Durchschnittspunkte: Jedes Spiel zählt Spieler im Spiel ÷ höchste Spielerzahl in einem Spiel (aktuell '+globalN(sorted)+'), der Schnitt wird entsprechend gewichtet. Anzahl der Siege und Medaillenpunkte: Jeder Platz zählt Spieler der Olympiade ÷ höchste Spielerzahl in einer Olympiade (aktuell '+maxPlayers(sorted,null)+').'));
+  var k2b=el('div');k2b.style.marginTop='14px';
+  var k2lb=el('label');k2lb.style.cssText='display:flex;align-items:center;gap:10px';
+  var k2cb=el('input');k2cb.type='checkbox';k2cb.checked=!!R.korr2;
+  k2cb.style.cssText='width:22px;height:22px;flex:0 0 auto';
+  k2cb.onchange=function(){R.korr2=k2cb.checked;save();render()};
+  var k2s=el('span','','Korrekturfaktor 2: Teilnahme an den Spielen');k2s.style.fontWeight='600';
+  k2lb.appendChild(k2cb);k2lb.appendChild(k2s);k2b.appendChild(k2lb);
+  k2b.appendChild(el('div','gm','Gilt für alle Olympiaden und für die Gesamtwertung. Wer in einer Olympiade nicht alle Spiele mitgespielt hat, bekommt für jedes verpasste Spiel den Durchschnittsplatz der Mitspieler dieses Spiels. Seine Leistung zählt so linear im Verhältnis zu den gespielten Spielen. Betrifft die Platzpunkte und damit auch Durchschnitt, Olympiade-Siege und Medaillen; die Zahl der Spielsiege bleibt unverändert.'));
+  kbox.appendChild(k2b);
   wc.appendChild(kbox);
   v.appendChild(wc);
 
@@ -1141,6 +1184,7 @@ function olyData(o,flt){
     d.games.push(gd);
     if(gd.played)pl.forEach(function(x,k2){if(x===null)return;base[k2]+=x*gf;bs[k2]+=bo[k2]*gf;cnt[k2]++;ws[k2]+=gf;if(x===1)wins[k2]++});
   });
+  if(k2on(o)){var F2=fillArr(flt);base=base.map(function(x,k2){return x+F2.fill[k2]});ws=ws.map(function(x,k2){return x+F2.fw[k2]});d.fill=F2.fill}
   d.base=base;d.bs=bs;d.wins=wins;d.cnt=cnt;d.ws=ws;d.avg=!!o.avg;
   d.tot=base.map(function(x,k2){return x+bs[k2]});
   S=keep;
@@ -1561,9 +1605,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=6;
+var APP_VERSION=7;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [7,'26.12.2026','Korrekturfaktor 2 (Teilnahme): Wer nicht an allen Spielen einer Olympiade teilgenommen hat, wird gerecht eingestuft. Für jedes verpasste Spiel bekommt der Spieler den Durchschnittsplatz der Mitspieler dieses Spiels, seine eigene Leistung zählt also linear im Verhältnis zu den gespielten Spielen. Einstellbar je Olympiade und als globale Einstellung in den Gesamtwertungen. Gäste sind dafür nicht mehr nötig'],
  [6,'25.12.2026','Spiel per Foto aufnehmen: Knopf „📷 Foto“ in der Leiste. Foto der Punktetabelle machen oder ein Bild wählen, Claude liest Spielname, Spieler und Punkte aus, du siehst eine Vorschau und übernimmst sie als neues Spiel in die gewählte Olympiade. Dafür einmal den Anthropic-API-Schlüssel eintragen (bleibt nur in diesem Browser)'],
  [5,'24.12.2026','In jedem Spiel gibt es jetzt zwei getrennte Spalten vor den Punkten: „Nr.“ mit der fortlaufenden Nummerierung der Runden und „Bezeichnung“ für den Namen der Runde'],
  [4,'23.12.2026','Jede Runde kann jetzt einen eigenen Namen bekommen (z. B. „Skat“, „Finale“): in der Spalte links neben den Punkten einfach den Namen eintragen. Ohne Namen heißt sie weiter „Runde 1, 2, …“. Der Rundenname wird mitgespeichert, auch auf GitHub'],
