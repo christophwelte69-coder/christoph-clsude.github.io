@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v7</title>
+<title>DLT Durchlaufträger v8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -813,7 +813,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=7;
+const APP_VERSION=8;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1024,6 +1024,7 @@ function renderPosList(){
 }
 function pickSrc(p){
   take.src=p; take.lager=null; renderPosList();
+  if(p.e>0){ $('#lmTyp').value='gleich'; $('#lmE').value=p.e; }   // z. B. Sparren: Streckenlast = Auflagerkraft / Sparrenabstand
   $('#lmSrcName').textContent=`${p.pos}${p.part?' – '+p.part:''}`;
   const ok=p.reac.filter(r=>r.G||r.Qp);
   $('#lmReac').innerHTML=`<tr><th></th><th>Lager</th><th>Art</th><th class="r">G<sub>k</sub> [kN]</th><th class="r">max Q<sub>k</sub> [kN]</th><th class="r">min Q<sub>k</sub> [kN]</th></tr>`+
@@ -1036,7 +1037,7 @@ function takeLoads(){
   const L=take.lager, p=take.src; if(!L||!p) return [];
   const typ=$('#lmTyp').value, span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
   const e=Math.max(parseFloat($('#lmE').value)||1,0.01), c=$('#lmC').value;
-  const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, Lager ${L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
+  const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, ${/^(auflager|lager)/i.test(L.lager)?L.lager:'Lager '+L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
   const out=[];
   if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
   if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
@@ -1110,12 +1111,16 @@ function sourcesToEntries(root,fileName){
       } else if(s.kind==='lasten'){
         const lab=nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
         const reac=s.lp.punkte.map((q,i)=>{
+          // je Einwirkung: Lastfälle ohne „alt“ addieren, Alternativen (gleiche alt-Gruppe, z. B. Wind Druck/Sog) nur ungünstigst
           let G=0; const grp={};
-          (q.lastfaelle||[]).forEach(l=>{ const N=num(l.N); if(isNaN(N)) return; const e=String(l.einw||l.art||'Q').toUpperCase(); if(e==='G') G+=N; else grp[e]=(grp[e]||0)+N; });
-          const ents=Object.entries(grp); let lead=['',0]; ents.forEach(([e,v])=>{ if(v>lead[1]) lead=[e,v]; });
-          return {lager:String(q.name||NODE(i)),art:lead[0]?`Q aus ${lead[0]}${ents.length>1?' (maßgebend)':''}`:'nur G',G:+G.toFixed(3),Qp:+lead[1].toFixed(3),Qm:+Math.min(0,...ents.map(x=>x[1])).toFixed(3)};
+          (q.lastfaelle||[]).forEach(l=>{ const N=num(l.N); if(isNaN(N)) return; const e=String(l.einw||l.art||'Q').toUpperCase();
+            if(e==='G'){ G+=N; return; } const g=grp[e]||(grp[e]={sum:0,alt:{}}); if(l.alt) (g.alt[l.alt]=g.alt[l.alt]||[]).push(N); else g.sum+=N; });
+          const ents=Object.entries(grp).map(([e,g])=>{ const al=Object.values(g.alt);
+            return [e, g.sum+al.reduce((s,a)=>s+Math.max(0,...a),0), g.sum+al.reduce((s,a)=>s+Math.min(0,...a),0)]; });
+          let lead=['',0]; ents.forEach(([e,v])=>{ if(v>lead[1]) lead=[e,v]; });
+          return {lager:String(q.name||NODE(i)),art:lead[0]?`Q aus ${lead[0]}${ents.length>1?' (maßgebend)':''}`:'nur G',G:+G.toFixed(3),Qp:+lead[1].toFixed(3),Qm:+Math.min(0,...ents.map(x=>x[2])).toFixed(3)};
         }).filter(r=>r.G||r.Qp||r.Qm);
-        res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:`Lastexport ${s.lp.programm||''} (LASTEN-1)`,cat:'',reac});
+        res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:`Lastexport ${s.lp.programm||''} (LASTEN-1)${+s.lp.e>0?`, e = ${f(+s.lp.e)} m`:''}`,cat:'',e:+s.lp.e||0,reac});
       } else {
         const lab=labelOf(s.owner)||nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
         res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:'Auflagerkräfte aus Fremddatei',cat:'',reac:s.rows.map(r=>({...r,G:+(+r.G).toFixed(3),Qp:+(+r.Qp).toFixed(3),Qm:+(+r.Qm).toFixed(3)}))});
@@ -1160,6 +1165,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [8,'27.12.2026','Lastübernahme aus der Sparrenstatik (Format LASTEN-1): Sparrenabstand e wird als Streckenlast vorbelegt; Wind Druck/Sog als Alternativen'],
   [7,'27.12.2026','Stahl: Profilreihen Quadratrohr QRo (EN 10210) und Quadratstahl Vkt (EN 10059) mit Querschnittsklasse; Lastübernahme mit Projekt- und Positionsauswahl aus der Statik-Projektverwaltung; Knopf „Versionen“'],
   [6,'27.11.2026','Lastübernahme und Öffnen auch aus JSON-Dateien (z. B. Export der Projektverwaltung); danach Einbindung in die Statik-Projektverwaltung'],
   [5,'27.11.2026','Lastübernahme aus anderen Positionen (Einzel- oder Streckenlast, Herkunft im Ausdruck)'],
