@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v9</title>
+<title>DLT Durchlaufträger v10</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -83,8 +83,10 @@ input[type=checkbox]{width:auto}
 .ld{border:1px solid var(--line);border-left:4px solid var(--g);border-radius:5px;padding:6px 7px;margin-bottom:6px;background:#fbfcfe}
 .ld.q{border-left-color:var(--q)}
 .ld .l1{display:grid;grid-template-columns:1fr 1fr 1.3fr 28px;gap:5px}
-.ld .l2{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
-.ld .l2 label{font-size:10.5px;color:var(--muted);display:block}
+.ld .l2{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:5px}
+.ld .ezr{font:500 11px var(--mono);color:#33445c;margin-top:4px}
+.ld .ezr:empty{display:none}
+.ld .l2 label{font-size:10.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ld .l2 input{padding:4px 5px;font-size:12.5px}
 .ld select{padding:4px 5px;font-size:12.5px}
 .ld .x{border:1px solid #e3b3ad;background:#fff;color:var(--bad);border-radius:4px;cursor:pointer;font-weight:700}
@@ -273,7 +275,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <div class="gb">
       <div id="loads"></div>
       <div class="mini"><button class="mbtn" id="addLoad">+ Last hinzufügen</button><button class="mbtn" id="takeLoad" title="Auflagerkräfte einer anderen Position als Last übernehmen">⇩ Last aus Position übernehmen</button></div>
-      <div class="hint">Charakteristische Werte. Gleich-/Trapezlast in kN/m, Einzellast in kN. a = Beginn bzw. Lage ab linkem Feldrand [m], c = Lastlänge [m], leer oder 0 = bis Feldende.</div>
+      <div class="hint">Charakteristische Werte. Gleich-/Trapezlast in kN/m, mit Lasteinzugsbreite e als Flächenlast in kN/m² (Streckenlast = Flächenlast × e); Einzellast in kN. a = Beginn bzw. Lage ab linkem Feldrand [m], c = Lastlänge [m], leer oder 0 = bis Feldende.</div>
       <div class="row" style="margin-top:10px"><label>Eigengewicht</label><label class="inl" style="color:var(--ink)"><input type="checkbox" data-p="sw" style="margin-right:6px">automatisch ansetzen</label></div>
       <div class="row"><label>Kategorie q</label><select data-p="cat" id="sCat"></select></div>
       <div class="row"><label>γ<sub>G</sub> / γ<sub>Q</sub></label><div class="inl" style="gap:6px"><input type="number" step="0.05" data-p="gG"><input type="number" step="0.05" data-p="gQ"></div></div>
@@ -701,9 +703,10 @@ function compute(S){
     if(ld.typ==='einzel'){ if(p1) items.push({i,lf:ld.lf,typ:'einzel',pt:true,P:p1,a,src:ld.src||''}); return; }
     const c=+ld.c>0?+ld.c:L-a, x2=clamp(a+c,0,L);
     if(x2-a<1e-6) return;
-    const p2=ld.typ==='trapez'?(+ld.p2||0):p1;
-    if(!p1&&!p2) return;
-    items.push({i,lf:ld.lf,typ:ld.typ,x1:a,x2,p1,p2,src:ld.src||''});
+    const ez=+ld.ez>0?+ld.ez:0, f1=ez||1;   // Lasteinzugsbreite: Flächenlast [kN/m²] · e = Streckenlast [kN/m]
+    const q1=p1, q2=ld.typ==='trapez'?(+ld.p2||0):p1;
+    if(!q1&&!q2) return;
+    items.push({i,lf:ld.lf,typ:ld.typ,x1:a,x2,p1:q1*f1,p2:q2*f1,ez,q1,q2,src:ld.src||''});
   });
   if(S.sw) secs.forEach((s,i)=>items.push({i,lf:'g',typ:'eg',x1:0,x2:spans[i].L,p1:s.sw,p2:s.sw}));
   const xs=spans.map((s,i)=>{
@@ -865,7 +868,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=9;
+const APP_VERSION=10;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1217,6 +1220,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [10,'27.12.2026','Lasteingabe mit Lasteinzugsbreite e: Flächenlast in kN/m² × e = Streckenlast, Umrechnung in Eingabe und Ausdruck'],
   [9,'27.12.2026','Stahl: Profilreihe Rechteckrohr RRo (EN 10210), Querschnittsklasse für Gurt und Steg getrennt'],
   [8,'27.12.2026','Lastübernahme aus der Sparrenstatik (Format LASTEN-1): Sparrenabstand e wird als Streckenlast vorbelegt; Wind Druck/Sog als Alternativen'],
   [7,'27.12.2026','Stahl: Profilreihen Quadratrohr QRo (EN 10210) und Quadratstahl Vkt (EN 10059) mit Querschnittsklasse; Lastübernahme mit Projekt- und Positionsauswahl aus der Statik-Projektverwaltung; Knopf „Versionen“'],
@@ -1322,11 +1326,23 @@ function buildDyn(){
   $$('[data-sup]').forEach(el=>el.addEventListener('change',()=>{S.sup[+el.dataset.sup]=el.value;schedule();}));
   buildLoads(); buildSec();
 }
+function ezText(l){
+  if(l.typ==='einzel'||!(+l.ez>0)) return '';
+  const e=+l.ez, a=+l.p1||0, b=+l.p2||0;
+  return l.typ==='trapez'?`= (${f(a)} … ${f(b)}) kN/m² × ${f(e)} m = ${f(a*e)} … ${f(b*e)} kN/m`:`= ${f(a)} kN/m² × ${f(e)} m = ${f(a*e)} kN/m`;
+}
+function updEz(k){
+  const l=S.loads[k], card=$(`#loads [data-card="${k}"]`); if(!l||!card) return;
+  const ez=l.typ!=='einzel'&&+l.ez>0;
+  card.querySelector('.lu1').innerHTML=`${l.typ==='trapez'?'p<sub>l</sub>':l.typ==='einzel'?'P':'p'} [${l.typ==='einzel'?'kN':ez?'kN/m²':'kN/m'}]`;
+  card.querySelector('.lu2').innerHTML=`p<sub>r</sub> [${ez?'kN/m²':'kN/m'}]`;
+  card.querySelector('.ezr').innerHTML=ezText(l);
+}
 function buildLoads(){
   const n=S.spans.length;
   $('#loads').innerHTML=S.loads.map((l,k)=>{
-    const u=l.typ==='einzel'?'kN':'kN/m';
-    return `<div class="ld ${l.lf}">
+    const ez=l.typ!=='einzel'&&+l.ez>0, u=l.typ==='einzel'?'kN':ez?'kN/m²':'kN/m';
+    return `<div class="ld ${l.lf}" data-card="${k}">
       <div class="l1">
         <select data-l="${k}" data-k="span">${S.spans.map((_,i)=>`<option value="${i}" ${+l.span===i?'selected':''}>Feld ${i+1}</option>`).join('')}</select>
         <select data-l="${k}" data-k="lf"><option value="g" ${l.lf==='g'?'selected':''}>g ständig</option><option value="q" ${l.lf==='q'?'selected':''}>q veränderl.</option></select>
@@ -1334,16 +1350,17 @@ function buildLoads(){
         <button class="x" data-del="${k}" title="Last löschen">✕</button>
       </div>
       <div class="l2">
-        <div><label>${l.typ==='trapez'?'p<sub>links</sub>':l.typ==='einzel'?'P':'p'} [${u}]</label><input type="number" step="0.1" data-l="${k}" data-k="p1" value="${l.p1}"></div>
-        <div class="${l.typ==='trapez'?'':'dis'}"><label>p<sub>rechts</sub> [kN/m]</label><input type="number" step="0.1" data-l="${k}" data-k="p2" value="${l.p2}"></div>
+        <div><label class="lu1">${l.typ==='trapez'?'p<sub>l</sub>':l.typ==='einzel'?'P':'p'} [${u}]</label><input type="number" step="0.1" data-l="${k}" data-k="p1" value="${l.p1}"></div>
+        <div class="${l.typ==='trapez'?'':'dis'}"><label class="lu2">p<sub>r</sub> [${ez?'kN/m²':'kN/m'}]</label><input type="number" step="0.1" data-l="${k}" data-k="p2" value="${l.p2}"></div>
         <div><label>a [m]</label><input type="number" step="0.05" min="0" data-l="${k}" data-k="a" value="${l.a}"></div>
-        <div class="${l.typ==='einzel'?'dis':''}"><label>c [m]</label><input type="number" step="0.05" min="0" placeholder="bis Ende" data-l="${k}" data-k="c" value="${l.c}"></div>
-      </div>${l.src?`<div class="src">aus ${esc(l.src)}</div>`:''}</div>`;}).join('') || '<div class="hint">Keine Lasten definiert.</div>';
+        <div class="${l.typ==='einzel'?'dis':''}"><label>c [m]</label><input type="number" step="0.05" min="0" placeholder="Ende" data-l="${k}" data-k="c" value="${l.c}"></div>
+        <div class="${l.typ==='einzel'?'dis':''}" title="Lasteinzugsbreite: leer = Eingabe als Streckenlast in kN/m; mit Wert = Flächenlast in kN/m² × e"><label>Einzug e [m]</label><input type="number" step="0.05" min="0" placeholder="–" data-l="${k}" data-k="ez" value="${l.ez??''}"></div>
+      </div><div class="ezr">${ezText(l)}</div>${l.src?`<div class="src">aus ${esc(l.src)}</div>`:''}</div>`;}).join('') || '<div class="hint">Keine Lasten definiert.</div>';
   $$('#loads [data-l]').forEach(el=>{
     const ev=el.tagName==='SELECT'?'change':'input';
     el.addEventListener(ev,()=>{const l=S.loads[+el.dataset.l], k=el.dataset.k;
-      if(k==='span') l.span=+el.value; else if(k==='lf'||k==='typ') l[k]=el.value; else if(k==='c') l.c=el.value; else l[k]=parseFloat(el.value)||0;
-      if(el.tagName==='SELECT') buildLoads(); schedule();});
+      if(k==='span') l.span=+el.value; else if(k==='lf'||k==='typ') l[k]=el.value; else if(k==='c'||k==='ez') l[k]=el.value; else l[k]=parseFloat(el.value)||0;
+      if(el.tagName==='SELECT') buildLoads(); else if(k==='ez'||k==='p1'||k==='p2') updEz(+el.dataset.l); schedule();});
   });
   $$('#loads [data-del]').forEach(b=>b.onclick=()=>{S.loads.splice(+b.dataset.del,1);buildLoads();schedule();});
 }
@@ -1801,7 +1818,7 @@ function render(Rr){
   const typN={gleich:'Gleichlast',trapez:'Trapezlast',einzel:'Einzellast',eg:'Eigengewicht'};
   h+=`<h2><span class="n">3</span> Einwirkungen (charakteristisch)</h2><div class="tw"><table class="tb"><tr><th>Feld</th><th>Lastfall</th><th>Art</th><th class="r">Wert</th><th class="r">a [m]</th><th class="r">c [m]</th><th>Herkunft</th></tr>`;
   [...items].sort((a,b)=>a.i-b.i||(a.lf>b.lf?1:-1)).forEach(t=>{
-    const val=t.pt?`${f(t.P)} kN`:(t.p1===t.p2?`${f(t.p1,t.typ==='eg'?3:2)} kN/m`:`${f(t.p1)} → ${f(t.p2)} kN/m`);
+    const val=t.pt?`${f(t.P)} kN`:t.ez?(t.q1===t.q2?`${f(t.q1)} kN/m² × ${f(t.ez)} m = ${f(t.p1)} kN/m`:`(${f(t.q1)} → ${f(t.q2)}) kN/m² × ${f(t.ez)} m = ${f(t.p1)} → ${f(t.p2)} kN/m`):(t.p1===t.p2?`${f(t.p1,t.typ==='eg'?3:2)} kN/m`:`${f(t.p1)} → ${f(t.p2)} kN/m`);
     h+=`<tr><td>${t.i+1}</td><td>${t.lf==='g'?'G – ständig':'Q – veränderlich'}</td><td>${typN[t.typ]}</td><td class="r m">${val}</td><td class="r m">${f(t.pt?t.a:t.x1)}</td><td class="r m">${t.pt?'–':f(t.x2-t.x1)}</td><td style="font-size:11.5px">${t.src?esc(t.src):(t.typ==='eg'?'automatisch':'Eingabe')}</td></tr>`;
   });
   h+=`</table></div><div class="kv"><div><span>Veränderliche Last</span><b style="font-family:var(--sans)">${cat.n}</b></div><div><span>ψ<sub>2</sub></span><b>${f(cat.psi2,1)}</b></div>${kind==='holz'?`<div><span>KLED q</span><b style="font-family:var(--sans)">${KLED[cat.kled]}</b></div>`:''}</div>`;
