@@ -65,6 +65,8 @@ button.on{background:var(--acc2);border-color:var(--acc)}
 .mlist{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .mlist button{text-align:left;display:flex;justify-content:space-between;gap:8px}
 .mlist button small{color:var(--mute)}
+.pitem{display:flex;gap:6px}.pitem .pn{flex:1;min-height:44px;align-items:center}.pitem .pn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitem .px{flex:0 0 44px;min-height:44px;color:#c0392b;font-size:16px;justify-content:center;align-items:center}
 .fine{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:3px}
 .row.sl{flex-wrap:wrap;row-gap:0;margin:10px 0 4px}
 .row.sl label{flex:1 1 auto;color:var(--ink);font-size:14px}
@@ -112,12 +114,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
   <div class="frame" id="frame"><img id="photo" alt="Hintergrundfoto"><canvas id="c3"></canvas><canvas id="fg"></canvas><canvas id="mask"></canvas></div>
   <canvas id="acc"></canvas>
   <div class="hud"><span class="chip" id="hudModel">–</span><span class="chip" id="hudMode">3D-Ansicht</span></div>
-  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_4.html · v4</button>
+  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_5.html · v5</button>
   <div class="prog" id="prog"><i></i></div>
   <div class="drop">Modell oder Foto hier ablegen</div>
  </div>
  <aside>
-  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_4.html · Version 4</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
+  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_5.html · Version 5</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
   <p class="sub">Modelle laden, ansehen und in ein Foto einpassen</p>
 
   <section>
@@ -150,8 +152,10 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
 
   <section>
    <h2>In Foto einpassen</h2>
-   <label class="file no-photo"><input type="file" id="pfile" accept="image/*">Foto laden …</label>
-   <div class="two" id="presets"></div>
+   <label class="file"><input type="file" id="pfile" accept="image/*" multiple>Foto laden …</label>
+   <p class="err" id="pErr"></p>
+   <div class="mlist" id="plist"></div>
+   <button id="pRestore" style="width:100%" hidden>Beispielfotos wiederherstellen</button>
    <div class="photo-only">
     <p class="note" style="margin-top:0">Ziehen = drehen · rechte Maustaste oder zwei Finger = verschieben · Mausrad oder Zwei-Finger-Zoom = näher/weiter. Raster und Linien liegen auf dem Boden und an der Wand hinter dem Modell – an Boden-/Wandkanten ausrichten.</p>
     <div class="row"><label for="fov">Brennweite</label><input type="range" id="fov" min="12" max="100" step=".5" value="60"><span class="val" id="fovV"></span></div>
@@ -164,7 +168,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
     <p class="note" style="margin-top:0">Was im Foto vor dem Modell steht (Pflanze, Deko, Stuhl), mit dem Pinsel übermalen – dort bleibt das Foto vorne.</p>
     <div class="grid" style="margin-top:6px"><button id="bPaint">Pinsel</button><button id="bErase">Radierer</button><button id="bClear">Löschen</button></div>
     <div class="row"><label for="bSize">Pinselgröße</label><input type="range" id="bSize" min="0.3" max="8" step="0.1" value="1.5"><span class="val" id="bSizeV"></span></div>
-    <div class="two"><button id="pChange">Anderes Foto</button><button id="pOff">Foto entfernen</button></div>
+    <div class="two"><button id="pOff">Foto ausblenden</button><button id="pDel">Foto löschen</button></div>
    </div>
   </section>
 
@@ -189,7 +193,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
    <div class="two"><button id="snap">Foto speichern</button><button id="back" disabled>Zurück zu 3D</button></div>
    <p class="note">Beim Rendern werden weiche Schatten, Umgebungsverdeckung und Kantenglättung über viele Durchgänge gemittelt. „Foto speichern“ sichert das gerenderte Bild oder, ohne Rendering, die aktuelle Ansicht als PNG.</p>
   </section>
-  <p class="note">Vorgeladen: Bücherregal Eiche massiv 50 × 30 × 141,5 cm und das Eckfoto aus dem Wohnzimmer. Beides lässt sich entfernen oder durch eigene Dateien ersetzen.</p>
+  <p class="note">Vorgeladen: Bücherregal Eiche massiv 50 × 30 × 141,5 cm und das Eckfoto aus dem Wohnzimmer. Beides lässt sich löschen (Fotos mit ✕ in der Liste) oder durch eigene Dateien ersetzen. Gelöscht wird nur hier im Viewer, die Originaldatei auf dem Gerät bleibt erhalten.</p>
  </aside>
 </div>
 <div class="clm" id="clm" hidden><div class="clc"><div class="clh"><b>Chronologie der Versionen</b><button id="clx" aria-label="Schließen">✕</button></div><div class="cll" id="cll"></div></div></div>
@@ -509,13 +513,31 @@ function setPhotoMode(on){photoOn=on;document.body.classList.toggle('has-photo',
  studio.visible=!on;catcher.visible=on;wallG.visible=on;helpers.visible=on&&$('tGrid').checked;
  R3.setClearColor(on?0x000000:BG,on?0:1);scene.background=null;
  if(on){$('res').value='photo';cam.fov=+$('fov').value}else{cam.fov=40;setBrush(null);if($('res').value==='photo')$('res').value='1920x1080'}
- cam.updateProjectionMatrix();showLive();setDrag(dragObj);updFoot();resize()}
-function loadPhotoURL(u,cb){ph.onload=()=>{const k=Math.min(1,2400/Math.max(ph.naturalWidth,ph.naturalHeight));
+ cam.updateProjectionMatrix();showLive();setDrag(dragObj);updFoot();resize();renderPhotos()}
+function loadPhotoURL(u,cb,bad){ph.onerror=()=>{ph.onerror=null;bad&&bad()};ph.onload=()=>{const k=Math.min(1,2400/Math.max(ph.naturalWidth,ph.naturalHeight));
   for(const c of[fgC,mkC]){c.width=Math.round(ph.naturalWidth*k);c.height=Math.round(ph.naturalHeight*k)}mkx.clearRect(0,0,mkC.width,mkC.height);updFg();setPhotoMode(true);cb&&cb()};ph.src=u}
-function loadPhoto(f){if(f)loadPhotoURL(URL.createObjectURL(f))}
-$('pfile').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''};
-$('pChange').onclick=()=>$('pfile').click();
-$('pOff').onclick=()=>setPhotoMode(false);
+/* Fotoliste: mitgelieferte (preset) und selbst geladene Fotos, jedes einzeln löschbar */
+let photos=[],curP=null,goneP=[];try{goneP=JSON.parse(localStorage.getItem('viewerFotosGeloescht'))||[]}catch(e){}
+if(!Array.isArray(goneP))goneP=[];
+function saveGone(){try{localStorage.setItem('viewerFotosGeloescht',JSON.stringify(goneP))}catch(e){}}
+function fillPresets(){photos=[...EMBED_PHOTOS.map((p,i)=>({name:p.name,preset:i})).filter(p=>!goneP.includes(p.name)),...photos.filter(p=>p.preset===undefined)]}
+function renderPhotos(){const L=$('plist');L.textContent='';photos.forEach(p=>{const d=document.createElement('div');d.className='pitem';
+  const n=document.createElement('button'),t=document.createElement('span'),x=document.createElement('button');
+  n.type=x.type='button';n.className='pn'+(photoOn&&p===curP?' on':'');t.textContent=p.name;n.append(t);n.onclick=()=>showPhoto(p);
+  x.className='px';x.textContent='✕';x.title='Foto löschen';x.setAttribute('aria-label','Foto „'+p.name+'“ löschen');x.onclick=()=>delPhoto(p);
+  d.append(n,x);L.append(d)});
+ $('pRestore').hidden=!EMBED_PHOTOS.some(p=>goneP.includes(p.name))}
+function showPhoto(p){if(busy)return;$('pErr').textContent='';curP=p;if(p.preset!==undefined)usePreset(p.preset);
+ else loadPhotoURL(p.url,null,()=>{delPhoto(p);$('pErr').textContent='„'+p.name+'“ kann nicht als Foto angezeigt werden.'})}
+function delPhoto(p){if(busy||!photos.includes(p))return;$('pErr').textContent='';photos=photos.filter(q=>q!==p);
+ if(p.preset!==undefined){goneP.push(p.name);saveGone()}
+ if(p===curP){curP=null;ph.onload=ph.onerror=null;ph.removeAttribute('src');mkx.clearRect(0,0,mkC.width,mkC.height);updFg();setPhotoMode(false);fitView([.75,.45,1])}
+ if(p.url)URL.revokeObjectURL(p.url);renderPhotos()}
+function loadPhoto(f){if(!f||busy)return;const p={name:f.name.replace(/\.[^.]+$/,'')||'Foto',url:URL.createObjectURL(f)};photos.push(p);renderPhotos();showPhoto(p)}
+$('pfile').onchange=e=>{[...e.target.files].forEach(loadPhoto);e.target.value=''};
+$('pOff').onclick=()=>{if(!busy)setPhotoMode(false)};
+$('pDel').onclick=()=>{if(curP)delPhoto(curP)};
+$('pRestore').onclick=()=>{goneP=[];saveGone();fillPresets();renderPhotos()};
 sv('fov',v=>v.toFixed(0)+'°',v=>{if(photoOn){cam.fov=v;cam.updateProjectionMatrix()}});
 sv('roll',v=>v.toFixed(1).replace('.',',')+'°');sv('mop',v=>v+' %',v=>{cv.style.opacity=v/100});sv('shOp',v=>v+' %',v=>{catchM.opacity=v/100});sv('wOp',v=>v+' %',v=>{wallM.opacity=v/100});
 $('tGrid').onchange=e=>{helpers.visible=photoOn&&e.target.checked;updFoot();dirty=true};
@@ -536,7 +558,8 @@ for(const ev of['pointerup','pointercancel'])mkC.addEventListener(ev,()=>{drawin
 mkC.style.touchAction='none';
 
 /* ---------------- Versionen ---------------- */
-const CHANGES=[[4,"14.12.2026","App-Icon und Installation auf dem Startbildschirm (auch offline nutzbar); Dateiname und Versionsnummer oben rechts; Knopf „Versionen“ mit Chronologie"],
+const CHANGES=[[5,"27.12.2026","Fotos löschen: Liste aller Fotos mit ✕ zum Löschen (eigene und mitgelieferte), Knopf „Foto löschen“ beim angezeigten Foto, „Foto ausblenden“; mehrere Fotos gleichzeitig laden; gelöschte Beispielfotos bleiben gelöscht und lassen sich wiederherstellen"],
+ [4,"14.12.2026","App-Icon und Installation auf dem Startbildschirm (auch offline nutzbar); Dateiname und Versionsnummer oben rechts; Knopf „Versionen“ mit Chronologie"],
  [3,"12.12.2026","Große Schieber in eigener Zeile, kompakte −/+-Felder, Feinschritt 10 cm, Größe mit −/+ und Eingabe in %"],
  [2,"12.12.2026","Feinverstellung für Seitlich, Vor/zurück, Höhe und Drehung: Zahlenfeld mit −/+ und Feinschritt 1 mm / 5 mm / 1 cm"],
  [1,"12.12.2026","Erste Fassung: 3D-Modelle laden (GLB/GLTF, OBJ, STL, PLY, FBX, 3MF, DAE), in Fotos einpassen, Licht, fotorealistisch rendern und speichern; Bücherregal Eiche und Wohnzimmerfotos vorgeladen"]];
@@ -545,8 +568,7 @@ $('clb').onclick=showVers;$('verchip').onclick=showVers;$('clx').onclick=()=>$('
 if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 
 /* ---------------- Start: Regal + Beispielfotos ---------------- */
-$('presets').innerHTML=EMBED_PHOTOS.map((p,i)=>`<button data-p="${i}">${p.name}</button>`).join('');
-$('presets').onclick=e=>{const b=e.target.closest('button');if(b)usePreset(+b.dataset.p)};
+fillPresets();renderPhotos();
 function usePreset(i){const P=EMBED_PHOTOS[i],m=models.find(x=>x.name==='Bücherregal Eiche')||active;
  loadPhotoURL('data:image/jpeg;base64,'+P.data,()=>{
   if(m){m.pivot.position.set(...P.model);m.pivot.rotation.y=P.rot*Math.PI/180;m.pivot.visible=true;applyM(m);setActive(m)}
@@ -559,7 +581,7 @@ R3.setClearColor(BG,1);resize();loop();renderList();
 cam.position.set(1.2,1.3,2.4);ctl.target.set(0,.7,0);
 new THREE.GLTFLoader().parse(b64buf(EMBED_GLB),'',g=>{
  const m=addModel(g.scene,'Bücherregal Eiche',1);anim=null;
- if(EMBED_PHOTOS.length)usePreset(0); else{fitView([.75,.45,1])}
+ if(curP); else if(photos.length)showPhoto(photos[0]); else{fitView([.75,.45,1])}
 },e=>{err('Eingebautes Modell konnte nicht geladen werden.');console.error(e)});
 updLight();
 }
