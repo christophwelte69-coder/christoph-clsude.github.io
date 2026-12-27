@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v6</title>
+<title>DLT Durchlaufträger v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -169,6 +169,9 @@ h3{font-size:12px;margin:14px 0 6px;color:#33445c;text-transform:uppercase;lette
 .plist .pi .pd:hover{color:var(--bad)}
 #lmReac tr.sel td{background:var(--accentS)}
 #lmReac tr{cursor:pointer}
+.mgrid2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.mgrid2 label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+@media (max-width:560px){.mgrid2{grid-template-columns:1fr}}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mgrid label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 @media (max-width:560px){.mgrid{grid-template-columns:1fr 1fr}}
@@ -229,6 +232,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <button class="btn" id="fSaveAs" title="Speichern unter (Strg+Umschalt+S)">Speichern unter …</button>
   </div>
   <div class="ver proj" title="Aktuelle Projektdatei"><span>Projekt</span><b id="projFile">unbenannt</b><i id="projState" class="hidden">● ungespeichert</i></div>
+  <button class="btn" id="bVer" title="Chronologie aller Versionen">🕘 Versionen</button>
   <div class="ver" title="Diese Programmversion wird für die Berechnung verwendet"><span>Datei</span><b id="verFile">–</b><i id="verNo">–</i></div>
   <div class="sp"></div>
   <button class="btn" id="bOpt" title="Kleinsten ausreichenden Querschnitt je Feld suchen">⚙ Querschnitt bemessen</button>
@@ -287,7 +291,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
       </div>
       <div id="pStahl">
         <div class="row"><label>Stahlgüte</label><select data-p="stahl.grade"><option>S235</option><option>S355</option></select></div>
-        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option>IPE</option><option>HEA</option><option>HEB</option></select></div>
+        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option value="IPE">IPE</option><option value="HEA">HEA</option><option value="HEB">HEB</option><option value="QRo">Quadratrohr QRo (EN 10210)</option><option value="Vkt">Quadratstahl Vkt (EN 10059)</option></select></div>
       </div>
       <div id="pBeton">
         <div class="row"><label>Betonfestigkeit</label><select data-p="beton.cls" id="sConc"></select></div>
@@ -328,8 +332,14 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <div class="mhd"><b id="lmodT">Lastübernahme aus anderer Position</b><button class="mclose" id="lmClose" title="Schließen">✕</button></div>
     <div class="mbd">
       <div class="mstep"><span class="no">1</span> Quellposition wählen</div>
-      <div class="mini" style="margin:0 0 8px"><button class="mbtn" id="lmFile">📂 Datei(en) laden (.dlt / .json) …</button></div>
-      <div id="lmList"></div>
+      <div id="lmPv" class="hidden">
+        <div class="mgrid2"><label>Projekt<select id="lmProj"></select></label><label>Position<select id="lmPos"></select></label></div>
+        <div class="hint" id="lmPvHint"></div>
+      </div>
+      <div id="lmLocal">
+        <div class="mini" style="margin:0 0 8px"><button class="mbtn" id="lmFile">📂 Datei(en) laden (.dlt / .json) …</button></div>
+        <div id="lmList"></div>
+      </div>
       <div id="lmSrc" class="hidden">
         <div class="mstep"><span class="no">2</span> Lager wählen <span id="lmSrcName" class="msrc"></span></div>
         <div class="tw"><table class="tb" id="lmReac"></table></div>
@@ -415,9 +425,86 @@ HEB 220|220|220|9.5|16.0|8091|827.0|27.92|71.5|2843|76.57|295400
 HEB 240|240|240|10.0|17.0|11260|1053|33.23|83.2|3923|102.7|486900
 HEB 260|260|260|10.0|17.5|14920|1283|37.59|93.0|5135|123.8|753700
 HEB 280|280|280|10.5|18.0|19270|1534|41.09|103|6595|143.7|1130000
-HEB 300|300|300|11.0|19.0|25170|1869|47.43|117|8563|185.0|1688000`;
+HEB 300|300|300|11.0|19.0|25170|1869|47.43|117|8563|185.0|1688000
+QRo 40×3|40|40|3|3|9.775|5.97|2.172|3.41|9.775|15.74|0
+QRo 40×4|40|40|4|4|11.83|7.439|2.794|4.39|11.83|19.48|0
+QRo 50×3|50|50|3|3|20.2|9.702|2.772|4.35|20.2|32.06|0
+QRo 50×4|50|50|4|4|24.97|12.27|3.594|5.64|24.97|40.39|0
+QRo 50×5|50|50|5|5|28.88|14.53|4.366|6.85|28.88|47.56|0
+QRo 60×3|60|60|3|3|36.21|14.33|3.372|5.29|36.21|56.95|0
+QRo 60×4|60|60|4|4|45.4|18.31|4.394|6.9|45.4|72.51|0
+QRo 60×5|60|60|5|5|53.26|21.89|5.366|8.42|53.26|86.4|0
+QRo 60×6|60|60|6|6|59.89|25.11|6.287|9.87|59.89|98.63|0
+QRo 70×4|70|70|4|4|74.69|25.54|5.194|8.16|74.69|118.2|0
+QRo 70×5|70|70|5|5|88.5|30.76|6.366|9.99|88.5|142|0
+QRo 70×6|70|70|6|6|100.6|35.53|7.487|11.8|100.6|163.5|0
+QRo 80×4|80|80|4|4|114.5|33.98|5.994|9.41|114.5|180|0
+QRo 80×5|80|80|5|5|136.6|41.13|7.366|11.6|136.6|217.4|0
+QRo 80×6|80|80|6|6|156.4|47.76|8.687|13.6|156.4|251.8|0
+QRo 80×8|80|80|8|8|189.3|59.51|11.18|17.5|189.3|311.7|0
+QRo 90×4|90|90|4|4|166.3|43.61|6.795|10.7|166.3|260.1|0
+QRo 90×5|90|90|5|5|199.6|52.99|8.366|13.1|199.6|315.5|0
+QRo 90×6|90|90|6|6|229.8|61.79|9.887|15.5|229.8|367.1|0
+QRo 90×8|90|90|8|8|281.5|77.65|12.78|20.1|281.5|459|0
+QRo 100×4|100|100|4|4|231.8|54.44|7.594|11.9|231.8|361.1|0
+QRo 100×5|100|100|5|5|279.4|66.36|9.366|14.7|279.4|439.4|0
+QRo 100×6|100|100|6|6|323.2|77.61|11.09|17.4|323.2|513|0
+QRo 100×8|100|100|8|8|399.6|98.18|14.38|22.6|399.6|646.2|0
+QRo 100×10|100|100|10|10|462.1|116.2|17.46|27.4|462.1|761|0
+QRo 120×5|120|120|5|5|497.8|97.6|11.37|17.8|497.8|776.5|0
+QRo 120×6|120|120|6|6|579.4|114.7|13.49|21.2|579.4|911.2|0
+QRo 120×8|120|120|8|8|726.4|146.5|17.58|27.6|726.4|1160|0
+QRo 120×10|120|120|10|10|852.1|175.2|21.46|33.7|852.1|1382|0
+QRo 140×5|140|140|5|5|807.6|134.8|13.37|21|807.6|1253|0
+QRo 140×6|140|140|6|6|944.3|158.9|15.89|24.9|944.3|1475|0
+QRo 140×8|140|140|8|8|1195|204.3|20.78|32.6|1195|1892|0
+QRo 140×10|140|140|10|10|1416|246.1|25.46|40|1416|2272|0
+QRo 150×5|150|150|5|5|1001|155.7|14.36|22.6|1001|1550|0
+QRo 150×6|150|150|6|6|1174|183.7|17.09|26.8|1174|1828|0
+QRo 150×8|150|150|8|8|1490|236.8|22.38|35.1|1490|2351|0
+QRo 150×10|150|150|10|10|1773|286.1|27.46|43.1|1773|2832|0
+QRo 160×6|160|160|6|6|1437|210.4|18.29|28.7|1437|2233|0
+QRo 160×8|160|160|8|8|1831|271.8|23.98|37.6|1831|2880|0
+QRo 160×10|160|160|10|10|2186|329|29.46|46.3|2186|3478|0
+QRo 160×12|160|160|12|12|2502|382.1|34.75|54.6|2502|4028|0
+QRo 180×6|180|180|6|6|2077|269|20.68|32.5|2077|3215|0
+QRo 180×8|180|180|8|8|2661|348.9|27.18|42.7|2661|4162|0
+QRo 180×10|180|180|10|10|3193|423.9|33.46|52.5|3193|5048|0
+QRo 180×12|180|180|12|12|3677|494.3|39.55|62.1|3677|5873|0
+QRo 200×6|200|200|6|6|2883|334.9|23.09|36.2|2883|4449|0
+QRo 200×8|200|200|8|8|3709|435.6|30.38|47.7|3709|5778|0
+QRo 200×10|200|200|10|10|4471|530.9|37.46|58.8|4471|7031|0
+QRo 200×12|200|200|12|12|5171|620.9|44.35|69.6|5171|8208|0
+QRo 220×8|220|220|8|8|5003|531.9|33.58|52.7|5003|7765|0
+QRo 220×10|220|220|10|10|6050|649.8|41.46|65.1|6050|9473|0
+QRo 220×12|220|220|12|12|7023|762|49.15|77.2|7023|1.109e+04|0
+QRo 250×8|250|250|8|8|7455|694.2|38.38|60.3|7455|1.153e+04|0
+QRo 250×10|250|250|10|10|9055|850.7|47.46|74.5|9055|1.411e+04|0
+QRo 250×12|250|250|12|12|1.056e+04|1000|56.35|88.5|1.056e+04|1.657e+04|0
+QRo 260×8|260|260|8|8|8424|753.3|39.98|62.8|8424|1.301e+04|0
+QRo 260×10|260|260|10|10|1.024e+04|923.5|49.46|77.6|1.024e+04|1.593e+04|0
+QRo 260×12|260|260|12|12|1.195e+04|1087|58.75|92.2|1.195e+04|1.873e+04|0
+QRo 300×10|300|300|10|10|1.602e+04|1245|57.46|90.2|1.602e+04|2.481e+04|0
+QRo 300×12|300|300|12|12|1.878e+04|1470|68.35|107|1.878e+04|2.925e+04|0
+QRo 350×12|350|350|12|12|3.043e+04|2029|80.34|126|3.043e+04|4.715e+04|0
+QRo 400×12|400|400|12|12|4.613e+04|2679|92.35|145|4.613e+04|7.118e+04|0
+Vkt 20|20|20|20|20|1.333|2|4|3.14|1.333|2.25|0
+Vkt 25|25|25|25|25|3.255|3.906|6.25|4.91|3.255|5.492|0
+Vkt 30|30|30|30|30|6.75|6.75|9|7.06|6.75|11.39|0
+Vkt 35|35|35|35|35|12.51|10.72|12.25|9.62|12.51|21.1|0
+Vkt 40|40|40|40|40|21.33|16|16|12.6|21.33|35.99|0
+Vkt 45|45|45|45|45|34.17|22.78|20.25|15.9|34.17|57.65|0
+Vkt 50|50|50|50|50|52.08|31.25|25|19.6|52.08|87.88|0
+Vkt 60|60|60|60|60|108|54|36|28.3|108|182.2|0
+Vkt 70|70|70|70|70|200.1|85.75|49|38.5|200.1|337.6|0
+Vkt 80|80|80|80|80|341.3|128|64|50.2|341.3|575.9|0
+Vkt 90|90|90|90|90|546.8|182.2|81|63.6|546.8|922.5|0
+Vkt 100|100|100|100|100|833.3|250|100|78.5|833.3|1406|0
+Vkt 120|120|120|120|120|1728|432|144|113|1728|2915|0
+Vkt 140|140|140|140|140|3201|686|196|154|3201|5401|0
+Vkt 150|150|150|150|150|4219|843.8|225|177|4219|7118|0`;
 const PROFILES = {};
-PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser:n.slice(0,3)};});
+PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);const ser=n.slice(0,3); PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser,shape:ser==='QRo'?'box':ser==='Vkt'?'solid':'I'};});
 
 // ======================= Lineares Gleichungssystem =======================
 function gauss(A,b){
@@ -658,7 +745,12 @@ function compute(S){
     const gM0=1.0, gM1=1.1, Gm=81000; Object.assign(design,{gM0,gM1});
     spanRes.forEach((r,i)=>{
       const p=r.sec.p, fy=r.sec.fy, e=env[i];
-      const MRd=p.Wpl*fy/1000/gM0, VRd=p.Avz*fy/(10*Math.sqrt(3))/gM0;
+      // Querschnittsklasse Quadratrohr (Gurt unter Druck, c = h − 3t); sonst Klasse 1/2
+      const eps=Math.sqrt(235/fy), ct=p.shape==='box'?(p.h-3*p.tw)/p.tw:0;
+      const qk=p.shape==='box'?(ct<=33*eps?1:ct<=38*eps?2:ct<=42*eps?3:4):1;
+      const Wel=p.Iy/(p.h/20), W=qk<=2?p.Wpl:Wel;
+      r.qk=qk; r.ct=ct; r.W=W;
+      const MRd=W*fy/1000/gM0, VRd=p.Avz*fy/(10*Math.sqrt(3))/gM0;
       r.MRd=MRd; r.VRd=VRd;
       let eta=0,MEd=0,rhoMax=0;
       for(let k=0;k<e.x.length;k++){
@@ -666,9 +758,9 @@ function compute(S){
         const rho=V>0.5*VRd?(2*V/VRd-1)**2:0, Mr=MRd*(1-rho), et=Mr>0?M/Mr:99;
         if(et>eta){eta=et;MEd=M;} rhoMax=Math.max(rhoMax,rho);
       }
-      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`M<sub>pl,Rd</sub> = ${f(MRd)} kNm`,eta,note:rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>'});
-      checks.push({grp:'GZT',span:i,name:`Querkraft Feld ${i+1}`,val:`V<sub>Ed</sub> = ${f(r.Ve)} kN`,res:`V<sub>pl,Rd</sub> = ${f(VRd)} kN`,eta:r.Ve/VRd,note:'A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)'});
-      if(r.lk>0){
+      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`${qk<=2?'M<sub>pl,Rd</sub>':'M<sub>el,Rd</sub>'} = ${f(MRd)} kNm`,eta,note:(rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>')+(p.shape==='box'?`, QK ${qk} (c/t = ${f(ct,1)})${qk===4?' ⚠ Klasse 4 – wirksamer Querschnitt nicht erfasst':''}`:'')});
+      checks.push({grp:'GZT',span:i,name:`Querkraft Feld ${i+1}`,val:`V<sub>Ed</sub> = ${f(r.Ve)} kN`,res:`V<sub>pl,Rd</sub> = ${f(VRd)} kN`,eta:r.Ve/VRd,note:p.shape==='box'?'A<sub>v</sub> = A·h/(b+h)':p.shape==='solid'?'A<sub>v</sub> = A (Vollquerschnitt)':'A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)'});
+      if(r.lk>0&&p.shape==='I'){
         const L=(r.cant?2:1)*r.lk*1000, E=210000, Iz=p.Iz*1e4, It=p.It*1e4, Iw=p.Iw*1e6;
         const zg=kpos==='oben'?p.h/2:kpos==='unten'?-p.h/2:0, C2=0.45, C1=r.C1;
         const Ncr=Math.PI**2*E*Iz/(L*L);
@@ -721,7 +813,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=6;
+const APP_VERSION=7;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -875,7 +967,49 @@ function openTake(){
   $('#lmSpan').innerHTML=S.spans.map((s,i)=>`<option value="${i}">Feld ${i+1} (${f(+s.L)} m)</option>`).join('');
   renderPosList(); $('#lmSrc').classList.add('hidden'); updTake();
   $('#lmod').classList.remove('hidden');
-  if(pvHost) pvPost({type:'pv-list'});   // Positionen des Projekts aus der Projektverwaltung holen
+  $('#lmPv').classList.toggle('hidden',!pvHost); $('#lmLocal').classList.toggle('hidden',!!pvHost);
+  if(pvHost) pvTakeInit();   // Projekte und Positionen aus der Projektverwaltung holen
+}
+// ---- Auswahl Projekt → Position aus der Statik-Projektverwaltung ----
+let pvProj={list:[],sel:null,items:{},ok:false,t:0};
+function pvTakeInit(){
+  pvProj={list:[],sel:null,items:{},ok:false,t:0};
+  $('#lmProj').innerHTML='<option>Projekte werden geladen …</option>'; $('#lmPos').innerHTML='<option>–</option>'; $('#lmPos').disabled=true;
+  $('#lmPvHint').textContent='Verbindung zur Projektverwaltung …';
+  pvPost({type:'pv-projects'});
+  pvProj.t=setTimeout(()=>{ if(pvProj.ok) return;   // ältere Verwaltung ohne Projektliste: nur aktuelles Projekt
+    pvProj.list=[{id:'',nr:'',name:'Aktuelles Projekt',cur:true}]; pvProj.sel=''; fillProj(); requestProj(''); },1500);
+}
+const projLabel=p=>p?[p.nr,p.name].filter(Boolean).join(' · '):'';
+function fillProj(){
+  $('#lmProj').innerHTML=pvProj.list.map(p=>`<option value="${esc(p.id)}" ${p.id===pvProj.sel?'selected':''}>${esc(projLabel(p)||'(ohne Namen)')}${p.cur?'  (aktuell)':''}${p.count!==undefined?`  – ${p.count} Pos.`:''}</option>`).join('')||'<option value="">Keine Projekte gefunden</option>';
+}
+function requestProj(pid){
+  pvProj.sel=pid; take.src=null; take.lager=null; $('#lmSrc').classList.add('hidden'); updTake(); fillPos();
+  if(!pvProj.items[pid]){ $('#lmPvHint').textContent='Positionen werden geladen …'; pvPost(pid===''?{type:'pv-list'}:{type:'pv-list',pid}); }
+}
+function fillPos(){
+  const arr=pvProj.items[pvProj.sel], sel=$('#lmPos');
+  if(!arr){ sel.innerHTML='<option>Positionen werden geladen …</option>'; sel.disabled=true; return; }
+  const n=arr.filter(e=>e.reac.length).length;
+  sel.disabled=!n;
+  sel.innerHTML=`<option value="">${n?'– Position wählen –':'Keine Position mit Auflagerkräften'}</option>`+arr.map((e,k)=>`<option value="${k}" ${e.reac.length?'':'disabled'}>${esc(e.pos)}${e.part?' · '+esc(e.part):''}${e.file?'  ('+esc(e.file)+')':''}${e.reac.length?'':'  – keine Auflagerkräfte'}</option>`).join('');
+  $('#lmPvHint').textContent=arr.length?`${n} von ${arr.length} Position${arr.length>1?'en':''} liefern Auflagerkräfte.`:'In diesem Projekt gibt es keine weiteren Positionen mit Daten.';
+}
+function pvItemsToEntries(items,pid){
+  const pr=pvProj.list.find(p=>p.id===pid), cur=!pr||pr.cur, pl=projLabel(pr);
+  const out=[];
+  (items||[]).forEach(it=>{
+    const {res}=sourcesToEntries({nr:it.nr,bezeichnung:it.name,daten:it.data},it.toolName||'');
+    const base={pos:it.nr?(/^pos/i.test(it.nr)?it.nr:'Pos. '+it.nr):(it.name||'Position'),part:it.nr?(it.name||''):'',file:it.toolName||''};
+    if(!res.length) out.push({...base,proj:pl,info:'',reac:[],tmp:true});
+    res.forEach((x,k)=>out.push({...x,pos:base.pos+(res.length>1?` (${k+1})`:''),part:base.part||x.part,file:base.file,proj:pl,projOther:!cur,tmp:true}));
+  });
+  return out;
+}
+function bindPvTake(){
+  $('#lmProj').addEventListener('change',e=>requestProj(e.target.value));
+  $('#lmPos').addEventListener('change',e=>{ const arr=pvProj.items[pvProj.sel]||[], k=e.target.value; if(k===''){take.src=null;take.lager=null;$('#lmSrc').classList.add('hidden');updTake();return;} pickSrc(arr[+k]); });
 }
 function closeTake(){ $('#lmod').classList.add('hidden'); }
 function renderPosList(){
@@ -902,7 +1036,7 @@ function takeLoads(){
   const L=take.lager, p=take.src; if(!L||!p) return [];
   const typ=$('#lmTyp').value, span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
   const e=Math.max(parseFloat($('#lmE').value)||1,0.01), c=$('#lmC').value;
-  const div=typ==='einzel'?1:e, src=`${p.pos}, Lager ${L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
+  const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, Lager ${L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
   const out=[];
   if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
   if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
@@ -947,6 +1081,8 @@ function findSources(root){
     if(typeof node==='string'){ const t=node.trim(); if((t[0]==='{'||t[0]==='[')&&t.length>20){ try{ return walk(JSON.parse(t),anc); }catch(e){} } return 0; }
     if(!node||typeof node!=='object'||seen.has(node)) return 0; seen.add(node);
     if(Array.isArray(node)) return node.reduce((s,x)=>s+walk(x,anc),0);
+    const lp=node._lasten&&Array.isArray(node._lasten.punkte)?node._lasten:(node.format==='LASTEN-1'&&Array.isArray(node.punkte)?node:null);
+    if(lp){ out.push({kind:'lasten',lp,owner:node,anc}); return 1; }   // gemeinsames Übergabeformat der Programmreihe (z. B. Stütze)
     if(Array.isArray(node.spans)&&node.spans.length&&(Array.isArray(node.sup)||Array.isArray(node.loads))){ out.push({kind:'dlt',state:node,anc}); return 1; }
     let found=0; const a2=[...anc,node];
     for(const v of Object.values(node)) found+=walk(v,a2);
@@ -971,6 +1107,15 @@ function sourcesToEntries(root,fileName){
         const e=posEntry(st,r,fileName), lab=nearestLabel(s.anc.slice(1));
         if(lab&&(st.pos===''||st.pos==='Pos. 1'||!st.pos)){ e.pos=lab.pos; e.part=lab.part||e.part; }
         e.proj=e.proj||(nearestLabel(s.anc.slice(0,1))||{}).pos||''; res.push(e);
+      } else if(s.kind==='lasten'){
+        const lab=nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
+        const reac=s.lp.punkte.map((q,i)=>{
+          let G=0; const grp={};
+          (q.lastfaelle||[]).forEach(l=>{ const N=num(l.N); if(isNaN(N)) return; const e=String(l.einw||l.art||'Q').toUpperCase(); if(e==='G') G+=N; else grp[e]=(grp[e]||0)+N; });
+          const ents=Object.entries(grp); let lead=['',0]; ents.forEach(([e,v])=>{ if(v>lead[1]) lead=[e,v]; });
+          return {lager:String(q.name||NODE(i)),art:lead[0]?`Q aus ${lead[0]}${ents.length>1?' (maßgebend)':''}`:'nur G',G:+G.toFixed(3),Qp:+lead[1].toFixed(3),Qm:+Math.min(0,...ents.map(x=>x[1])).toFixed(3)};
+        }).filter(r=>r.G||r.Qp||r.Qm);
+        res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:`Lastexport ${s.lp.programm||''} (LASTEN-1)`,cat:'',reac});
       } else {
         const lab=labelOf(s.owner)||nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
         res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:'Auflagerkräfte aus Fremddatei',cat:'',reac:s.rows.map(r=>({...r,G:+(+r.G).toFixed(3),Qp:+(+r.Qp).toFixed(3),Qm:+(+r.Qm).toFixed(3)}))});
@@ -1012,6 +1157,24 @@ function bindTake(){
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#lmod').classList.contains('hidden')) closeTake(); });
   ['#lmSpan','#lmTyp','#lmA','#lmC','#lmE','#lmF'].forEach(id=>{ $(id).addEventListener('input',updTake); $(id).addEventListener('change',updTake); });
 }
+
+// ======================= Versionen =======================
+const VERSIONS=[
+  [7,'27.12.2026','Stahl: Profilreihen Quadratrohr QRo (EN 10210) und Quadratstahl Vkt (EN 10059) mit Querschnittsklasse; Lastübernahme mit Projekt- und Positionsauswahl aus der Statik-Projektverwaltung; Knopf „Versionen“'],
+  [6,'27.11.2026','Lastübernahme und Öffnen auch aus JSON-Dateien (z. B. Export der Projektverwaltung); danach Einbindung in die Statik-Projektverwaltung'],
+  [5,'27.11.2026','Lastübernahme aus anderen Positionen (Einzel- oder Streckenlast, Herkunft im Ausdruck)'],
+  [4,'27.11.2026','Eigener PDF-Erzeuger: A4 auch auf dem Handy, alle Grafiken, ohne Internet'],
+  [3,'27.11.2026','Schnellauswahl im Ergebnisbereich mit Ausnutzung GZT/GZG'],
+  [2,'27.11.2026','Neu, Öffnen, Speichern, Speichern unter (.dlt-Projektdateien)'],
+  [1,'25.11.2026','Versionsnummer im Dateinamen und in der Kopfzeile']
+];
+function showVersions(){
+  const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="mbox"><div class="mhd"><b>Versionen – DLT Durchlaufträger</b><button class="mclose" title="Schließen">✕</button></div><div class="mbd"><div class="plist" style="max-height:60vh">${VERSIONS.map(([v,d,t])=>`<div class="pi" style="cursor:default;align-items:flex-start"><div><b>Version ${v}</b> <span>${d}${v===APP_VERSION?' · aktuell':''}</span><br><span style="color:var(--ink);font-size:12.5px">${t}</span></div></div>`).join('')}</div></div></div>`;
+  document.body.appendChild(m); const close=()=>m.remove();
+  m.querySelector('.mclose').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close();});
+}
+function bindVer(){ $('#bVer').onclick=showVersions; }
 
 // ======================= Zustand =======================
 const today=new Date().toLocaleDateString('de-DE');
@@ -1267,13 +1430,16 @@ window.addEventListener('message',e=>{
     pvHost=true; $('#fSave').textContent='💾 In Position speichern'; $('#fSaveAs').classList.add('hidden');
     try{ const d=m.data?pvStrip(m.data):m.patch?pvMerge(clone(S),m.patch):null; if(d) applyState(normalize(d),'',null); }
     catch(err){ toast('Positionsdaten konnten nicht gelesen werden: '+err.message); }
+  } else if(m.type==='pv-projects'){
+    pvProj.ok=true; clearTimeout(pvProj.t);
+    pvProj.list=(m.projects||[]).map(p=>({id:String(p.id),nr:p.nr||'',name:p.name||'',count:p.count,cur:!!p.cur}));
+    const cur=pvProj.list.find(p=>p.cur)||pvProj.list[0];
+    if(cur) pvProj.sel=cur.id; fillProj(); if(cur) requestProj(cur.id); else $('#lmPvHint').textContent='In der Projektverwaltung sind keine Projekte angelegt.';
   } else if(m.type==='pv-list'){
-    // Positionen des Projekts: Durchlaufträger werden neu berechnet, andere Programme liefern ihre Auflagerkräfte
-    (m.items||[]).forEach(it=>{
-      const {res}=sourcesToEntries({nr:it.nr,bezeichnung:it.name,daten:it.data},it.toolName||'');
-      res.forEach(x=>{ x.tmp=true; if(it.nr&&(!x.pos||x.pos==='Pos. 1')) x.pos='Pos. '+it.nr; x.file=it.toolName||''; take.extra=[x,...take.extra.filter(y=>!(y.pos===x.pos&&y.proj===x.proj))]; });
-    });
-    if(!$('#lmod').classList.contains('hidden')) renderPosList();
+    // Positionen eines Projekts: Durchlaufträger werden neu berechnet, andere Programme liefern ihre Auflagerkräfte
+    const pid=m.pid!==undefined&&m.pid!==null?String(m.pid):(pvProj.sel===null?'':pvProj.sel);
+    pvProj.items[pid]=pvItemsToEntries(m.items,pid);
+    if(pid===pvProj.sel) fillPos();
   }
 });
 
@@ -1475,6 +1641,11 @@ function svgSection(sec,rc,cnom){
     }
     const u=sec.kind==='holz'?'cm':'cm';
     o+=`<text x="88" y="${y+h+15}" text-anchor="middle">b = ${f(sec.b/10,0)} ${u}</text><text x="${x+w+5}" y="92">h = ${f(sec.h/10,0)}</text>`;
+  } else if(sec.p.shape!=='I'){
+    const p=sec.p, s=110/Math.max(p.h,p.b), h=p.h*s, b=p.b*s, x=78-b/2, y=88-h/2, t=Math.max(2,p.tw*s);
+    if(p.shape==='box') o+=`<path d="M${x+1.5*p.tw*s},${y} h${b-3*p.tw*s} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${1.5*p.tw*s},${1.5*p.tw*s} v${h-3*p.tw*s} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${-1.5*p.tw*s},${1.5*p.tw*s} h${-(b-3*p.tw*s)} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${-1.5*p.tw*s},${-1.5*p.tw*s} v${-(h-3*p.tw*s)} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${1.5*p.tw*s},${-1.5*p.tw*s}z M${x+t+p.tw*s},${y+t} h${b-2*t-2*p.tw*s} a${p.tw*s},${p.tw*s} 0 0 1 ${p.tw*s},${p.tw*s} v${h-2*t-2*p.tw*s} a${p.tw*s},${p.tw*s} 0 0 1 ${-p.tw*s},${p.tw*s} h${-(b-2*t-2*p.tw*s)} a${p.tw*s},${p.tw*s} 0 0 1 ${-p.tw*s},${-p.tw*s} v${-(h-2*t-2*p.tw*s)} a${p.tw*s},${p.tw*s} 0 0 1 ${p.tw*s},${-p.tw*s}z" fill="#dfe6ef" fill-rule="evenodd" stroke="#33445c" stroke-width="1.4"/><text x="78" y="92" text-anchor="middle">t = ${p.tw}</text>`;
+    else o+=`<rect x="${x}" y="${y}" width="${b}" height="${h}" fill="#c9d3df" stroke="#33445c" stroke-width="1.4"/><line x1="${x}" y1="${y}" x2="${x+b}" y2="${y+h}" stroke="#9aa8ba" stroke-width=".8"/><line x1="${x+b}" y1="${y}" x2="${x}" y2="${y+h}" stroke="#9aa8ba" stroke-width=".8"/>`;
+    o+=`<text x="78" y="${y+h+15}" text-anchor="middle">b = ${p.b} mm</text><text x="${x+b+5}" y="92">h = ${p.h}</text>`;
   } else {
     const p=sec.p, s=130/Math.max(p.h,p.b), h=p.h*s, b=p.b*s, tf=Math.max(2.5,p.tf*s), tw=Math.max(1.8,p.tw*s), x=88, y=88-h/2;
     o+=`<path d="M${x-b/2},${y} h${b} v${tf} h${-(b-tw)/2} v${h-2*tf} h${(b-tw)/2} v${tf} h${-b} v${-tf} h${(b-tw)/2} v${-(h-2*tf)} h${-(b-tw)/2}z" fill="#dfe6ef" stroke="#33445c" stroke-width="1.4"/>`;
@@ -1554,9 +1725,9 @@ function render(Rr){
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th class="r">b / h [cm]</th><th class="r">A [cm²]</th><th class="r">W<sub>y</sub> [cm³]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">k<sub>h</sub></th><th class="r">g<sub>EG</sub> [kN/m]</th></tr>`+
       spanRes.map(r=>`<tr><td>${r.i+1}</td><td class="r m">${f(r.sec.b/10,0)} / ${f(r.sec.h/10,0)}</td><td class="r m">${f(r.sec.A/100,0)}</td><td class="r m">${f(r.sec.W/1000,0)}</td><td class="r m">${f(r.sec.I/1e4,0)}</td><td class="r m">${f(r.kh,3)}</td><td class="r m">${f(r.sec.sw,3)}</td></tr>`).join('')+`</table></div>`;
   } else if(kind==='stahl'){
-    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">1 bzw. 2 (angenommen)</b></div></div>`;
+    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">${spanRes.some(r=>r.sec.p.shape==='box')?'QK '+[...new Set(spanRes.map(r=>r.qk))].join(' / ')+' (Quadratrohr nach c/t)':'1 bzw. 2 (angenommen)'}</b></div></div>`;
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>Profil</th><th class="r">h × b [mm]</th><th class="r">t<sub>w</sub> / t<sub>f</sub> [mm]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">W<sub>pl,y</sub> [cm³]</th><th class="r">I<sub>z</sub> [cm⁴]</th><th class="r">I<sub>T</sub> [cm⁴]</th><th class="r">I<sub>w</sub> [cm⁶]</th></tr>`+
-      spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${f(p.tw,1)} / ${f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
+      spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${p.shape==='solid'?'–':p.shape==='box'?'t = '+f(p.tw,1):f(p.tw,1)+' / '+f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
   } else {
     const c=design.c;
     h+=`<div class="kv"><div><span>Beton</span><b>${S.beton.cls}</b></div><div><span>f<sub>cd</sub> = 0,85·f<sub>ck</sub>/1,5</span><b>${f(design.fcd)} N/mm²</b></div><div><span>f<sub>ctm</sub> / E<sub>cm</sub></span><b>${f(c.fctm,1)} / ${c.Ecm} N/mm²</b></div><div><span>Betonstahl / f<sub>yd</sub></span><b>B500B / ${f(design.fyd,1)} N/mm²</b></div><div><span>c<sub>nom</sub> / d<sub>1</sub></span><b>${f(S.beton.cnom,1)} / ${f(S.beton.d1,1)} cm</b></div><div><span>Steifigkeit</span><b style="font-family:var(--sans)">Zustand I (ungerissen)</b></div></div>`;
@@ -1630,6 +1801,7 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
   h+=`<ul class="notes"><b>Annahmen und Hinweise</b>
     <li>Linear-elastische Berechnung nach dem Weggrößenverfahren, feldweise konstante Biegesteifigkeit, Schubverformungen vernachlässigt.</li>
     ${kind==='holz'?`<li>Kippen nach EC 5, 6.3.3 mit l<sub>ef</sub> = l<sub>k</sub> (β = 1,0, auf der sicheren Seite) zuzüglich Lastangriffszuschlag; Kippnachweis mit dem Betrag des größten Moments im Feld.</li><li>Auflagerpressung nach 6.1.5 mit k<sub>c,90</sub> = 1,5 (VH) bzw. 1,75 (BSH) für Einzelauflager (l<sub>A</sub> ≤ 400 mm, Lastabstand ≥ 2h), l<sub>ef</sub> = l<sub>A</sub> + 30 mm je freiem Überstand; Schub mit k<sub>cr</sub> = 0,67. Ausklinkungen und Schwächungen gesondert.</li>`:''}
+    ${kind==='stahl'&&secs.some(x=>x.p.shape!=='I')?`<li>Quadratrohre QRo (EN 10210, warmgefertigt, r<sub>a</sub> = 1,5t) und Quadratstahl (EN 10059) sind wegen ihrer hohen Torsionssteifigkeit nicht kippgefährdet (EC 3, 6.3.2.1); Biegedrillknicken wird für diese Profile nicht nachgewiesen. Quadratrohre: Querschnittsklasse aus c/t des Druckgurts, bei Klasse 3 mit W<sub>el</sub>.</li>`:''}
     ${kind==='stahl'?`<li>Biegedrillknicken nach EC 3, 6.3.2.3 (gewalzte I-Profile). C<sub>1</sub> näherungsweise aus der Momenten-Umhüllenden an den Viertelspunkten (≤ 2,5), bei Kragarmen C<sub>1</sub> = 1,0 mit L = 2·l<sub>k</sub>. Gabellagerung an den Halterungspunkten vorausgesetzt.</li><li>M–V-Interaktion vereinfacht über Abminderung des gesamten plastischen Moments; Profilwerte gerundet, vor Verwendung mit Profiltabelle abgleichen.</li>`:''}
     ${kind==='beton'?`<li>Schnittgrößen linear-elastisch ohne Umlagerung, Steifigkeit im Zustand I; Bemessung mit Parabel-Rechteck-Diagramm (≤ C50/60), cot θ = 1,2 vereinfacht nach NA.</li><li>Verformungsnachweis über die Biegeschlankheit; ausgewiesene Durchbiegungen im Zustand I sind nur informativ (Kriechen und Rissbildung nicht erfasst). Rissbreiten, Mindestbewehrung zur Rissbreitenbegrenzung und Konstruktionsregeln gesondert.</li>`:''}
     <li>Lastannahmen, Lagerausbildung und Weiterleitung der Auflagerkräfte sind vom Tragwerksplaner zu prüfen.</li></ul>`;
@@ -1638,7 +1810,7 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
 }
 
 (()=>{const hd=document.querySelector('.app'),f=()=>document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(hd);else addEventListener('resize',f);})();
-buildStatic(); bindTake(); showVersion(); run(); savedSnap=snap(); updateFileUI();
+buildStatic(); bindTake(); bindPvTake(); bindVer(); showVersion(); run(); savedSnap=snap(); updateFileUI();
 if(inFrame()) $('#bPrint').classList.add('hidden');   // Druckdialog ist in eingebetteten Ansichten gesperrt
 if(window.parent!==window) setTimeout(()=>pvPost({type:'pv-ready',module:'dlt'}),0);
 </script>

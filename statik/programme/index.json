@@ -1,6 +1,6 @@
 {
  "format": "statik-programme",
- "stand": "09.12.2026",
+ "stand": "27.12.2026",
  "programme": [
   {
    "id": "sparren",
@@ -20,8 +20,8 @@
    "id": "dlt",
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
-   "v": "8ee6c436cc6f",
-   "size": 122782
+   "v": "ef0aa3dda1c3",
+   "size": 136916
   },
   {
    "id": "geb",

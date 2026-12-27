@@ -609,11 +609,16 @@ window.addEventListener('message',async e=>{if(!runCtx||e.source!==runCtx.fr.con
         actions:[{label:'Abbrechen'},{label:'Anlegen',cls:'pri',submit:true,run:async(f,close)=>{const name=fval(f,'name');if(!name){toast('Bitte einen Namen eintragen.');return}
           const np=await addPosition(tp,{tool:ctx.tool.id,nr:fval(f,'nr'),name,note:''},m.data);close();curId=tp.id;selPosId=np.id;
           if(runCtx===ctx){ctx.pid=tp.id;ctx.posId=np.id;ctx.wrap.querySelector('.run-h small').textContent=tp.nr+' · '+tp.name+' · '+posLabel(np)}render();toast('Position angelegt')}}]})}}
+  else if(m.type==='pv-projects'){
+    // Projektliste für die Lastübernahme der Programme (Projekt → Position)
+    const tp=p||cur(),list=projects.map(x=>({id:String(x.id),nr:x.nr||'',name:x.name||'',cur:!!tp&&x.id===tp.id,
+      count:x.positions.filter(q=>q.hasData&&!(pos&&q.id===pos.id)).length}));
+    if(runCtx===ctx)ctx.fr.contentWindow.postMessage({type:'pv-projects',current:tp?String(tp.id):null,projects:list},'*')}
   else if(m.type==='pv-list'){
-    const tp=p||cur(),items=[];
+    const sel=m.pid!==undefined&&m.pid!==null&&m.pid!=='',tp=sel?projects.find(x=>String(x.id)===String(m.pid)):(p||cur()),items=[];
     if(tp)for(const x of tp.positions){if((pos&&x.id===pos.id)||!x.hasData)continue;
       try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
-    if(runCtx===ctx)ctx.fr.contentWindow.postMessage({type:'pv-list',items},'*')}
+    if(runCtx===ctx)ctx.fr.contentWindow.postMessage(sel?{type:'pv-list',pid:String(m.pid),items}:{type:'pv-list',items},'*')}
   else if(m.type==='pv-download'&&m.data instanceof Blob){saveMsg(await saveFile(String(m.name||'Datei'),m.data),String(m.name||'Datei'))}
   }catch(err){console.error(err);toast('Fehler: '+(err&&err.message||err),6000)}});
 
@@ -1615,7 +1620,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_23.html';
+const PV_FILE='Statik-Projektverwaltung_24.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
