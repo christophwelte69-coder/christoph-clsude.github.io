@@ -72,6 +72,7 @@ button.on{background:var(--acc2);border-color:var(--acc)}
 .row.sl label{flex:1 1 auto;color:var(--ink);font-size:14px}
 .row.sl input[type=range]{order:3;flex:1 0 100%}
 aside input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:40px;cursor:pointer}
+@media(pointer:coarse){aside input[type=range]{pointer-events:none}aside .row:has(input[type=range]){touch-action:pan-y}}
 aside input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
 aside input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
 aside input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -114,12 +115,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
   <div class="frame" id="frame"><img id="photo" alt="Hintergrundfoto"><canvas id="c3"></canvas><canvas id="fg"></canvas><canvas id="mask"></canvas></div>
   <canvas id="acc"></canvas>
   <div class="hud"><span class="chip" id="hudModel">–</span><span class="chip" id="hudMode">3D-Ansicht</span></div>
-  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_7.html · v7</button>
+  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_8.html · v8</button>
   <div class="prog" id="prog"><i></i></div>
   <div class="drop">Modell oder Foto hier ablegen</div>
  </div>
  <aside>
-  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_7.html · Version 7</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
+  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_8.html · Version 8</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
   <p class="sub">Modelle laden, ansehen und in ein Foto einpassen</p>
   <section id="pvBox" hidden>
    <h2>Projektverwaltung</h2>
@@ -424,6 +425,17 @@ const sv=(id,fmt,fn)=>{const f=()=>{$(id+'V').textContent=fmt(+$(id).value);fn&&
 sv('lAz',v=>v+'°',updLight);sv('lEl',v=>v+'°',updLight);sv('lI',v=>v+' %',updLight);sv('lSoft',v=>v+' %',updLight);sv('lEnv',v=>v+' %',updLight);sv('lK',v=>v+' K',updLight);
 sv('ev',v=>(v>0?'+':'')+v.toFixed(1),updLight);
 
+/* Touch: Schieber nur durch seitliches Ziehen (relativ), senkrechtes Wischen scrollt und ändert nichts */
+{let d=null;const A=document.querySelector('aside');
+A.addEventListener('pointerdown',e=>{d=null;if(busy||!e.isPrimary||!matchMedia('(pointer:coarse)').matches)return;const row=e.target.closest('.row'),i=row&&row.querySelector('input[type=range]');if(!i)return;
+ const b=i.getBoundingClientRect();if(e.clientX<b.left-6||e.clientX>b.right+6||e.clientY<b.top||e.clientY>b.bottom)return;d={i,row,id:e.pointerId,x:e.clientX,y:e.clientY,v:+i.value,w:Math.max(40,b.width-30),on:false}});
+A.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id||busy)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+ if(!d.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){d=null;return}if(Math.abs(dx)<8)return;d.on=true;d.x=e.clientX;try{d.row.setPointerCapture(d.id)}catch(x){}return}
+ const v=d.v+(e.clientX-d.x)/d.w*(d.i.max-d.i.min),old=d.i.value;d.i.value=v;if(d.i.value!==old)d.i.dispatchEvent(new Event('input',{bubbles:true}))});
+for(const t of['pointerup','pointercancel'])A.addEventListener(t,()=>{d=null})}
+/* während des Renderns alles außer dem Render-Bereich sperren */
+function lockUI(on){const own=$('render').closest('section');document.querySelectorAll('aside section').forEach(x=>{if(x!==own)x.inert=on});$('res').disabled=$('qual').disabled=on}
+
 /* ---------------- Ansichten ---------------- */
 const VIEWS=[['Vorne',[0,.12,1]],['Schräg',[.75,.45,1]],['Seite',[1,.12,0]],['Oben',[0,1,.001]],['Hinten',[0,.15,-1]],['Einpassen',null]];
 $('views').innerHTML=VIEWS.map((v,i)=>`<button data-v="${i}">${v[0]}</button>`).join('');
@@ -465,11 +477,12 @@ $('back').onclick=()=>{showLive();setDrag(dragObj)};
 function randCone(dir,ang){const v=new THREE.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(Math.tan(ang)*Math.sqrt(rnd()));return dir.clone().add(v).normalize()}
 function helpersVis(on){const s=[helpers.visible,footLine.visible];if(!on){helpers.visible=false;footLine.visible=false}return s}
 $('render').onclick=()=>{if(busy)return;
+ for(let q=0;anim&&q<200;q++)anim();ctl.update();cam.rotateZ(-(+$('roll').value)*Math.PI/180); // laufende Kamerafahrt erst abschließen
  let w,h;const rv=$('res').value,fr=frame.getBoundingClientRect();
  if(photoOn){const k=Math.min(1,3200/Math.max(ph.naturalWidth,ph.naturalHeight));w=Math.round(ph.naturalWidth*k);h=Math.round(ph.naturalHeight*k)}
  else if(rv==='screen'||rv==='photo'){w=Math.round(fr.width*Math.min(devicePixelRatio,2));h=Math.round(fr.height*Math.min(devicePixelRatio,2))}else[w,h]=rv.split('x').map(Number);
  const was=helpersVis(false);const sgWas=sgrid.visible;sgrid.visible=false;
- const NN=+$('qual').value;busy=true;$('render').disabled=true;$('render').textContent='Rendert …';
+ const NN=+$('qual').value;busy=true;lockUI(true);$('render').disabled=true;$('render').textContent='Rendert …';
  const gl=R3.getContext();R3.setPixelRatio(1);
  // Seitenverhältnis der Kamera an Zielbild anpassen
  const oldAsp=cam.aspect;cam.aspect=w/h;cam.updateProjectionMatrix();
@@ -481,7 +494,7 @@ $('render').onclick=()=>{if(busy)return;
  const oldHemi=hemi.intensity,oldKey=key.intensity,base=keyDir.clone(),soft=+$('lSoft').value/100;
  key.shadow.mapSize.set(4096,4096);key.shadow.map&&key.shadow.map.dispose();key.shadow.map=null;const oldRad=key.shadow.radius;key.shadow.radius=1;
  const env=+$('lEnv').value/100;let n=0,steps=0;
- function finish(){busy=false;cam.clearViewOffset();cam.aspect=oldAsp;cam.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);key.shadow.map&&key.shadow.map.dispose();key.shadow.map=null;key.shadow.radius=oldRad;
+ function finish(){busy=false;lockUI(false);cam.clearViewOffset();cam.aspect=oldAsp;cam.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);key.shadow.map&&key.shadow.map.dispose();key.shadow.map=null;key.shadow.radius=oldRad;
   helpers.visible=was[0];footLine.visible=was[1];sgrid.visible=sgWas;hemi.intensity=oldHemi;key.intensity=oldKey;fill.intensity=0;fill.visible=false;placeLight(key,base);
   $('render').disabled=false;$('render').textContent='Fotorealistisch rendern';$('prog').style.display='none';$('back').disabled=false;hasRender=true;
   $('hudMode').textContent=`Gerendert · ${w}×${h} · ${NN} Durchgänge`;resize()}
@@ -570,7 +583,8 @@ for(const ev of['pointerup','pointercancel'])mkC.addEventListener(ev,()=>{drawin
 mkC.style.touchAction='none';
 
 /* ---------------- Versionen ---------------- */
-const CHANGES=[[7,"27.12.2026","Einbindung in die Statik-Projektverwaltung: Modelle, Lage, Licht und Ansicht je Position speichern, Systembild und Berichtsseite fürs Statikdokument, Fotos nur auf Wunsch mitspeichern. Modelle und Fotos unabhängig voneinander: jedes Modell mit ✕ löschbar, mehrere gleichzeitig möglich, ein neues Modell verstellt die Foto-Ansicht nicht mehr, gelöschtes Beispiel-Regal bleibt weg"],
+const CHANGES=[[8,"27.12.2026","Perspektive bleibt beim Rendern stehen: Schieber verstellen sich am Handy nicht mehr beim Scrollen, sondern nur durch seitliches Ziehen; während des Renderns ist die Bedienung gesperrt"],
+ [7,"27.12.2026","Einbindung in die Statik-Projektverwaltung: Modelle, Lage, Licht und Ansicht je Position speichern, Systembild und Berichtsseite fürs Statikdokument, Fotos nur auf Wunsch mitspeichern. Modelle und Fotos unabhängig voneinander: jedes Modell mit ✕ löschbar, mehrere gleichzeitig möglich, ein neues Modell verstellt die Foto-Ansicht nicht mehr, gelöschtes Beispiel-Regal bleibt weg"],
  [6,"27.12.2026","Wohnzimmerfotos aus der Seite entfernt; der Viewer startet mit dem Regal in der 3D-Ansicht, Fotos werden selbst geladen"],
  [5,"27.12.2026","Fotos löschen: Liste aller Fotos mit ✕ zum Löschen (eigene und mitgelieferte), Knopf „Foto löschen“ beim angezeigten Foto, „Foto ausblenden“; mehrere Fotos gleichzeitig laden; gelöschte Beispielfotos bleiben gelöscht und lassen sich wiederherstellen"],
  [4,"14.12.2026","App-Icon und Installation auf dem Startbildschirm (auch offline nutzbar); Dateiname und Versionsnummer oben rechts; Knopf „Versionen“ mit Chronologie"],
