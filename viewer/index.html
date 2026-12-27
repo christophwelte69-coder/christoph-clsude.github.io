@@ -114,21 +114,29 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
   <div class="frame" id="frame"><img id="photo" alt="Hintergrundfoto"><canvas id="c3"></canvas><canvas id="fg"></canvas><canvas id="mask"></canvas></div>
   <canvas id="acc"></canvas>
   <div class="hud"><span class="chip" id="hudModel">–</span><span class="chip" id="hudMode">3D-Ansicht</span></div>
-  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_6.html · v6</button>
+  <button class="chip verchip" id="verchip" title="Versionen">3D-Foto-Viewer_7.html · v7</button>
   <div class="prog" id="prog"><i></i></div>
   <div class="drop">Modell oder Foto hier ablegen</div>
  </div>
  <aside>
-  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_6.html · Version 6</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
+  <div class="head"><div><h1>3D-Foto-Viewer</h1><small class="ver">3D-Foto-Viewer_7.html · Version 7</small></div><button class="clb" id="clb" title="Chronologie der Versionen">📜 Versionen</button></div>
   <p class="sub">Modelle laden, ansehen und in ein Foto einpassen</p>
+  <section id="pvBox" hidden>
+   <h2>Projektverwaltung</h2>
+   <button class="primary" id="pvSave" type="button">In Position speichern</button>
+   <div class="checks"><label><input type="checkbox" id="pvFotos">Fotos mitspeichern</label></div>
+   <p class="note" style="margin-top:0">Ohne Haken werden nur Modelle, Lage, Licht und Ansicht gespeichert. Mit Haken landen die Fotos auch in der GitHub-Sicherung der Projektverwaltung; ist das Repository dort öffentlich, kann sie jeder sehen.</p>
+   <p class="note" id="pvMsg" role="status"></p>
+  </section>
 
   <section>
    <h2>Modelle</h2>
    <label class="file">
-    <input type="file" id="mfile" multiple accept=".glb,.gltf,.bin,.obj,.mtl,.stl,.ply,.fbx,.3mf,.dae,.jpg,.jpeg,.png,.webp">3D-Modell laden …</label>
+    <input type="file" id="mfile" multiple accept=".glb,.gltf,.bin,.obj,.mtl,.stl,.ply,.fbx,.3mf,.dae,.jpg,.jpeg,.png,.webp">3D-Modell hinzufügen …</label>
    <p class="note" style="margin-top:2px">GLB / GLTF, OBJ (+ MTL und Texturen gleichzeitig auswählen), STL, PLY, FBX, 3MF, DAE. Auch per Ziehen auf die Bühne.</p>
    <p class="err" id="mErr"></p>
    <div class="mlist" id="mlist"></div>
+   <button type="button" id="mShelf" style="width:100%;margin-bottom:6px" hidden>Beispiel-Regal hinzufügen</button>
    <div id="mEdit">
     <div class="read" id="mRead"></div>
     <div class="row"><label for="mUnit">Einheit Datei</label><select id="mUnit"><option value="1">Meter</option><option value="0.01">Zentimeter</option><option value="0.001">Millimeter</option><option value="0.0254">Zoll</option></select></div>
@@ -138,7 +146,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
     <div class="row sl"><label for="mY">Höhe</label><span class="fine"><button type="button" class="fb" data-t="mY" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mYN" data-t="mY" aria-label="Wert in cm"><span class="fu">cm</span><button type="button" class="fb" data-t="mY" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mY" min="-1" max="3" step=".001"></div>
     <div class="row sl"><label for="mR">Drehung</label><span class="fine"><button type="button" class="fb" data-t="mR" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mRN" data-t="mR" aria-label="Wert in °"><span class="fu">°</span><button type="button" class="fb" data-t="mR" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mR" min="-180" max="180" step=".1"></div>
     <div class="row sl"><label for="mS">Größe</label><span class="fine"><button type="button" class="fb" data-t="mS" data-d="-1" aria-label="weniger">−</button><input type="text" inputmode="decimal" class="fn" id="mSN" data-t="mS" aria-label="Wert in %"><span class="fu">%</span><button type="button" class="fb" data-t="mS" data-d="1" aria-label="mehr">+</button></span><input type="range" id="mS" min="10" max="300" step=".1"></div>
-    <div class="grid" style="margin-top:6px"><button id="mFloor">Auf Boden</button><button id="mCenter">Zur Mitte</button><button id="mDel">Entfernen</button></div>
+    <div class="grid" style="margin-top:6px"><button id="mFloor">Auf Boden</button><button id="mCenter">Zur Mitte</button><button id="mDel">Löschen</button></div>
     <div class="checks"><label><input type="checkbox" id="mVis" checked>sichtbar</label></div>
    </div>
   </section>
@@ -152,7 +160,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
 
   <section>
    <h2>In Foto einpassen</h2>
-   <label class="file"><input type="file" id="pfile" accept="image/*" multiple>Foto laden …</label>
+   <label class="file"><input type="file" id="pfile" accept="image/*" multiple>Foto hinzufügen …</label>
    <p class="err" id="pErr"></p>
    <div class="mlist" id="plist"></div>
    <button id="pRestore" style="width:100%" hidden>Beispielfotos wiederherstellen</button>
@@ -193,7 +201,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;min-height:32px;
    <div class="two"><button id="snap">Foto speichern</button><button id="back" disabled>Zurück zu 3D</button></div>
    <p class="note">Beim Rendern werden weiche Schatten, Umgebungsverdeckung und Kantenglättung über viele Durchgänge gemittelt. „Foto speichern“ sichert das gerenderte Bild oder, ohne Rendering, die aktuelle Ansicht als PNG.</p>
   </section>
-  <p class="note">Vorgeladen: Bücherregal Eiche massiv 50 × 30 × 141,5 cm (mit „Entfernen“ löschbar). Eigene Fotos lassen sich in der Liste mit ✕ löschen. Gelöscht wird nur hier im Viewer, die Originaldatei auf dem Gerät bleibt erhalten.</p>
+  <p class="note">Modelle und Fotos sind unabhängig voneinander: beliebig viele hinzufügen, antippen zum Auswählen, mit ✕ löschen. Beispiel: Bücherregal Eiche massiv 50 × 30 × 141,5 cm. Gelöscht wird nur hier im Viewer, die Originaldatei auf dem Gerät bleibt erhalten.</p>
  </aside>
 </div>
 <div class="clm" id="clm" hidden><div class="clc"><div class="clh"><b>Chronologie der Versionen</b><button id="clx" aria-label="Schließen">✕</button></div><div class="cll" id="cll"></div></div></div>
@@ -306,13 +314,14 @@ function addModel(obj,name,unit){
  const m={name,pivot,inner,obj,raw:size.clone(),unit,scale:1};
  // neues Modell neben vorhandene stellen
  if(models.length){const b=new THREE.Box3();models.forEach(o=>b.expandByObject(o.pivot));pivot.position.x=b.max.x+size.x*unit/2+.2}
- models.push(m);applyM(m);setActive(m);fitView();return m}
+ models.push(m);applyM(m);setActive(m);if(photoOn)updLight();else fitView();return m}
 function applyM(m){m.inner.scale.setScalar(m.unit*m.scale);m.pivot.updateMatrixWorld(true);dirty=true;updWall();updFoot()}
 function dimsOf(m){const s=m.raw.clone().multiplyScalar(m.unit*m.scale*100);return s}
 function setActive(m){active=m;renderList();syncEdit();updWall();updFoot()}
-function renderList(){$('mlist').innerHTML=models.map((m,i)=>{const s=dimsOf(m);return `<button data-i="${i}" class="${m===active?'on':''}"><span>${m.name}</span><small>${s.x.toFixed(0)}×${s.z.toFixed(0)}×${s.y.toFixed(0)} cm</small></button>`}).join('');
- $('mEdit').style.display=active?'block':'none';$('hudModel').textContent=active?active.name:'Kein Modell geladen'}
-$('mlist').onclick=e=>{const b=e.target.closest('button');if(b)setActive(models[+b.dataset.i])};
+const escH=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function renderList(){$('mlist').innerHTML=models.map((m,i)=>{const s=dimsOf(m);return `<div class="pitem"><button type="button" data-i="${i}" class="pn ${m===active?'on':''}"><span>${escH(m.name)}</span><small>${s.x.toFixed(0)}×${s.z.toFixed(0)}×${s.y.toFixed(0)} cm</small></button><button type="button" class="px" data-x="${i}" title="Modell löschen" aria-label="Modell „${escH(m.name)}“ löschen">✕</button></div>`}).join('');
+ $('mShelf').hidden=models.some(m=>!m.files);$('mEdit').style.display=active?'block':'none';$('hudModel').textContent=active?active.name:'Kein Modell geladen'}
+$('mlist').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.dataset.x!==undefined)delModel(models[+b.dataset.x]);else setActive(models[+b.dataset.i])};
 const fmtM=v=>(v*100).toFixed(1).replace('.',',')+' cm';
 function syncEdit(){if(!active)return;const p=active.pivot;
  $('mX').value=p.position.x;$('mZ').value=p.position.z;$('mY').value=p.position.y;$('mR').value=THREE.MathUtils.radToDeg(p.rotation.y);$('mS').value=active.scale*100;$('mUnit').value=String(active.unit);$('mVis').checked=p.visible;
@@ -346,10 +355,13 @@ document.querySelectorAll('.fine .fb').forEach(b=>{const id=b.dataset.t,dir=+b.d
 [].forEach(id=>$(id).addEventListener('input',()=>{if(!active)return;showLive();const v=+$(id).value,p=active.pivot;
  if(id==='mX')p.position.x=v;if(id==='mZ')p.position.z=v;if(id==='mY')p.position.y=v;if(id==='mR')p.rotation.y=THREE.MathUtils.degToRad(v);if(id==='mS'){active.scale=v/100;syncEdit();renderList()}
  labM(id);applyM(active)}));
-$('mUnit').onchange=()=>{if(!active)return;active.unit=+$('mUnit').value;applyM(active);syncEdit();renderList();fitView()};
+$('mUnit').onchange=()=>{if(!active)return;active.unit=+$('mUnit').value;applyM(active);syncEdit();renderList();if(photoOn)updLight();else fitView()};
 $('mFloor').onclick=()=>{if(!active)return;active.pivot.position.y=0;applyM(active);syncEdit()};
 $('mCenter').onclick=()=>{if(!active)return;active.pivot.position.set(0,0,0);applyM(active);syncEdit()};
-$('mDel').onclick=()=>{if(!active)return;world.remove(active.pivot);models.splice(models.indexOf(active),1);setActive(models[models.length-1]||null);dirty=true};
+function delModel(m){const i=models.indexOf(m);if(busy||i<0)return;showLive();world.remove(m.pivot);models.splice(i,1);if(!m.files&&!pvHost)shelfGone(true);setActive(m===active?models[Math.min(i,models.length-1)]||null:active);updLight();dirty=true}
+function shelfGone(v){try{localStorage.setItem('viewerRegalGeloescht',v?'1':'')}catch(e){}}
+$('mDel').onclick=()=>delModel(active);
+$('mShelf').onclick=()=>{if(busy)return;if(!pvHost)shelfGone(false);addShelf().catch(e=>err('Beispiel-Regal konnte nicht geladen werden.'))};
 $('mVis').onchange=e=>{if(!active)return;active.pivot.visible=e.target.checked;dirty=true};
 
 /* Wand-Schattenfänger an der Rückseite des aktiven Modells, Fußlinie am Boden */
@@ -367,10 +379,10 @@ function updFoot(){if(!active||!active._lb){footLine.visible=false;return}const 
 /* ---------------- Laden ---------------- */
 const DRACO=new THREE.DRACOLoader();DRACO.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
 function err(t){$('mErr').textContent=t||''}
-async function loadFiles(files){err('');files=[...files];
+async function loadFiles(files){err('');files=[...files];const made=[];
  const imgs=files.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name));
  const modelsF=files.filter(f=>/\.(glb|gltf|obj|stl|ply|fbx|3mf|dae)$/i.test(f.name));
- if(!modelsF.length&&imgs.length===1&&files.length===1){loadPhoto(imgs[0]);return}
+ if(!modelsF.length&&imgs.length===1&&files.length===1){loadPhoto(imgs[0]);return made}
  const urls={};files.forEach(f=>urls[f.name.toLowerCase()]=URL.createObjectURL(f));
  const mgr=new THREE.LoadingManager();mgr.setURLModifier(u=>{const n=decodeURIComponent(u.split(/[\\/]/).pop().split('?')[0]).toLowerCase();return urls[n]||u});
  for(const f of modelsF){const ext=f.name.split('.').pop().toLowerCase(),url=urls[f.name.toLowerCase()],name=f.name.replace(/\.[^.]+$/,'');
@@ -385,10 +397,10 @@ async function loadFiles(files){err('');files=[...files];
    else if(ext==='fbx'){obj=await new THREE.FBXLoader(mgr).loadAsync(url)}
    else if(ext==='3mf'){obj=await new THREE.ThreeMFLoader(mgr).loadAsync(url);obj.rotation.x=-Math.PI/2;unit=.001}
    else if(ext==='dae'){obj=(await new THREE.ColladaLoader(mgr).loadAsync(url)).scene}
-   obj.updateMatrixWorld(true);const wrap=new THREE.Group();wrap.add(obj);addModel(wrap,name,unit)}
+   obj.updateMatrixWorld(true);const wrap=new THREE.Group();wrap.add(obj);const nm=addModel(wrap,name,unit);nm.files=[f,...files.filter(x=>!modelsF.includes(x))];made.push(nm);renderList()}
   catch(e){console.error(e);err('„'+f.name+'“ konnte nicht geladen werden ('+(e.message||e)+').')}}
  if(!modelsF.length&&!imgs.length)err('Kein unterstütztes Dateiformat ausgewählt.');
- showLive()}
+ setDrag(dragObj);showLive();return made}
 function defMat(){return new THREE.MeshStandardMaterial({color:0xb9b4ac,roughness:.6,metalness:.05})}
 $('mfile').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
 const st=$('stage');st.addEventListener('dragover',e=>{e.preventDefault();st.classList.add('over')});st.addEventListener('dragleave',()=>st.classList.remove('over'));
@@ -503,7 +515,7 @@ $('snap').onclick=()=>{if(busy)return;let src=accC;
    src=document.createElement('canvas');src.width=w;src.height=h;composite(src.getContext('2d'),w,h,cv)}else src=cv;
   helpers.visible=was[0];footLine.visible=was[1];sgrid.visible=sg;dirty=true}
  const d=new Date(),name='3D-Ansicht_'+(active?active.name.replace(/[^\wäöüÄÖÜß-]+/g,'_'):'Modell')+'_'+d.toISOString().slice(0,10)+'.png';
- src.toBlob(async blob=>{if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){if(e&&e.code==='declined')return}}
+ src.toBlob(async blob=>{if(pvHost){pvPost({type:'pv-download',name,data:blob});return}if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){if(e&&e.code==='declined')return}}
   const u=URL.createObjectURL(blob);if(!dl){try{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();return}catch(e){}}
   $('mImg').src=u;$('modal').style.display='flex'},'image/png')};
 $('mClose').onclick=()=>{$('modal').style.display='none'};
@@ -531,9 +543,9 @@ function showPhoto(p){if(busy)return;$('pErr').textContent='';curP=p;if(p.preset
  else loadPhotoURL(p.url,null,()=>{delPhoto(p);$('pErr').textContent='„'+p.name+'“ kann nicht als Foto angezeigt werden.'})}
 function delPhoto(p){if(busy||!photos.includes(p))return;$('pErr').textContent='';photos=photos.filter(q=>q!==p);
  if(p.preset!==undefined){goneP.push(p.name);saveGone()}
- if(p===curP){curP=null;ph.onload=ph.onerror=null;ph.removeAttribute('src');mkx.clearRect(0,0,mkC.width,mkC.height);updFg();setPhotoMode(false);fitView([.75,.45,1])}
+ if(p===curP){curP=null;ph.onload=ph.onerror=null;ph.removeAttribute('src');mkx.clearRect(0,0,mkC.width,mkC.height);updFg();setPhotoMode(false)}
  if(p.url)URL.revokeObjectURL(p.url);renderPhotos()}
-function loadPhoto(f){if(!f||busy)return;const p={name:f.name.replace(/\.[^.]+$/,'')||'Foto',url:URL.createObjectURL(f)};photos.push(p);renderPhotos();showPhoto(p)}
+function loadPhoto(f){if(!f||busy)return;const p={name:f.name.replace(/\.[^.]+$/,'')||'Foto',url:URL.createObjectURL(f)};p.file=f;photos.push(p);renderPhotos();showPhoto(p)}
 $('pfile').onchange=e=>{[...e.target.files].forEach(loadPhoto);e.target.value=''};
 $('pOff').onclick=()=>{if(!busy)setPhotoMode(false)};
 $('pDel').onclick=()=>{if(curP)delPhoto(curP)};
@@ -558,7 +570,8 @@ for(const ev of['pointerup','pointercancel'])mkC.addEventListener(ev,()=>{drawin
 mkC.style.touchAction='none';
 
 /* ---------------- Versionen ---------------- */
-const CHANGES=[[6,"27.12.2026","Wohnzimmerfotos aus der Seite entfernt; der Viewer startet mit dem Regal in der 3D-Ansicht, Fotos werden selbst geladen"],
+const CHANGES=[[7,"27.12.2026","Einbindung in die Statik-Projektverwaltung: Modelle, Lage, Licht und Ansicht je Position speichern, Systembild und Berichtsseite fürs Statikdokument, Fotos nur auf Wunsch mitspeichern. Modelle und Fotos unabhängig voneinander: jedes Modell mit ✕ löschbar, mehrere gleichzeitig möglich, ein neues Modell verstellt die Foto-Ansicht nicht mehr, gelöschtes Beispiel-Regal bleibt weg"],
+ [6,"27.12.2026","Wohnzimmerfotos aus der Seite entfernt; der Viewer startet mit dem Regal in der 3D-Ansicht, Fotos werden selbst geladen"],
  [5,"27.12.2026","Fotos löschen: Liste aller Fotos mit ✕ zum Löschen (eigene und mitgelieferte), Knopf „Foto löschen“ beim angezeigten Foto, „Foto ausblenden“; mehrere Fotos gleichzeitig laden; gelöschte Beispielfotos bleiben gelöscht und lassen sich wiederherstellen"],
  [4,"14.12.2026","App-Icon und Installation auf dem Startbildschirm (auch offline nutzbar); Dateiname und Versionsnummer oben rechts; Knopf „Versionen“ mit Chronologie"],
  [3,"12.12.2026","Große Schieber in eigener Zeile, kompakte −/+-Felder, Feinschritt 10 cm, Größe mit −/+ und Eingabe in %"],
@@ -569,6 +582,70 @@ $('clb').onclick=showVers;$('verchip').onclick=showVers;$('clx').onclick=()=>$('
 if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 
 /* ---------------- Start: Regal + Beispielfotos ---------------- */
+/* ---------------- Statik-Projektverwaltung ---------------- */
+var pvHost=false;let pvMeta={},pvQueue=Promise.resolve();
+function pvPost(m){try{window.parent.postMessage(m,'*')}catch(e){}}
+const PV_SL=['fov','roll','mop','shOp','wOp','lAz','lEl','lI','lSoft','lEnv','lK','ev'];
+const toURL=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b)});
+function fromURL(u,name){const i=u.indexOf(','),t=(u.slice(0,i).match(/^data:([^;,]*)/)||[])[1]||'';return new File([b64buf(u.slice(i+1))],name,{type:t})}
+const frames=n=>new Promise(ok=>{const f=()=>n--<=0?ok():requestAnimationFrame(f);f()});
+/* Foto fürs Speichern auf höchstens 2400 px verkleinern */
+function photoData(p){return new Promise((ok,no)=>{const i=new Image();i.onerror=()=>no(new Error('Foto „'+p.name+'“ nicht lesbar'));i.onload=()=>{const k=Math.min(1,2400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.86))};i.src=p.url})}
+/* aktuelle Ansicht als JPEG; ohne mitgespeicherte Fotos nur das Modell */
+function shot(maxW){const was=helpersVis(false),sg=sgrid.visible;sgrid.visible=false;R3.render(scene,cam);const k=Math.min(1,maxW/cv.width),w=Math.max(1,Math.round(cv.width*k)),h=Math.max(1,Math.round(cv.height*k)),
+  a=document.createElement('canvas'),c=document.createElement('canvas');a.width=c.width=w;a.height=c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  if(photoOn&&$('pvFotos').checked)composite(a.getContext('2d'),w,h,cv);else a.getContext('2d').drawImage(cv,0,0,w,h);
+  x.drawImage(a,0,0);helpers.visible=was[0];footLine.visible=was[1];sgrid.visible=sg;dirty=true;return{url:c.toDataURL('image/jpeg',.85),w,h}}
+async function pvData(){const ms=[];
+ for(const m of models){const p=m.pivot,o={name:m.name,unit:m.unit,scale:m.scale,pos:p.position.toArray(),rot:p.rotation.y,vis:p.visible};
+  if(m.files){o.files=[];for(const f of m.files)o.files.push({name:f.name,data:await toURL(f)})}else o.builtin='regal';ms.push(o)}
+ const d={format:'viewer3d',version:1,meta:pvMeta,models:ms,active:models.indexOf(active),cam:cam.position.toArray(),tgt:ctl.target.toArray(),
+  regler:Object.fromEntries(PV_SL.map(i=>[i,+$(i).value])),raster:$('tGrid').checked,fotosSpeichern:$('pvFotos').checked,photos:[],photo:-1};
+ if(d.fotosSpeichern){const own=photos.filter(p=>p.url);for(const p of own)d.photos.push({name:p.name,data:await photoData(p)});
+  if(photoOn){d.photo=own.indexOf(curP);if(d.photo>=0)d.maske=mkC.toDataURL('image/png')}}
+ d._vorschau=shot(900).url;return d}
+function pvClear(){if(curP){curP=null;ph.onload=ph.onerror=null;ph.removeAttribute('src')}photos.forEach(p=>p.url&&URL.revokeObjectURL(p.url));photos=[];if(photoOn)setPhotoMode(false);
+ models.splice(0).forEach(m=>world.remove(m.pivot));setActive(null);renderPhotos();dirty=true}
+async function pvLoad(d){pvClear();if(!d){anim=null;cam.position.set(1.2,1.3,2.4);ctl.target.set(0,.7,0);return}
+ pvMeta=d.meta||{};$('pvFotos').checked=!!d.fotosSpeichern;const bad=[];
+ for(const o of d.models||[]){let m;if(o.builtin)m=await addShelf();else m=(await loadFiles((o.files||[]).map(f=>fromURL(f.data,f.name))))[0];
+  if(!m){bad.push(o.name);continue}
+  m.name=o.name;m.unit=o.unit;m.scale=o.scale;m.pivot.position.fromArray(o.pos);m.pivot.rotation.y=o.rot;m.pivot.visible=o.vis!==false;applyM(m)}
+ for(const p of d.photos||[]){const f=fromURL(p.data,p.name);photos.push({name:p.name,file:f,url:URL.createObjectURL(f)})}
+ const P=photos[d.photo];
+ if(P){curP=P;await new Promise(ok=>loadPhotoURL(P.url,ok,ok));
+  if(d.maske)await new Promise(ok=>{const i=new Image();i.onerror=ok;i.onload=()=>{mkx.globalCompositeOperation='source-over';mkx.drawImage(i,0,0,mkC.width,mkC.height);updFg();ok()};i.src=d.maske})}
+ for(const i of PV_SL)if(d.regler&&isFinite(d.regler[i])){$(i).value=d.regler[i];$(i).dispatchEvent(new Event('input'))}
+ $('tGrid').checked=d.raster!==false;helpers.visible=photoOn&&$('tGrid').checked;
+ setActive(models[d.active]||models[models.length-1]||null);renderPhotos();
+ anim=null;if(d.cam&&d.tgt){cam.position.fromArray(d.cam);ctl.target.fromArray(d.tgt);ctl.update()}updLight();dirty=true;
+ if(bad.length)err('Nicht geladen: '+bad.join(', '))}
+$('pvSave').onclick=async()=>{if(busy)return;const b=$('pvSave');b.disabled=true;$('pvMsg').textContent='Wird gespeichert …';
+ try{await pvQueue;const d=await pvData(),mb=JSON.stringify(d).length/1048576;pvPost({type:'pv-save',data:d});
+  $('pvMsg').textContent='Übergeben ('+mb.toFixed(1).replace('.',',')+' MB)'+(mb>20?' – sehr groß, die GitHub-Sicherung kann daran scheitern.':'.')+(photos.length&&!d.fotosSpeichern?' Fotos wurden nicht mitgespeichert.':'')}
+ catch(e){console.error(e);$('pvMsg').textContent='Speichern fehlgeschlagen: '+(e.message||e)}b.disabled=false};
+/* Berichtsseite A4 als PDF (Bild + Modellmaße) */
+function pvPdf(){const im=shot(1800),jpg=atob(im.url.split(',')[1]),CP={'–':150,'—':151,'„':132,'“':147,'”':148,'’':146,'…':133,'€':128,'•':149};
+ const T=t=>[...String(t)].map(c=>{const n=CP[c]||c.charCodeAt(0);return n>255||n<32?'?':'()\\'.includes(c)?'\\'+c:String.fromCharCode(n)}).join('');
+ const tx=(x,y,z,t,b)=>`BT /${b?'F2':'F1'} ${z} Tf ${x} ${y} Td (${T(t)}) Tj ET\n`,cut=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+ let y=790,c=tx(50,y,16,'3D-Ansicht',1);const M=pvMeta,L=[[M.pos&&'Pos. '+M.pos,M.position].filter(Boolean).join(' – '),[M.projektnr&&'Projekt-Nr. '+M.projektnr,M.kunde,M.ort].filter(Boolean).join(' · '),M.bearbeiter&&'Bearbeiter: '+M.bearbeiter].filter(Boolean);
+ y-=6;L.forEach(l=>{y-=15;c+=tx(50,y,10,cut(l,95))});y-=16;const k=Math.min(495/im.w,430/im.h),w=im.w*k,h=im.h*k,x=50+(495-w)/2;y-=h;
+ c+=`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /I0 Do Q\n0.6 w 0.6 G ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S\n`;
+ y-=26;c+=tx(50,y,11,'Modelle',1)+tx(330,y,9,'Breite × Tiefe × Höhe [cm]');y-=5;c+=`0.6 w 0.6 G 50 ${y.toFixed(2)} m 545 ${y.toFixed(2)} l S\n`;
+ const f=v=>v.toFixed(1).replace('.',',');const vis=models.filter(m=>m.pivot.visible),max=Math.max(1,Math.floor((y-60)/15));
+ vis.slice(0,max).forEach(m=>{const s=dimsOf(m);y-=15;c+=tx(50,y,10,cut(m.name,48))+tx(330,y,10,f(s.x)+' × '+f(s.z)+' × '+f(s.y))});
+ if(vis.length>max)c+=tx(50,y-14,9,'… und '+(vis.length-max)+' weitere');if(!vis.length)c+=tx(50,y-15,10,'Kein Modell geladen');
+ const O=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 5 0 R/F2 6 0 R>>/XObject<</I0 7 0 R>>>>/Contents 4 0 R>>',
+  `<</Length ${c.length}>>\nstream\n${c}\nendstream`,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>',
+  `<</Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n${jpg}\nendstream`];
+ let o='%PDF-1.4\n';const at=O.map((b,i)=>{const p=o.length;o+=`${i+1} 0 obj\n${b}\nendobj\n`;return p}),xr=o.length;
+ o+=`xref\n0 ${O.length+1}\n0000000000 65535 f \n`+at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${O.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+ return new Blob([Uint8Array.from(o,q=>q.charCodeAt(0))],{type:'application/pdf'})}
+addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object'||window.parent===window||e.source!==window.parent)return;
+ if(m.type==='pv-load'){pvHost=true;$('pvBox').hidden=false;pvQueue=pvQueue.then(async()=>{pvMeta=(m.data&&m.data.meta)||(m.patch&&m.patch.meta)||{};await pvLoad(m.data)}).catch(x=>{console.error(x);err('Position konnte nicht geladen werden: '+(x.message||x))})}
+ else if(m.type==='pv-report'){pvPost({type:'pv-report-start'});pvQueue=pvQueue.then(async()=>{await frames(3);pvPost({type:'pv-report',pdf:pvPdf()})}).catch(x=>pvPost({type:'pv-report',error:String(x&&x.message||x)}))}});
+
 fillPresets();renderPhotos();
 function usePreset(i){const P=EMBED_PHOTOS[i],m=models.find(x=>x.name==='Bücherregal Eiche')||active;
  loadPhotoURL('data:image/jpeg;base64,'+P.data,()=>{
@@ -580,10 +657,10 @@ function usePreset(i){const P=EMBED_PHOTOS[i],m=models.find(x=>x.name==='Bücher
 function b64buf(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
 R3.setClearColor(BG,1);resize();loop();renderList();
 cam.position.set(1.2,1.3,2.4);ctl.target.set(0,.7,0);
-new THREE.GLTFLoader().parse(b64buf(EMBED_GLB),'',g=>{
- const m=addModel(g.scene,'Bücherregal Eiche',1);anim=null;
- if(curP); else if(photos.length)showPhoto(photos[0]); else{fitView([.75,.45,1])}
-},e=>{err('Eingebautes Modell konnte nicht geladen werden.');console.error(e)});
+function addShelf(){return new Promise((ok,no)=>new THREE.GLTFLoader().parse(b64buf(EMBED_GLB),'',g=>ok(addModel(g.scene,'Bücherregal Eiche',1)),no))}
+let noShelf=false;try{noShelf=localStorage.getItem('viewerRegalGeloescht')==='1'}catch(e){}
+pvQueue=(noShelf||window.parent!==window?Promise.resolve():addShelf()).then(()=>{anim=null;if(curP);else if(photos.length)showPhoto(photos[0]);else fitView([.75,.45,1])}).catch(e=>{err('Eingebautes Modell konnte nicht geladen werden.');console.error(e)});
+if(window.parent!==window)pvPost({type:'pv-ready',module:'viewer'});
 updLight();
 }
 </script>

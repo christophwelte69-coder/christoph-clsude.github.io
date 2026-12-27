@@ -78,6 +78,22 @@
    "file": "wsw.html",
    "v": "aadd5153c802",
    "size": 186805
+  },
+  {
+   "id": "viewer",
+   "name": "3D-Foto-Viewer",
+   "file": "viewer.html",
+   "v": "d20e1de95a09",
+   "size": 1219848,
+   "tool": {
+    "name": "3D-Foto-Viewer",
+    "kurz": "3D",
+    "url": "https://christophwelte69-coder.github.io/christoph-clsude.github.io/viewer/",
+    "ext": "viewer3d",
+    "desc": "3D-Modelle (GLB, OBJ, STL, FBX, 3MF, DAE) ansehen, in Fotos einpassen und fotorealistisch rendern",
+    "detect": "format=viewer3d",
+    "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+   }
   }
  ]
 }
