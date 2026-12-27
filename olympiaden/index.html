@@ -192,19 +192,45 @@ function gfac(g){
 }
 function k2on(o){return !!((o&&o.korr2)||(R&&R.korr2))}
 function fillArr(flt){
-  var n=S.names.length,fill=[],fw=[],gl=[];
-  for(var i=0;i<n;i++){fill.push(0);fw.push(0)}
-  S.games.forEach(function(g){
+  var n=S.names.length,fill=[],fw=[],gl=[],det=[];
+  for(var i=0;i<n;i++){fill.push(0);fw.push(0);det.push([])}
+  S.games.forEach(function(g,gi){
     if(!played(g)||(flt&&!flt(g)))return;
     var pt=partOf(g),nr=0;
     S.names.forEach(function(_,k){if(pt[k]&&!isGuest(k))nr++});
-    gl.push({pt:pt,gf:gfac(g),n:nr});
+    gl.push({pt:pt,gf:gfac(g),n:nr,lab:label(gi)});
   });
   S.names.forEach(function(_,k){
     if(isGuest(k)||!gl.some(function(x){return x.pt[k]}))return;
-    gl.forEach(function(x){if(!x.pt[k]&&x.n){fill[k]+=(x.n+1)/2*x.gf;fw[k]+=x.gf}});
+    gl.forEach(function(x){if(!x.pt[k]&&x.n){var v=(x.n+1)/2*x.gf;fill[k]+=v;fw[k]+=x.gf;det[k].push({lab:x.lab,n:x.n,gf:x.gf,v:v})}});
   });
-  return {fill:fill,fw:fw};
+  return {fill:fill,fw:fw,det:det};
+}
+function k2Table(F,title){
+  var box=el('div');box.style.marginTop='10px';
+  var any=F.det.some(function(d){return d.length});
+  if(title){var t=el('div','',title);t.style.cssText='font-weight:700;margin:8px 0 4px';box.appendChild(t)}
+  if(!any){box.appendChild(el('div','gm','Alle waren bei allen gespielten Spielen dabei, daher keine Ausgleichspunkte.'));return box}
+  var tb=el('table','rk');
+  var h=el('tr');['Spieler','Verpasstes Spiel','Rechnung','Punkte'].forEach(function(x){h.appendChild(el('th','',x))});tb.appendChild(h);
+  S.names.forEach(function(_,k){
+    var d=F.det[k];if(!d.length)return;
+    d.forEach(function(x){
+      var tr=el('tr');
+      tr.appendChild(el('td','nm',nm(k)));
+      tr.appendChild(el('td','',x.lab));
+      tr.appendChild(el('td','','('+x.n+' + 1) ÷ 2'+(x.gf!==1?' × '+f2(x.gf):'')+' = '+f2(x.v)));
+      tr.appendChild(el('td','',f2(x.v)));
+      tb.appendChild(tr);
+    });
+    var sr=el('tr','first');
+    var c=el('td','','Summe '+nm(k));c.colSpan=3;c.style.fontWeight='700';sr.appendChild(c);
+    sr.appendChild(el('td','tt','+'+f2(F.fill[k])));
+    tb.appendChild(sr);
+  });
+  box.appendChild(tb);
+  box.appendChild(el('div','gm','Für jedes verpasste Spiel bekommt der Spieler den Durchschnittsplatz der Mitspieler: (Anzahl der Mitspieler + 1) ÷ 2, bei Korrekturfaktor 1 zusätzlich mal Faktor. Die Summe steckt in den Platzpunkten.'));
+  return box;
 }
 function globalN(list){
   var keep=S,m=0;
@@ -514,10 +540,7 @@ function renderSum(){
       rtb.appendChild(tr);
     });
     rc.appendChild(rtb);
-    if(F4){
-      var fl=[];S.names.forEach(function(_,k){if(F4.fill[k]>0)fl.push(nm(k)+' +'+f2(F4.fill[k]))});
-      rc.appendChild(el('div','gm','Korrekturfaktor 2 (Teilnahme): Für nicht gespielte Spiele ist der Durchschnittsplatz der Mitspieler in den Platzpunkten enthalten'+(fl.length?' ('+fl.join(', ')+')':'')+'.'));
-    }
+    if(F4)rc.appendChild(k2Table(F4,'Korrekturfaktor 2: So entstehen die Ausgleichspunkte'));
     v.appendChild(rc);
   }
   v.appendChild(addBtn());
@@ -1029,6 +1052,15 @@ function renderAll(){
   k2lb.appendChild(k2cb);k2lb.appendChild(k2s);k2b.appendChild(k2lb);
   k2b.appendChild(el('div','gm','Gilt für alle Olympiaden und für die Gesamtwertung. Wer in einer Olympiade nicht alle Spiele mitgespielt hat, bekommt für jedes verpasste Spiel den Durchschnittsplatz der Mitspieler dieses Spiels. Seine Leistung zählt so linear im Verhältnis zu den gespielten Spielen. Betrifft die Platzpunkte und damit auch Durchschnitt, Olympiade-Siege und Medaillen; die Zahl der Spielsiege bleibt unverändert.'));
   kbox.appendChild(k2b);
+  if(R.korr2){
+    var keepS=S;
+    sorted.forEach(function(o){
+      S=o;
+      var FF=fillArr(null);
+      if(FF.det.some(function(d){return d.length}))kbox.appendChild(k2Table(FF,(o.oname||'Olympiade')));
+    });
+    S=keepS;
+  }
   wc.appendChild(kbox);
   v.appendChild(wc);
 
@@ -1605,9 +1637,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=7;
+var APP_VERSION=8;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [8,'28.12.2026','Korrekturfaktor 2 zeigt jetzt die Rechnung: Tabelle „So entstehen die Ausgleichspunkte“ mit Spieler, verpasstem Spiel, Mitspielern, Rechnung (Mitspieler + 1) ÷ 2 × Faktor und Summe – in jeder Olympiade und, bei globaler Einstellung, für alle Olympiaden unter den Gesamtwertungen'],
  [7,'26.12.2026','Korrekturfaktor 2 (Teilnahme): Wer nicht an allen Spielen einer Olympiade teilgenommen hat, wird gerecht eingestuft. Für jedes verpasste Spiel bekommt der Spieler den Durchschnittsplatz der Mitspieler dieses Spiels, seine eigene Leistung zählt also linear im Verhältnis zu den gespielten Spielen. Einstellbar je Olympiade und als globale Einstellung in den Gesamtwertungen. Gäste sind dafür nicht mehr nötig'],
  [6,'25.12.2026','Spiel per Foto aufnehmen: Knopf „📷 Foto“ in der Leiste. Foto der Punktetabelle machen oder ein Bild wählen, Claude liest Spielname, Spieler und Punkte aus, du siehst eine Vorschau und übernimmst sie als neues Spiel in die gewählte Olympiade. Dafür einmal den Anthropic-API-Schlüssel eintragen (bleibt nur in diesem Browser)'],
  [5,'24.12.2026','In jedem Spiel gibt es jetzt zwei getrennte Spalten vor den Punkten: „Nr.“ mit der fortlaufenden Nummerierung der Runden und „Bezeichnung“ für den Namen der Runde'],
