@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v8</title>
+<title>DLT Durchlaufträger v9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -291,7 +291,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
       </div>
       <div id="pStahl">
         <div class="row"><label>Stahlgüte</label><select data-p="stahl.grade"><option>S235</option><option>S355</option></select></div>
-        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option value="IPE">IPE</option><option value="HEA">HEA</option><option value="HEB">HEB</option><option value="QRo">Quadratrohr QRo (EN 10210)</option><option value="Vkt">Quadratstahl Vkt (EN 10059)</option></select></div>
+        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option value="IPE">IPE</option><option value="HEA">HEA</option><option value="HEB">HEB</option><option value="QRo">Quadratrohr QRo (EN 10210)</option><option value="RRo">Rechteckrohr RRo (EN 10210)</option><option value="Vkt">Quadratstahl Vkt (EN 10059)</option></select></div>
       </div>
       <div id="pBeton">
         <div class="row"><label>Betonfestigkeit</label><select data-p="beton.cls" id="sConc"></select></div>
@@ -488,6 +488,56 @@ QRo 300×10|300|300|10|10|1.602e+04|1245|57.46|90.2|1.602e+04|2.481e+04|0
 QRo 300×12|300|300|12|12|1.878e+04|1470|68.35|107|1.878e+04|2.925e+04|0
 QRo 350×12|350|350|12|12|3.043e+04|2029|80.34|126|3.043e+04|4.715e+04|0
 QRo 400×12|400|400|12|12|4.613e+04|2679|92.35|145|4.613e+04|7.118e+04|0
+RRo 50×30×3|50|30|3|3|13.56|6.882|2.715|3.41|5.939|13.52|0
+RRo 50×30×4|50|30|4|4|16.49|8.593|3.493|4.39|7.084|16.59|0
+RRo 60×40×3|60|40|3|3|26.46|10.91|3.326|4.35|13.89|29.23|0
+RRo 60×40×4|60|40|4|4|32.83|13.83|4.313|5.64|17.03|36.66|0
+RRo 60×40×5|60|40|5|5|38.09|16.39|5.239|6.85|19.53|42.98|0
+RRo 80×40×3|80|40|3|3|54.23|17.06|4.496|5.29|18.01|43.79|0
+RRo 80×40×4|80|40|4|4|68.2|21.82|5.859|6.9|22.24|55.19|0
+RRo 80×40×5|80|40|5|5|80.28|26.13|7.154|8.42|25.7|65.05|0
+RRo 80×60×4|80|60|4|4|91.33|27.9|5.936|8.15|57.96|112.9|0
+RRo 80×60×5|80|60|5|5|108.4|33.63|7.275|9.99|68.42|135.4|0
+RRo 100×50×4|100|50|4|4|139.6|35.24|7.459|8.78|46.19|112.8|0
+RRo 100×50×5|100|50|5|5|166.5|42.61|9.154|10.8|54.3|134.7|0
+RRo 100×50×6|100|50|6|6|190.5|49.41|10.78|12.7|61.2|154.3|0
+RRo 100×60×4|100|60|4|4|158|39.08|7.493|9.41|70.53|155.9|0
+RRo 100×60×5|100|60|5|5|189.1|47.36|9.207|11.6|83.59|187.5|0
+RRo 100×60×6|100|60|6|6|217|55.05|10.86|13.6|95.02|216.3|0
+RRo 120×60×4|120|60|4|4|248.7|51.87|9.058|10.7|83.1|200.7|0
+RRo 120×60×5|120|60|5|5|299.2|63.09|11.16|13.1|98.75|241.8|0
+RRo 120×60×6|120|60|6|6|345.3|73.63|13.18|15.5|112.6|279.4|0
+RRo 120×60×8|120|60|8|8|424.8|92.7|17.04|20.1|135.1|344.3|0
+RRo 120×80×5|120|80|5|5|365.4|74.6|11.24|14.7|192.9|401.3|0
+RRo 120×80×6|120|80|6|6|423.3|87.31|13.3|17.4|222.3|467.6|0
+RRo 120×80×8|120|80|8|8|525.3|110.6|17.25|22.6|272.6|586.6|0
+RRo 140×80×5|140|80|5|5|534|94.33|13.19|16.3|221.1|499.4|0
+RRo 140×80×6|140|80|6|6|620.9|110.7|15.64|19.3|255.2|582.6|0
+RRo 140×80×8|140|80|8|8|776.4|141|20.33|25.1|314.2|732.9|0
+RRo 150×100×5|150|100|5|5|738.6|119.4|14.24|18.6|392.3|806.7|0
+RRo 150×100×6|150|100|6|6|862.3|140.5|16.9|22.1|455.9|946.1|0
+RRo 150×100×8|150|100|8|8|1087|180.1|22.05|28.8|569.3|1203|0
+RRo 150×100×10|150|100|10|10|1282|216.1|26.96|35.3|665.4|1432|0
+RRo 160×80×5|160|80|5|5|744|116.1|15.15|17.8|249.3|600|0
+RRo 160×80×6|160|80|6|6|867.7|136.5|17.98|21.2|288.1|700.6|0
+RRo 160×80×8|160|80|8|8|1091|174.5|23.44|27.6|355.8|883.1|0
+RRo 180×100×6|180|100|6|6|1350|185.5|20.42|24.9|535.5|1224|0
+RRo 180×100×8|180|100|8|8|1713|238.8|26.71|32.6|671.1|1560|0
+RRo 180×100×10|180|100|10|10|2036|287.9|32.74|40|787.4|1862|0
+RRo 200×100×6|200|100|6|6|1754|218.5|22.78|26.8|588.6|1414|0
+RRo 200×100×8|200|100|8|8|2234|282|29.84|35.1|739|1804|0
+RRo 200×100×10|200|100|10|10|2664|340.9|36.62|43.1|868.8|2156|0
+RRo 200×120×6|200|120|6|6|1980|241.8|22.86|28.7|891.6|1942|0
+RRo 200×120×8|200|120|8|8|2529|312.7|29.97|37.6|1128|2495|0
+RRo 200×120×10|200|120|10|10|3026|378.9|36.83|46.3|1337|3001|0
+RRo 250×150×8|250|150|8|8|5111|500.6|37.97|47.7|2298|5021|0
+RRo 250×150×10|250|150|10|10|6174|610.7|46.83|58.8|2755|6090|0
+RRo 250×150×12|250|150|12|12|7154|714.8|55.43|69.6|3168|7088|0
+RRo 300×200×8|300|200|8|8|9718|779.4|46.06|60.3|5184|1.056e+04|0
+RRo 300×200×10|300|200|10|10|1.182e+04|955.4|56.95|74.5|6278|1.291e+04|0
+RRo 300×200×12|300|200|12|12|1.38e+04|1124|67.62|88.5|7294|1.514e+04|0
+RRo 400×200×10|400|200|10|10|2.391e+04|1480|76.62|90.2|8084|1.926e+04|0
+RRo 400×200×12|400|200|12|12|2.806e+04|1748|91.13|107|9418|2.262e+04|0
 Vkt 20|20|20|20|20|1.333|2|4|3.14|1.333|2.25|0
 Vkt 25|25|25|25|25|3.255|3.906|6.25|4.91|3.255|5.492|0
 Vkt 30|30|30|30|30|6.75|6.75|9|7.06|6.75|11.39|0
@@ -504,7 +554,7 @@ Vkt 120|120|120|120|120|1728|432|144|113|1728|2915|0
 Vkt 140|140|140|140|140|3201|686|196|154|3201|5401|0
 Vkt 150|150|150|150|150|4219|843.8|225|177|4219|7118|0`;
 const PROFILES = {};
-PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);const ser=n.slice(0,3); PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser,shape:ser==='QRo'?'box':ser==='Vkt'?'solid':'I'};});
+PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);const ser=n.slice(0,3); PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser,shape:(ser==='QRo'||ser==='RRo')?'box':ser==='Vkt'?'solid':'I'};});
 
 // ======================= Lineares Gleichungssystem =======================
 function gauss(A,b){
@@ -746,8 +796,10 @@ function compute(S){
     spanRes.forEach((r,i)=>{
       const p=r.sec.p, fy=r.sec.fy, e=env[i];
       // Querschnittsklasse Quadratrohr (Gurt unter Druck, c = h − 3t); sonst Klasse 1/2
-      const eps=Math.sqrt(235/fy), ct=p.shape==='box'?(p.h-3*p.tw)/p.tw:0;
-      const qk=p.shape==='box'?(ct<=33*eps?1:ct<=38*eps?2:ct<=42*eps?3:4):1;
+      // Hohlprofil: Druckgurt c = b − 3t (33/38/42 ε), Steg unter Biegung c = h − 3t (72/83/124 ε)
+      const eps=Math.sqrt(235/fy), ct=p.shape==='box'?(p.b-3*p.tw)/p.tw:0, cw=p.shape==='box'?(p.h-3*p.tw)/p.tw:0;
+      const qf=ct<=33*eps?1:ct<=38*eps?2:ct<=42*eps?3:4, qw=cw<=72*eps?1:cw<=83*eps?2:cw<=124*eps?3:4;
+      const qk=p.shape==='box'?Math.max(qf,qw):1;
       const Wel=p.Iy/(p.h/20), W=qk<=2?p.Wpl:Wel;
       r.qk=qk; r.ct=ct; r.W=W;
       const MRd=W*fy/1000/gM0, VRd=p.Avz*fy/(10*Math.sqrt(3))/gM0;
@@ -758,7 +810,7 @@ function compute(S){
         const rho=V>0.5*VRd?(2*V/VRd-1)**2:0, Mr=MRd*(1-rho), et=Mr>0?M/Mr:99;
         if(et>eta){eta=et;MEd=M;} rhoMax=Math.max(rhoMax,rho);
       }
-      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`${qk<=2?'M<sub>pl,Rd</sub>':'M<sub>el,Rd</sub>'} = ${f(MRd)} kNm`,eta,note:(rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>')+(p.shape==='box'?`, QK ${qk} (c/t = ${f(ct,1)})${qk===4?' ⚠ Klasse 4 – wirksamer Querschnitt nicht erfasst':''}`:'')});
+      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`${qk<=2?'M<sub>pl,Rd</sub>':'M<sub>el,Rd</sub>'} = ${f(MRd)} kNm`,eta,note:(rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>')+(p.shape==='box'?`, QK ${qk} (Gurt c/t = ${f(ct,1)}${p.h!==p.b?`, Steg c/t = ${f(cw,1)}`:''})${qk===4?' ⚠ Klasse 4 – wirksamer Querschnitt nicht erfasst':''}`:'')});
       checks.push({grp:'GZT',span:i,name:`Querkraft Feld ${i+1}`,val:`V<sub>Ed</sub> = ${f(r.Ve)} kN`,res:`V<sub>pl,Rd</sub> = ${f(VRd)} kN`,eta:r.Ve/VRd,note:p.shape==='box'?'A<sub>v</sub> = A·h/(b+h)':p.shape==='solid'?'A<sub>v</sub> = A (Vollquerschnitt)':'A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)'});
       if(r.lk>0&&p.shape==='I'){
         const L=(r.cant?2:1)*r.lk*1000, E=210000, Iz=p.Iz*1e4, It=p.It*1e4, Iw=p.Iw*1e6;
@@ -813,7 +865,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=8;
+const APP_VERSION=9;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1165,6 +1217,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [9,'27.12.2026','Stahl: Profilreihe Rechteckrohr RRo (EN 10210), Querschnittsklasse für Gurt und Steg getrennt'],
   [8,'27.12.2026','Lastübernahme aus der Sparrenstatik (Format LASTEN-1): Sparrenabstand e wird als Streckenlast vorbelegt; Wind Druck/Sog als Alternativen'],
   [7,'27.12.2026','Stahl: Profilreihen Quadratrohr QRo (EN 10210) und Quadratstahl Vkt (EN 10059) mit Querschnittsklasse; Lastübernahme mit Projekt- und Positionsauswahl aus der Statik-Projektverwaltung; Knopf „Versionen“'],
   [6,'27.11.2026','Lastübernahme und Öffnen auch aus JSON-Dateien (z. B. Export der Projektverwaltung); danach Einbindung in die Statik-Projektverwaltung'],
@@ -1462,7 +1515,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 // ======================= Querschnittsoptimierung =======================
 function optimize(){
   let cands, apply;
-  if(S.mat==='stahl'){cands=seriesList().map(p=>p.n); apply=(T,i,c)=>T.stahl.profs[i]=c;}
+  if(S.mat==='stahl'){cands=seriesList().slice().sort((x,y)=>x.g-y.g||x.h-y.h).map(p=>p.n); /* leichtestes ausreichendes Profil */ apply=(T,i,c)=>T.stahl.profs[i]=c;}
   else { const vh=S.mat==='holz'&&TIMBER[S.holz.cls].vh, lo=S.mat==='holz'?(vh?6:10):20, hi=S.mat==='holz'?(vh?30:120):120;
     cands=[]; for(let h=lo;h<=hi;h+=2) cands.push(h); const key=S.mat; apply=(T,i,c)=>T[key].secs[i].h=c; }
   const ok=(r,i)=>!r.err&&r.checks.filter(k=>i===undefined?k.span!==undefined:k.span===i).every(k=>k.eta<=1);
@@ -1731,7 +1784,7 @@ function render(Rr){
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th class="r">b / h [cm]</th><th class="r">A [cm²]</th><th class="r">W<sub>y</sub> [cm³]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">k<sub>h</sub></th><th class="r">g<sub>EG</sub> [kN/m]</th></tr>`+
       spanRes.map(r=>`<tr><td>${r.i+1}</td><td class="r m">${f(r.sec.b/10,0)} / ${f(r.sec.h/10,0)}</td><td class="r m">${f(r.sec.A/100,0)}</td><td class="r m">${f(r.sec.W/1000,0)}</td><td class="r m">${f(r.sec.I/1e4,0)}</td><td class="r m">${f(r.kh,3)}</td><td class="r m">${f(r.sec.sw,3)}</td></tr>`).join('')+`</table></div>`;
   } else if(kind==='stahl'){
-    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">${spanRes.some(r=>r.sec.p.shape==='box')?'QK '+[...new Set(spanRes.map(r=>r.qk))].join(' / ')+' (Quadratrohr nach c/t)':'1 bzw. 2 (angenommen)'}</b></div></div>`;
+    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">${spanRes.some(r=>r.sec.p.shape==='box')?'QK '+[...new Set(spanRes.map(r=>r.qk))].join(' / ')+' (Hohlprofil nach c/t)':'1 bzw. 2 (angenommen)'}</b></div></div>`;
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>Profil</th><th class="r">h × b [mm]</th><th class="r">t<sub>w</sub> / t<sub>f</sub> [mm]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">W<sub>pl,y</sub> [cm³]</th><th class="r">I<sub>z</sub> [cm⁴]</th><th class="r">I<sub>T</sub> [cm⁴]</th><th class="r">I<sub>w</sub> [cm⁶]</th></tr>`+
       spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${p.shape==='solid'?'–':p.shape==='box'?'t = '+f(p.tw,1):f(p.tw,1)+' / '+f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
   } else {
@@ -1807,7 +1860,7 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
   h+=`<ul class="notes"><b>Annahmen und Hinweise</b>
     <li>Linear-elastische Berechnung nach dem Weggrößenverfahren, feldweise konstante Biegesteifigkeit, Schubverformungen vernachlässigt.</li>
     ${kind==='holz'?`<li>Kippen nach EC 5, 6.3.3 mit l<sub>ef</sub> = l<sub>k</sub> (β = 1,0, auf der sicheren Seite) zuzüglich Lastangriffszuschlag; Kippnachweis mit dem Betrag des größten Moments im Feld.</li><li>Auflagerpressung nach 6.1.5 mit k<sub>c,90</sub> = 1,5 (VH) bzw. 1,75 (BSH) für Einzelauflager (l<sub>A</sub> ≤ 400 mm, Lastabstand ≥ 2h), l<sub>ef</sub> = l<sub>A</sub> + 30 mm je freiem Überstand; Schub mit k<sub>cr</sub> = 0,67. Ausklinkungen und Schwächungen gesondert.</li>`:''}
-    ${kind==='stahl'&&secs.some(x=>x.p.shape!=='I')?`<li>Quadratrohre QRo (EN 10210, warmgefertigt, r<sub>a</sub> = 1,5t) und Quadratstahl (EN 10059) sind wegen ihrer hohen Torsionssteifigkeit nicht kippgefährdet (EC 3, 6.3.2.1); Biegedrillknicken wird für diese Profile nicht nachgewiesen. Quadratrohre: Querschnittsklasse aus c/t des Druckgurts, bei Klasse 3 mit W<sub>el</sub>.</li>`:''}
+    ${kind==='stahl'&&secs.some(x=>x.p.shape!=='I')?`<li>Quadrat- und Rechteckrohre QRo/RRo (EN 10210, warmgefertigt, r<sub>a</sub> = 1,5t, Biegung um die starke Achse) und Quadratstahl (EN 10059) sind wegen ihrer hohen Torsionssteifigkeit nicht kippgefährdet (EC 3, 6.3.2.1; Rechteckrohre hier mit h/b ≤ 3); Biegedrillknicken wird für diese Profile nicht nachgewiesen. Hohlprofile: Querschnittsklasse aus c/t von Druckgurt und Steg, bei Klasse 3 mit W<sub>el</sub>.</li>`:''}
     ${kind==='stahl'?`<li>Biegedrillknicken nach EC 3, 6.3.2.3 (gewalzte I-Profile). C<sub>1</sub> näherungsweise aus der Momenten-Umhüllenden an den Viertelspunkten (≤ 2,5), bei Kragarmen C<sub>1</sub> = 1,0 mit L = 2·l<sub>k</sub>. Gabellagerung an den Halterungspunkten vorausgesetzt.</li><li>M–V-Interaktion vereinfacht über Abminderung des gesamten plastischen Moments; Profilwerte gerundet, vor Verwendung mit Profiltabelle abgleichen.</li>`:''}
     ${kind==='beton'?`<li>Schnittgrößen linear-elastisch ohne Umlagerung, Steifigkeit im Zustand I; Bemessung mit Parabel-Rechteck-Diagramm (≤ C50/60), cot θ = 1,2 vereinfacht nach NA.</li><li>Verformungsnachweis über die Biegeschlankheit; ausgewiesene Durchbiegungen im Zustand I sind nur informativ (Kriechen und Rissbildung nicht erfasst). Rissbreiten, Mindestbewehrung zur Rissbreitenbegrenzung und Konstruktionsregeln gesondert.</li>`:''}
     <li>Lastannahmen, Lagerausbildung und Weiterleitung der Auflagerkräfte sind vom Tragwerksplaner zu prüfen.</li></ul>`;
