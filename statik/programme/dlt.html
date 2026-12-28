@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v10</title>
+<title>DLT Durchlaufträger v11</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -285,7 +285,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
   <details class="grp" open>
     <summary><span class="no">3</span> Werkstoff &amp; Querschnitt</summary>
     <div class="gb">
-      <div class="seg" id="segMat"><button data-m="holz">Holz</button><button data-m="stahl">Stahl</button><button data-m="beton">Stahlbeton</button></div>
+      <div class="seg" id="segMat"><button data-m="holz">Holz</button><button data-m="stahl">Stahl</button><button data-m="beton">Stahlbeton</button><button data-m="glas">Glas</button></div>
       <div id="pHolz">
         <div class="row"><label>Festigkeitsklasse</label><select data-p="holz.cls" id="sCls"></select></div>
         <div class="row"><label>Nutzungsklasse</label><select data-p="holz.nkl"><option value="1">NKL 1 (beheizt, innen)</option><option value="2">NKL 2 (überdacht, außen)</option><option value="3">NKL 3 (bewittert)</option></select></div>
@@ -300,6 +300,12 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
         <div class="row"><label>Betonstahl</label><input value="B500B" disabled></div>
         <div class="row"><label>Betondeckung c<sub>nom</sub></label><div class="inl"><input type="number" step="0.5" data-p="beton.cnom"><span class="u">cm</span></div></div>
         <div class="row"><label>Randabstand d<sub>1</sub></label><div class="inl"><input type="number" step="0.5" data-p="beton.d1"><span class="u">cm</span></div></div>
+      </div>
+      <div id="pGlas">
+        <div class="row"><label>Glasart</label><select data-p="glas.art"><option value="Float">Floatglas (SPG)</option><option value="TVG">TVG – teilvorgespannt</option><option value="ESG">ESG / ESG-H – vorgespannt</option></select></div>
+        <div class="row"><label>Aufbau</label><select data-p="glas.aufbau"><option value="mono">einschichtig (monolithisch)</option><option value="vsg2">VSG zweischichtig (PVB-Folie)</option></select></div>
+        <div class="row"><label>Einbaulage</label><select data-p="glas.lage"><option value="platte">Plattenstreifen (Last ⟂ Scheibe)</option><option value="schwert">Glasschwert (hochkant)</option></select></div>
+        <div class="row" id="rFolie"><label>Folie</label><div class="inl"><input type="number" step="0.38" min="0" data-p="glas.folie"><span class="u">mm</span></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="cUni"> Querschnitt in allen Feldern gleich</label>
       <table class="tbl-in" id="tSec"></table>
@@ -316,6 +322,9 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
       </div>
       <div id="pLimS">
         <div class="row"><label>w<sub>k</sub> ≤ l /</label><input type="number" step="50" data-p="lim.steel"></div>
+      </div>
+      <div id="pLimG">
+        <div class="row"><label>w<sub>k</sub> ≤ l /</label><input type="number" step="10" data-p="lim.glas"></div>
       </div>
       <div id="pLimB">
         <label class="chk"><input type="checkbox" data-p="lim.part"> erhöhte Anforderungen (verformungsempfindliche Trennwände, l/d ≤ K²·150/l)</label>
@@ -385,6 +394,13 @@ const CAT = {
   S:{n:'Schnee (≤ 1000 m ü. NN)', psi2:0.0, kled:'kurz'}
 };
 const STEEL = {S235:{fy:235}, S355:{fy:355}};
+// Glas nach DIN 18008-1: f_k, γ_M; k_mod nur für Floatglas (nicht vorgespannt)
+const GLASS = {
+  Float:{n:'Floatglas (SPG)', fk:45,  gM:1.8, kmod:true},
+  TVG:  {n:'TVG – teilvorgespanntes Glas', fk:70,  gM:1.5, kmod:false},
+  ESG:  {n:'ESG / ESG-H – thermisch vorgespannt', fk:120, gM:1.5, kmod:false}
+};
+const KMODG = {st:0.25, lang:0.4, mittel:0.4, kurz:0.7};
 const CONC = {
   'C20/25':{fck:20,fctm:2.2,Ecm:30000}, 'C25/30':{fck:25,fctm:2.6,Ecm:31000}, 'C30/37':{fck:30,fctm:2.9,Ecm:33000},
   'C35/45':{fck:35,fctm:3.2,Ecm:34000}, 'C40/50':{fck:40,fctm:3.5,Ecm:35000}, 'C45/55':{fck:45,fctm:3.8,Ecm:36000},
@@ -680,6 +696,17 @@ function makeSec(S,i){
     const fy=STEEL[S.stahl.grade].fy;
     return {kind:'stahl',p,fy,EI:210000*p.Iy*1e4*1e-9,sw:p.g*9.81/1000,label:p.n,key:p.n};
   }
+  if(S.mat==='glas'){
+    const g=GLASS[S.glas.art]||GLASS.ESG, cs=S.glas.secs[j]||{}, vsg=S.glas.aufbau==='vsg2', sw=S.glas.lage==='schwert';
+    const ds=(vsg?[+cs.d1,+cs.d2]:[+cs.d1]).map(x=>+x||0), B=(+cs.b)*10, sd=ds.reduce((a,x)=>a+x,0), dmax=Math.max(...ds);
+    if(!(B>0)||ds.some(x=>!(x>0))) return {err:`Feld ${i+1}: Breite/Höhe und Glasdicken müssen größer als 0 sein.`};
+    // VSG ohne Schubverbund (DIN 18008-1): Scheiben tragen getrennt, gleiche Krümmung
+    const I=sw? sd*B**3/12 : B*ds.reduce((a,x)=>a+x**3,0)/12;
+    const W=sw? 2*I/B : 2*I/dmax;
+    const aufb=vsg?`VSG ${ds.map(x=>f(x,0)).join(' + ')} mm`:`${f(ds[0],0)} mm`;
+    return {kind:'glas',g,ds,vsg,sw,B,b:B,h:sw?B:sd,I,W,EI:70000*I*1e-9,sw_:sw,sw:25*B*sd*1e-6,
+      label:`${sw?'Schwert h = '+f(B/10,0)+' cm':'b = '+f(B/10,0)+' cm'}, ${aufb}`,key:`${B}/${ds.join('/')}/${sw}`};
+  }
   const c=CONC[S.beton.cls], cs=S.beton.secs[j]||{}, b=(+cs.b)*10, h=(+cs.h)*10, d1=(+S.beton.d1||5)*10;
   if(!(b>0&&h>0)) return {err:`Feld ${i+1}: b und h müssen größer als 0 sein.`};
   if(h-d1<=50) return {err:`Feld ${i+1}: Höhe zu klein für d₁ = ${f(d1/10,1)} cm.`};
@@ -830,6 +857,31 @@ function compute(S){
       const lw=r.Lref*1000/(+S.lim.steel||300);
       checks.push({grp:'GZG',span:r.i,name:`Durchbiegung Feld ${r.i+1}`,val:`w<sub>k</sub> = ${f(r.wK,1)} mm`,res:`l/${+S.lim.steel||300} = ${f(lw,1)} mm`,eta:r.wK/lw,note:r.cant?'Kragarm, l = 2·l<sub>k</sub>':'G<sub>k</sub> + Q<sub>k</sub>, charakt.'});
     });
+  } else if(design.kind==='glas'){
+    const g=GLASS[S.glas.art]||GLASS.ESG, vsg=S.glas.aufbau==='vsg2', swt=S.glas.lage==='schwert';
+    const kQg=g.kmod?KMODG[cat.kled]:1, kGg=g.kmod?KMODG.st:1, kvsg=vsg?1.1:1, kc=1.0, kk=(swt&&!g.kmod)?0.8:1;
+    const Rd=k=>k*kc*kvsg*kk*g.fk/g.gM;
+    Object.assign(design,{g,vsg,swt,kQg,kGg,kvsg,kc,kk,RdQ:Rd(kQg),RdG:Rd(kGg)});
+    spanRes.forEach(r=>{
+      const sec=r.sec, sm=r.MEd*1e6/sec.W, smG=r.MGd*1e6/sec.W, eQ=sm/Rd(kQg), eG=smG/Rd(kGg), qg=eQ>=eG;
+      r.sig=sm;
+      checks.push({grp:'GZT',span:r.i,name:`Biegezugspannung Feld ${r.i+1}`,val:`σ<sub>Ed</sub> = ${f(qg?sm:smG,1)} N/mm²`,res:`R<sub>d</sub> = ${f(qg?Rd(kQg):Rd(kGg),1)} N/mm²`,eta:Math.max(eQ,eG),
+        note:`${qg?'':'nur G, '}${g.kmod?`k<sub>mod</sub> = ${f(qg?kQg:kGg)}, `:''}${vsg?'k<sub>VSG</sub> = 1,10, ':''}${kk<1?'Kante 0,8, ':''}${vsg?'ohne Schubverbund':'monolithisch'}`});
+      if(swt&&r.lk>0){
+        // Kippen Glasschwert: M_cr (Gabellagerung, I_w ≈ 0, Scheiben ohne Verbund), Spannungen mit 1/(1 − M_Ed/M_cr) vergrößert
+        const H=sec.B, L=(r.cant?2:1)*r.lk*1000, E=70000, G=E/(2*1.22), s3=sec.ds.reduce((a,x)=>a+x**3,0);
+        const Iz=H*s3/12, It=H*s3/3, zg=kpos==='oben'?H/2:kpos==='unten'?-H/2:0, C2=0.45;
+        const Ncr=Math.PI**2*E*Iz/(L*L), Mcr=r.C1*Ncr*(Math.sqrt(L*L*G*It/(Math.PI**2*E*Iz)+(C2*zg)**2)-C2*zg)/1e6;
+        const stab=r.MEd<Mcr, amp=stab?1/(1-r.MEd/Mcr):99, eta=stab?amp*sm/Rd(kQg):1+r.MEd/Mcr;
+        r.kippG={Mcr,amp};
+        checks.push({grp:'GZT',span:r.i,name:`Kippen Glasschwert Feld ${r.i+1}`,val:stab?`σ<sub>Ed,II</sub> = ${f(amp*sm,1)} N/mm²`:`M<sub>Ed</sub> = ${f(r.MEd,2)} kNm ≥ M<sub>cr</sub>`,res:`R<sub>d</sub> = ${f(Rd(kQg),1)} N/mm²`,eta,
+          note:`M<sub>cr</sub> = ${f(Mcr,2)} kNm, ${stab?`Vergrößerung 1/(1 − M<sub>Ed</sub>/M<sub>cr</sub>) = ${f(amp,3)}`:'instabil – seitliche Halterung (kleinere Kipplänge l<sub>k</sub>) oder höheres Schwert'}, l<sub>k</sub> = ${f(L/1000)} m`});
+      }
+    });
+    spanRes.forEach(r=>{
+      const lim=+S.lim.glas||100, lw=r.Lref*1000/lim;
+      checks.push({grp:'GZG',span:r.i,name:`Durchbiegung Feld ${r.i+1}`,val:`w<sub>k</sub> = ${f(r.wK,1)} mm`,res:`l/${lim} = ${f(lw,1)} mm`,eta:r.wK/lw,note:(r.cant?'Kragarm, l = 2·l<sub>k</sub>, ':'')+'G<sub>k</sub> + Q<sub>k</sub>, E = 70000 N/mm²'});
+    });
   } else {
     const c=CONC[S.beton.cls], fcd=0.85*c.fck/1.5, fyd=500/1.15, cot=1.2, nu1=0.75, cnom=(+S.beton.cnom||3)*10;
     Object.assign(design,{c,fcd,fyd,cot,nu1,cnom});
@@ -868,7 +920,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=10;
+const APP_VERSION=11;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -893,7 +945,8 @@ function newState(){
     holz:{cls:'GL24h',nkl:1,lA:12,secs:[{b:16,h:28},{b:16,h:28}]},
     stahl:{grade:'S235',series:'IPE',profs:['IPE 220','IPE 220']},
     beton:{cls:'C30/37',cnom:3.0,d1:5.0,secs:[{b:30,h:50},{b:30,h:50}]},
-    kipp:{pos:'oben'}, lim:{inst:300,fin:200,steel:300,part:false}
+    glas:{art:'ESG',aufbau:'vsg2',lage:'platte',folie:0.76,secs:[{b:100,d1:8,d2:8},{b:100,d1:8,d2:8}]},
+    kipp:{pos:'oben'}, lim:{inst:300,fin:200,steel:300,part:false,glas:100}
   };
 }
 function normalize(d){
@@ -904,7 +957,7 @@ function normalize(d){
   s.spans=s.spans.map(x=>({L:+x.L||1,lk:x.lk===undefined?'':x.lk}));
   while(s.sup.length<n+1) s.sup.push('gelenkig'); s.sup=s.sup.slice(0,n+1);
   const pad=(arr,def)=>{arr=Array.isArray(arr)&&arr.length?arr:[def];while(arr.length<n) arr.push(clone(arr[arr.length-1]));return arr.slice(0,n);};
-  s.holz.secs=pad(s.holz.secs,{b:16,h:28}); s.beton.secs=pad(s.beton.secs,{b:30,h:50}); s.stahl.profs=pad(s.stahl.profs,'IPE 220');
+  s.holz.secs=pad(s.holz.secs,{b:16,h:28}); s.beton.secs=pad(s.beton.secs,{b:30,h:50}); s.stahl.profs=pad(s.stahl.profs,'IPE 220'); s.glas.secs=pad(s.glas.secs,{b:100,d1:8,d2:8});
   s.loads=(s.loads||[]).filter(l=>+l.span>=0&&+l.span<n);
   return s;
 }
@@ -1002,7 +1055,7 @@ async function fileSaveAs(keepName){
 
 // ======================= Lastübernahme aus anderen Positionen =======================
 const POS_KEY='dlt_positionen';
-const MATN={holz:'Holz',stahl:'Stahl',beton:'Stahlbeton'};
+const MATN={holz:'Holz',stahl:'Stahl',beton:'Stahlbeton',glas:'Glas'};
 function reacOf(r){ if(!r||r.err||!r.reac) return []; return r.reac.filter(Boolean).map(x=>({lager:NODE(x.j),art:x.t,G:+x.G.toFixed(3),Qp:+x.Qp.toFixed(3),Qm:+x.Qm.toFixed(3)})); }
 function posEntry(st,r,file){
   const secs=r&&r.secs?r.secs:[];
@@ -1220,6 +1273,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [11,'28.12.2026','Werkstoff Glas nach DIN 18008: Float/TVG/ESG, einschichtig oder VSG zweischichtig (ohne Schubverbund), Plattenstreifen oder Glasschwert mit Kippnachweis; Querschnitt bemessen über Glasdicke bzw. Schwerthöhe'],
   [10,'27.12.2026','Lasteingabe mit Lasteinzugsbreite e: Flächenlast in kN/m² × e = Streckenlast, Umrechnung in Eingabe und Ausdruck'],
   [9,'27.12.2026','Stahl: Profilreihe Rechteckrohr RRo (EN 10210), Querschnittsklasse für Gurt und Steg getrennt'],
   [8,'27.12.2026','Lastübernahme aus der Sparrenstatik (Format LASTEN-1): Sparrenabstand e wird als Streckenlast vorbelegt; Wind Druck/Sog als Alternativen'],
@@ -1256,8 +1310,9 @@ let S={
   holz:{cls:'GL24h',nkl:1,lA:12,secs:[{b:16,h:28},{b:16,h:28},{b:16,h:28}]},
   stahl:{grade:'S235',series:'IPE',profs:['IPE 220','IPE 220','IPE 220']},
   beton:{cls:'C30/37',cnom:3.0,d1:5.0,secs:[{b:30,h:50},{b:30,h:50},{b:30,h:50}]},
+  glas:{art:'ESG',aufbau:'vsg2',lage:'platte',folie:0.76,secs:[{b:100,d1:8,d2:8},{b:100,d1:8,d2:8},{b:100,d1:8,d2:8}]},
   kipp:{pos:'oben'},
-  lim:{inst:300,fin:200,steel:300,part:false}
+  lim:{inst:300,fin:200,steel:300,part:false,glas:100}
 };
 let R=null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1278,24 +1333,25 @@ function buildStatic(){
       if(el.type==='number') v=parseFloat(v);
       if(p==='holz.nkl') v=+v;
       setP(p,v);
+      if(p.startsWith('glas.')){syncMat();buildSec();}
       if(p==='stahl.series'){const l=seriesList();S.stahl.profs=S.stahl.profs.map(()=>l[Math.min(5,l.length-1)].n);buildSec();}
       schedule();
     });
   });
   $$('#segMat button').forEach(b=>b.onclick=()=>{S.mat=b.dataset.m;syncMat();buildSec();schedule();});
   $('#cUni').checked=S.uni;
-  $('#cUni').onchange=e=>{S.uni=e.target.checked; if(!S.uni){const n=S.spans.length;S.holz.secs=Array.from({length:n},()=>({...S.holz.secs[0]}));S.beton.secs=Array.from({length:n},()=>({...S.beton.secs[0]}));S.stahl.profs=Array(n).fill(S.stahl.profs[0]);} buildSec();schedule();};
+  $('#cUni').onchange=e=>{S.uni=e.target.checked; if(!S.uni){const n=S.spans.length;S.holz.secs=Array.from({length:n},()=>({...S.holz.secs[0]}));S.beton.secs=Array.from({length:n},()=>({...S.beton.secs[0]}));S.glas.secs=Array.from({length:n},()=>({...S.glas.secs[0]}));S.stahl.profs=Array(n).fill(S.stahl.profs[0]);} buildSec();schedule();};
   $('#addSpan').onclick=()=>{
     if(S.spans.length>=8) return toast('Maximal 8 Felder.');
     const n=S.spans.length; S.spans.push({L:S.spans[n-1].L,lk:''});
-    S.holz.secs.push({...S.holz.secs[n-1]}); S.beton.secs.push({...S.beton.secs[n-1]}); S.stahl.profs.push(S.stahl.profs[n-1]);
+    S.holz.secs.push({...S.holz.secs[n-1]}); S.beton.secs.push({...S.beton.secs[n-1]}); S.glas.secs.push({...S.glas.secs[n-1]}); S.stahl.profs.push(S.stahl.profs[n-1]);
     if(S.sup[n]==='frei') S.sup[n]='gelenkig'; S.sup.push('gelenkig');
     S.loads.filter(l=>l.span===n-1&&l.typ==='gleich').forEach(l=>S.loads.push({...l,span:n}));
     buildDyn(); schedule();
   };
   $('#delSpan').onclick=()=>{
     if(S.spans.length<=1) return; const n=S.spans.length;
-    S.spans.pop(); S.sup.pop(); S.holz.secs.pop(); S.beton.secs.pop(); S.stahl.profs.pop();
+    S.spans.pop(); S.sup.pop(); S.holz.secs.pop(); S.beton.secs.pop(); S.glas.secs.pop(); S.stahl.profs.pop();
     S.loads=S.loads.filter(l=>l.span<n-1); buildDyn(); schedule();
   };
   $('#takeLoad').onclick=openTake;
@@ -1315,7 +1371,9 @@ function syncMat(){
   $('#pHolz').classList.toggle('hidden',S.mat!=='holz'); $('#pLimH').classList.toggle('hidden',S.mat!=='holz');
   $('#pStahl').classList.toggle('hidden',S.mat!=='stahl'); $('#pLimS').classList.toggle('hidden',S.mat!=='stahl');
   $('#pBeton').classList.toggle('hidden',S.mat!=='beton'); $('#pLimB').classList.toggle('hidden',S.mat!=='beton');
-  $('#rKpos').classList.toggle('hidden',S.mat==='beton');
+  $('#pGlas').classList.toggle('hidden',S.mat!=='glas'); $('#pLimG').classList.toggle('hidden',S.mat!=='glas');
+  $('#rFolie').classList.toggle('hidden',S.glas.aufbau!=='vsg2');
+  $('#rKpos').classList.toggle('hidden',S.mat==='beton'||(S.mat==='glas'&&S.glas.lage!=='schwert'));
 }
 function buildDyn(){
   $('#tSys').innerHTML=`<tr><th>Feld</th><th>Länge l [m]</th><th>Kipplänge l<sub>k</sub> [m]</th><th>von–bis</th></tr>`+
@@ -1371,12 +1429,16 @@ function buildSec(){
   if(S.mat==='stahl'){
     const l=seriesList();
     h=`<tr><th>Feld</th><th>Profil (h, b in mm)</th></tr>`+rows.map(i=>`<tr><td>${lab(i)}</td><td><select data-ps="${i}">${l.map(p=>`<option value="${p.n}" ${p.n===S.stahl.profs[i]?'selected':''}>${p.n}  (${p.h} × ${p.b})</option>`).join('')}</select></td></tr>`).join('');
+  } else if(S.mat==='glas'){
+    const vsg=S.glas.aufbau==='vsg2', sw=S.glas.lage==='schwert';
+    h=`<tr><th>Feld</th><th>${sw?'Höhe h [cm]':'Breite b [cm]'}</th><th>d${vsg?'<sub>1</sub>':''} [mm]</th>${vsg?'<th>d<sub>2</sub> [mm]</th>':''}</tr>`+rows.map(i=>{const g=S.glas.secs[i];return `<tr><td>${lab(i)}</td><td><input type="number" step="1" data-cg="${i}" data-k="b" value="${g.b}"></td><td><input type="number" step="1" data-cg="${i}" data-k="d1" value="${g.d1}"></td>${vsg?`<td><input type="number" step="1" data-cg="${i}" data-k="d2" value="${g.d2}"></td>`:''}</tr>`;}).join('');
   } else {
     const key=S.mat==='holz'?'holz':'beton';
     h=`<tr><th>Feld</th><th>Breite b [cm]</th><th>Höhe h [cm]</th></tr>`+rows.map(i=>`<tr><td>${lab(i)}</td><td><input type="number" step="1" data-cs="${i}" data-k="b" value="${S[key].secs[i].b}"></td><td><input type="number" step="1" data-cs="${i}" data-k="h" value="${S[key].secs[i].h}"></td></tr>`).join('');
   }
   $('#tSec').innerHTML=h;
   $$('[data-ps]').forEach(el=>el.addEventListener('change',()=>{S.stahl.profs[+el.dataset.ps]=el.value;schedule();}));
+  $$('[data-cg]').forEach(el=>el.addEventListener('input',()=>{S.glas.secs[+el.dataset.cg][el.dataset.k]=parseFloat(el.value)||0;schedule();}));
   $$('[data-cs]').forEach(el=>el.addEventListener('input',()=>{const key=S.mat==='holz'?'holz':'beton';S[key].secs[+el.dataset.cs][el.dataset.k]=parseFloat(el.value)||0;schedule();}));
 }
 // ======================= Drucken / PDF =======================
@@ -1533,6 +1595,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 function optimize(){
   let cands, apply;
   if(S.mat==='stahl'){cands=seriesList().slice().sort((x,y)=>x.g-y.g||x.h-y.h).map(p=>p.n); /* leichtestes ausreichendes Profil */ apply=(T,i,c)=>T.stahl.profs[i]=c;}
+  else if(S.mat==='glas'){ const sw=S.glas.lage==='schwert', vsg=S.glas.aufbau==='vsg2';
+    if(sw){cands=[];for(let h=10;h<=100;h+=2)cands.push(h);apply=(T,i,c)=>T.glas.secs[i].b=c;}
+    else {cands=[4,5,6,8,10,12,15,19];apply=(T,i,c)=>{T.glas.secs[i].d1=c; if(vsg) T.glas.secs[i].d2=c;};} }
   else { const vh=S.mat==='holz'&&TIMBER[S.holz.cls].vh, lo=S.mat==='holz'?(vh?6:10):20, hi=S.mat==='holz'?(vh?30:120):120;
     cands=[]; for(let h=lo;h<=hi;h+=2) cands.push(h); const key=S.mat; apply=(T,i,c)=>T[key].secs[i].h=c; }
   const ok=(r,i)=>!r.err&&r.checks.filter(k=>i===undefined?k.span!==undefined:k.span===i).every(k=>k.eta<=1);
@@ -1551,9 +1616,9 @@ function optimize(){
     }
   }
   if(!found) return toast('Kein ausreichender Querschnitt gefunden – Breite, Werkstoffklasse oder Profilreihe ändern.');
-  S.holz.secs=cur.holz.secs; S.beton.secs=cur.beton.secs; S.stahl.profs=cur.stahl.profs;
+  S.holz.secs=cur.holz.secs; S.glas.secs=cur.glas.secs; S.beton.secs=cur.beton.secs; S.stahl.profs=cur.stahl.profs;
   buildSec(); run();
-  const desc=S.mat==='stahl'?[...new Set(S.uni?[S.stahl.profs[0]]:S.stahl.profs)].join(', '):(S.uni?[S[S.mat].secs[0]]:S[S.mat].secs).map(s=>`${s.b}/${s.h}`).join(', ')+' cm';
+  const desc=S.mat==='glas'?(S.uni?[S.glas.secs[0]]:S.glas.secs).map(g=>S.glas.lage==='schwert'?`h = ${g.b} cm`:`${g.d1}${S.glas.aufbau==='vsg2'?' + '+g.d2:''} mm`).join(', '):S.mat==='stahl'?[...new Set(S.uni?[S.stahl.profs[0]]:S.stahl.profs)].join(', '):(S.uni?[S[S.mat].secs[0]]:S[S.mat].secs).map(s=>`${s.b}/${s.h}`).join(', ')+' cm';
   toast(`Querschnitt bemessen: ${desc} · η = ${f(R.etaMax)}`);
 }
 
@@ -1702,6 +1767,19 @@ function svgDiag(Rr,{kMax,kMin,unit,flip,cMax,cMin,dec=2,name}){
 
 function svgSection(sec,rc,cnom){
   let o=`<svg viewBox="0 0 200 190" font-family="IBM Plex Mono,monospace" font-size="11">`;
+  if(sec.kind==='glas'){
+    const n=sec.ds.length, tot=sec.ds.reduce((a,x)=>a+x,0), col='#cfe6f2', st='#4a7f9a';
+    if(sec.sw_){ // hochkant: schmal und hoch, Dicken schematisch
+      const H=130, y=88-H/2; let x=78-(n*14+(n-1)*3)/2;
+      sec.ds.forEach((d,k)=>{const w=Math.max(6,14*d/Math.max(...sec.ds)); o+=`<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="${col}" stroke="${st}" stroke-width="1.2"/>`; x+=w; if(k<n-1){o+=`<line x1="${x+1.5}" y1="${y}" x2="${x+1.5}" y2="${y+H}" stroke="#777" stroke-width="1" stroke-dasharray="3 2"/>`; x+=3;}});
+      o+=`<text x="78" y="${y+H+15}" text-anchor="middle">${sec.ds.map(d=>f(d,0)).join(' + ')} mm</text><text x="${x+6}" y="92">h = ${f(sec.B/10,0)} cm</text>`;
+    } else {   // Plattenstreifen: breit und flach, Dicken schematisch überhöht
+      const W=120, x=85-W/2; let y=88-(n*16+(n-1)*4)/2;
+      sec.ds.forEach((d,k)=>{const t=Math.max(6,16*d/Math.max(...sec.ds)); o+=`<rect x="${x}" y="${y}" width="${W}" height="${t}" fill="${col}" stroke="${st}" stroke-width="1.2"/><text x="${x+W+4}" y="${y+t/2+4}">${f(d,0)}</text>`; y+=t; if(k<n-1){o+=`<line x1="${x}" y1="${y+2}" x2="${x+W}" y2="${y+2}" stroke="#777" stroke-width="1" stroke-dasharray="3 2"/>`; y+=4;}});
+      o+=`<text x="85" y="${y+16}" text-anchor="middle">b = ${f(sec.B/10,0)} cm · Σd = ${f(tot,0)} mm</text>${n>1?`<text x="85" y="${88-(n*16+(n-1)*4)/2-6}" text-anchor="middle" fill="#777">VSG, Folie gestrichelt</text>`:''}`;
+    }
+    return o+'</svg>';
+  }
   if(sec.kind==='holz'||sec.kind==='beton'){
     const s=130/Math.max(sec.b,sec.h), w=sec.b*s, h=sec.h*s, x=88-w/2, y=88-h/2;
     if(sec.kind==='holz'){
@@ -1776,8 +1854,8 @@ function render(Rr){
   if(Rr.err){el.innerHTML=head+`<div class="err">⚠ ${Rr.err}</div>`;return;}
   const {spans,secs,items,gG,gQ,cat,reac,spanRes,checks,design,etaMax,gov}=Rr, n=spans.length, Lt=spans.reduce((s,x)=>s+x.L,0), kind=design.kind;
   const ok=etaMax<=1;
-  const norm={holz:'DIN EN 1995-1-1 + NA',stahl:'DIN EN 1993-1-1 + NA',beton:'DIN EN 1992-1-1 + NA'}[kind];
-  const matName={holz:`${S.holz.cls}`,stahl:`${S.stahl.grade}`,beton:`${S.beton.cls}, B500B`}[kind];
+  const norm={holz:'DIN EN 1995-1-1 + NA',stahl:'DIN EN 1993-1-1 + NA',beton:'DIN EN 1992-1-1 + NA',glas:'DIN 18008-1/-2'}[kind];
+  const matName={holz:`${S.holz.cls}`,stahl:`${S.stahl.grade}`,beton:`${S.beton.cls}, B500B`,glas:`${(GLASS[S.glas.art]||GLASS.ESG).n}${S.glas.aufbau==='vsg2'?', VSG':''}`}[kind];
   const uniSec=secs.every(s=>s.key===secs[0].key);
   let h=head;
   h+=`<div class="title"><h1>Durchlaufträger – ${n===1?'Einfeldträger':n+'-Feld-Träger'}</h1><div class="nm">${norm} · DIN EN 1990 / 1991</div></div>`;
@@ -1804,6 +1882,14 @@ function render(Rr){
     h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">${spanRes.some(r=>r.sec.p.shape==='box')?'QK '+[...new Set(spanRes.map(r=>r.qk))].join(' / ')+' (Hohlprofil nach c/t)':'1 bzw. 2 (angenommen)'}</b></div></div>`;
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>Profil</th><th class="r">h × b [mm]</th><th class="r">t<sub>w</sub> / t<sub>f</sub> [mm]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">W<sub>pl,y</sub> [cm³]</th><th class="r">I<sub>z</sub> [cm⁴]</th><th class="r">I<sub>T</sub> [cm⁴]</th><th class="r">I<sub>w</sub> [cm⁶]</th></tr>`+
       spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${p.shape==='solid'?'–':p.shape==='box'?'t = '+f(p.tw,1):f(p.tw,1)+' / '+f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
+  } else if(kind==='glas'){
+    const g=design.g;
+    h+=`<div class="kv"><div><span>Glasart</span><b style="font-family:var(--sans)">${g.n}</b></div><div><span>f<sub>k</sub> / γ<sub>M</sub></span><b>${f(g.fk,0)} N/mm² / ${f(g.gM,1)}</b></div>
+      <div><span>Aufbau</span><b style="font-family:var(--sans)">${design.vsg?`VSG zweischichtig, Folie ${f(+S.glas.folie||0.76,2)} mm`:'einschichtig'}</b></div><div><span>Einbaulage</span><b style="font-family:var(--sans)">${design.swt?'Glasschwert (hochkant)':'Plattenstreifen'}</b></div>
+      <div><span>k<sub>mod</sub> (Q / nur G)</span><b>${g.kmod?f(design.kQg)+' / '+f(design.kGg):'– (vorgespannt)'}</b></div><div><span>k<sub>VSG</sub> · k<sub>Kante</sub></span><b>${f(design.kvsg)} · ${f(design.kk,1)}</b></div>
+      <div><span>E / ν / γ</span><b>70000 N/mm² / 0,22 / 25 kN/m³</b></div><div><span>R<sub>d</sub> (Q)</span><b>${f(design.RdQ,1)} N/mm²</b></div></div>`;
+    h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th class="r">${design.swt?'Höhe h':'Breite b'} [cm]</th><th class="r">Glasdicken [mm]</th><th class="r">I [cm⁴]</th><th class="r">W<sub>eff</sub> [cm³]</th><th class="r">g<sub>EG</sub> [kN/m]</th></tr>`+
+      spanRes.map(r=>`<tr><td>${r.i+1}</td><td class="r m">${f(r.sec.B/10,0)}</td><td class="r m">${r.sec.ds.map(x=>f(x,0)).join(' + ')}</td><td class="r m">${f(r.sec.I/1e4,2)}</td><td class="r m">${f(r.sec.W/1000,2)}</td><td class="r m">${f(r.sec.sw,3)}</td></tr>`).join('')+`</table></div>`;
   } else {
     const c=design.c;
     h+=`<div class="kv"><div><span>Beton</span><b>${S.beton.cls}</b></div><div><span>f<sub>cd</sub> = 0,85·f<sub>ck</sub>/1,5</span><b>${f(design.fcd)} N/mm²</b></div><div><span>f<sub>ctm</sub> / E<sub>cm</sub></span><b>${f(c.fctm,1)} / ${c.Ecm} N/mm²</b></div><div><span>Betonstahl / f<sub>yd</sub></span><b>B500B / ${f(design.fyd,1)} N/mm²</b></div><div><span>c<sub>nom</sub> / d<sub>1</sub></span><b>${f(S.beton.cnom,1)} / ${f(S.beton.d1,1)} cm</b></div><div><span>Steifigkeit</span><b style="font-family:var(--sans)">Zustand I (ungerissen)</b></div></div>`;
@@ -1821,14 +1907,15 @@ function render(Rr){
     const val=t.pt?`${f(t.P)} kN`:t.ez?(t.q1===t.q2?`${f(t.q1)} kN/m² × ${f(t.ez)} m = ${f(t.p1)} kN/m`:`(${f(t.q1)} → ${f(t.q2)}) kN/m² × ${f(t.ez)} m = ${f(t.p1)} → ${f(t.p2)} kN/m`):(t.p1===t.p2?`${f(t.p1,t.typ==='eg'?3:2)} kN/m`:`${f(t.p1)} → ${f(t.p2)} kN/m`);
     h+=`<tr><td>${t.i+1}</td><td>${t.lf==='g'?'G – ständig':'Q – veränderlich'}</td><td>${typN[t.typ]}</td><td class="r m">${val}</td><td class="r m">${f(t.pt?t.a:t.x1)}</td><td class="r m">${t.pt?'–':f(t.x2-t.x1)}</td><td style="font-size:11.5px">${t.src?esc(t.src):(t.typ==='eg'?'automatisch':'Eingabe')}</td></tr>`;
   });
-  h+=`</table></div><div class="kv"><div><span>Veränderliche Last</span><b style="font-family:var(--sans)">${cat.n}</b></div><div><span>ψ<sub>2</sub></span><b>${f(cat.psi2,1)}</b></div>${kind==='holz'?`<div><span>KLED q</span><b style="font-family:var(--sans)">${KLED[cat.kled]}</b></div>`:''}</div>`;
+  h+=`</table></div><div class="kv"><div><span>Veränderliche Last</span><b style="font-family:var(--sans)">${cat.n}</b></div><div><span>ψ<sub>2</sub></span><b>${f(cat.psi2,1)}</b></div>${kind==='holz'||kind==='glas'?`<div><span>Lastdauer q</span><b style="font-family:var(--sans)">${KLED[cat.kled]}</b></div>`:''}</div>`;
 
   // 4 Kombinationen
   h+=`<h2><span class="n">4</span> Lastkombinationen</h2><div class="formula">GZT  (DIN EN 1990, 6.10):   E<sub>d</sub> = ${f(gG)} · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (Q<sub>k</sub> feldweise ungünstig)
-       Auflager min:          E<sub>d</sub> = 1,00 · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (abhebend)${kind==='holz'?`
+       Auflager min:          E<sub>d</sub> = 1,00 · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (abhebend)${kind==='glas'&&design.g.kmod?`
+       zusätzlich nur G:      E<sub>d</sub> = ${f(gG)} · G<sub>k</sub>   mit k<sub>mod</sub> = ${f(design.kGg)} (ständig)`:''}${kind==='holz'?`
        zusätzlich nur G:      E<sub>d</sub> = ${f(gG)} · G<sub>k</sub>   mit k<sub>mod</sub> = ${f(design.kG)} (ständig)`:''}
 GZG  ${kind==='holz'?`w<sub>inst</sub> = w<sub>G</sub> + w<sub>Q</sub>
-       w<sub>fin</sub>  = w<sub>G</sub>·(1+k<sub>def</sub>) + w<sub>Q</sub>·(1+ψ<sub>2</sub>·k<sub>def</sub>)`:kind==='stahl'?`w<sub>k</sub> = w<sub>G</sub> + w<sub>Q</sub>   (charakteristisch)`:`Begrenzung der Biegeschlankheit l/d (DIN EN 1992-1-1, 7.4.2 + NA)`}</div>
+       w<sub>fin</sub>  = w<sub>G</sub>·(1+k<sub>def</sub>) + w<sub>Q</sub>·(1+ψ<sub>2</sub>·k<sub>def</sub>)`:kind==='stahl'||kind==='glas'?`w<sub>k</sub> = w<sub>G</sub> + w<sub>Q</sub>   (charakteristisch${kind==='glas'?', VSG ohne Schubverbund':''})`:`Begrenzung der Biegeschlankheit l/d (DIN EN 1992-1-1, 7.4.2 + NA)`}</div>
   <div class="cap">Die Umhüllenden ergeben sich aus der Überlagerung aller ${2**n} feldweisen Laststellungen der veränderlichen Last.</div>`;
 
   // 5 Schnittgrößen
@@ -1852,6 +1939,9 @@ GZG  ${kind==='holz'?`w<sub>inst</sub> = w<sub>G</sub> + w<sub>Q</sub>
   if(kind==='holz') h+=`<div class="formula">f<sub>m,d</sub> = k<sub>mod</sub>·k<sub>h</sub>·f<sub>m,k</sub>/γ<sub>M</sub>        τ<sub>d</sub> = 1,5·V<sub>Ed</sub>/(k<sub>cr</sub>·b·h),  k<sub>cr</sub> = ${f(design.kcr)}
 Kippen (6.3.3): σ<sub>m,crit</sub> = 0,78·b²·E<sub>0,05</sub>/(h·l<sub>ef</sub>),  λ<sub>rel,m</sub> = √(f<sub>m,k</sub>/σ<sub>m,crit</sub>),  σ<sub>m,d</sub> ≤ k<sub>crit</sub>·f<sub>m,d</sub>
                 l<sub>ef</sub> = l<sub>k</sub> ${S.kipp.pos==='oben'?'+ 2·h (Last am Druckrand)':S.kipp.pos==='unten'?'− 0,5·h (Last am Zugrand)':'(Last in Schwerachse)'}</div>`;
+  else if(kind==='glas') h+=`<div class="formula">R<sub>d</sub> = k<sub>mod</sub>·k<sub>c</sub>·k<sub>VSG</sub>·f<sub>k</sub>/γ<sub>M</sub>   (k<sub>mod</sub> nur Floatglas; vorgespannt: k<sub>mod</sub> = 1)
+σ<sub>Ed</sub> = M<sub>Ed</sub>/W<sub>eff</sub>,  ${design.swt?'Glasschwert: W<sub>eff</sub> = Σd·h²/6':'Plattenstreifen ohne Schubverbund: W<sub>eff</sub> = b·Σd<sub>i</sub>³/(6·d<sub>max</sub>)'}${design.swt?`
+Kippen: σ<sub>Ed,II</sub> = σ<sub>Ed</sub>/(1 − M<sub>Ed</sub>/M<sub>cr</sub>),  M<sub>cr</sub> mit I<sub>z</sub> = h·Σd<sub>i</sub>³/12, I<sub>T</sub> = h·Σd<sub>i</sub>³/3, z<sub>g</sub> = ${S.kipp.pos==='oben'?'+h/2':S.kipp.pos==='unten'?'−h/2':'0'}`:''}</div>`;
   else if(kind==='stahl') h+=`<div class="formula">M<sub>pl,Rd</sub> = W<sub>pl,y</sub>·f<sub>y</sub>/γ<sub>M0</sub>        V<sub>pl,Rd</sub> = A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)
 BDK (6.3.2.3): M<sub>cr</sub> = C<sub>1</sub>·π²EI<sub>z</sub>/L²·[√(I<sub>w</sub>/I<sub>z</sub> + L²GI<sub>T</sub>/(π²EI<sub>z</sub>) + (C<sub>2</sub>z<sub>g</sub>)²) − C<sub>2</sub>z<sub>g</sub>]
                M<sub>b,Rd</sub> = χ<sub>LT</sub>·W<sub>pl,y</sub>·f<sub>y</sub>/γ<sub>M1</sub>,  z<sub>g</sub> = ${S.kipp.pos==='oben'?'+h/2 (Obergurt)':S.kipp.pos==='unten'?'−h/2 (Untergurt)':'0'},  C<sub>2</sub> = 0,45</div>`;
@@ -1879,6 +1969,7 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
     ${kind==='holz'?`<li>Kippen nach EC 5, 6.3.3 mit l<sub>ef</sub> = l<sub>k</sub> (β = 1,0, auf der sicheren Seite) zuzüglich Lastangriffszuschlag; Kippnachweis mit dem Betrag des größten Moments im Feld.</li><li>Auflagerpressung nach 6.1.5 mit k<sub>c,90</sub> = 1,5 (VH) bzw. 1,75 (BSH) für Einzelauflager (l<sub>A</sub> ≤ 400 mm, Lastabstand ≥ 2h), l<sub>ef</sub> = l<sub>A</sub> + 30 mm je freiem Überstand; Schub mit k<sub>cr</sub> = 0,67. Ausklinkungen und Schwächungen gesondert.</li>`:''}
     ${kind==='stahl'&&secs.some(x=>x.p.shape!=='I')?`<li>Quadrat- und Rechteckrohre QRo/RRo (EN 10210, warmgefertigt, r<sub>a</sub> = 1,5t, Biegung um die starke Achse) und Quadratstahl (EN 10059) sind wegen ihrer hohen Torsionssteifigkeit nicht kippgefährdet (EC 3, 6.3.2.1; Rechteckrohre hier mit h/b ≤ 3); Biegedrillknicken wird für diese Profile nicht nachgewiesen. Hohlprofile: Querschnittsklasse aus c/t von Druckgurt und Steg, bei Klasse 3 mit W<sub>el</sub>.</li>`:''}
     ${kind==='stahl'?`<li>Biegedrillknicken nach EC 3, 6.3.2.3 (gewalzte I-Profile). C<sub>1</sub> näherungsweise aus der Momenten-Umhüllenden an den Viertelspunkten (≤ 2,5), bei Kragarmen C<sub>1</sub> = 1,0 mit L = 2·l<sub>k</sub>. Gabellagerung an den Halterungspunkten vorausgesetzt.</li><li>M–V-Interaktion vereinfacht über Abminderung des gesamten plastischen Moments; Profilwerte gerundet, vor Verwendung mit Profiltabelle abgleichen.</li>`:''}
+    ${kind==='glas'?`<li>Glas nach DIN 18008-1/-2: f<sub>k</sub> = 45 (Float), 70 (TVG), 120 N/mm² (ESG); γ<sub>M</sub> = 1,8 (Float) bzw. 1,5 (vorgespannt); k<sub>mod</sub> für Floatglas 0,25 ständig / 0,40 mittel / 0,70 kurz; bei VSG Erhöhung um 10 %. Bei Scheibenbeanspruchung (Glasschwert) aus vorgespanntem Glas Kantenfestigkeit mit 80 % angesetzt.</li><li>VSG ohne Schubverbund der Folie (auf der sicheren Seite, DIN 18008-1): die Scheiben tragen anteilig nach ihrer Steifigkeit. Resttragfähigkeit, Bruch einer Scheibe, Punkthalter, Klemmungen, Bohrungen und Auflagerdetails sind gesondert nachzuweisen.</li>${S.glas.lage==='schwert'?'<li>Kippen des Glasschwerts vereinfacht über die Verzweigungslast M<sub>cr</sub> und Spannungsvergrößerung 1/(1 − M<sub>Ed</sub>/M<sub>cr</sub>); ein genauer Nachweis nach Theorie II. Ordnung mit Vorverformungen wird empfohlen.</li>':''}`:''}
     ${kind==='beton'?`<li>Schnittgrößen linear-elastisch ohne Umlagerung, Steifigkeit im Zustand I; Bemessung mit Parabel-Rechteck-Diagramm (≤ C50/60), cot θ = 1,2 vereinfacht nach NA.</li><li>Verformungsnachweis über die Biegeschlankheit; ausgewiesene Durchbiegungen im Zustand I sind nur informativ (Kriechen und Rissbildung nicht erfasst). Rissbreiten, Mindestbewehrung zur Rissbreitenbegrenzung und Konstruktionsregeln gesondert.</li>`:''}
     <li>Lastannahmen, Lagerausbildung und Weiterleitung der Auflagerkräfte sind vom Tragwerksplaner zu prüfen.</li></ul>`;
   h+=`<div class="foot"><span>DLT Durchlaufträger · ${esc(S.pos)}</span><span>Programm: ${APP_FILE} (Version ${APP_VERSION})</span><span>${today}</span></div>`;
