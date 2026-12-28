@@ -2,7 +2,7 @@
 <html lang="de"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stützen</title>
+<title>Stützen 13</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -165,6 +165,9 @@ dl.kv dt.sub { color: var(--ink); font-weight: 600; grid-column: 1 / -1; margin-
 .rres.ok { background: #e6f2e6; color: #2f7d3a; } .rres.warn { background: #fbf0dc; color: #b7700d; } .rres.bad { background: #f8e0de; color: #b3261e; }
 .rnote { color: #b7700d; font-size: 8pt; margin: .6mm 0; }
 .rtext { font-size: 8.2pt; } .rtext p { margin: 0 0 1mm; }
+.verinfo { font-size: 12px; line-height: 1.25; text-align: right; opacity: .8; white-space: nowrap; align-self: center; padding-left: 4px; }
+.verinfo b { display: block; font-size: 13px; opacity: 1; }
+.vertab { width: 100%; border-collapse: collapse; font-size: 13px; } .vertab td { padding: 5px 6px; border-bottom: 1px solid rgba(128,128,128,.25); vertical-align: top; } .vertab tr.on td { font-weight: 700; } .vertab td:first-child { white-space: nowrap; }
 #measure { position: absolute; left: -10000px; top: 0; width: 168mm; font: 9.2pt/1.35 "IBM Plex Sans", Arial, sans-serif; color: #111; background: #fff; }
 </style>
 </head>
@@ -178,6 +181,8 @@ dl.kv dt.sub { color: var(--ink); font-weight: 600; grid-column: 1 / -1; margin-
       <button id="btnOpen" type="button">Öffnen</button>
       <button id="btnSave" type="button">Speichern</button>
       <button id="btnCalc" type="button" class="primary">Berechnen</button>
+      <button id="btnVer" type="button" onclick="showVersions()" title="Chronologie aller Versionen">Versionen</button>
+      <span class="verinfo" id="verinfo" title="aktive Version"></span>
     </div>
     <div class="status" id="status" aria-live="polite"></div>
   </header>
@@ -1084,7 +1089,7 @@ function normalize(m) {
   m.L = +m.L > 0 ? +m.L : d.L; m.ulim = +m.ulim > 0 ? +m.ulim : 150;
   m.sup = m.sup || {}; ['y', 'z'].forEach(a => { m.sup[a] = Object.assign({}, d.sup[a], m.sup[a] || {}); });
   ['beton', 'stahl', 'holz'].forEach(k => { m[k] = Object.assign({}, d[k], m[k] || {}); });
-  delete m._lasten; delete m._vorschau;
+  delete m._lasten; delete m._vorschau; delete m._eta; delete m._etaText; delete m._out;
   m.loadcases = Array.isArray(m.loadcases) ? m.loadcases : [];
   m.loadcases.forEach(lc => { LCKEYS.forEach(k => { lc[k] = +lc[k] || 0; }); lc.alt = lc.alt || ''; lc.action = CORE.ACTIONS[lc.action] ? lc.action : 'G'; lc.name = lc.name || 'LF'; });
   return m;
@@ -1533,7 +1538,7 @@ function renderLasten() {
   const lc = model.loadcases[selLC];
   if (lc) {
     const on = () => changed();
-    left.append(el('section', { class: 'card' }, el('h2', null, `Lasten in LF ${selLC + 1} – ${lc.name}`),
+    left.append(el('section', { class: 'card' }, el('h2', null, `Lasten in LF ${selLC + 1} – ${lc.name}`, el('span', { class: 'sp' }, el('button', { class: 'small', type: 'button', title: 'Diesen Lastfall löschen', onclick: () => { const nm = lc.name; model.loadcases.splice(selLC, 1); selLC = Math.max(0, Math.min(selLC, model.loadcases.length - 1)); rerender(); toast(`Lastfall „${nm}“ gelöscht`); } }, 'Lastfall löschen'))),
       el('div', { class: 'form' },
         field('N am Kopf [kN] (Druck +)', numIn(lc, 'N', { on })),
         field('Ausmitte e_z [cm] → M_y', numIn(lc, 'ez', { on })), field('Ausmitte e_y [cm] → M_z', numIn(lc, 'ey', { on })),
@@ -1604,9 +1609,8 @@ function autoDesign() {
   }, 30);
 }
 
-/* ======================= Lastübernahme ======================= */
-let pvListCb = null;
-function lastDialog() {
+/* alte Fassung des Dialogs (nicht mehr verwendet) */
+function lastDialogAlt() {
   closeEdit(); document.querySelectorAll('.savedlg').forEach(d => d.remove());
   const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), pick = el('div'), opts = { f: 1, ez: 0, ey: 0, mode: 'add', prefix: '' };
   let src = null, pi = 0;
@@ -1667,6 +1671,204 @@ function lastDialog() {
       el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
   document.body.append(dlg);
+}
+
+/* ======================= Lastübernahme ======================= */
+let pvListCb = null;
+const REG_KEY = 'statik_positionen';
+function regRead() { try { const a = JSON.parse(localStorage.getItem(REG_KEY) || '[]'); return Array.isArray(a) ? a.filter(e => e && Array.isArray(e.punkte)) : []; } catch (e) { return []; } }
+function regWrite(a) { try { localStorage.setItem(REG_KEY, JSON.stringify(a.slice(0, 300))); } catch (e) { /* Speicher voll */ } }
+const regId = e => String(e.proj || '') + '|' + String(e.nr || '') + '|' + String(e.name || '');
+function regPut(list) { const a = regRead(); list.filter(Boolean).forEach(e => { const i = a.findIndex(x => regId(x) === regId(e)); if (i >= 0) a.splice(i, 1); a.unshift(e); }); regWrite(a); }
+function regEntry(proj, projName, nr, name, tool, data) {
+  try { const r = CORE.lastenAus(data); if (!r.punkte.length) return null; return { proj: String(proj || ''), projName: String(projName || ''), nr: String(nr || ''), name: String(name || ''), tool: tool || r.typ, typ: r.typ, punkte: r.punkte, saved: new Date().toISOString() }; } catch (e) { return null; }
+}
+function regFromProjectFile(j) {
+  const tools = {}; (j.tools || []).forEach(t => { if (t && t.id) tools[t.id] = t.name; });
+  const out = []; let skipped = 0;
+  (j.projects || []).forEach(p => {
+    const files = p.files || {};
+    (p.positions || []).forEach(x => {
+      let d = files[x.file]; if (d == null) return;
+      if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { skipped++; return; } }
+      const e = regEntry(p.nr || p.name, p.name, x.nr, x.name, tools[x.tool] || x.tool, d); if (e) out.push(e); else skipped++;
+    });
+  });
+  return { out, skipped };
+}
+const natSort = (a, b) => String(a.nr || '').localeCompare(String(b.nr || ''), 'de', { numeric: true }) || String(a.name || '').localeCompare(String(b.name || ''), 'de');
+function lastDialog() {
+  closeEdit(); document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  if (!document.getElementById('posCss')) { const st = document.createElement('style'); st.id = 'posCss'; st.textContent = '.poslist{display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto;margin:6px 0 4px}.positem{display:flex;gap:4px;align-items:stretch}.posrow{flex:1;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;text-align:left;padding:7px 10px}.posrow b{white-space:nowrap}.posrow span{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis}.posrow.on{outline:2px solid currentColor;outline-offset:-2px}.lastmore{margin-top:10px}.lastmore summary{cursor:pointer;font-size:13px}'; document.head.append(st); }
+  const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), pick = el('div'), opts = { f: 1, be: 1, ez: 0, ey: 0, mode: 'add', prefix: '' };
+  const own = { proj: String(model.meta.projektnr || ''), nr: String(model.meta.pos || '') };
+  let src = null, pi = 0, live = pvHost ? null : undefined, projSel = null, q = '', curPos = null;
+  const close = () => { pvListCb = null; dlg.remove(); };
+  const setSrc = (label, obj, prefix) => {
+    try { const r = obj && obj._reg ? obj : CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { label, typ: r.typ, punkte: r.punkte, pv: obj && obj._reg ? obj.pv || null : null }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); }
+    catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; }
+  };
+  const showPick = () => {
+    pick.innerHTML = ''; if (!src) return;
+    const P = src.punkte[pi], sel = el('select', { 'aria-label': 'Lastpunkt' }, src.punkte.map((p, i) => el('option', { value: i }, p.name + (p.info ? ' – ' + p.info : '')))); sel.value = pi;
+    sel.addEventListener('change', () => { pi = +sel.value; showPick(); });
+    const num = (k, l, step) => field(l, numIn(opts, k, { step: step || 'any', on: () => 0 }));
+    const effTxt = () => { const b = +opts.be || 1, f = +opts.f || 1; return `Übernommen wird: Wert × b × Faktor = Wert × ${fmt(b, 2)} × ${fmt(f, 2)} = Wert × ${fmt(b * f, 3)}. Bei Auflagerkräften in kN (Durchlaufträger, Stütze) b = 1 lassen; bei Linienlasten in kN/m (z. B. FEM-Wandlager) die Einzugsbreite eintragen.`; };
+    const effP = el('p', { class: 'hint', style: 'margin:6px 0 0' }, effTxt());
+    pick.append(el('div', { class: 'restitle', style: 'margin-top:6px' }, `${src.typ}: ${src.label}`),
+      field('Lastpunkt', sel),
+      el('div', { class: 'tw', style: 'margin-top:6px' }, el('table', { class: 'res' },
+        el('thead', null, el('tr', null, ['Lastfall', 'Einw.', 'N', 'H_y', 'H_z', 'M_y', 'M_z'].map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+        el('tbody', null, P.lastfaelle.map(l => el('tr', null, el('td', { class: 'l' }, l.name), el('td', { class: 'l' }, l.einw), el('td', null, fmt(l.N, 1)), el('td', null, fmt(l.Hy, 2)), el('td', null, fmt(l.Hz, 2)), el('td', null, fmt(l.My, 2)), el('td', null, fmt(l.Mz, 2))))))),
+      el('p', { class: 'hint', style: 'margin:2px 0 6px' }, 'Charakteristische Werte in kN bzw. kNm, N als Druck positiv.'),
+      el('div', { class: 'form' }, field('Einzugsbreite b [m] (bei Lasten je m)', numIn(opts, 'be', { step: '0.05', pos: true, on: () => { effP.textContent = effTxt(); } })), field('Faktor', numIn(opts, 'f', { step: '0.05', on: () => { effP.textContent = effTxt(); } })), num('ez', 'Ausmitte e_z [cm] → M_y'), num('ey', 'Ausmitte e_y [cm] → M_z'),
+        field('Bezeichnung der Lastfälle', txtIn(opts, 'prefix', { on: () => 0, ph: 'z. B. Pos 1.03 B' })),
+        field('Übernahme', selIn(opts, 'mode', [['add', 'als neue Lastfälle anhängen'], ['replace', 'gleiche Quelle ersetzen'], ['all', 'alle Lastfälle ersetzen']], { on: () => 0 }))),
+      effP,
+      src.pv ? (() => { const cb = el('input', { type: 'checkbox', style: 'width:auto;margin:2px 0 0' }); cb.checked = model._pvAuto !== false; opts.auto = cb.checked; cb.addEventListener('change', () => { opts.auto = cb.checked; });
+        return el('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px' }, cb, el('span', null, el('b', null, 'Automatisch aktualisieren'), ' – ändert sich die Quellposition in der Projektverwaltung, werden diese Lastfälle neu übernommen und die Stütze neu berechnet.')); })() : null,
+      el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'primary', type: 'button', onclick: () => { const f0 = opts.f; opts.f = (+opts.f || 1) * (+opts.be || 1); try { apply(); } finally { opts.f = f0; } } }, `${P.lastfaelle.length} Lastfälle übernehmen`)));
+    requestAnimationFrame(() => { try { pick.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* alt */ } });
+  };
+  const apply = () => {
+    const P = src.punkte[pi], f = +opts.f || 1, tag = (src.label + ' / ' + P.name).trim(), pre = (opts.prefix || '').trim();
+    if (opts.mode === 'all') model.loadcases = [];
+    else if (opts.mode === 'replace') model.loadcases = model.loadcases.filter(l => l.src !== tag);
+    let lwk = '';
+    if (src.pv) { lwk = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (opts.mode === 'all') model._pvLinks = [];
+      model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k)).concat([{ k: lwk, id: src.pv.id, pid: src.pv.pid, nr: src.pv.nr, name: src.pv.name, tool: src.pv.tool, t: src.pv.t, what: `${P.name} → ${P.lastfaelle.length} Lastfälle${f !== 1 ? ' × ' + fmt(f, 3) : ''}`, sum: lwSumSt(P), r: { pname: P.name, pi, f, ez: +opts.ez || 0, ey: +opts.ey || 0, pre, tag } }]);
+      model._pvAuto = opts.auto !== false; }
+    P.lastfaelle.forEach(l => model.loadcases.push(lwLC(l, f, +opts.ey || 0, +opts.ez || 0, pre, tag, lwk)));
+    selLC = Math.max(0, model.loadcases.length - P.lastfaelle.length); close(); changed(); renderLasten(); toast(`${P.lastfaelle.length} Lastfälle aus ${tag} übernommen`);
+  };
+  // Projekte und Positionen
+  const projBox = el('div'), listBox = el('div');
+  const projects = () => {
+    const m = new Map();
+    if (pvHost) m.set('*live', { key: '*live', label: 'Aktuelles Projekt' + (own.proj ? ' ' + own.proj : '') + ' (aus der Projektverwaltung)' });
+    regRead().forEach(e => { const k = 'r:' + e.proj; if (!m.has(k)) m.set(k, { key: k, label: (e.proj || 'ohne Projektnummer') + (e.projName && e.projName !== e.proj ? ' – ' + e.projName : ''), n: 0 }); m.get(k).n++; });
+    return [...m.values()];
+  };
+  const hint = t => el('p', { class: 'hint', style: 'margin:4px 0' }, t);
+  const renderList = () => {
+    listBox.innerHTML = '';
+    let rows;
+    if (projSel === '*live') {
+      if (live === null) { listBox.append(hint('Positionen des Projekts werden geladen …')); return; }
+      if (live === false) { listBox.append(el('p', { class: 'warnbox' }, 'Die Projektverwaltung liefert keine Positionsliste. Bitte die Projektverwaltung aktualisieren oder das Projekt dort exportieren und unten als Projektdatei laden.')); return; }
+      rows = live;
+    } else rows = regRead().filter(e => 'r:' + e.proj === projSel && !(own.nr && e.nr === own.nr && e.proj === own.proj && /st(ü|ue)tze/i.test(e.tool || '')));
+    const ql = q.trim().toLowerCase();
+    if (ql) rows = rows.filter(e => [e.nr, e.name, e.tool].join(' ').toLowerCase().includes(ql));
+    rows = rows.slice().sort(natSort);
+    if (!rows.length) { listBox.append(hint(ql ? 'Keine Position zur Suche gefunden.' : 'In diesem Projekt gibt es keine Positionen mit übertragbaren Lasten (Stütze, Durchlaufträger, Lastexport).')); return; }
+    listBox.append(el('div', { class: 'poslist', role: 'list', 'aria-label': 'Positionen' }, rows.map(e => {
+      const id = (e.live ? '*' : '') + regId(e), np = e.punkte.length;
+      const b = el('button', { type: 'button', class: 'posrow' + (curPos === id ? ' on' : ''), 'aria-pressed': curPos === id ? 'true' : 'false',
+        onclick: () => { curPos = id; setSrc(`Pos. ${e.nr || '–'} ${e.name || ''}`.trim(), { _reg: 1, typ: e.typ, punkte: e.punkte, pv: e.pv || null }, 'Pos ' + (e.nr || e.name || '')); renderList(); } },
+        el('b', null, 'Pos. ' + (e.nr || '–')), el('span', null, [e.name, e.tool, np + ' Lastpunkt' + (np === 1 ? '' : 'e')].filter(Boolean).join(' · ')));
+      const del = e.live ? null : el('button', { type: 'button', class: 'small ghost', title: 'Aus der Liste entfernen', 'aria-label': 'Pos. ' + (e.nr || '') + ' aus der Liste entfernen', onclick: () => { regWrite(regRead().filter(x => regId(x) !== regId(e))); renderProj(); } }, '✕');
+      return el('div', { class: 'positem', role: 'listitem' }, b, del);
+    })));
+  };
+  const renderProj = () => {
+    projBox.innerHTML = '';
+    const ps = projects();
+    if (!ps.length) { listBox.innerHTML = ''; projBox.append(el('p', { class: 'warnbox' }, 'Noch keine Projekte bekannt. Die Stütze über die Projektverwaltung öffnen – dann erscheinen die Positionen des Projekts hier – oder in der Projektverwaltung das Projekt exportieren und unten als Projektdatei laden. Danach bleiben die Positionen hier gespeichert.')); return; }
+    if (!ps.some(p => p.key === projSel)) projSel = (ps.find(p => p.key === 'r:' + own.proj && own.proj) || ps[0]).key;
+    const s = el('select', { 'aria-label': 'Projekt' }, ps.map(p => el('option', { value: p.key }, p.label + (p.n ? ` (${p.n} Pos.)` : ''))));
+    s.value = projSel; s.addEventListener('change', () => { projSel = s.value; curPos = null; renderList(); });
+    const qi = el('input', { type: 'search', placeholder: 'Nummer oder Name', 'aria-label': 'Position suchen' }); qi.value = q;
+    qi.addEventListener('input', () => { q = qi.value; renderList(); });
+    projBox.append(el('div', { class: 'form' }, field('Projekt', s), field('Position suchen', qi)));
+    renderList();
+  };
+  if (pvHost) {
+    pvListCb = items => {
+      const ok = [];
+      (Array.isArray(items) ? items : []).forEach(it => { if (!it || !it.data || typeof it.data !== 'object') return; try { const r = CORE.lastenAus(it.data); if (r.punkte.length) ok.push({ live: true, proj: own.proj, nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || r.typ, typ: r.typ, punkte: r.punkte, pv: it.id ? { id: String(it.id), pid: it.pid != null ? String(it.pid) : '', nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '' } : null }); } catch (e) { /* keine Lasten */ } });
+      live = ok; if (projSel === '*live') renderList();
+    };
+    pvPost({ type: 'pv-list' });
+    setTimeout(() => { if (live === null) { live = false; if (projSel === '*live') renderList(); } }, 2500);
+  }
+  // weitere Quellen
+  const pf = el('input', { type: 'file', accept: '.json,application/json', id: 'projFile' });
+  pf.addEventListener('change', () => {
+    const f = pf.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(rd.result);
+        if (j && j.format === 'statik-projektverwaltung') {
+          const { out, skipped } = regFromProjectFile(j);
+          if (!out.length) throw new Error('keine Positionen mit übertragbaren Lasten gefunden');
+          regPut(out); projSel = 'r:' + out[0].proj; curPos = null;
+          msgP.textContent = `${out.length} Positionen aus ${(j.projects || []).length} Projekt${(j.projects || []).length === 1 ? '' : 'en'} übernommen` + (skipped ? ` · ${skipped} ohne übertragbare Lasten` : '') + '. Die Liste bleibt in diesem Browser gespeichert.';
+          renderProj();
+        } else {
+          const mt = j.meta || {}, e = regEntry(mt.projektnr || mt.projekt || own.proj, '', mt.pos || mt.posnr || j.pos, mt.position || j.name || f.name.replace(/\.json$/i, ''), '', j);
+          if (!e) throw new Error('keine übertragbaren Lasten gefunden');
+          regPut([e]); projSel = 'r:' + e.proj; curPos = regId(e); renderProj();
+          setSrc(`Pos. ${e.nr || '–'} ${e.name}`.trim(), { _reg: 1, typ: e.typ, punkte: e.punkte }, 'Pos ' + (e.nr || e.name));
+        }
+      } catch (e) { msgP.textContent = f.name + ': ' + e.message; }
+      pf.value = '';
+    };
+    rd.readAsText(f);
+  });
+  const fi = el('input', { type: 'file', accept: '.csv,.txt,text/plain', id: 'lastFile' });
+  fi.addEventListener('change', () => { const f = fi.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => setSrc(f.name, rd.result, f.name.replace(/\.(csv|txt)$/i, '').replace(/_/g, ' ').slice(0, 30)); rd.readAsText(f); });
+  const ta = el('textarea', { rows: 4, placeholder: 'Inhalt einfügen: Positionsdatei (.json) oder Tabelle Knoten;LF;Einw;N;Mx;My;Hx;Hy', 'aria-label': 'Inhalt einfügen' });
+  const more = el('details', { class: 'lastmore' }, el('summary', null, 'Weitere Quellen: Projektdatei laden, FEM-Tabelle, Inhalt einfügen'),
+    el('label', { for: 'projFile', class: 'hint' }, 'Projektdatei der Projektverwaltung (.statikprojekt.json, Register Projekte → Exportieren) oder einzelne Positionsdatei'), pf,
+    el('label', { for: 'lastFile', class: 'hint', style: 'display:block;margin-top:8px' }, 'Tabelle aus der FEM (.csv)'), fi,
+    el('div', { class: 'savecopy' }, ta, el('button', { type: 'button', onclick: () => ta.value.trim() ? setSrc('eingefügter Inhalt', ta.value, '') : (msgP.textContent = 'Erst Inhalt einfügen.') }, 'Eingefügten Inhalt lesen')));
+  if (!projects().length) more.open = true;
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lasten aus Position übernehmen' },
+    el('div', { class: 'savebox', style: 'width:min(720px,100%);max-height:92vh;overflow:auto' }, el('h2', null, 'Lasten aus Position übernehmen'),
+      el('p', { class: 'hint' }, 'Projekt wählen, dann die Position antippen: Stütze darüber (Schnittgrößen am Fuß), Durchlaufträger (Auflagerkräfte g und feldweise ungünstiges q) oder Lastexport anderer Programme.'),
+      projBox, listBox, msgP, pick, more,
+      el('div', { class: 'row', style: 'justify-content:flex-end;margin-top:8px' }, el('button', { class: 'ghost', type: 'button', onclick: close }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  document.body.append(dlg);
+  renderProj();
+}
+
+/* ======================= Lastweiterleitung (Projektverwaltung) ======================= */
+function lwLC(l, f, ey, ez, pre, tag, lwk) {
+  const o = { name: (pre ? pre + ' ' : '') + l.name, action: CORE.ACTIONS[l.einw] ? l.einw : 'A', alt: l.alt || '', selfweight: false, N: +(f * l.N).toFixed(3), ey, ez, Hy: +(f * (l.Hy || 0)).toFixed(3), Hz: +(f * (l.Hz || 0)).toFixed(3), qy: 0, qz: 0, My: +(f * (l.My || 0)).toFixed(3), Mz: +(f * (l.Mz || 0)).toFixed(3), src: tag };
+  if (lwk) o.lw = lwk; return o;
+}
+function lwSumSt(P) { let G = 0, Q = 0; (P.lastfaelle || []).forEach(l => { const N = +l.N || 0; if (String(l.einw).toUpperCase() === 'G') G += N; else Q = Math.max(Q, N); }); return `G ${fmt(G, 1)} kN, max Q ${fmt(Q, 1)} kN`; }
+function pvRelink(items) {
+  const miss = [], info = []; let n = 0;
+  model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k));
+  for (const L of model._pvLinks) {
+    const it = (items || []).find(x => String(x.id) === String(L.id));
+    if (!it || !it.data) { miss.push(L.nr || L.name || L.id); continue; }
+    let r; try { r = CORE.lastenAus(it.data); } catch (e) { miss.push((L.nr || L.name) + ': ' + e.message); continue; }
+    const P = r.punkte.find(p => p.name === L.r.pname) || r.punkte[L.r.pi];
+    if (!P) { miss.push((L.nr || L.name) + ' – ' + L.r.pname); continue; }
+    const neu = P.lastfaelle.map(l => lwLC(l, L.r.f, L.r.ey, L.r.ez, L.r.pre, L.r.tag, L.k));
+    const at = model.loadcases.findIndex(l => l.lw === L.k);
+    model.loadcases = model.loadcases.filter(l => l.lw !== L.k); model.loadcases.splice(at < 0 ? model.loadcases.length : Math.min(at, model.loadcases.length), 0, ...neu);
+    L.sum = lwSumSt(P); L.t = it.modified || L.t; L.nr = String(it.nr || L.nr); L.name = it.name || L.name; n++; info.push(`${L.nr} ${L.sum}`);
+  }
+  model = normalize(model); res = null; selLC = 0;
+  try { delete model._lasten; res = CORE.analyze(clone(model)); } catch (e) { res = null; }
+  save(); try { render(); } catch (e) { /* ohne Ansicht */ }
+  return { n, miss, info };
+}
+function pvData() {
+  if (!res) { try { delete model._lasten; res = CORE.analyze(clone(model)); } catch (e) { res = null; } }
+  let la = null; try { la = { format: 'LASTEN-1', programm: 'Stütze', punkte: CORE.lastenAusStuetze(clone(model)) }; } catch (e) { la = null; }
+  model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k));
+  const pv = stuetzeVorschau();
+  const d = Object.assign({ format: 'stuetze', version: 1 }, clone(model), la ? { _lasten: la } : {}, pv ? { _vorschau: pv } : {});
+  if (res && isFinite(res.etaMax)) { d._eta = +res.etaMax.toFixed(3); d._etaText = (res.govCheck && (res.govCheck.name || res.govCheck.title) || '') + ' · ' + varLabel(model, res); }
+  if (la) d._out = la.punkte.map(lwSumSt).join(' · ');
+  return d;
 }
 
 /* ======================= Berechnung ======================= */
@@ -1924,29 +2126,30 @@ function buildReport() {
   const r = res, m = r.model, blocks = [], sec = r.sec;
   const P = PAPER, fs = 8.5;
   blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Stütze')}</div><div style="font-size:8.4pt;color:#333">${esc(matName(m.mat))}stütze ${esc(sectionLabel(r))}, L = ${fmt(m.L, 2)} m · ${m.mat === 'beton' ? 'DIN EN 1992-1-1 mit NA' : m.mat === 'stahl' ? 'DIN EN 1993-1-1 mit NA' : 'DIN EN 1995-1-1 mit NA'} · Kombinationen nach DIN EN 1990/NA</div>`));
-  // 1 Nachweisübersicht
+  // 1 Systembild, direkt darunter die Nachweisübersicht
+  const sysImg = canvasImg(RW, 330, (ctx, W, H) => { drawElev(ctx, 0, 0, W / 2, H, m, 'y', P, { fs }); drawElev(ctx, W / 2, 0, W / 2, H, m, 'z', P, { fs }); });
+  blocks.push(blk(H1('1', 'System', `L = ${fmt(m.L, 2)} m`), sysImg));
+  // 2 Nachweisübersicht
   const rows = r.checks.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="l">${esc(c.ref)}</td><td>${fmt(Math.min(c.eta, 9.99), 2)}</td><td class="l">${c.key === 'u' ? 'char.' : c.gi >= 0 ? 'K' + (c.gi + 1) : '–'}</td><td class="${c.eta <= 1 ? 'gn' : c.info ? 'og' : 'rd'}">${stTxt(c)}</td></tr>`).join('');
   const allOK = r.etaMax <= 1;
   let sumTxt = allOK ? 'Alle Nachweise erfüllt' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.';
   if (allOK && m.mat === 'beton') sumTxt += ` – Längsbewehrung ${bewText(m.beton, r.rc.lay, false)}, Bügel Ø ${m.beton.dbue} / ${fmt(r.rc.bue.s / 10, 0)} cm.`;
   else if (allOK) sumTxt += '.';
-  blocks.push(blk(H1('1', 'Nachweisübersicht', `max η = ${fmt(r.etaMax, 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th class="l">maßg.</th><th>Status</th></tr>${rows}</table>`,
+  blocks.push(blk(H1('2', 'Nachweisübersicht', `max η = ${fmt(r.etaMax, 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th class="l">maßg.</th><th>Status</th></tr>${rows}</table>`,
     `<div class="rres ${allOK ? 'ok' : 'bad'}">${sumTxt}</div>` + r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('')));
   // 2 System
-  const sysImg = canvasImg(RW, 330, (ctx, W, H) => { drawElev(ctx, 0, 0, W / 2, H, m, 'y', P, { fs }); drawElev(ctx, W / 2, 0, W / 2, H, m, 'z', P, { fs }); });
   const mrows = [];
   if (m.mat === 'beton') { const c = m.beton, mt = CORE.CONCRETE[c.klasse]; mrows.push(['Beton', `${c.klasse}: f_ck = ${mt.fck} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(r.rc.S.fcd, 2)} N/mm², E_cm = ${fmt(mt.Ecm, 0)} N/mm²`], ['Betonstahl', 'B500: f_yd = 435 N/mm², E_s = 200 000 N/mm²'], ['Betondeckung / Bügel / d_g', `c_nom = ${fmt(c.cnom, 1)} cm / Ø ${c.dbue} mm / ${c.dg} mm`], ['Endkriechzahl', `φ(∞, t₀) = ${fmt(+c.phi, 2)}`]); }
   else if (m.mat === 'stahl') { const s = m.stahl; mrows.push(['Stahl', `${s.guete}: f_y = ${r.st.fy} N/mm² (t = ${fmt(sec.type === 'I' ? sec.tf : sec.t, 1)} mm), E = 210 000 N/mm², γ_M0 = 1,0, γ_M1 = 1,1`], ['Profil', `${s.profil}${sec.type !== 'I' ? (sec.cold ? ', kaltgefertigt' : ', warmgefertigt') : ''}`]); }
   else { const t = m.holz, M = CORE.TIMBER[t.klasse]; mrows.push(['Holz', `${t.klasse} (${M.typ === 'VH' ? 'Vollholz' : 'Brettschichtholz'}): f_m,k = ${fmt(M.fmk, 1)}, f_c,0,k = ${fmt(M.fc0k, 1)}, f_v,k = ${fmt(M.fvk, 1)} N/mm², E_0,05 = ${fmt(M.E005, 0)} N/mm²`], ['Nutzungsklasse / γ_M', `NKL ${t.nkl} / 1,3`]); }
   ['y', 'z'].forEach(a => mrows.push([`Lagerung Biegung um ${a}`, `${supTxt(m.sup[a])} → β = ${fmt(CORE.betaOf(m, a), 2)}, l₀ = ${fmt(CORE.betaOf(m, a) * m.L, 2)} m`]));
-  blocks.push(blk(H1('2', 'System und Baustoffe', `L = ${fmt(m.L, 2)} m`), sysImg, rkv(mrows)));
   // 3 Querschnitt
   const secImg = canvasImg(RW, 230, (ctx, W, H) => drawSection(ctx, 0, 0, W, H, m, P, { fs }));
   const srows = [['A', `${fmt(sec.A / 100, 1)} cm²`], ['I_y / I_z', `${fmt(sec.Iy / 1e4, 0)} / ${fmt(sec.Iz / 1e4, 0)} cm⁴`], ['i_y / i_z', `${fmt(sec.iy / 10, 2)} / ${fmt(sec.iz / 10, 2)} cm`]];
   if (m.mat === 'stahl') srows.push(['W_el,y / W_el,z', `${fmt(sec.Wely / 1e3, 0)} / ${fmt(sec.Welz / 1e3, 0)} cm³`], ['W_pl,y / W_pl,z', `${fmt(sec.Wply / 1e3, 0)} / ${fmt(sec.Wplz / 1e3, 0)} cm³`], ['I_T / I_w', `${fmt(sec.It / 1e4, 1)} cm⁴ / ${fmt(sec.Iw / 1e6, 0)} cm⁶`]);
   if (m.mat === 'holz') srows.push(['W_y / W_z', `${fmt(sec.Wy / 1e3, 0)} / ${fmt(sec.Wz / 1e3, 0)} cm³`]);
   srows.push(['Eigengewicht', `${fmt(sec.g, 3)} kN/m`]);
-  blocks.push(blk(H1('3', 'Querschnitt', sectionLabel(r)), secImg, rkv(srows)));
+  blocks.push(blk(H1('3', 'Querschnitt, Baustoffe und Lagerung', sectionLabel(r)), secImg, rkv(srows.concat(mrows))));
   // 4 Belastung
   const lrows = m.loadcases.map((lc, i) => { const a = CORE.ACTIONS[lc.action]; return `<tr><td class="l">${i + 1} ${esc(lc.name)}${lc.src ? `<br><span style="font-size:6.8pt;color:#555">aus ${esc(lc.src)}</span>` : ''}</td><td class="l">${esc(a.name)}${lc.alt ? ' · ' + esc(lc.alt) : ''}</td><td>${fmt(lc.N, 1)}${lc.selfweight ? ' + EG' : ''}</td><td>${fmt(lc.ez, 1)} / ${fmt(lc.ey, 1)}</td><td>${fmt(lc.Hz, 2)} / ${fmt(lc.Hy, 2)}</td><td>${fmt(lc.qz, 2)} / ${fmt(lc.qy, 2)}</td><td>${fmt(lc.My, 2)} / ${fmt(lc.Mz, 2)}</td></tr>`; }).join('');
   blocks.push(blk(H1('4', 'Belastung', 'charakteristische Werte'), `<table class="rt"><tr><th class="l">LF</th><th class="l">Einwirkung</th><th>N [kN]</th><th>e_z / e_y [cm]</th><th>H_z / H_y [kN]</th><th>q_z / q_y [kN/m]</th><th>M_y / M_z [kNm]</th></tr>${lrows}</table><div class="rcap" style="font-weight:400">N am Kopf als Druck positiv, EG = Eigengewicht der Stütze ${fmt(sec.g, 3)} kN/m. Gleiche Alternativgruppe wirkt nie gleichzeitig.</div>`));
@@ -2002,7 +2205,7 @@ function pageShell(n) {
   const logo = m.logo ? `<div class="logo" style="background:none;padding:0"><img src="${m.logo}" alt="Logo"></div>` : `<div class="logo"><b>${esc(m.firma || '')}</b><small>${esc(m.zusatz || '')}</small></div>`;
   const pg = el('div', { class: 'page' });
   pg.innerHTML = `<div class="ph">${logo}<div class="meta">Kunde:    ${esc(m.kunde)}\nStraße:   ${esc(m.strasse)}\nOrt:      ${esc(m.ort)}\nProjektnr:${esc(m.projektnr)}\nPOS:      ${esc(m.pos)}</div></div><div class="pb"></div>
-    <div class="pf"><span>© ${esc(m.firma || '')} · Stützen · ${d.toLocaleDateString('de-DE')}${m.bearbeiter ? ' · ' + esc(m.bearbeiter) : ''}</span><span>-${n}-</span></div>`;
+    <div class="pf"><span>© ${esc(m.firma || '')} · Stützen V${APP_VERSION} (${APP_FILE}) · ${d.toLocaleDateString('de-DE')}${m.bearbeiter ? ' · ' + esc(m.bearbeiter) : ''}</span><span>-${n}-</span></div>`;
   return pg;
 }
 function paginate(blocks) {
@@ -2088,12 +2291,13 @@ function pvPost(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { 
 window.addEventListener('message', e => {
   const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
   if (msg.type === 'pv-list') { if (pvListCb) pvListCb(Array.isArray(msg.items) ? msg.items : []); return; }
+  if (msg.type === 'pv-relink') { try { const r = pvRelink(msg.items); pvPost({ type: 'pv-relinked', data: pvData(), n: r.n, miss: r.miss, info: r.info }); } catch (err) { console.error(err); pvPost({ type: 'pv-relinked', error: String(err && err.message || err) }); } return; }
   if (msg.type === 'pv-load') { pvHost = true; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { model = normalize(d); res = null; selLC = 0; curTab = 'system'; save(); render(); } } catch (err) { console.error(err); } }
 });
 if (window.parent !== window) { const ready = () => setTimeout(() => pvPost({ type: 'pv-ready', module: 'stuetze' }), 0); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready(); }
 function inPreviewFrame() { try { return window.top !== window.self && !window.claude; } catch (e) { return true; } }
 async function offerFile(filename, blob, kind, text) {
-  if (pvHost) { if (kind === 'json') { pvPost({ type: 'pv-save', data: JSON.parse(text) }); toast('In der Position gespeichert'); } else pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
+  if (pvHost) { if (kind === 'json') { pvPost({ type: 'pv-save', data: pvData() }); toast('In der Position gespeichert'); } else pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
   document.querySelectorAll('.savedlg').forEach(d => d.remove());
   const url = URL.createObjectURL(blob), kb = Math.max(1, Math.round(blob.size / 1024));
   const file = (() => { try { return new File([blob], filename, { type: blob.type }); } catch (e) { return null; } })();
@@ -2140,6 +2344,7 @@ function stuetzeVorschau() {
 }
 function saveJSON() {
   let la = null; try { la = { format: 'LASTEN-1', programm: 'Stütze', punkte: CORE.lastenAusStuetze(clone(model)) }; } catch (e) { la = null; }
+  if (la) regPut([regEntry(model.meta.projektnr, '', model.meta.pos, model.meta.position, 'Stütze', la)]);
   const pv = stuetzeVorschau();
   const txt = JSON.stringify(Object.assign({ format: 'stuetze', version: 1 }, model, la ? { _lasten: la } : {}, pv ? { _vorschau: pv } : {}), null, 1);
   offerFile((model.meta.position || 'stuetze').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 60) + '.stuetze.json', new Blob([txt], { type: 'application/json' }), 'json', txt);
@@ -2166,8 +2371,39 @@ function newModel() {
   res = null; selLC = 0; curTab = 'system'; save(); render(); setStatus('Neue Eingabe');
 }
 
+/* ======================= Versionen ======================= */
+const APP_VERSION = 15, APP_FILE = 'stuetzen-15.html';
+const VERSIONS = [
+  [1, 'Erste Fassung: Stützenbemessung Stahlbeton, Stahl und Holz nach Eurocode mit NA, PDF-Bericht im Hörmann-Stil'],
+  [2, 'Skizze immer oben in der App'],
+  [3, 'Eine gemeinsame Skizze: beide Systembilder, Querschnitt klein rechts daneben'],
+  [4, 'Bewehrung klar je Seite / je Ecke / gesamt, Ausgabe und Anordnung einstellbar'],
+  [5, 'Erforderliche Bewehrung A_s,erf auffällig ganz oben in den Ergebnissen'],
+  [6, 'Eingabewerte direkt in der Grafik ändern (L, β, Lasten)'],
+  [7, 'Breite b und Höhe h des Querschnitts in der Grafik eingebbar'],
+  [8, 'Autobemessung für Beton (erst Bewehrung, dann Abmessungen; beide / nur b / nur h), Stahl und Holz'],
+  [9, 'Lasten aus anderen Positionen übernehmen (Stütze, Durchlaufträger, Lastexport, FEM-Tabelle)'],
+  [10, 'Lastübernahme mit Projekt- und Positionsauswahl wie beim Durchlaufträger'],
+  [11, 'Feld Einzugsbreite bei der Lastübernahme'],
+  [12, 'Knopf „Lastfall löschen“'],
+  [13, 'Versionsnummer und Dateiname oben rechts, Knopf „Versionen“ (27.12.2026)'],
+  [14, 'Bericht: Nachweisübersicht direkt unter dem Systembild'],
+  [15, 'Lastweiterleitung: übernommene Lastfälle bleiben mit der Quellposition verknüpft und werden auf Wunsch automatisch aktualisiert; Auslastung für die Übersicht der Projektverwaltung (28.12.2026)'],
+];
+function showVersions() {
+  document.querySelectorAll('.savedlg').forEach(d => d.remove());
+  const dlg = el('div', { class: 'savedlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Versionen' },
+    el('div', { class: 'savebox', style: 'width:min(640px,100%);max-height:90vh;overflow:auto' }, el('h2', null, 'Versionen'),
+      el('p', { class: 'hint' }, `Aktiv: Version ${APP_VERSION} · ${APP_FILE}`),
+      el('table', { class: 'vertab' }, el('tbody', null, VERSIONS.slice().reverse().map(([n, t]) => el('tr', { class: n === APP_VERSION ? 'on' : '' }, el('td', null, 'V' + n + (n === APP_VERSION ? ' (aktiv)' : '')), el('td', null, t))))),
+      el('div', { class: 'row', style: 'justify-content:flex-end;margin-top:10px' }, el('button', { class: 'ghost', type: 'button', onclick: () => dlg.remove() }, 'Schließen'))));
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.remove(); });
+  document.body.append(dlg);
+}
+
 /* ======================= Start ======================= */
 function init() {
+  { const vi = $('#verinfo'); if (vi) { vi.innerHTML = ''; vi.append(el('b', null, 'Version ' + APP_VERSION), APP_FILE); } }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { saved = null; }
   model = normalize(saved || clone(EXAMPLE));

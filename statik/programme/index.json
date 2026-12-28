@@ -1,13 +1,13 @@
 {
  "format": "statik-programme",
- "stand": "09.12.2026",
+ "stand": "28.12.2026",
  "programme": [
   {
    "id": "sparren",
    "name": "Sparrenstatik",
    "file": "sparren.html",
-   "v": "8564182717c0",
-   "size": 71488
+   "v": "49e11c60ec7f",
+   "size": 72695
   },
   {
    "id": "platte",
@@ -20,8 +20,8 @@
    "id": "dlt",
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
-   "v": "8ee6c436cc6f",
-   "size": 122782
+   "v": "cc7f7583b9e2",
+   "size": 161369
   },
   {
    "id": "geb",
@@ -34,15 +34,15 @@
    "id": "stuetze",
    "name": "Stützen",
    "file": "stuetze.html",
-   "v": "edf787073e70",
-   "size": 198297
+   "v": "3a62790320c5",
+   "size": 221425
   },
   {
    "id": "fk",
    "name": "FD-Fundament",
    "file": "fk.html",
-   "v": "3c2f79225d4c",
-   "size": 224187
+   "v": "ad47d1862e03",
+   "size": 226946
   },
   {
    "id": "scheibe",
@@ -62,22 +62,54 @@
    "id": "ds",
    "name": "Durchstanzen",
    "file": "ds.html",
-   "v": "64a59b3dc043",
-   "size": 145457
+   "v": "28d1f02f3a1c",
+   "size": 149975
   },
   {
    "id": "qs",
    "name": "Querschnittsbemessung",
    "file": "qs.html",
-   "v": "e44d76451346",
-   "size": 190688
+   "v": "59590a9074bb",
+   "size": 195278
   },
   {
    "id": "wsw",
    "name": "Winkelstützwand",
    "file": "wsw.html",
-   "v": "aadd5153c802",
-   "size": 186805
+   "v": "ed80ac0b527a",
+   "size": 191183
+  },
+  {
+   "id": "viewer",
+   "name": "3D-Foto-Viewer",
+   "file": "viewer.html",
+   "v": "d7e134abd9bd",
+   "size": 1221703,
+   "tool": {
+    "name": "3D-Foto-Viewer",
+    "kurz": "3D",
+    "url": "https://christophwelte69-coder.github.io/christoph-clsude.github.io/viewer/",
+    "ext": "viewer3d",
+    "desc": "3D-Modelle (GLB, OBJ, STL, FBX, 3MF, DAE) ansehen, in Fotos einpassen und fotorealistisch rendern",
+    "detect": "format=viewer3d",
+    "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+   }
+  },
+  {
+   "id": "rahmen",
+   "name": "Rahmen 2D/3D",
+   "file": "rahmen.html",
+   "v": "4035967a1e48",
+   "size": 5681538,
+   "tool": {
+    "name": "Rahmen 2D/3D",
+    "kurz": "RA",
+    "url": "https://christophwelte69-coder.github.io/christoph-clsude.github.io/rahmen/",
+    "ext": "rahmen",
+    "desc": "Ebene und räumliche Rahmen: Schnittgrößen Theorie I./II. Ordnung, Nachweise Stahl (EC 3) und Holz (EC 5), Auflagerkräfte für die Lastübernahme",
+    "detect": "format=rahmen",
+    "map": "info.projnr = {projektnr}\ninfo.kunde = {bauherr}\ninfo.ort = {ort}\ninfo.pos = {posnr}\ninfo.bez = {position}\ninfo.author = {bearbeiter}"
+   }
   }
  ]
 }

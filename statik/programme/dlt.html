@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v6</title>
+<title>DLT Durchlaufträger v12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -83,8 +83,10 @@ input[type=checkbox]{width:auto}
 .ld{border:1px solid var(--line);border-left:4px solid var(--g);border-radius:5px;padding:6px 7px;margin-bottom:6px;background:#fbfcfe}
 .ld.q{border-left-color:var(--q)}
 .ld .l1{display:grid;grid-template-columns:1fr 1fr 1.3fr 28px;gap:5px}
-.ld .l2{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
-.ld .l2 label{font-size:10.5px;color:var(--muted);display:block}
+.ld .l2{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:5px}
+.ld .ezr{font:500 11px var(--mono);color:#33445c;margin-top:4px}
+.ld .ezr:empty{display:none}
+.ld .l2 label{font-size:10.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ld .l2 input{padding:4px 5px;font-size:12.5px}
 .ld select{padding:4px 5px;font-size:12.5px}
 .ld .x{border:1px solid #e3b3ad;background:#fff;color:var(--bad);border-radius:4px;cursor:pointer;font-weight:700}
@@ -169,6 +171,14 @@ h3{font-size:12px;margin:14px 0 6px;color:#33445c;text-transform:uppercase;lette
 .plist .pi .pd:hover{color:var(--bad)}
 #lmReac tr.sel td{background:var(--accentS)}
 #lmReac tr{cursor:pointer}
+.mgrid2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.mgrid2 label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+@media (max-width:560px){.mgrid2{grid-template-columns:1fr}}
+.fsel{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.fsel .fbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fsel .fbox label{display:inline-flex;flex-direction:row;white-space:nowrap;align-items:center;gap:5px;border:1px solid #bcc7d5;border-radius:14px;padding:4px 10px;background:#fff;color:var(--ink);font-size:12.5px;cursor:pointer}
+.fsel .fbox label.on{border-color:var(--accent);background:var(--accentS)}
+.fsel .fbox label.all{font-weight:600}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mgrid label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 @media (max-width:560px){.mgrid{grid-template-columns:1fr 1fr}}
@@ -229,6 +239,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <button class="btn" id="fSaveAs" title="Speichern unter (Strg+Umschalt+S)">Speichern unter …</button>
   </div>
   <div class="ver proj" title="Aktuelle Projektdatei"><span>Projekt</span><b id="projFile">unbenannt</b><i id="projState" class="hidden">● ungespeichert</i></div>
+  <button class="btn" id="bVer" title="Chronologie aller Versionen">🕘 Versionen</button>
   <div class="ver" title="Diese Programmversion wird für die Berechnung verwendet"><span>Datei</span><b id="verFile">–</b><i id="verNo">–</i></div>
   <div class="sp"></div>
   <button class="btn" id="bOpt" title="Kleinsten ausreichenden Querschnitt je Feld suchen">⚙ Querschnitt bemessen</button>
@@ -269,7 +280,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <div class="gb">
       <div id="loads"></div>
       <div class="mini"><button class="mbtn" id="addLoad">+ Last hinzufügen</button><button class="mbtn" id="takeLoad" title="Auflagerkräfte einer anderen Position als Last übernehmen">⇩ Last aus Position übernehmen</button></div>
-      <div class="hint">Charakteristische Werte. Gleich-/Trapezlast in kN/m, Einzellast in kN. a = Beginn bzw. Lage ab linkem Feldrand [m], c = Lastlänge [m], leer oder 0 = bis Feldende.</div>
+      <div class="hint">Charakteristische Werte. Gleich-/Trapezlast in kN/m, mit Lasteinzugsbreite e als Flächenlast in kN/m² (Streckenlast = Flächenlast × e); Einzellast in kN. a = Beginn bzw. Lage ab linkem Feldrand [m], c = Lastlänge [m], leer oder 0 = bis Feldende.</div>
       <div class="row" style="margin-top:10px"><label>Eigengewicht</label><label class="inl" style="color:var(--ink)"><input type="checkbox" data-p="sw" style="margin-right:6px">automatisch ansetzen</label></div>
       <div class="row"><label>Kategorie q</label><select data-p="cat" id="sCat"></select></div>
       <div class="row"><label>γ<sub>G</sub> / γ<sub>Q</sub></label><div class="inl" style="gap:6px"><input type="number" step="0.05" data-p="gG"><input type="number" step="0.05" data-p="gQ"></div></div>
@@ -279,7 +290,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
   <details class="grp" open>
     <summary><span class="no">3</span> Werkstoff &amp; Querschnitt</summary>
     <div class="gb">
-      <div class="seg" id="segMat"><button data-m="holz">Holz</button><button data-m="stahl">Stahl</button><button data-m="beton">Stahlbeton</button></div>
+      <div class="seg" id="segMat"><button data-m="holz">Holz</button><button data-m="stahl">Stahl</button><button data-m="beton">Stahlbeton</button><button data-m="glas">Glas</button></div>
       <div id="pHolz">
         <div class="row"><label>Festigkeitsklasse</label><select data-p="holz.cls" id="sCls"></select></div>
         <div class="row"><label>Nutzungsklasse</label><select data-p="holz.nkl"><option value="1">NKL 1 (beheizt, innen)</option><option value="2">NKL 2 (überdacht, außen)</option><option value="3">NKL 3 (bewittert)</option></select></div>
@@ -287,13 +298,19 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
       </div>
       <div id="pStahl">
         <div class="row"><label>Stahlgüte</label><select data-p="stahl.grade"><option>S235</option><option>S355</option></select></div>
-        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option>IPE</option><option>HEA</option><option>HEB</option></select></div>
+        <div class="row"><label>Profilreihe</label><select data-p="stahl.series" id="sSer"><option value="IPE">IPE</option><option value="HEA">HEA</option><option value="HEB">HEB</option><option value="QRo">Quadratrohr QRo (EN 10210)</option><option value="RRo">Rechteckrohr RRo (EN 10210)</option><option value="Vkt">Quadratstahl Vkt (EN 10059)</option></select></div>
       </div>
       <div id="pBeton">
         <div class="row"><label>Betonfestigkeit</label><select data-p="beton.cls" id="sConc"></select></div>
         <div class="row"><label>Betonstahl</label><input value="B500B" disabled></div>
         <div class="row"><label>Betondeckung c<sub>nom</sub></label><div class="inl"><input type="number" step="0.5" data-p="beton.cnom"><span class="u">cm</span></div></div>
         <div class="row"><label>Randabstand d<sub>1</sub></label><div class="inl"><input type="number" step="0.5" data-p="beton.d1"><span class="u">cm</span></div></div>
+      </div>
+      <div id="pGlas">
+        <div class="row"><label>Glasart</label><select data-p="glas.art"><option value="Float">Floatglas (SPG)</option><option value="TVG">TVG – teilvorgespannt</option><option value="ESG">ESG / ESG-H – vorgespannt</option></select></div>
+        <div class="row"><label>Aufbau</label><select data-p="glas.aufbau"><option value="mono">einschichtig (monolithisch)</option><option value="vsg2">VSG zweischichtig (PVB-Folie)</option></select></div>
+        <div class="row"><label>Einbaulage</label><select data-p="glas.lage"><option value="platte">Plattenstreifen (Last ⟂ Scheibe)</option><option value="schwert">Glasschwert (hochkant)</option></select></div>
+        <div class="row" id="rFolie"><label>Folie</label><div class="inl"><input type="number" step="0.38" min="0" data-p="glas.folie"><span class="u">mm</span></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="cUni"> Querschnitt in allen Feldern gleich</label>
       <table class="tbl-in" id="tSec"></table>
@@ -310,6 +327,9 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
       </div>
       <div id="pLimS">
         <div class="row"><label>w<sub>k</sub> ≤ l /</label><input type="number" step="50" data-p="lim.steel"></div>
+      </div>
+      <div id="pLimG">
+        <div class="row"><label>w<sub>k</sub> ≤ l /</label><input type="number" step="10" data-p="lim.glas"></div>
       </div>
       <div id="pLimB">
         <label class="chk"><input type="checkbox" data-p="lim.part"> erhöhte Anforderungen (verformungsempfindliche Trennwände, l/d ≤ K²·150/l)</label>
@@ -328,14 +348,20 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
     <div class="mhd"><b id="lmodT">Lastübernahme aus anderer Position</b><button class="mclose" id="lmClose" title="Schließen">✕</button></div>
     <div class="mbd">
       <div class="mstep"><span class="no">1</span> Quellposition wählen</div>
-      <div class="mini" style="margin:0 0 8px"><button class="mbtn" id="lmFile">📂 Datei(en) laden (.dlt / .json) …</button></div>
-      <div id="lmList"></div>
+      <div id="lmPv" class="hidden">
+        <div class="mgrid2"><label>Projekt<select id="lmProj"></select></label><label>Position<select id="lmPos"></select></label></div>
+        <div class="hint" id="lmPvHint"></div>
+      </div>
+      <div id="lmLocal">
+        <div class="mini" style="margin:0 0 8px"><button class="mbtn" id="lmFile">📂 Datei(en) laden (.dlt / .json) …</button></div>
+        <div id="lmList"></div>
+      </div>
       <div id="lmSrc" class="hidden">
         <div class="mstep"><span class="no">2</span> Lager wählen <span id="lmSrcName" class="msrc"></span></div>
         <div class="tw"><table class="tb" id="lmReac"></table></div>
         <div class="mstep"><span class="no">3</span> Lastangriff in dieser Position</div>
         <div class="mgrid">
-          <label>Feld<select id="lmSpan"></select></label>
+          <div class="fsel" id="lmSpans"><span class="fl">Auf Feld(er)</span><div class="fbox"></div></div>
           <label>Lastart<select id="lmTyp"><option value="einzel">Einzellast [kN]</option><option value="gleich">Streckenlast = A / e [kN/m]</option></select></label>
           <label>a [m]<input type="number" id="lmA" step="0.05" min="0" value="0"></label>
           <label class="lmLine">c [m]<input type="number" id="lmC" step="0.05" min="0" placeholder="bis Ende"></label>
@@ -344,6 +370,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
         </div>
         <div class="hint">Einzellast: a = Lage der Last ab linkem Feldrand. Streckenlast: Auflagerkraft geteilt durch den Abstand e der aufliegenden Bauteile (z. B. Sparren, Balken), über c ab a. G<sub>k</sub> wird als ständige, max Q<sub>k</sub> als veränderliche Last übernommen.</div>
         <div id="lmPrev" class="mprev"></div>
+        <label id="lmAutoRow" class="hidden" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px"><input type="checkbox" id="lmAuto" style="width:auto;margin-top:2px"> <span><b>Automatisch aktualisieren</b> – ändert sich die Quellposition in der Projektverwaltung, werden diese Lasten neu übernommen und die Position neu berechnet.</span></label>
       </div>
     </div>
     <div class="mft"><button class="mbtn" id="lmCancel">Abbrechen</button><button class="mbtn pri" id="lmOk" disabled>Lasten übernehmen</button></div>
@@ -373,6 +400,13 @@ const CAT = {
   S:{n:'Schnee (≤ 1000 m ü. NN)', psi2:0.0, kled:'kurz'}
 };
 const STEEL = {S235:{fy:235}, S355:{fy:355}};
+// Glas nach DIN 18008-1: f_k, γ_M; k_mod nur für Floatglas (nicht vorgespannt)
+const GLASS = {
+  Float:{n:'Floatglas (SPG)', fk:45,  gM:1.8, kmod:true},
+  TVG:  {n:'TVG – teilvorgespanntes Glas', fk:70,  gM:1.5, kmod:false},
+  ESG:  {n:'ESG / ESG-H – thermisch vorgespannt', fk:120, gM:1.5, kmod:false}
+};
+const KMODG = {st:0.25, lang:0.4, mittel:0.4, kurz:0.7};
 const CONC = {
   'C20/25':{fck:20,fctm:2.2,Ecm:30000}, 'C25/30':{fck:25,fctm:2.6,Ecm:31000}, 'C30/37':{fck:30,fctm:2.9,Ecm:33000},
   'C35/45':{fck:35,fctm:3.2,Ecm:34000}, 'C40/50':{fck:40,fctm:3.5,Ecm:35000}, 'C45/55':{fck:45,fctm:3.8,Ecm:36000},
@@ -415,9 +449,136 @@ HEB 220|220|220|9.5|16.0|8091|827.0|27.92|71.5|2843|76.57|295400
 HEB 240|240|240|10.0|17.0|11260|1053|33.23|83.2|3923|102.7|486900
 HEB 260|260|260|10.0|17.5|14920|1283|37.59|93.0|5135|123.8|753700
 HEB 280|280|280|10.5|18.0|19270|1534|41.09|103|6595|143.7|1130000
-HEB 300|300|300|11.0|19.0|25170|1869|47.43|117|8563|185.0|1688000`;
+HEB 300|300|300|11.0|19.0|25170|1869|47.43|117|8563|185.0|1688000
+QRo 40×3|40|40|3|3|9.775|5.97|2.172|3.41|9.775|15.74|0
+QRo 40×4|40|40|4|4|11.83|7.439|2.794|4.39|11.83|19.48|0
+QRo 50×3|50|50|3|3|20.2|9.702|2.772|4.35|20.2|32.06|0
+QRo 50×4|50|50|4|4|24.97|12.27|3.594|5.64|24.97|40.39|0
+QRo 50×5|50|50|5|5|28.88|14.53|4.366|6.85|28.88|47.56|0
+QRo 60×3|60|60|3|3|36.21|14.33|3.372|5.29|36.21|56.95|0
+QRo 60×4|60|60|4|4|45.4|18.31|4.394|6.9|45.4|72.51|0
+QRo 60×5|60|60|5|5|53.26|21.89|5.366|8.42|53.26|86.4|0
+QRo 60×6|60|60|6|6|59.89|25.11|6.287|9.87|59.89|98.63|0
+QRo 70×4|70|70|4|4|74.69|25.54|5.194|8.16|74.69|118.2|0
+QRo 70×5|70|70|5|5|88.5|30.76|6.366|9.99|88.5|142|0
+QRo 70×6|70|70|6|6|100.6|35.53|7.487|11.8|100.6|163.5|0
+QRo 80×4|80|80|4|4|114.5|33.98|5.994|9.41|114.5|180|0
+QRo 80×5|80|80|5|5|136.6|41.13|7.366|11.6|136.6|217.4|0
+QRo 80×6|80|80|6|6|156.4|47.76|8.687|13.6|156.4|251.8|0
+QRo 80×8|80|80|8|8|189.3|59.51|11.18|17.5|189.3|311.7|0
+QRo 90×4|90|90|4|4|166.3|43.61|6.795|10.7|166.3|260.1|0
+QRo 90×5|90|90|5|5|199.6|52.99|8.366|13.1|199.6|315.5|0
+QRo 90×6|90|90|6|6|229.8|61.79|9.887|15.5|229.8|367.1|0
+QRo 90×8|90|90|8|8|281.5|77.65|12.78|20.1|281.5|459|0
+QRo 100×4|100|100|4|4|231.8|54.44|7.594|11.9|231.8|361.1|0
+QRo 100×5|100|100|5|5|279.4|66.36|9.366|14.7|279.4|439.4|0
+QRo 100×6|100|100|6|6|323.2|77.61|11.09|17.4|323.2|513|0
+QRo 100×8|100|100|8|8|399.6|98.18|14.38|22.6|399.6|646.2|0
+QRo 100×10|100|100|10|10|462.1|116.2|17.46|27.4|462.1|761|0
+QRo 120×5|120|120|5|5|497.8|97.6|11.37|17.8|497.8|776.5|0
+QRo 120×6|120|120|6|6|579.4|114.7|13.49|21.2|579.4|911.2|0
+QRo 120×8|120|120|8|8|726.4|146.5|17.58|27.6|726.4|1160|0
+QRo 120×10|120|120|10|10|852.1|175.2|21.46|33.7|852.1|1382|0
+QRo 140×5|140|140|5|5|807.6|134.8|13.37|21|807.6|1253|0
+QRo 140×6|140|140|6|6|944.3|158.9|15.89|24.9|944.3|1475|0
+QRo 140×8|140|140|8|8|1195|204.3|20.78|32.6|1195|1892|0
+QRo 140×10|140|140|10|10|1416|246.1|25.46|40|1416|2272|0
+QRo 150×5|150|150|5|5|1001|155.7|14.36|22.6|1001|1550|0
+QRo 150×6|150|150|6|6|1174|183.7|17.09|26.8|1174|1828|0
+QRo 150×8|150|150|8|8|1490|236.8|22.38|35.1|1490|2351|0
+QRo 150×10|150|150|10|10|1773|286.1|27.46|43.1|1773|2832|0
+QRo 160×6|160|160|6|6|1437|210.4|18.29|28.7|1437|2233|0
+QRo 160×8|160|160|8|8|1831|271.8|23.98|37.6|1831|2880|0
+QRo 160×10|160|160|10|10|2186|329|29.46|46.3|2186|3478|0
+QRo 160×12|160|160|12|12|2502|382.1|34.75|54.6|2502|4028|0
+QRo 180×6|180|180|6|6|2077|269|20.68|32.5|2077|3215|0
+QRo 180×8|180|180|8|8|2661|348.9|27.18|42.7|2661|4162|0
+QRo 180×10|180|180|10|10|3193|423.9|33.46|52.5|3193|5048|0
+QRo 180×12|180|180|12|12|3677|494.3|39.55|62.1|3677|5873|0
+QRo 200×6|200|200|6|6|2883|334.9|23.09|36.2|2883|4449|0
+QRo 200×8|200|200|8|8|3709|435.6|30.38|47.7|3709|5778|0
+QRo 200×10|200|200|10|10|4471|530.9|37.46|58.8|4471|7031|0
+QRo 200×12|200|200|12|12|5171|620.9|44.35|69.6|5171|8208|0
+QRo 220×8|220|220|8|8|5003|531.9|33.58|52.7|5003|7765|0
+QRo 220×10|220|220|10|10|6050|649.8|41.46|65.1|6050|9473|0
+QRo 220×12|220|220|12|12|7023|762|49.15|77.2|7023|1.109e+04|0
+QRo 250×8|250|250|8|8|7455|694.2|38.38|60.3|7455|1.153e+04|0
+QRo 250×10|250|250|10|10|9055|850.7|47.46|74.5|9055|1.411e+04|0
+QRo 250×12|250|250|12|12|1.056e+04|1000|56.35|88.5|1.056e+04|1.657e+04|0
+QRo 260×8|260|260|8|8|8424|753.3|39.98|62.8|8424|1.301e+04|0
+QRo 260×10|260|260|10|10|1.024e+04|923.5|49.46|77.6|1.024e+04|1.593e+04|0
+QRo 260×12|260|260|12|12|1.195e+04|1087|58.75|92.2|1.195e+04|1.873e+04|0
+QRo 300×10|300|300|10|10|1.602e+04|1245|57.46|90.2|1.602e+04|2.481e+04|0
+QRo 300×12|300|300|12|12|1.878e+04|1470|68.35|107|1.878e+04|2.925e+04|0
+QRo 350×12|350|350|12|12|3.043e+04|2029|80.34|126|3.043e+04|4.715e+04|0
+QRo 400×12|400|400|12|12|4.613e+04|2679|92.35|145|4.613e+04|7.118e+04|0
+RRo 50×30×3|50|30|3|3|13.56|6.882|2.715|3.41|5.939|13.52|0
+RRo 50×30×4|50|30|4|4|16.49|8.593|3.493|4.39|7.084|16.59|0
+RRo 60×40×3|60|40|3|3|26.46|10.91|3.326|4.35|13.89|29.23|0
+RRo 60×40×4|60|40|4|4|32.83|13.83|4.313|5.64|17.03|36.66|0
+RRo 60×40×5|60|40|5|5|38.09|16.39|5.239|6.85|19.53|42.98|0
+RRo 80×40×3|80|40|3|3|54.23|17.06|4.496|5.29|18.01|43.79|0
+RRo 80×40×4|80|40|4|4|68.2|21.82|5.859|6.9|22.24|55.19|0
+RRo 80×40×5|80|40|5|5|80.28|26.13|7.154|8.42|25.7|65.05|0
+RRo 80×60×4|80|60|4|4|91.33|27.9|5.936|8.15|57.96|112.9|0
+RRo 80×60×5|80|60|5|5|108.4|33.63|7.275|9.99|68.42|135.4|0
+RRo 100×50×4|100|50|4|4|139.6|35.24|7.459|8.78|46.19|112.8|0
+RRo 100×50×5|100|50|5|5|166.5|42.61|9.154|10.8|54.3|134.7|0
+RRo 100×50×6|100|50|6|6|190.5|49.41|10.78|12.7|61.2|154.3|0
+RRo 100×60×4|100|60|4|4|158|39.08|7.493|9.41|70.53|155.9|0
+RRo 100×60×5|100|60|5|5|189.1|47.36|9.207|11.6|83.59|187.5|0
+RRo 100×60×6|100|60|6|6|217|55.05|10.86|13.6|95.02|216.3|0
+RRo 120×60×4|120|60|4|4|248.7|51.87|9.058|10.7|83.1|200.7|0
+RRo 120×60×5|120|60|5|5|299.2|63.09|11.16|13.1|98.75|241.8|0
+RRo 120×60×6|120|60|6|6|345.3|73.63|13.18|15.5|112.6|279.4|0
+RRo 120×60×8|120|60|8|8|424.8|92.7|17.04|20.1|135.1|344.3|0
+RRo 120×80×5|120|80|5|5|365.4|74.6|11.24|14.7|192.9|401.3|0
+RRo 120×80×6|120|80|6|6|423.3|87.31|13.3|17.4|222.3|467.6|0
+RRo 120×80×8|120|80|8|8|525.3|110.6|17.25|22.6|272.6|586.6|0
+RRo 140×80×5|140|80|5|5|534|94.33|13.19|16.3|221.1|499.4|0
+RRo 140×80×6|140|80|6|6|620.9|110.7|15.64|19.3|255.2|582.6|0
+RRo 140×80×8|140|80|8|8|776.4|141|20.33|25.1|314.2|732.9|0
+RRo 150×100×5|150|100|5|5|738.6|119.4|14.24|18.6|392.3|806.7|0
+RRo 150×100×6|150|100|6|6|862.3|140.5|16.9|22.1|455.9|946.1|0
+RRo 150×100×8|150|100|8|8|1087|180.1|22.05|28.8|569.3|1203|0
+RRo 150×100×10|150|100|10|10|1282|216.1|26.96|35.3|665.4|1432|0
+RRo 160×80×5|160|80|5|5|744|116.1|15.15|17.8|249.3|600|0
+RRo 160×80×6|160|80|6|6|867.7|136.5|17.98|21.2|288.1|700.6|0
+RRo 160×80×8|160|80|8|8|1091|174.5|23.44|27.6|355.8|883.1|0
+RRo 180×100×6|180|100|6|6|1350|185.5|20.42|24.9|535.5|1224|0
+RRo 180×100×8|180|100|8|8|1713|238.8|26.71|32.6|671.1|1560|0
+RRo 180×100×10|180|100|10|10|2036|287.9|32.74|40|787.4|1862|0
+RRo 200×100×6|200|100|6|6|1754|218.5|22.78|26.8|588.6|1414|0
+RRo 200×100×8|200|100|8|8|2234|282|29.84|35.1|739|1804|0
+RRo 200×100×10|200|100|10|10|2664|340.9|36.62|43.1|868.8|2156|0
+RRo 200×120×6|200|120|6|6|1980|241.8|22.86|28.7|891.6|1942|0
+RRo 200×120×8|200|120|8|8|2529|312.7|29.97|37.6|1128|2495|0
+RRo 200×120×10|200|120|10|10|3026|378.9|36.83|46.3|1337|3001|0
+RRo 250×150×8|250|150|8|8|5111|500.6|37.97|47.7|2298|5021|0
+RRo 250×150×10|250|150|10|10|6174|610.7|46.83|58.8|2755|6090|0
+RRo 250×150×12|250|150|12|12|7154|714.8|55.43|69.6|3168|7088|0
+RRo 300×200×8|300|200|8|8|9718|779.4|46.06|60.3|5184|1.056e+04|0
+RRo 300×200×10|300|200|10|10|1.182e+04|955.4|56.95|74.5|6278|1.291e+04|0
+RRo 300×200×12|300|200|12|12|1.38e+04|1124|67.62|88.5|7294|1.514e+04|0
+RRo 400×200×10|400|200|10|10|2.391e+04|1480|76.62|90.2|8084|1.926e+04|0
+RRo 400×200×12|400|200|12|12|2.806e+04|1748|91.13|107|9418|2.262e+04|0
+Vkt 20|20|20|20|20|1.333|2|4|3.14|1.333|2.25|0
+Vkt 25|25|25|25|25|3.255|3.906|6.25|4.91|3.255|5.492|0
+Vkt 30|30|30|30|30|6.75|6.75|9|7.06|6.75|11.39|0
+Vkt 35|35|35|35|35|12.51|10.72|12.25|9.62|12.51|21.1|0
+Vkt 40|40|40|40|40|21.33|16|16|12.6|21.33|35.99|0
+Vkt 45|45|45|45|45|34.17|22.78|20.25|15.9|34.17|57.65|0
+Vkt 50|50|50|50|50|52.08|31.25|25|19.6|52.08|87.88|0
+Vkt 60|60|60|60|60|108|54|36|28.3|108|182.2|0
+Vkt 70|70|70|70|70|200.1|85.75|49|38.5|200.1|337.6|0
+Vkt 80|80|80|80|80|341.3|128|64|50.2|341.3|575.9|0
+Vkt 90|90|90|90|90|546.8|182.2|81|63.6|546.8|922.5|0
+Vkt 100|100|100|100|100|833.3|250|100|78.5|833.3|1406|0
+Vkt 120|120|120|120|120|1728|432|144|113|1728|2915|0
+Vkt 140|140|140|140|140|3201|686|196|154|3201|5401|0
+Vkt 150|150|150|150|150|4219|843.8|225|177|4219|7118|0`;
 const PROFILES = {};
-PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser:n.slice(0,3)};});
+PROF_RAW.split('\n').forEach(l=>{const v=l.split('|');const [n]=v;const [h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw]=v.slice(1).map(Number);const ser=n.slice(0,3); PROFILES[n]={n,h,b,tw,tf,Iy,Wpl,Avz,g,Iz,It,Iw,ser,shape:(ser==='QRo'||ser==='RRo')?'box':ser==='Vkt'?'solid':'I'};});
 
 // ======================= Lineares Gleichungssystem =======================
 function gauss(A,b){
@@ -541,6 +702,17 @@ function makeSec(S,i){
     const fy=STEEL[S.stahl.grade].fy;
     return {kind:'stahl',p,fy,EI:210000*p.Iy*1e4*1e-9,sw:p.g*9.81/1000,label:p.n,key:p.n};
   }
+  if(S.mat==='glas'){
+    const g=GLASS[S.glas.art]||GLASS.ESG, cs=S.glas.secs[j]||{}, vsg=S.glas.aufbau==='vsg2', sw=S.glas.lage==='schwert';
+    const ds=(vsg?[+cs.d1,+cs.d2]:[+cs.d1]).map(x=>+x||0), B=(+cs.b)*10, sd=ds.reduce((a,x)=>a+x,0), dmax=Math.max(...ds);
+    if(!(B>0)||ds.some(x=>!(x>0))) return {err:`Feld ${i+1}: Breite/Höhe und Glasdicken müssen größer als 0 sein.`};
+    // VSG ohne Schubverbund (DIN 18008-1): Scheiben tragen getrennt, gleiche Krümmung
+    const I=sw? sd*B**3/12 : B*ds.reduce((a,x)=>a+x**3,0)/12;
+    const W=sw? 2*I/B : 2*I/dmax;
+    const aufb=vsg?`VSG ${ds.map(x=>f(x,0)).join(' + ')} mm`:`${f(ds[0],0)} mm`;
+    return {kind:'glas',g,ds,vsg,sw,B,b:B,h:sw?B:sd,I,W,EI:70000*I*1e-9,sw_:sw,sw:25*B*sd*1e-6,
+      label:`${sw?'Schwert h = '+f(B/10,0)+' cm':'b = '+f(B/10,0)+' cm'}, ${aufb}`,key:`${B}/${ds.join('/')}/${sw}`};
+  }
   const c=CONC[S.beton.cls], cs=S.beton.secs[j]||{}, b=(+cs.b)*10, h=(+cs.h)*10, d1=(+S.beton.d1||5)*10;
   if(!(b>0&&h>0)) return {err:`Feld ${i+1}: b und h müssen größer als 0 sein.`};
   if(h-d1<=50) return {err:`Feld ${i+1}: Höhe zu klein für d₁ = ${f(d1/10,1)} cm.`};
@@ -564,9 +736,10 @@ function compute(S){
     if(ld.typ==='einzel'){ if(p1) items.push({i,lf:ld.lf,typ:'einzel',pt:true,P:p1,a,src:ld.src||''}); return; }
     const c=+ld.c>0?+ld.c:L-a, x2=clamp(a+c,0,L);
     if(x2-a<1e-6) return;
-    const p2=ld.typ==='trapez'?(+ld.p2||0):p1;
-    if(!p1&&!p2) return;
-    items.push({i,lf:ld.lf,typ:ld.typ,x1:a,x2,p1,p2,src:ld.src||''});
+    const ez=+ld.ez>0?+ld.ez:0, f1=ez||1;   // Lasteinzugsbreite: Flächenlast [kN/m²] · e = Streckenlast [kN/m]
+    const q1=p1, q2=ld.typ==='trapez'?(+ld.p2||0):p1;
+    if(!q1&&!q2) return;
+    items.push({i,lf:ld.lf,typ:ld.typ,x1:a,x2,p1:q1*f1,p2:q2*f1,ez,q1,q2,src:ld.src||''});
   });
   if(S.sw) secs.forEach((s,i)=>items.push({i,lf:'g',typ:'eg',x1:0,x2:spans[i].L,p1:s.sw,p2:s.sw}));
   const xs=spans.map((s,i)=>{
@@ -658,7 +831,14 @@ function compute(S){
     const gM0=1.0, gM1=1.1, Gm=81000; Object.assign(design,{gM0,gM1});
     spanRes.forEach((r,i)=>{
       const p=r.sec.p, fy=r.sec.fy, e=env[i];
-      const MRd=p.Wpl*fy/1000/gM0, VRd=p.Avz*fy/(10*Math.sqrt(3))/gM0;
+      // Querschnittsklasse Quadratrohr (Gurt unter Druck, c = h − 3t); sonst Klasse 1/2
+      // Hohlprofil: Druckgurt c = b − 3t (33/38/42 ε), Steg unter Biegung c = h − 3t (72/83/124 ε)
+      const eps=Math.sqrt(235/fy), ct=p.shape==='box'?(p.b-3*p.tw)/p.tw:0, cw=p.shape==='box'?(p.h-3*p.tw)/p.tw:0;
+      const qf=ct<=33*eps?1:ct<=38*eps?2:ct<=42*eps?3:4, qw=cw<=72*eps?1:cw<=83*eps?2:cw<=124*eps?3:4;
+      const qk=p.shape==='box'?Math.max(qf,qw):1;
+      const Wel=p.Iy/(p.h/20), W=qk<=2?p.Wpl:Wel;
+      r.qk=qk; r.ct=ct; r.W=W;
+      const MRd=W*fy/1000/gM0, VRd=p.Avz*fy/(10*Math.sqrt(3))/gM0;
       r.MRd=MRd; r.VRd=VRd;
       let eta=0,MEd=0,rhoMax=0;
       for(let k=0;k<e.x.length;k++){
@@ -666,9 +846,9 @@ function compute(S){
         const rho=V>0.5*VRd?(2*V/VRd-1)**2:0, Mr=MRd*(1-rho), et=Mr>0?M/Mr:99;
         if(et>eta){eta=et;MEd=M;} rhoMax=Math.max(rhoMax,rho);
       }
-      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`M<sub>pl,Rd</sub> = ${f(MRd)} kNm`,eta,note:rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>'});
-      checks.push({grp:'GZT',span:i,name:`Querkraft Feld ${i+1}`,val:`V<sub>Ed</sub> = ${f(r.Ve)} kN`,res:`V<sub>pl,Rd</sub> = ${f(VRd)} kN`,eta:r.Ve/VRd,note:'A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)'});
-      if(r.lk>0){
+      checks.push({grp:'GZT',span:i,name:`Biegung Feld ${i+1}`,val:`M<sub>Ed</sub> = ${f(MEd)} kNm`,res:`${qk<=2?'M<sub>pl,Rd</sub>':'M<sub>el,Rd</sub>'} = ${f(MRd)} kNm`,eta,note:(rhoMax>0?`M–V-Interaktion, ρ = ${f(rhoMax,3)}`:'V<sub>Ed</sub> ≤ 0,5·V<sub>pl,Rd</sub>')+(p.shape==='box'?`, QK ${qk} (Gurt c/t = ${f(ct,1)}${p.h!==p.b?`, Steg c/t = ${f(cw,1)}`:''})${qk===4?' ⚠ Klasse 4 – wirksamer Querschnitt nicht erfasst':''}`:'')});
+      checks.push({grp:'GZT',span:i,name:`Querkraft Feld ${i+1}`,val:`V<sub>Ed</sub> = ${f(r.Ve)} kN`,res:`V<sub>pl,Rd</sub> = ${f(VRd)} kN`,eta:r.Ve/VRd,note:p.shape==='box'?'A<sub>v</sub> = A·h/(b+h)':p.shape==='solid'?'A<sub>v</sub> = A (Vollquerschnitt)':'A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)'});
+      if(r.lk>0&&p.shape==='I'){
         const L=(r.cant?2:1)*r.lk*1000, E=210000, Iz=p.Iz*1e4, It=p.It*1e4, Iw=p.Iw*1e6;
         const zg=kpos==='oben'?p.h/2:kpos==='unten'?-p.h/2:0, C2=0.45, C1=r.C1;
         const Ncr=Math.PI**2*E*Iz/(L*L);
@@ -682,6 +862,31 @@ function compute(S){
     spanRes.forEach(r=>{
       const lw=r.Lref*1000/(+S.lim.steel||300);
       checks.push({grp:'GZG',span:r.i,name:`Durchbiegung Feld ${r.i+1}`,val:`w<sub>k</sub> = ${f(r.wK,1)} mm`,res:`l/${+S.lim.steel||300} = ${f(lw,1)} mm`,eta:r.wK/lw,note:r.cant?'Kragarm, l = 2·l<sub>k</sub>':'G<sub>k</sub> + Q<sub>k</sub>, charakt.'});
+    });
+  } else if(design.kind==='glas'){
+    const g=GLASS[S.glas.art]||GLASS.ESG, vsg=S.glas.aufbau==='vsg2', swt=S.glas.lage==='schwert';
+    const kQg=g.kmod?KMODG[cat.kled]:1, kGg=g.kmod?KMODG.st:1, kvsg=vsg?1.1:1, kc=1.0, kk=(swt&&!g.kmod)?0.8:1;
+    const Rd=k=>k*kc*kvsg*kk*g.fk/g.gM;
+    Object.assign(design,{g,vsg,swt,kQg,kGg,kvsg,kc,kk,RdQ:Rd(kQg),RdG:Rd(kGg)});
+    spanRes.forEach(r=>{
+      const sec=r.sec, sm=r.MEd*1e6/sec.W, smG=r.MGd*1e6/sec.W, eQ=sm/Rd(kQg), eG=smG/Rd(kGg), qg=eQ>=eG;
+      r.sig=sm;
+      checks.push({grp:'GZT',span:r.i,name:`Biegezugspannung Feld ${r.i+1}`,val:`σ<sub>Ed</sub> = ${f(qg?sm:smG,1)} N/mm²`,res:`R<sub>d</sub> = ${f(qg?Rd(kQg):Rd(kGg),1)} N/mm²`,eta:Math.max(eQ,eG),
+        note:`${qg?'':'nur G, '}${g.kmod?`k<sub>mod</sub> = ${f(qg?kQg:kGg)}, `:''}${vsg?'k<sub>VSG</sub> = 1,10, ':''}${kk<1?'Kante 0,8, ':''}${vsg?'ohne Schubverbund':'monolithisch'}`});
+      if(swt&&r.lk>0){
+        // Kippen Glasschwert: M_cr (Gabellagerung, I_w ≈ 0, Scheiben ohne Verbund), Spannungen mit 1/(1 − M_Ed/M_cr) vergrößert
+        const H=sec.B, L=(r.cant?2:1)*r.lk*1000, E=70000, G=E/(2*1.22), s3=sec.ds.reduce((a,x)=>a+x**3,0);
+        const Iz=H*s3/12, It=H*s3/3, zg=kpos==='oben'?H/2:kpos==='unten'?-H/2:0, C2=0.45;
+        const Ncr=Math.PI**2*E*Iz/(L*L), Mcr=r.C1*Ncr*(Math.sqrt(L*L*G*It/(Math.PI**2*E*Iz)+(C2*zg)**2)-C2*zg)/1e6;
+        const stab=r.MEd<Mcr, amp=stab?1/(1-r.MEd/Mcr):99, eta=stab?amp*sm/Rd(kQg):1+r.MEd/Mcr;
+        r.kippG={Mcr,amp};
+        checks.push({grp:'GZT',span:r.i,name:`Kippen Glasschwert Feld ${r.i+1}`,val:stab?`σ<sub>Ed,II</sub> = ${f(amp*sm,1)} N/mm²`:`M<sub>Ed</sub> = ${f(r.MEd,2)} kNm ≥ M<sub>cr</sub>`,res:`R<sub>d</sub> = ${f(Rd(kQg),1)} N/mm²`,eta,
+          note:`M<sub>cr</sub> = ${f(Mcr,2)} kNm, ${stab?`Vergrößerung 1/(1 − M<sub>Ed</sub>/M<sub>cr</sub>) = ${f(amp,3)}`:'instabil – seitliche Halterung (kleinere Kipplänge l<sub>k</sub>) oder höheres Schwert'}, l<sub>k</sub> = ${f(L/1000)} m`});
+      }
+    });
+    spanRes.forEach(r=>{
+      const lim=+S.lim.glas||100, lw=r.Lref*1000/lim;
+      checks.push({grp:'GZG',span:r.i,name:`Durchbiegung Feld ${r.i+1}`,val:`w<sub>k</sub> = ${f(r.wK,1)} mm`,res:`l/${lim} = ${f(lw,1)} mm`,eta:r.wK/lw,note:(r.cant?'Kragarm, l = 2·l<sub>k</sub>, ':'')+'G<sub>k</sub> + Q<sub>k</sub>, E = 70000 N/mm²'});
     });
   } else {
     const c=CONC[S.beton.cls], fcd=0.85*c.fck/1.5, fyd=500/1.15, cot=1.2, nu1=0.75, cnom=(+S.beton.cnom||3)*10;
@@ -721,7 +926,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=6;
+const APP_VERSION=14;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -746,7 +951,8 @@ function newState(){
     holz:{cls:'GL24h',nkl:1,lA:12,secs:[{b:16,h:28},{b:16,h:28}]},
     stahl:{grade:'S235',series:'IPE',profs:['IPE 220','IPE 220']},
     beton:{cls:'C30/37',cnom:3.0,d1:5.0,secs:[{b:30,h:50},{b:30,h:50}]},
-    kipp:{pos:'oben'}, lim:{inst:300,fin:200,steel:300,part:false}
+    glas:{art:'ESG',aufbau:'vsg2',lage:'platte',folie:0.76,secs:[{b:100,d1:8,d2:8},{b:100,d1:8,d2:8}]},
+    kipp:{pos:'oben'}, lim:{inst:300,fin:200,steel:300,part:false,glas:100}
   };
 }
 function normalize(d){
@@ -757,7 +963,7 @@ function normalize(d){
   s.spans=s.spans.map(x=>({L:+x.L||1,lk:x.lk===undefined?'':x.lk}));
   while(s.sup.length<n+1) s.sup.push('gelenkig'); s.sup=s.sup.slice(0,n+1);
   const pad=(arr,def)=>{arr=Array.isArray(arr)&&arr.length?arr:[def];while(arr.length<n) arr.push(clone(arr[arr.length-1]));return arr.slice(0,n);};
-  s.holz.secs=pad(s.holz.secs,{b:16,h:28}); s.beton.secs=pad(s.beton.secs,{b:30,h:50}); s.stahl.profs=pad(s.stahl.profs,'IPE 220');
+  s.holz.secs=pad(s.holz.secs,{b:16,h:28}); s.beton.secs=pad(s.beton.secs,{b:30,h:50}); s.stahl.profs=pad(s.stahl.profs,'IPE 220'); s.glas.secs=pad(s.glas.secs,{b:100,d1:8,d2:8});
   s.loads=(s.loads||[]).filter(l=>+l.span>=0&&+l.span<n);
   return s;
 }
@@ -855,7 +1061,7 @@ async function fileSaveAs(keepName){
 
 // ======================= Lastübernahme aus anderen Positionen =======================
 const POS_KEY='dlt_positionen';
-const MATN={holz:'Holz',stahl:'Stahl',beton:'Stahlbeton'};
+const MATN={holz:'Holz',stahl:'Stahl',beton:'Stahlbeton',glas:'Glas'};
 function reacOf(r){ if(!r||r.err||!r.reac) return []; return r.reac.filter(Boolean).map(x=>({lager:NODE(x.j),art:x.t,G:+x.G.toFixed(3),Qp:+x.Qp.toFixed(3),Qm:+x.Qm.toFixed(3)})); }
 function posEntry(st,r,file){
   const secs=r&&r.secs?r.secs:[];
@@ -871,11 +1077,53 @@ function storePosition(st,r,file){
 }
 let take={src:null,lager:null,extra:[]};
 function openTake(){
-  take={src:null,lager:null,extra:take.extra||[]};
-  $('#lmSpan').innerHTML=S.spans.map((s,i)=>`<option value="${i}">Feld ${i+1} (${f(+s.L)} m)</option>`).join('');
+  take={src:null,lager:null,extra:take.extra||[],spans:take.spans};
+  fillSpans();
   renderPosList(); $('#lmSrc').classList.add('hidden'); updTake();
   $('#lmod').classList.remove('hidden');
-  if(pvHost) pvPost({type:'pv-list'});   // Positionen des Projekts aus der Projektverwaltung holen
+  $('#lmPv').classList.toggle('hidden',!pvHost); $('#lmLocal').classList.toggle('hidden',!!pvHost);
+  if(pvHost) pvTakeInit();   // Projekte und Positionen aus der Projektverwaltung holen
+}
+// ---- Auswahl Projekt → Position aus der Statik-Projektverwaltung ----
+let pvProj={list:[],sel:null,items:{},ok:false,t:0};
+function pvTakeInit(){
+  pvProj={list:[],sel:null,items:{},ok:false,t:0};
+  $('#lmProj').innerHTML='<option>Projekte werden geladen …</option>'; $('#lmPos').innerHTML='<option>–</option>'; $('#lmPos').disabled=true;
+  $('#lmPvHint').textContent='Verbindung zur Projektverwaltung …';
+  pvPost({type:'pv-projects'});
+  pvProj.t=setTimeout(()=>{ if(pvProj.ok) return;   // ältere Verwaltung ohne Projektliste: nur aktuelles Projekt
+    pvProj.list=[{id:'',nr:'',name:'Aktuelles Projekt',cur:true}]; pvProj.sel=''; fillProj(); requestProj(''); },1500);
+}
+const projLabel=p=>p?[p.nr,p.name].filter(Boolean).join(' · '):'';
+function fillProj(){
+  $('#lmProj').innerHTML=pvProj.list.map(p=>`<option value="${esc(p.id)}" ${p.id===pvProj.sel?'selected':''}>${esc(projLabel(p)||'(ohne Namen)')}${p.cur?'  (aktuell)':''}${p.count!==undefined?`  – ${p.count} Pos.`:''}</option>`).join('')||'<option value="">Keine Projekte gefunden</option>';
+}
+function requestProj(pid){
+  pvProj.sel=pid; take.src=null; take.lager=null; $('#lmSrc').classList.add('hidden'); updTake(); fillPos();
+  if(!pvProj.items[pid]){ $('#lmPvHint').textContent='Positionen werden geladen …'; pvPost(pid===''?{type:'pv-list'}:{type:'pv-list',pid}); }
+}
+function fillPos(){
+  const arr=pvProj.items[pvProj.sel], sel=$('#lmPos');
+  if(!arr){ sel.innerHTML='<option>Positionen werden geladen …</option>'; sel.disabled=true; return; }
+  const n=arr.filter(e=>e.reac.length).length;
+  sel.disabled=!n;
+  sel.innerHTML=`<option value="">${n?'– Position wählen –':'Keine Position mit Auflagerkräften'}</option>`+arr.map((e,k)=>`<option value="${k}" ${e.reac.length?'':'disabled'}>${esc(e.pos)}${e.part?' · '+esc(e.part):''}${e.file?'  ('+esc(e.file)+')':''}${e.reac.length?'':'  – keine Auflagerkräfte'}</option>`).join('');
+  $('#lmPvHint').textContent=arr.length?`${n} von ${arr.length} Position${arr.length>1?'en':''} liefern Auflagerkräfte.`:'In diesem Projekt gibt es keine weiteren Positionen mit Daten.';
+}
+function pvItemsToEntries(items,pid){
+  const pr=pvProj.list.find(p=>p.id===pid), cur=!pr||pr.cur, pl=projLabel(pr);
+  const out=[];
+  (items||[]).forEach(it=>{
+    const {res}=sourcesToEntries({nr:it.nr,bezeichnung:it.name,daten:it.data},it.toolName||'');
+    const base={pos:it.nr?(/^pos/i.test(it.nr)?it.nr:'Pos. '+it.nr):(it.name||'Position'),part:it.nr?(it.name||''):'',file:it.toolName||''};
+    if(!res.length) out.push({...base,proj:pl,info:'',reac:[],tmp:true});
+    res.forEach((x,k)=>out.push({...x,pos:base.pos+(res.length>1?` (${k+1})`:''),part:base.part||x.part,file:base.file,proj:pl,projOther:!cur,tmp:true,pv:it.id?{id:String(it.id),pid:it.pid!=null?String(it.pid):(pid||''),k,nr:it.nr||'',name:it.name||'',tool:it.toolName||it.tool||'',t:it.modified||''}:null}));
+  });
+  return out;
+}
+function bindPvTake(){
+  $('#lmProj').addEventListener('change',e=>requestProj(e.target.value));
+  $('#lmPos').addEventListener('change',e=>{ const arr=pvProj.items[pvProj.sel]||[], k=e.target.value; if(k===''){take.src=null;take.lager=null;$('#lmSrc').classList.add('hidden');updTake();return;} pickSrc(arr[+k]); });
 }
 function closeTake(){ $('#lmod').classList.add('hidden'); }
 function renderPosList(){
@@ -890,31 +1138,58 @@ function renderPosList(){
 }
 function pickSrc(p){
   take.src=p; take.lager=null; renderPosList();
+  if(p.e>0){ $('#lmTyp').value='gleich'; $('#lmE').value=p.e; }   // z. B. Sparren: Streckenlast = Auflagerkraft / Sparrenabstand
   $('#lmSrcName').textContent=`${p.pos}${p.part?' – '+p.part:''}`;
   const ok=p.reac.filter(r=>r.G||r.Qp);
   $('#lmReac').innerHTML=`<tr><th></th><th>Lager</th><th>Art</th><th class="r">G<sub>k</sub> [kN]</th><th class="r">max Q<sub>k</sub> [kN]</th><th class="r">min Q<sub>k</sub> [kN]</th></tr>`+
     p.reac.map((r,k)=>`<tr data-rk="${k}"><td><input type="radio" name="lmR" value="${k}"></td><td><b style="color:var(--accent)">${r.lager}</b></td><td>${r.art}</td><td class="r m">${f(r.G)}</td><td class="r m">${f(r.Qp)}</td><td class="r m">${f(r.Qm)}</td></tr>`).join('');
   $$('#lmReac tr[data-rk]').forEach(tr=>tr.onclick=()=>{ take.lager=p.reac[+tr.dataset.rk]; tr.querySelector('input').checked=true; $$('#lmReac tr').forEach(x=>x.classList.toggle('sel',x===tr)); updTake(); });
   if(ok.length){ const best=p.reac.reduce((a,b)=>(b.G+b.Qp)>(a.G+a.Qp)?b:a); $(`#lmReac tr[data-rk="${p.reac.indexOf(best)}"]`).click(); }
-  $('#lmSrc').classList.remove('hidden'); updTake();
+  $('#lmSrc').classList.remove('hidden');
+  $('#lmAutoRow').classList.toggle('hidden',!p.pv); if(p.pv) $('#lmAuto').checked=S._pvAuto!==false;
+  updTake();
 }
+// Feldauswahl: einzelne, mehrere oder alle Felder
+function fillSpans(){
+  const n=S.spans.length, prev=take.spans||[0];
+  $('#lmSpans .fbox').innerHTML=(n>1?`<label class="all"><input type="checkbox" data-fa="1"> alle Felder</label>`:'')+
+    S.spans.map((s,i)=>`<label><input type="checkbox" data-fs="${i}" ${prev.includes(i)?'checked':''}> Feld ${i+1} <span style="color:var(--muted)">(${f(+s.L)} m)</span></label>`).join('');
+  $$('#lmSpans [data-fs]').forEach(c=>c.addEventListener('change',()=>{syncSpans();updTake();}));
+  const all=$('#lmSpans [data-fa]'); if(all) all.addEventListener('change',()=>{$$('#lmSpans [data-fs]').forEach(c=>c.checked=all.checked); syncSpans(); updTake();});
+  syncSpans();
+}
+function syncSpans(){
+  const cs=$$('#lmSpans [data-fs]'), sel=cs.filter(c=>c.checked).map(c=>+c.dataset.fs), all=$('#lmSpans [data-fa]');
+  take.spans=sel; if(all){ all.checked=sel.length===cs.length; all.indeterminate=sel.length>0&&sel.length<cs.length; all.parentElement.classList.toggle('on',all.checked); }
+  cs.forEach(c=>c.parentElement.classList.toggle('on',c.checked));
+}
+const selSpans=()=>(take.spans||[]).filter(i=>i<S.spans.length);
+function takeParams(){ return {typ:$('#lmTyp').value, a:parseFloat($('#lmA').value)||0, fac:parseFloat($('#lmF').value)||1, e:Math.max(parseFloat($('#lmE').value)||1,0.01), c:$('#lmC').value, spans:selSpans()}; }
 function takeLoads(){
   const L=take.lager, p=take.src; if(!L||!p) return [];
-  const typ=$('#lmTyp').value, span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
-  const e=Math.max(parseFloat($('#lmE').value)||1,0.01), c=$('#lmC').value;
-  const div=typ==='einzel'?1:e, src=`${p.pos}, Lager ${L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
+  return mkTakeLoads(p,L,takeParams());
+}
+function mkTakeLoads(p,L,P){
+  const {typ,a,fac,e,c}=P;
+  const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, ${/^(auflager|lager)/i.test(L.lager)?L.lager:'Lager '+L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
   const out=[];
-  if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
-  if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+  (P.spans||[]).filter(i=>i<S.spans.length).forEach(span=>{
+    if(a>+S.spans[span].L) return;   // Lastbeginn außerhalb dieses Feldes
+    if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+    if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+  });
   return out;
 }
 function updTake(){
   $$('.lmLine').forEach(x=>x.classList.toggle('hidden',$('#lmTyp').value==='einzel'));
   const ls=takeLoads(), u=$('#lmTyp').value==='einzel'?'kN':'kN/m';
   $('#lmOk').disabled=!ls.length;
-  const span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, L=S.spans[span]?+S.spans[span].L:0;
-  const warn=a>L?` <span style="color:var(--bad)">⚠ a liegt außerhalb des Feldes (l = ${f(L)} m)</span>`:'';
-  $('#lmPrev').innerHTML=ls.length?('Übernahme in Feld '+(span+1)+':<br>'+ls.map(l=>`${l.lf==='g'?'g / G ständig     ':'q / Q veränderlich'} = ${f(l.p1)} ${u}`).join('<br>')+warn):'Bitte ein Lager mit Auflagerkraft wählen.';
+  const sp=selSpans(), a=parseFloat($('#lmA').value)||0, out=sp.filter(i=>a>+S.spans[i].L);
+  const ok=sp.filter(i=>!out.includes(i));
+  const warn=out.length?`<br><span style="color:var(--bad)">⚠ a = ${f(a)} m liegt außerhalb von Feld ${out.map(i=>i+1).join(', ')} – dort keine Übernahme</span>`:'';
+  const one=ls.filter(l=>l.span===ok[0]);
+  $('#lmPrev').innerHTML=!take.lager?'Bitte ein Lager mit Auflagerkraft wählen.':!sp.length?'<span style="color:var(--bad)">Bitte mindestens ein Feld wählen.</span>':
+    (ls.length?`Übernahme in ${ok.length===S.spans.length&&ok.length>1?'alle Felder':'Feld '+ok.map(i=>i+1).join(', ')}${ok.length>1?' (je Feld)':''}:<br>`+one.map(l=>`${l.lf==='g'?'g / G ständig     ':'q / Q veränderlich'} = ${f(l.p1)} ${u}`).join('<br>'):'Keine Übernahme möglich.')+warn;
 }
 // ---- Tolerante Suche nach Positionen in beliebigen JSON-Dateien (DLT, Projektverwaltung, andere Programme) ----
 const num=v=>{ if(typeof v==='number') return isFinite(v)?v:NaN; if(typeof v==='string'){ const t=v.trim().replace(/\s/g,'').replace(',','.'); return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(t)?parseFloat(t):NaN; } return NaN; };
@@ -947,6 +1222,8 @@ function findSources(root){
     if(typeof node==='string'){ const t=node.trim(); if((t[0]==='{'||t[0]==='[')&&t.length>20){ try{ return walk(JSON.parse(t),anc); }catch(e){} } return 0; }
     if(!node||typeof node!=='object'||seen.has(node)) return 0; seen.add(node);
     if(Array.isArray(node)) return node.reduce((s,x)=>s+walk(x,anc),0);
+    const lp=node._lasten&&Array.isArray(node._lasten.punkte)?node._lasten:(node.format==='LASTEN-1'&&Array.isArray(node.punkte)?node:null);
+    if(lp){ out.push({kind:'lasten',lp,owner:node,anc}); return 1; }   // gemeinsames Übergabeformat der Programmreihe (z. B. Stütze)
     if(Array.isArray(node.spans)&&node.spans.length&&(Array.isArray(node.sup)||Array.isArray(node.loads))){ out.push({kind:'dlt',state:node,anc}); return 1; }
     let found=0; const a2=[...anc,node];
     for(const v of Object.values(node)) found+=walk(v,a2);
@@ -971,6 +1248,19 @@ function sourcesToEntries(root,fileName){
         const e=posEntry(st,r,fileName), lab=nearestLabel(s.anc.slice(1));
         if(lab&&(st.pos===''||st.pos==='Pos. 1'||!st.pos)){ e.pos=lab.pos; e.part=lab.part||e.part; }
         e.proj=e.proj||(nearestLabel(s.anc.slice(0,1))||{}).pos||''; res.push(e);
+      } else if(s.kind==='lasten'){
+        const lab=nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
+        const reac=s.lp.punkte.map((q,i)=>{
+          // je Einwirkung: Lastfälle ohne „alt“ addieren, Alternativen (gleiche alt-Gruppe, z. B. Wind Druck/Sog) nur ungünstigst
+          let G=0; const grp={};
+          (q.lastfaelle||[]).forEach(l=>{ const N=num(l.N); if(isNaN(N)) return; const e=String(l.einw||l.art||'Q').toUpperCase();
+            if(e==='G'){ G+=N; return; } const g=grp[e]||(grp[e]={sum:0,alt:{}}); if(l.alt) (g.alt[l.alt]=g.alt[l.alt]||[]).push(N); else g.sum+=N; });
+          const ents=Object.entries(grp).map(([e,g])=>{ const al=Object.values(g.alt);
+            return [e, g.sum+al.reduce((s,a)=>s+Math.max(0,...a),0), g.sum+al.reduce((s,a)=>s+Math.min(0,...a),0)]; });
+          let lead=['',0]; ents.forEach(([e,v])=>{ if(v>lead[1]) lead=[e,v]; });
+          return {lager:String(q.name||NODE(i)),art:lead[0]?`Q aus ${lead[0]}${ents.length>1?' (maßgebend)':''}`:'nur G',G:+G.toFixed(3),Qp:+lead[1].toFixed(3),Qm:+Math.min(0,...ents.map(x=>x[2])).toFixed(3)};
+        }).filter(r=>r.G||r.Qp||r.Qm);
+        res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:`Lastexport ${s.lp.programm||''} (LASTEN-1)${+s.lp.e>0?`, e = ${f(+s.lp.e)} m`:''}`,cat:'',e:+s.lp.e||0,reac});
       } else {
         const lab=labelOf(s.owner)||nearestLabel(s.anc)||{pos:'Position '+(res.length+1),part:''};
         res.push({pos:lab.pos,part:lab.part,proj:'',file:fileName,saved:new Date().toISOString(),info:'Auflagerkräfte aus Fremddatei',cat:'',reac:s.rows.map(r=>({...r,G:+(+r.G).toFixed(3),Qp:+(+r.Qp).toFixed(3),Qm:+(+r.Qm).toFixed(3)}))});
@@ -1003,15 +1293,45 @@ function choose(title,items){ return new Promise(res=>{
 });}
 function applyTake(){
   const ls=takeLoads(); if(!ls.length) return;
+  const pv=take.src&&take.src.pv;
+  if(pv){ const P=takeParams(), k='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    S._pvLinks=(S._pvLinks||[]).concat([{k,id:pv.id,pid:pv.pid,nr:pv.nr,name:pv.name,tool:pv.tool,t:pv.t,what:`${/^(auflager|lager)/i.test(take.lager.lager)?take.lager.lager:'Lager '+take.lager.lager} → Feld ${P.spans.map(i=>i+1).join(', ')}${P.typ==='einzel'?' (Einzellast)':' (Streckenlast)'}`,sum:lwSum(take.lager),r:{k:pv.k,lager:take.lager.lager,...P}}]);
+    ls.forEach(l=>l.lw=k); S._pvAuto=$('#lmAuto').checked; }
   S.loads.push(...ls); buildLoads(); schedule(); closeTake();
-  toast(`${ls.length} Last${ls.length>1?'en':''} aus ${take.src.pos}, Lager ${take.lager.lager} übernommen.`);
+  const nf=new Set(ls.map(l=>l.span)).size;
+  toast(`${ls.length} Last${ls.length>1?'en':''} aus ${take.src.pos}, ${take.lager.lager} in ${nf} Feld${nf>1?'er':''} übernommen.`);
 }
 function bindTake(){
   $('#lmClose').onclick=closeTake; $('#lmCancel').onclick=closeTake; $('#lmOk').onclick=applyTake; $('#lmFile').onclick=loadSrcFiles;
   $('#lmod').addEventListener('click',e=>{ if(e.target.id==='lmod') closeTake(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#lmod').classList.contains('hidden')) closeTake(); });
-  ['#lmSpan','#lmTyp','#lmA','#lmC','#lmE','#lmF'].forEach(id=>{ $(id).addEventListener('input',updTake); $(id).addEventListener('change',updTake); });
+  ['#lmTyp','#lmA','#lmC','#lmE','#lmF'].forEach(id=>{ $(id).addEventListener('input',updTake); $(id).addEventListener('change',updTake); });
 }
+
+// ======================= Versionen =======================
+const VERSIONS=[
+  [14,'28.12.2026','Lastweiterleitung: übernommene Lasten bleiben mit der Quellposition verknüpft und werden auf Wunsch automatisch aktualisiert, wenn sich die Quelle in der Projektverwaltung ändert; Auslastung für die Übersicht der Verwaltung'],
+  [13,'28.12.2026','Ausdruck: Nachweisübersicht direkt unter dem Systembild, dazu Tabelle mit dem maßgebenden Feld je Nachweis'],
+  [12,'28.12.2026','Lastübernahme: Auswahl der Felder (einzelne, mehrere oder alle Felder)'],
+  [11,'28.12.2026','Werkstoff Glas nach DIN 18008: Float/TVG/ESG, einschichtig oder VSG zweischichtig (ohne Schubverbund), Plattenstreifen oder Glasschwert mit Kippnachweis; Querschnitt bemessen über Glasdicke bzw. Schwerthöhe'],
+  [10,'27.12.2026','Lasteingabe mit Lasteinzugsbreite e: Flächenlast in kN/m² × e = Streckenlast, Umrechnung in Eingabe und Ausdruck'],
+  [9,'27.12.2026','Stahl: Profilreihe Rechteckrohr RRo (EN 10210), Querschnittsklasse für Gurt und Steg getrennt'],
+  [8,'27.12.2026','Lastübernahme aus der Sparrenstatik (Format LASTEN-1): Sparrenabstand e wird als Streckenlast vorbelegt; Wind Druck/Sog als Alternativen'],
+  [7,'27.12.2026','Stahl: Profilreihen Quadratrohr QRo (EN 10210) und Quadratstahl Vkt (EN 10059) mit Querschnittsklasse; Lastübernahme mit Projekt- und Positionsauswahl aus der Statik-Projektverwaltung; Knopf „Versionen“'],
+  [6,'27.11.2026','Lastübernahme und Öffnen auch aus JSON-Dateien (z. B. Export der Projektverwaltung); danach Einbindung in die Statik-Projektverwaltung'],
+  [5,'27.11.2026','Lastübernahme aus anderen Positionen (Einzel- oder Streckenlast, Herkunft im Ausdruck)'],
+  [4,'27.11.2026','Eigener PDF-Erzeuger: A4 auch auf dem Handy, alle Grafiken, ohne Internet'],
+  [3,'27.11.2026','Schnellauswahl im Ergebnisbereich mit Ausnutzung GZT/GZG'],
+  [2,'27.11.2026','Neu, Öffnen, Speichern, Speichern unter (.dlt-Projektdateien)'],
+  [1,'25.11.2026','Versionsnummer im Dateinamen und in der Kopfzeile']
+];
+function showVersions(){
+  const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="mbox"><div class="mhd"><b>Versionen – DLT Durchlaufträger</b><button class="mclose" title="Schließen">✕</button></div><div class="mbd"><div class="plist" style="max-height:60vh">${VERSIONS.map(([v,d,t])=>`<div class="pi" style="cursor:default;align-items:flex-start"><div><b>Version ${v}</b> <span>${d}${v===APP_VERSION?' · aktuell':''}</span><br><span style="color:var(--ink);font-size:12.5px">${t}</span></div></div>`).join('')}</div></div></div>`;
+  document.body.appendChild(m); const close=()=>m.remove();
+  m.querySelector('.mclose').onclick=close; m.addEventListener('click',e=>{if(e.target===m)close();});
+}
+function bindVer(){ $('#bVer').onclick=showVersions; }
 
 // ======================= Zustand =======================
 const today=new Date().toLocaleDateString('de-DE');
@@ -1030,8 +1350,9 @@ let S={
   holz:{cls:'GL24h',nkl:1,lA:12,secs:[{b:16,h:28},{b:16,h:28},{b:16,h:28}]},
   stahl:{grade:'S235',series:'IPE',profs:['IPE 220','IPE 220','IPE 220']},
   beton:{cls:'C30/37',cnom:3.0,d1:5.0,secs:[{b:30,h:50},{b:30,h:50},{b:30,h:50}]},
+  glas:{art:'ESG',aufbau:'vsg2',lage:'platte',folie:0.76,secs:[{b:100,d1:8,d2:8},{b:100,d1:8,d2:8},{b:100,d1:8,d2:8}]},
   kipp:{pos:'oben'},
-  lim:{inst:300,fin:200,steel:300,part:false}
+  lim:{inst:300,fin:200,steel:300,part:false,glas:100}
 };
 let R=null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1052,24 +1373,25 @@ function buildStatic(){
       if(el.type==='number') v=parseFloat(v);
       if(p==='holz.nkl') v=+v;
       setP(p,v);
+      if(p.startsWith('glas.')){syncMat();buildSec();}
       if(p==='stahl.series'){const l=seriesList();S.stahl.profs=S.stahl.profs.map(()=>l[Math.min(5,l.length-1)].n);buildSec();}
       schedule();
     });
   });
   $$('#segMat button').forEach(b=>b.onclick=()=>{S.mat=b.dataset.m;syncMat();buildSec();schedule();});
   $('#cUni').checked=S.uni;
-  $('#cUni').onchange=e=>{S.uni=e.target.checked; if(!S.uni){const n=S.spans.length;S.holz.secs=Array.from({length:n},()=>({...S.holz.secs[0]}));S.beton.secs=Array.from({length:n},()=>({...S.beton.secs[0]}));S.stahl.profs=Array(n).fill(S.stahl.profs[0]);} buildSec();schedule();};
+  $('#cUni').onchange=e=>{S.uni=e.target.checked; if(!S.uni){const n=S.spans.length;S.holz.secs=Array.from({length:n},()=>({...S.holz.secs[0]}));S.beton.secs=Array.from({length:n},()=>({...S.beton.secs[0]}));S.glas.secs=Array.from({length:n},()=>({...S.glas.secs[0]}));S.stahl.profs=Array(n).fill(S.stahl.profs[0]);} buildSec();schedule();};
   $('#addSpan').onclick=()=>{
     if(S.spans.length>=8) return toast('Maximal 8 Felder.');
     const n=S.spans.length; S.spans.push({L:S.spans[n-1].L,lk:''});
-    S.holz.secs.push({...S.holz.secs[n-1]}); S.beton.secs.push({...S.beton.secs[n-1]}); S.stahl.profs.push(S.stahl.profs[n-1]);
+    S.holz.secs.push({...S.holz.secs[n-1]}); S.beton.secs.push({...S.beton.secs[n-1]}); S.glas.secs.push({...S.glas.secs[n-1]}); S.stahl.profs.push(S.stahl.profs[n-1]);
     if(S.sup[n]==='frei') S.sup[n]='gelenkig'; S.sup.push('gelenkig');
     S.loads.filter(l=>l.span===n-1&&l.typ==='gleich').forEach(l=>S.loads.push({...l,span:n}));
     buildDyn(); schedule();
   };
   $('#delSpan').onclick=()=>{
     if(S.spans.length<=1) return; const n=S.spans.length;
-    S.spans.pop(); S.sup.pop(); S.holz.secs.pop(); S.beton.secs.pop(); S.stahl.profs.pop();
+    S.spans.pop(); S.sup.pop(); S.holz.secs.pop(); S.beton.secs.pop(); S.glas.secs.pop(); S.stahl.profs.pop();
     S.loads=S.loads.filter(l=>l.span<n-1); buildDyn(); schedule();
   };
   $('#takeLoad').onclick=openTake;
@@ -1089,7 +1411,9 @@ function syncMat(){
   $('#pHolz').classList.toggle('hidden',S.mat!=='holz'); $('#pLimH').classList.toggle('hidden',S.mat!=='holz');
   $('#pStahl').classList.toggle('hidden',S.mat!=='stahl'); $('#pLimS').classList.toggle('hidden',S.mat!=='stahl');
   $('#pBeton').classList.toggle('hidden',S.mat!=='beton'); $('#pLimB').classList.toggle('hidden',S.mat!=='beton');
-  $('#rKpos').classList.toggle('hidden',S.mat==='beton');
+  $('#pGlas').classList.toggle('hidden',S.mat!=='glas'); $('#pLimG').classList.toggle('hidden',S.mat!=='glas');
+  $('#rFolie').classList.toggle('hidden',S.glas.aufbau!=='vsg2');
+  $('#rKpos').classList.toggle('hidden',S.mat==='beton'||(S.mat==='glas'&&S.glas.lage!=='schwert'));
 }
 function buildDyn(){
   $('#tSys').innerHTML=`<tr><th>Feld</th><th>Länge l [m]</th><th>Kipplänge l<sub>k</sub> [m]</th><th>von–bis</th></tr>`+
@@ -1100,11 +1424,23 @@ function buildDyn(){
   $$('[data-sup]').forEach(el=>el.addEventListener('change',()=>{S.sup[+el.dataset.sup]=el.value;schedule();}));
   buildLoads(); buildSec();
 }
+function ezText(l){
+  if(l.typ==='einzel'||!(+l.ez>0)) return '';
+  const e=+l.ez, a=+l.p1||0, b=+l.p2||0;
+  return l.typ==='trapez'?`= (${f(a)} … ${f(b)}) kN/m² × ${f(e)} m = ${f(a*e)} … ${f(b*e)} kN/m`:`= ${f(a)} kN/m² × ${f(e)} m = ${f(a*e)} kN/m`;
+}
+function updEz(k){
+  const l=S.loads[k], card=$(`#loads [data-card="${k}"]`); if(!l||!card) return;
+  const ez=l.typ!=='einzel'&&+l.ez>0;
+  card.querySelector('.lu1').innerHTML=`${l.typ==='trapez'?'p<sub>l</sub>':l.typ==='einzel'?'P':'p'} [${l.typ==='einzel'?'kN':ez?'kN/m²':'kN/m'}]`;
+  card.querySelector('.lu2').innerHTML=`p<sub>r</sub> [${ez?'kN/m²':'kN/m'}]`;
+  card.querySelector('.ezr').innerHTML=ezText(l);
+}
 function buildLoads(){
   const n=S.spans.length;
   $('#loads').innerHTML=S.loads.map((l,k)=>{
-    const u=l.typ==='einzel'?'kN':'kN/m';
-    return `<div class="ld ${l.lf}">
+    const ez=l.typ!=='einzel'&&+l.ez>0, u=l.typ==='einzel'?'kN':ez?'kN/m²':'kN/m';
+    return `<div class="ld ${l.lf}" data-card="${k}">
       <div class="l1">
         <select data-l="${k}" data-k="span">${S.spans.map((_,i)=>`<option value="${i}" ${+l.span===i?'selected':''}>Feld ${i+1}</option>`).join('')}</select>
         <select data-l="${k}" data-k="lf"><option value="g" ${l.lf==='g'?'selected':''}>g ständig</option><option value="q" ${l.lf==='q'?'selected':''}>q veränderl.</option></select>
@@ -1112,16 +1448,17 @@ function buildLoads(){
         <button class="x" data-del="${k}" title="Last löschen">✕</button>
       </div>
       <div class="l2">
-        <div><label>${l.typ==='trapez'?'p<sub>links</sub>':l.typ==='einzel'?'P':'p'} [${u}]</label><input type="number" step="0.1" data-l="${k}" data-k="p1" value="${l.p1}"></div>
-        <div class="${l.typ==='trapez'?'':'dis'}"><label>p<sub>rechts</sub> [kN/m]</label><input type="number" step="0.1" data-l="${k}" data-k="p2" value="${l.p2}"></div>
+        <div><label class="lu1">${l.typ==='trapez'?'p<sub>l</sub>':l.typ==='einzel'?'P':'p'} [${u}]</label><input type="number" step="0.1" data-l="${k}" data-k="p1" value="${l.p1}"></div>
+        <div class="${l.typ==='trapez'?'':'dis'}"><label class="lu2">p<sub>r</sub> [${ez?'kN/m²':'kN/m'}]</label><input type="number" step="0.1" data-l="${k}" data-k="p2" value="${l.p2}"></div>
         <div><label>a [m]</label><input type="number" step="0.05" min="0" data-l="${k}" data-k="a" value="${l.a}"></div>
-        <div class="${l.typ==='einzel'?'dis':''}"><label>c [m]</label><input type="number" step="0.05" min="0" placeholder="bis Ende" data-l="${k}" data-k="c" value="${l.c}"></div>
-      </div>${l.src?`<div class="src">aus ${esc(l.src)}</div>`:''}</div>`;}).join('') || '<div class="hint">Keine Lasten definiert.</div>';
+        <div class="${l.typ==='einzel'?'dis':''}"><label>c [m]</label><input type="number" step="0.05" min="0" placeholder="Ende" data-l="${k}" data-k="c" value="${l.c}"></div>
+        <div class="${l.typ==='einzel'?'dis':''}" title="Lasteinzugsbreite: leer = Eingabe als Streckenlast in kN/m; mit Wert = Flächenlast in kN/m² × e"><label>Einzug e [m]</label><input type="number" step="0.05" min="0" placeholder="–" data-l="${k}" data-k="ez" value="${l.ez??''}"></div>
+      </div><div class="ezr">${ezText(l)}</div>${l.src?`<div class="src">aus ${esc(l.src)}</div>`:''}</div>`;}).join('') || '<div class="hint">Keine Lasten definiert.</div>';
   $$('#loads [data-l]').forEach(el=>{
     const ev=el.tagName==='SELECT'?'change':'input';
     el.addEventListener(ev,()=>{const l=S.loads[+el.dataset.l], k=el.dataset.k;
-      if(k==='span') l.span=+el.value; else if(k==='lf'||k==='typ') l[k]=el.value; else if(k==='c') l.c=el.value; else l[k]=parseFloat(el.value)||0;
-      if(el.tagName==='SELECT') buildLoads(); schedule();});
+      if(k==='span') l.span=+el.value; else if(k==='lf'||k==='typ') l[k]=el.value; else if(k==='c'||k==='ez') l[k]=el.value; else l[k]=parseFloat(el.value)||0;
+      if(el.tagName==='SELECT') buildLoads(); else if(k==='ez'||k==='p1'||k==='p2') updEz(+el.dataset.l); schedule();});
   });
   $$('#loads [data-del]').forEach(b=>b.onclick=()=>{S.loads.splice(+b.dataset.del,1);buildLoads();schedule();});
 }
@@ -1132,12 +1469,16 @@ function buildSec(){
   if(S.mat==='stahl'){
     const l=seriesList();
     h=`<tr><th>Feld</th><th>Profil (h, b in mm)</th></tr>`+rows.map(i=>`<tr><td>${lab(i)}</td><td><select data-ps="${i}">${l.map(p=>`<option value="${p.n}" ${p.n===S.stahl.profs[i]?'selected':''}>${p.n}  (${p.h} × ${p.b})</option>`).join('')}</select></td></tr>`).join('');
+  } else if(S.mat==='glas'){
+    const vsg=S.glas.aufbau==='vsg2', sw=S.glas.lage==='schwert';
+    h=`<tr><th>Feld</th><th>${sw?'Höhe h [cm]':'Breite b [cm]'}</th><th>d${vsg?'<sub>1</sub>':''} [mm]</th>${vsg?'<th>d<sub>2</sub> [mm]</th>':''}</tr>`+rows.map(i=>{const g=S.glas.secs[i];return `<tr><td>${lab(i)}</td><td><input type="number" step="1" data-cg="${i}" data-k="b" value="${g.b}"></td><td><input type="number" step="1" data-cg="${i}" data-k="d1" value="${g.d1}"></td>${vsg?`<td><input type="number" step="1" data-cg="${i}" data-k="d2" value="${g.d2}"></td>`:''}</tr>`;}).join('');
   } else {
     const key=S.mat==='holz'?'holz':'beton';
     h=`<tr><th>Feld</th><th>Breite b [cm]</th><th>Höhe h [cm]</th></tr>`+rows.map(i=>`<tr><td>${lab(i)}</td><td><input type="number" step="1" data-cs="${i}" data-k="b" value="${S[key].secs[i].b}"></td><td><input type="number" step="1" data-cs="${i}" data-k="h" value="${S[key].secs[i].h}"></td></tr>`).join('');
   }
   $('#tSec').innerHTML=h;
   $$('[data-ps]').forEach(el=>el.addEventListener('change',()=>{S.stahl.profs[+el.dataset.ps]=el.value;schedule();}));
+  $$('[data-cg]').forEach(el=>el.addEventListener('input',()=>{S.glas.secs[+el.dataset.cg][el.dataset.k]=parseFloat(el.value)||0;schedule();}));
   $$('[data-cs]').forEach(el=>el.addEventListener('input',()=>{const key=S.mat==='holz'?'holz':'beton';S[key].secs[+el.dataset.cs][el.dataset.k]=parseFloat(el.value)||0;schedule();}));
 }
 // ======================= Drucken / PDF =======================
@@ -1255,25 +1596,53 @@ function dltVorschau(){
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
   }catch(e){return null;}
 }
+function pvData(){ if(S._pvLinks) S._pvLinks=S._pvLinks.filter(L=>S.loads.some(l=>l.lw===L.k)); const d=Object.assign(clone(S),{_vorschau:dltVorschau(),auflager:reacOf(R)});
+  if(R&&!R.err&&isFinite(R.etaMax)){ d._eta=+R.etaMax.toFixed(3); d._etaText=(R.gov?R.gov.name:'')+(R.secs&&R.secs[0]?' · '+R.secs[0].label:''); }
+  d._out=reacOf(R).map(r=>`${r.lager}: G ${f(r.G)} / Q ${f(r.Qp)} kN`).join(' · ');
+  return d; }
+function lwSum(L){ return `G ${f(L.G)} kN, Q ${f(L.Qp)} kN`; }
+// Verknüpfte Lasten aus den aktuellen Quellpositionen neu aufbauen (Auftrag der Projektverwaltung)
+function pvRelink(items){
+  const links=S._pvLinks||[], miss=[], info=[]; let n=0;
+  for(const L of links){
+    const it=(items||[]).find(x=>String(x.id)===String(L.id));
+    if(!it){ miss.push(L.nr||L.name||L.id); continue; }
+    const ents=pvItemsToEntries([it],L.pid).filter(e=>e.pv), p=ents.find(e=>e.pv.k===L.r.k)||ents[0];
+    const lag=p&&p.reac.find(r=>r.lager===L.r.lager);
+    if(!lag){ miss.push((L.nr||L.name)+' – '+L.r.lager); continue; }
+    const ls=mkTakeLoads(p,lag,L.r); ls.forEach(l=>l.lw=L.k);
+    const at=S.loads.findIndex(l=>l.lw===L.k);
+    S.loads=S.loads.filter(l=>l.lw!==L.k); S.loads.splice(at<0?S.loads.length:Math.min(at,S.loads.length),0,...ls);
+    L.sum=lwSum(lag); L.t=it.modified||L.t; L.nr=it.nr||L.nr; L.name=it.name||L.name; n++; info.push(`${L.nr} ${L.sum}`);
+  }
+  buildLoads(); run();
+  return {n,miss,info};
+}
 function pvSave(){
   run();
-  pvPost({type:'pv-save',data:Object.assign(clone(S),{_vorschau:dltVorschau(),auflager:reacOf(R)})});
+  pvPost({type:'pv-save',data:pvData()});
   savedSnap=snap(); updateFileUI(); toast('In der Position gespeichert');
 }
-function pvStrip(d){d=clone(d); if(d&&d.daten) d=d.daten; ['_vorschau','auflager','dlt','format','app','programm','version','gespeichert'].forEach(k=>delete d[k]); return d;}
+function pvStrip(d){d=clone(d); if(d&&d.daten) d=d.daten; ['_vorschau','auflager','dlt','format','app','programm','version','gespeichert','_eta','_etaText','_out'].forEach(k=>delete d[k]); return d;}
 window.addEventListener('message',e=>{
   const m=e.data; if(!m||e.source!==window.parent||typeof m!=='object') return;
   if(m.type==='pv-load'){
     pvHost=true; $('#fSave').textContent='💾 In Position speichern'; $('#fSaveAs').classList.add('hidden');
     try{ const d=m.data?pvStrip(m.data):m.patch?pvMerge(clone(S),m.patch):null; if(d) applyState(normalize(d),'',null); }
     catch(err){ toast('Positionsdaten konnten nicht gelesen werden: '+err.message); }
+  } else if(m.type==='pv-relink'){
+    try{ const r=pvRelink(m.items); pvPost({type:'pv-relinked',data:pvData(),n:r.n,miss:r.miss,info:r.info}); }
+    catch(err){ pvPost({type:'pv-relinked',error:String(err&&err.message||err)}); }
+  } else if(m.type==='pv-projects'){
+    pvProj.ok=true; clearTimeout(pvProj.t);
+    pvProj.list=(m.projects||[]).map(p=>({id:String(p.id),nr:p.nr||'',name:p.name||'',count:p.count,cur:!!p.cur}));
+    const cur=pvProj.list.find(p=>p.cur)||pvProj.list[0];
+    if(cur) pvProj.sel=cur.id; fillProj(); if(cur) requestProj(cur.id); else $('#lmPvHint').textContent='In der Projektverwaltung sind keine Projekte angelegt.';
   } else if(m.type==='pv-list'){
-    // Positionen des Projekts: Durchlaufträger werden neu berechnet, andere Programme liefern ihre Auflagerkräfte
-    (m.items||[]).forEach(it=>{
-      const {res}=sourcesToEntries({nr:it.nr,bezeichnung:it.name,daten:it.data},it.toolName||'');
-      res.forEach(x=>{ x.tmp=true; if(it.nr&&(!x.pos||x.pos==='Pos. 1')) x.pos='Pos. '+it.nr; x.file=it.toolName||''; take.extra=[x,...take.extra.filter(y=>!(y.pos===x.pos&&y.proj===x.proj))]; });
-    });
-    if(!$('#lmod').classList.contains('hidden')) renderPosList();
+    // Positionen eines Projekts: Durchlaufträger werden neu berechnet, andere Programme liefern ihre Auflagerkräfte
+    const pid=m.pid!==undefined&&m.pid!==null?String(m.pid):(pvProj.sel===null?'':pvProj.sel);
+    pvProj.items[pid]=pvItemsToEntries(m.items,pid);
+    if(pid===pvProj.sel) fillPos();
   }
 });
 
@@ -1290,7 +1659,10 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 // ======================= Querschnittsoptimierung =======================
 function optimize(){
   let cands, apply;
-  if(S.mat==='stahl'){cands=seriesList().map(p=>p.n); apply=(T,i,c)=>T.stahl.profs[i]=c;}
+  if(S.mat==='stahl'){cands=seriesList().slice().sort((x,y)=>x.g-y.g||x.h-y.h).map(p=>p.n); /* leichtestes ausreichendes Profil */ apply=(T,i,c)=>T.stahl.profs[i]=c;}
+  else if(S.mat==='glas'){ const sw=S.glas.lage==='schwert', vsg=S.glas.aufbau==='vsg2';
+    if(sw){cands=[];for(let h=10;h<=100;h+=2)cands.push(h);apply=(T,i,c)=>T.glas.secs[i].b=c;}
+    else {cands=[4,5,6,8,10,12,15,19];apply=(T,i,c)=>{T.glas.secs[i].d1=c; if(vsg) T.glas.secs[i].d2=c;};} }
   else { const vh=S.mat==='holz'&&TIMBER[S.holz.cls].vh, lo=S.mat==='holz'?(vh?6:10):20, hi=S.mat==='holz'?(vh?30:120):120;
     cands=[]; for(let h=lo;h<=hi;h+=2) cands.push(h); const key=S.mat; apply=(T,i,c)=>T[key].secs[i].h=c; }
   const ok=(r,i)=>!r.err&&r.checks.filter(k=>i===undefined?k.span!==undefined:k.span===i).every(k=>k.eta<=1);
@@ -1309,9 +1681,9 @@ function optimize(){
     }
   }
   if(!found) return toast('Kein ausreichender Querschnitt gefunden – Breite, Werkstoffklasse oder Profilreihe ändern.');
-  S.holz.secs=cur.holz.secs; S.beton.secs=cur.beton.secs; S.stahl.profs=cur.stahl.profs;
+  S.holz.secs=cur.holz.secs; S.glas.secs=cur.glas.secs; S.beton.secs=cur.beton.secs; S.stahl.profs=cur.stahl.profs;
   buildSec(); run();
-  const desc=S.mat==='stahl'?[...new Set(S.uni?[S.stahl.profs[0]]:S.stahl.profs)].join(', '):(S.uni?[S[S.mat].secs[0]]:S[S.mat].secs).map(s=>`${s.b}/${s.h}`).join(', ')+' cm';
+  const desc=S.mat==='glas'?(S.uni?[S.glas.secs[0]]:S.glas.secs).map(g=>S.glas.lage==='schwert'?`h = ${g.b} cm`:`${g.d1}${S.glas.aufbau==='vsg2'?' + '+g.d2:''} mm`).join(', '):S.mat==='stahl'?[...new Set(S.uni?[S.stahl.profs[0]]:S.stahl.profs)].join(', '):(S.uni?[S[S.mat].secs[0]]:S[S.mat].secs).map(s=>`${s.b}/${s.h}`).join(', ')+' cm';
   toast(`Querschnitt bemessen: ${desc} · η = ${f(R.etaMax)}`);
 }
 
@@ -1353,7 +1725,7 @@ function svgSystem(Rr){
   Object.values(grp).forEach(p=>{
     const xa=X(off[p.i]+p.a), top=y-hmax-30;
     o+=`<line x1="${xa}" y1="${top}" x2="${xa}" y2="${y-5}" stroke="${p.g?'#1a2330':'#d17a1f'}" stroke-width="2.2" marker-end="url(#${p.g?'ark':'arq'})"/>`;
-    o+=`<text x="${xa+5}" y="${top+4}" fill="#1a2330" font-weight="600">${[p.g?`G = ${f(p.g,1)}`:'',p.q?`Q = ${f(p.q,1)}`:''].filter(Boolean).join(' / ')} kN</text>`;
+    const re=xa>W-120; o+=`<text x="${re?xa-5:xa+5}" y="${top+(re?-9:4)}" ${re?'text-anchor="end" ':""}fill="#1a2330" font-weight="600">${[p.g?`G = ${f(p.g,1)}`:'',p.q?`Q = ${f(p.q,1)}`:''].filter(Boolean).join(' / ')} kN</text>`;
   });
   // Träger (Strichstärke ~ Querschnittshöhe)
   spans.forEach((s,i)=>{const hh=secs[i].h||secs[i].p.h; o+=`<line x1="${X(off[i])}" y1="${y}" x2="${X(off[i+1])}" y2="${y}" stroke="#1a2330" stroke-width="${(2.5+4*hh/hMax).toFixed(1)}"/>`;});
@@ -1460,6 +1832,19 @@ function svgDiag(Rr,{kMax,kMin,unit,flip,cMax,cMin,dec=2,name}){
 
 function svgSection(sec,rc,cnom){
   let o=`<svg viewBox="0 0 200 190" font-family="IBM Plex Mono,monospace" font-size="11">`;
+  if(sec.kind==='glas'){
+    const n=sec.ds.length, tot=sec.ds.reduce((a,x)=>a+x,0), col='#cfe6f2', st='#4a7f9a';
+    if(sec.sw_){ // hochkant: schmal und hoch, Dicken schematisch
+      const H=130, y=88-H/2; let x=78-(n*14+(n-1)*3)/2;
+      sec.ds.forEach((d,k)=>{const w=Math.max(6,14*d/Math.max(...sec.ds)); o+=`<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="${col}" stroke="${st}" stroke-width="1.2"/>`; x+=w; if(k<n-1){o+=`<line x1="${x+1.5}" y1="${y}" x2="${x+1.5}" y2="${y+H}" stroke="#777" stroke-width="1" stroke-dasharray="3 2"/>`; x+=3;}});
+      o+=`<text x="78" y="${y+H+15}" text-anchor="middle">${sec.ds.map(d=>f(d,0)).join(' + ')} mm</text><text x="${x+6}" y="92">h = ${f(sec.B/10,0)} cm</text>`;
+    } else {   // Plattenstreifen: breit und flach, Dicken schematisch überhöht
+      const W=120, x=85-W/2; let y=88-(n*16+(n-1)*4)/2;
+      sec.ds.forEach((d,k)=>{const t=Math.max(6,16*d/Math.max(...sec.ds)); o+=`<rect x="${x}" y="${y}" width="${W}" height="${t}" fill="${col}" stroke="${st}" stroke-width="1.2"/><text x="${x+W+4}" y="${y+t/2+4}">${f(d,0)}</text>`; y+=t; if(k<n-1){o+=`<line x1="${x}" y1="${y+2}" x2="${x+W}" y2="${y+2}" stroke="#777" stroke-width="1" stroke-dasharray="3 2"/>`; y+=4;}});
+      o+=`<text x="85" y="${y+16}" text-anchor="middle">b = ${f(sec.B/10,0)} cm · Σd = ${f(tot,0)} mm</text>${n>1?`<text x="85" y="${88-(n*16+(n-1)*4)/2-6}" text-anchor="middle" fill="#777">VSG, Folie gestrichelt</text>`:''}`;
+    }
+    return o+'</svg>';
+  }
   if(sec.kind==='holz'||sec.kind==='beton'){
     const s=130/Math.max(sec.b,sec.h), w=sec.b*s, h=sec.h*s, x=88-w/2, y=88-h/2;
     if(sec.kind==='holz'){
@@ -1475,6 +1860,11 @@ function svgSection(sec,rc,cnom){
     }
     const u=sec.kind==='holz'?'cm':'cm';
     o+=`<text x="88" y="${y+h+15}" text-anchor="middle">b = ${f(sec.b/10,0)} ${u}</text><text x="${x+w+5}" y="92">h = ${f(sec.h/10,0)}</text>`;
+  } else if(sec.p.shape!=='I'){
+    const p=sec.p, s=110/Math.max(p.h,p.b), h=p.h*s, b=p.b*s, x=78-b/2, y=88-h/2, t=Math.max(2,p.tw*s);
+    if(p.shape==='box') o+=`<path d="M${x+1.5*p.tw*s},${y} h${b-3*p.tw*s} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${1.5*p.tw*s},${1.5*p.tw*s} v${h-3*p.tw*s} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${-1.5*p.tw*s},${1.5*p.tw*s} h${-(b-3*p.tw*s)} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${-1.5*p.tw*s},${-1.5*p.tw*s} v${-(h-3*p.tw*s)} a${1.5*p.tw*s},${1.5*p.tw*s} 0 0 1 ${1.5*p.tw*s},${-1.5*p.tw*s}z M${x+t+p.tw*s},${y+t} h${b-2*t-2*p.tw*s} a${p.tw*s},${p.tw*s} 0 0 1 ${p.tw*s},${p.tw*s} v${h-2*t-2*p.tw*s} a${p.tw*s},${p.tw*s} 0 0 1 ${-p.tw*s},${p.tw*s} h${-(b-2*t-2*p.tw*s)} a${p.tw*s},${p.tw*s} 0 0 1 ${-p.tw*s},${-p.tw*s} v${-(h-2*t-2*p.tw*s)} a${p.tw*s},${p.tw*s} 0 0 1 ${p.tw*s},${-p.tw*s}z" fill="#dfe6ef" fill-rule="evenodd" stroke="#33445c" stroke-width="1.4"/><text x="78" y="92" text-anchor="middle">t = ${p.tw}</text>`;
+    else o+=`<rect x="${x}" y="${y}" width="${b}" height="${h}" fill="#c9d3df" stroke="#33445c" stroke-width="1.4"/><line x1="${x}" y1="${y}" x2="${x+b}" y2="${y+h}" stroke="#9aa8ba" stroke-width=".8"/><line x1="${x+b}" y1="${y}" x2="${x}" y2="${y+h}" stroke="#9aa8ba" stroke-width=".8"/>`;
+    o+=`<text x="78" y="${y+h+15}" text-anchor="middle">b = ${p.b} mm</text><text x="${x+b+5}" y="92">h = ${p.h}</text>`;
   } else {
     const p=sec.p, s=130/Math.max(p.h,p.b), h=p.h*s, b=p.b*s, tf=Math.max(2.5,p.tf*s), tw=Math.max(1.8,p.tw*s), x=88, y=88-h/2;
     o+=`<path d="M${x-b/2},${y} h${b} v${tf} h${-(b-tw)/2} v${h-2*tf} h${(b-tw)/2} v${tf} h${-b} v${-tf} h${(b-tw)/2} v${-(h-2*tf)} h${-(b-tw)/2}z" fill="#dfe6ef" stroke="#33445c" stroke-width="1.4"/>`;
@@ -1529,19 +1919,22 @@ function render(Rr){
   if(Rr.err){el.innerHTML=head+`<div class="err">⚠ ${Rr.err}</div>`;return;}
   const {spans,secs,items,gG,gQ,cat,reac,spanRes,checks,design,etaMax,gov}=Rr, n=spans.length, Lt=spans.reduce((s,x)=>s+x.L,0), kind=design.kind;
   const ok=etaMax<=1;
-  const norm={holz:'DIN EN 1995-1-1 + NA',stahl:'DIN EN 1993-1-1 + NA',beton:'DIN EN 1992-1-1 + NA'}[kind];
-  const matName={holz:`${S.holz.cls}`,stahl:`${S.stahl.grade}`,beton:`${S.beton.cls}, B500B`}[kind];
+  const norm={holz:'DIN EN 1995-1-1 + NA',stahl:'DIN EN 1993-1-1 + NA',beton:'DIN EN 1992-1-1 + NA',glas:'DIN 18008-1/-2'}[kind];
+  const matName={holz:`${S.holz.cls}`,stahl:`${S.stahl.grade}`,beton:`${S.beton.cls}, B500B`,glas:`${(GLASS[S.glas.art]||GLASS.ESG).n}${S.glas.aufbau==='vsg2'?', VSG':''}`}[kind];
   const uniSec=secs.every(s=>s.key===secs[0].key);
   let h=head;
   h+=`<div class="title"><h1>Durchlaufträger – ${n===1?'Einfeldträger':n+'-Feld-Träger'}</h1><div class="nm">${norm} · DIN EN 1990 / 1991</div></div>`;
   h+=`<div class="status ${ok?'ok':'bad'}"><div class="big">η = ${f(etaMax)}</div><div class="txt"><b>${ok?'Alle Nachweise erfüllt':'Nachweis nicht erfüllt'}</b><span>maßgebend: ${gov.name} (${gov.grp}) · ${matName}, ${uniSec?secs[0].label:'feldweise veränderlich'}</span></div></div>`;
 
+  // 1 System
+  h+=`<h2><span class="n">1</span> System</h2><div class="fig">${svgSystem(Rr)}</div>`;
   // Nachweisübersicht
   h+=`<h2><span class="n">◼</span> Nachweisübersicht</h2><div class="fig">${svgOverview(Rr)}</div>
   <div class="cap">Ausnutzung η je Nachweis, entlang der Trägerachse den Feldern bzw. Lagern zugeordnet. Details in den Abschnitten 7 und 8.</div>`;
-
-  // 1 System
-  h+=`<h2><span class="n">1</span> System</h2><div class="fig">${svgSystem(Rr)}</div>`;
+  { const art={}; checks.forEach(c=>{ const k=c.name.replace(/ (Feld \d+|[A-Z])$/,''); if(!art[k]||c.eta>art[k].eta) art[k]=c; });
+    h+=`<div class="tw"><table class="tb"><tr><th>Maßgebend je Nachweis</th><th class="r">vorhanden</th><th class="r">zulässig</th><th class="r">η</th><th></th></tr>`+
+      Object.values(art).map(c=>`<tr><td>${c.name}</td><td class="r">${c.val}</td><td class="r">${c.res}</td><td class="r m"><b>${f(c.eta)}</b></td><td>${c.eta<=1?'erfüllt':'<b style="color:var(--bad)">nicht erfüllt</b>'}</td></tr>`).join('')+`</table></div>`; }
+  h+=`<div class="cap"><b>Felder und Lager</b></div>`;
   h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>von–bis</th><th class="r">l [m]</th><th class="r">Kipplänge l<sub>k</sub> [m]</th><th>Querschnitt</th></tr>`+
      spans.map((s,i)=>`<tr><td>${i+1}${spanRes[i].cant?' (Kragarm)':''}</td><td>${NODE(i)}–${NODE(i+1)}</td><td class="r m">${f(s.L)}</td><td class="r m">${s.lk>0?f(s.lk):'gehalten'}</td><td>${secs[i].label}</td></tr>`).join('')+
      `<tr><td colspan="2"><b>Gesamt</b></td><td class="r m"><b>${f(Lt)}</b></td><td></td><td>Lager: ${S.sup.map((t,j)=>NODE(j)+' '+(t==='gelenkig'?'gelenkig':t==='eingespannt'?'eingespannt':'frei')).join(' · ')}</td></tr></table></div>`;
@@ -1554,9 +1947,17 @@ function render(Rr){
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th class="r">b / h [cm]</th><th class="r">A [cm²]</th><th class="r">W<sub>y</sub> [cm³]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">k<sub>h</sub></th><th class="r">g<sub>EG</sub> [kN/m]</th></tr>`+
       spanRes.map(r=>`<tr><td>${r.i+1}</td><td class="r m">${f(r.sec.b/10,0)} / ${f(r.sec.h/10,0)}</td><td class="r m">${f(r.sec.A/100,0)}</td><td class="r m">${f(r.sec.W/1000,0)}</td><td class="r m">${f(r.sec.I/1e4,0)}</td><td class="r m">${f(r.kh,3)}</td><td class="r m">${f(r.sec.sw,3)}</td></tr>`).join('')+`</table></div>`;
   } else if(kind==='stahl'){
-    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">1 bzw. 2 (angenommen)</b></div></div>`;
+    h+=`<div class="kv"><div><span>Stahlgüte</span><b>${S.stahl.grade}, f<sub>y</sub> = ${STEEL[S.stahl.grade].fy} N/mm²</b></div><div><span>E / G</span><b>210000 / 81000 N/mm²</b></div><div><span>γ<sub>M0</sub> / γ<sub>M1</sub></span><b>${f(design.gM0)} / ${f(design.gM1)}</b></div><div><span>Querschnittsklasse</span><b style="font-family:var(--sans)">${spanRes.some(r=>r.sec.p.shape==='box')?'QK '+[...new Set(spanRes.map(r=>r.qk))].join(' / ')+' (Hohlprofil nach c/t)':'1 bzw. 2 (angenommen)'}</b></div></div>`;
     h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>Profil</th><th class="r">h × b [mm]</th><th class="r">t<sub>w</sub> / t<sub>f</sub> [mm]</th><th class="r">I<sub>y</sub> [cm⁴]</th><th class="r">W<sub>pl,y</sub> [cm³]</th><th class="r">I<sub>z</sub> [cm⁴]</th><th class="r">I<sub>T</sub> [cm⁴]</th><th class="r">I<sub>w</sub> [cm⁶]</th></tr>`+
-      spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${f(p.tw,1)} / ${f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
+      spanRes.map(r=>{const p=r.sec.p;return `<tr><td>${r.i+1}</td><td>${p.n}</td><td class="r m">${p.h} × ${p.b}</td><td class="r m">${p.shape==='solid'?'–':p.shape==='box'?'t = '+f(p.tw,1):f(p.tw,1)+' / '+f(p.tf,1)}</td><td class="r m">${f(p.Iy,0)}</td><td class="r m">${f(p.Wpl,1)}</td><td class="r m">${f(p.Iz,1)}</td><td class="r m">${f(p.It,2)}</td><td class="r m">${f(p.Iw,0)}</td></tr>`;}).join('')+`</table></div>`;
+  } else if(kind==='glas'){
+    const g=design.g;
+    h+=`<div class="kv"><div><span>Glasart</span><b style="font-family:var(--sans)">${g.n}</b></div><div><span>f<sub>k</sub> / γ<sub>M</sub></span><b>${f(g.fk,0)} N/mm² / ${f(g.gM,1)}</b></div>
+      <div><span>Aufbau</span><b style="font-family:var(--sans)">${design.vsg?`VSG zweischichtig, Folie ${f(+S.glas.folie||0.76,2)} mm`:'einschichtig'}</b></div><div><span>Einbaulage</span><b style="font-family:var(--sans)">${design.swt?'Glasschwert (hochkant)':'Plattenstreifen'}</b></div>
+      <div><span>k<sub>mod</sub> (Q / nur G)</span><b>${g.kmod?f(design.kQg)+' / '+f(design.kGg):'– (vorgespannt)'}</b></div><div><span>k<sub>VSG</sub> · k<sub>Kante</sub></span><b>${f(design.kvsg)} · ${f(design.kk,1)}</b></div>
+      <div><span>E / ν / γ</span><b>70000 N/mm² / 0,22 / 25 kN/m³</b></div><div><span>R<sub>d</sub> (Q)</span><b>${f(design.RdQ,1)} N/mm²</b></div></div>`;
+    h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th class="r">${design.swt?'Höhe h':'Breite b'} [cm]</th><th class="r">Glasdicken [mm]</th><th class="r">I [cm⁴]</th><th class="r">W<sub>eff</sub> [cm³]</th><th class="r">g<sub>EG</sub> [kN/m]</th></tr>`+
+      spanRes.map(r=>`<tr><td>${r.i+1}</td><td class="r m">${f(r.sec.B/10,0)}</td><td class="r m">${r.sec.ds.map(x=>f(x,0)).join(' + ')}</td><td class="r m">${f(r.sec.I/1e4,2)}</td><td class="r m">${f(r.sec.W/1000,2)}</td><td class="r m">${f(r.sec.sw,3)}</td></tr>`).join('')+`</table></div>`;
   } else {
     const c=design.c;
     h+=`<div class="kv"><div><span>Beton</span><b>${S.beton.cls}</b></div><div><span>f<sub>cd</sub> = 0,85·f<sub>ck</sub>/1,5</span><b>${f(design.fcd)} N/mm²</b></div><div><span>f<sub>ctm</sub> / E<sub>cm</sub></span><b>${f(c.fctm,1)} / ${c.Ecm} N/mm²</b></div><div><span>Betonstahl / f<sub>yd</sub></span><b>B500B / ${f(design.fyd,1)} N/mm²</b></div><div><span>c<sub>nom</sub> / d<sub>1</sub></span><b>${f(S.beton.cnom,1)} / ${f(S.beton.d1,1)} cm</b></div><div><span>Steifigkeit</span><b style="font-family:var(--sans)">Zustand I (ungerissen)</b></div></div>`;
@@ -1571,17 +1972,18 @@ function render(Rr){
   const typN={gleich:'Gleichlast',trapez:'Trapezlast',einzel:'Einzellast',eg:'Eigengewicht'};
   h+=`<h2><span class="n">3</span> Einwirkungen (charakteristisch)</h2><div class="tw"><table class="tb"><tr><th>Feld</th><th>Lastfall</th><th>Art</th><th class="r">Wert</th><th class="r">a [m]</th><th class="r">c [m]</th><th>Herkunft</th></tr>`;
   [...items].sort((a,b)=>a.i-b.i||(a.lf>b.lf?1:-1)).forEach(t=>{
-    const val=t.pt?`${f(t.P)} kN`:(t.p1===t.p2?`${f(t.p1,t.typ==='eg'?3:2)} kN/m`:`${f(t.p1)} → ${f(t.p2)} kN/m`);
+    const val=t.pt?`${f(t.P)} kN`:t.ez?(t.q1===t.q2?`${f(t.q1)} kN/m² × ${f(t.ez)} m = ${f(t.p1)} kN/m`:`(${f(t.q1)} → ${f(t.q2)}) kN/m² × ${f(t.ez)} m = ${f(t.p1)} → ${f(t.p2)} kN/m`):(t.p1===t.p2?`${f(t.p1,t.typ==='eg'?3:2)} kN/m`:`${f(t.p1)} → ${f(t.p2)} kN/m`);
     h+=`<tr><td>${t.i+1}</td><td>${t.lf==='g'?'G – ständig':'Q – veränderlich'}</td><td>${typN[t.typ]}</td><td class="r m">${val}</td><td class="r m">${f(t.pt?t.a:t.x1)}</td><td class="r m">${t.pt?'–':f(t.x2-t.x1)}</td><td style="font-size:11.5px">${t.src?esc(t.src):(t.typ==='eg'?'automatisch':'Eingabe')}</td></tr>`;
   });
-  h+=`</table></div><div class="kv"><div><span>Veränderliche Last</span><b style="font-family:var(--sans)">${cat.n}</b></div><div><span>ψ<sub>2</sub></span><b>${f(cat.psi2,1)}</b></div>${kind==='holz'?`<div><span>KLED q</span><b style="font-family:var(--sans)">${KLED[cat.kled]}</b></div>`:''}</div>`;
+  h+=`</table></div><div class="kv"><div><span>Veränderliche Last</span><b style="font-family:var(--sans)">${cat.n}</b></div><div><span>ψ<sub>2</sub></span><b>${f(cat.psi2,1)}</b></div>${kind==='holz'||kind==='glas'?`<div><span>Lastdauer q</span><b style="font-family:var(--sans)">${KLED[cat.kled]}</b></div>`:''}</div>`;
 
   // 4 Kombinationen
   h+=`<h2><span class="n">4</span> Lastkombinationen</h2><div class="formula">GZT  (DIN EN 1990, 6.10):   E<sub>d</sub> = ${f(gG)} · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (Q<sub>k</sub> feldweise ungünstig)
-       Auflager min:          E<sub>d</sub> = 1,00 · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (abhebend)${kind==='holz'?`
+       Auflager min:          E<sub>d</sub> = 1,00 · G<sub>k</sub> + ${f(gQ)} · Q<sub>k</sub>   (abhebend)${kind==='glas'&&design.g.kmod?`
+       zusätzlich nur G:      E<sub>d</sub> = ${f(gG)} · G<sub>k</sub>   mit k<sub>mod</sub> = ${f(design.kGg)} (ständig)`:''}${kind==='holz'?`
        zusätzlich nur G:      E<sub>d</sub> = ${f(gG)} · G<sub>k</sub>   mit k<sub>mod</sub> = ${f(design.kG)} (ständig)`:''}
 GZG  ${kind==='holz'?`w<sub>inst</sub> = w<sub>G</sub> + w<sub>Q</sub>
-       w<sub>fin</sub>  = w<sub>G</sub>·(1+k<sub>def</sub>) + w<sub>Q</sub>·(1+ψ<sub>2</sub>·k<sub>def</sub>)`:kind==='stahl'?`w<sub>k</sub> = w<sub>G</sub> + w<sub>Q</sub>   (charakteristisch)`:`Begrenzung der Biegeschlankheit l/d (DIN EN 1992-1-1, 7.4.2 + NA)`}</div>
+       w<sub>fin</sub>  = w<sub>G</sub>·(1+k<sub>def</sub>) + w<sub>Q</sub>·(1+ψ<sub>2</sub>·k<sub>def</sub>)`:kind==='stahl'||kind==='glas'?`w<sub>k</sub> = w<sub>G</sub> + w<sub>Q</sub>   (charakteristisch${kind==='glas'?', VSG ohne Schubverbund':''})`:`Begrenzung der Biegeschlankheit l/d (DIN EN 1992-1-1, 7.4.2 + NA)`}</div>
   <div class="cap">Die Umhüllenden ergeben sich aus der Überlagerung aller ${2**n} feldweisen Laststellungen der veränderlichen Last.</div>`;
 
   // 5 Schnittgrößen
@@ -1605,6 +2007,9 @@ GZG  ${kind==='holz'?`w<sub>inst</sub> = w<sub>G</sub> + w<sub>Q</sub>
   if(kind==='holz') h+=`<div class="formula">f<sub>m,d</sub> = k<sub>mod</sub>·k<sub>h</sub>·f<sub>m,k</sub>/γ<sub>M</sub>        τ<sub>d</sub> = 1,5·V<sub>Ed</sub>/(k<sub>cr</sub>·b·h),  k<sub>cr</sub> = ${f(design.kcr)}
 Kippen (6.3.3): σ<sub>m,crit</sub> = 0,78·b²·E<sub>0,05</sub>/(h·l<sub>ef</sub>),  λ<sub>rel,m</sub> = √(f<sub>m,k</sub>/σ<sub>m,crit</sub>),  σ<sub>m,d</sub> ≤ k<sub>crit</sub>·f<sub>m,d</sub>
                 l<sub>ef</sub> = l<sub>k</sub> ${S.kipp.pos==='oben'?'+ 2·h (Last am Druckrand)':S.kipp.pos==='unten'?'− 0,5·h (Last am Zugrand)':'(Last in Schwerachse)'}</div>`;
+  else if(kind==='glas') h+=`<div class="formula">R<sub>d</sub> = k<sub>mod</sub>·k<sub>c</sub>·k<sub>VSG</sub>·f<sub>k</sub>/γ<sub>M</sub>   (k<sub>mod</sub> nur Floatglas; vorgespannt: k<sub>mod</sub> = 1)
+σ<sub>Ed</sub> = M<sub>Ed</sub>/W<sub>eff</sub>,  ${design.swt?'Glasschwert: W<sub>eff</sub> = Σd·h²/6':'Plattenstreifen ohne Schubverbund: W<sub>eff</sub> = b·Σd<sub>i</sub>³/(6·d<sub>max</sub>)'}${design.swt?`
+Kippen: σ<sub>Ed,II</sub> = σ<sub>Ed</sub>/(1 − M<sub>Ed</sub>/M<sub>cr</sub>),  M<sub>cr</sub> mit I<sub>z</sub> = h·Σd<sub>i</sub>³/12, I<sub>T</sub> = h·Σd<sub>i</sub>³/3, z<sub>g</sub> = ${S.kipp.pos==='oben'?'+h/2':S.kipp.pos==='unten'?'−h/2':'0'}`:''}</div>`;
   else if(kind==='stahl') h+=`<div class="formula">M<sub>pl,Rd</sub> = W<sub>pl,y</sub>·f<sub>y</sub>/γ<sub>M0</sub>        V<sub>pl,Rd</sub> = A<sub>v,z</sub>·f<sub>y</sub>/(√3·γ<sub>M0</sub>)
 BDK (6.3.2.3): M<sub>cr</sub> = C<sub>1</sub>·π²EI<sub>z</sub>/L²·[√(I<sub>w</sub>/I<sub>z</sub> + L²GI<sub>T</sub>/(π²EI<sub>z</sub>) + (C<sub>2</sub>z<sub>g</sub>)²) − C<sub>2</sub>z<sub>g</sub>]
                M<sub>b,Rd</sub> = χ<sub>LT</sub>·W<sub>pl,y</sub>·f<sub>y</sub>/γ<sub>M1</sub>,  z<sub>g</sub> = ${S.kipp.pos==='oben'?'+h/2 (Obergurt)':S.kipp.pos==='unten'?'−h/2 (Untergurt)':'0'},  C<sub>2</sub> = 0,45</div>`;
@@ -1630,7 +2035,9 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
   h+=`<ul class="notes"><b>Annahmen und Hinweise</b>
     <li>Linear-elastische Berechnung nach dem Weggrößenverfahren, feldweise konstante Biegesteifigkeit, Schubverformungen vernachlässigt.</li>
     ${kind==='holz'?`<li>Kippen nach EC 5, 6.3.3 mit l<sub>ef</sub> = l<sub>k</sub> (β = 1,0, auf der sicheren Seite) zuzüglich Lastangriffszuschlag; Kippnachweis mit dem Betrag des größten Moments im Feld.</li><li>Auflagerpressung nach 6.1.5 mit k<sub>c,90</sub> = 1,5 (VH) bzw. 1,75 (BSH) für Einzelauflager (l<sub>A</sub> ≤ 400 mm, Lastabstand ≥ 2h), l<sub>ef</sub> = l<sub>A</sub> + 30 mm je freiem Überstand; Schub mit k<sub>cr</sub> = 0,67. Ausklinkungen und Schwächungen gesondert.</li>`:''}
+    ${kind==='stahl'&&secs.some(x=>x.p.shape!=='I')?`<li>Quadrat- und Rechteckrohre QRo/RRo (EN 10210, warmgefertigt, r<sub>a</sub> = 1,5t, Biegung um die starke Achse) und Quadratstahl (EN 10059) sind wegen ihrer hohen Torsionssteifigkeit nicht kippgefährdet (EC 3, 6.3.2.1; Rechteckrohre hier mit h/b ≤ 3); Biegedrillknicken wird für diese Profile nicht nachgewiesen. Hohlprofile: Querschnittsklasse aus c/t von Druckgurt und Steg, bei Klasse 3 mit W<sub>el</sub>.</li>`:''}
     ${kind==='stahl'?`<li>Biegedrillknicken nach EC 3, 6.3.2.3 (gewalzte I-Profile). C<sub>1</sub> näherungsweise aus der Momenten-Umhüllenden an den Viertelspunkten (≤ 2,5), bei Kragarmen C<sub>1</sub> = 1,0 mit L = 2·l<sub>k</sub>. Gabellagerung an den Halterungspunkten vorausgesetzt.</li><li>M–V-Interaktion vereinfacht über Abminderung des gesamten plastischen Moments; Profilwerte gerundet, vor Verwendung mit Profiltabelle abgleichen.</li>`:''}
+    ${kind==='glas'?`<li>Glas nach DIN 18008-1/-2: f<sub>k</sub> = 45 (Float), 70 (TVG), 120 N/mm² (ESG); γ<sub>M</sub> = 1,8 (Float) bzw. 1,5 (vorgespannt); k<sub>mod</sub> für Floatglas 0,25 ständig / 0,40 mittel / 0,70 kurz; bei VSG Erhöhung um 10 %. Bei Scheibenbeanspruchung (Glasschwert) aus vorgespanntem Glas Kantenfestigkeit mit 80 % angesetzt.</li><li>VSG ohne Schubverbund der Folie (auf der sicheren Seite, DIN 18008-1): die Scheiben tragen anteilig nach ihrer Steifigkeit. Resttragfähigkeit, Bruch einer Scheibe, Punkthalter, Klemmungen, Bohrungen und Auflagerdetails sind gesondert nachzuweisen.</li>${S.glas.lage==='schwert'?'<li>Kippen des Glasschwerts vereinfacht über die Verzweigungslast M<sub>cr</sub> und Spannungsvergrößerung 1/(1 − M<sub>Ed</sub>/M<sub>cr</sub>); ein genauer Nachweis nach Theorie II. Ordnung mit Vorverformungen wird empfohlen.</li>':''}`:''}
     ${kind==='beton'?`<li>Schnittgrößen linear-elastisch ohne Umlagerung, Steifigkeit im Zustand I; Bemessung mit Parabel-Rechteck-Diagramm (≤ C50/60), cot θ = 1,2 vereinfacht nach NA.</li><li>Verformungsnachweis über die Biegeschlankheit; ausgewiesene Durchbiegungen im Zustand I sind nur informativ (Kriechen und Rissbildung nicht erfasst). Rissbreiten, Mindestbewehrung zur Rissbreitenbegrenzung und Konstruktionsregeln gesondert.</li>`:''}
     <li>Lastannahmen, Lagerausbildung und Weiterleitung der Auflagerkräfte sind vom Tragwerksplaner zu prüfen.</li></ul>`;
   h+=`<div class="foot"><span>DLT Durchlaufträger · ${esc(S.pos)}</span><span>Programm: ${APP_FILE} (Version ${APP_VERSION})</span><span>${today}</span></div>`;
@@ -1638,7 +2045,7 @@ Kippen (5.9): l<sub>0t</sub>/b ≤ 50/(h/b)<sup>1/3</sup> und h/b ≤ 2,5</div>`
 }
 
 (()=>{const hd=document.querySelector('.app'),f=()=>document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(hd);else addEventListener('resize',f);})();
-buildStatic(); bindTake(); showVersion(); run(); savedSnap=snap(); updateFileUI();
+buildStatic(); bindTake(); bindPvTake(); bindVer(); showVersion(); run(); savedSnap=snap(); updateFileUI();
 if(inFrame()) $('#bPrint').classList.add('hidden');   // Druckdialog ist in eingebetteten Ansichten gesperrt
 if(window.parent!==window) setTimeout(()=>pvPost({type:'pv-ready',module:'dlt'}),0);
 </script>

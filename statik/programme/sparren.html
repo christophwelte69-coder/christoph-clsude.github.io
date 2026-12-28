@@ -814,12 +814,27 @@ window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.pa
 window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||m.type!=='pv-report')return;pvPost({type:'pv-report-start'});
   setTimeout(()=>makePDF(true).then(pdf=>pvPost({type:'pv-report',pdf}),err=>pvPost({type:'pv-report',error:String(err&&err.message||err)})),200)});
 if(window.parent!==window){const pvReady=()=>setTimeout(()=>pvPost({type:'pv-ready'}),0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvReady);else pvReady();}
+/* ---------- Lastexport LASTEN-1 (Auflagerkräfte je Sparren für die anderen Programme) ---------- */
+function lastenExport(s){
+  try{
+    const R=evaluate(s), e=+s.e||0;
+    return {format:'LASTEN-1',programm:'Sparren',e,
+      info:'Auflagerkräfte je Sparren, charakteristisch: N = A_v (nach unten positiv), Hy = A_h (positiv Richtung First); je m Pfette = Wert / e',
+      punkte:R.reac.map(r=>({name:'Auflager '+supL(r.k),info:'e = '+e+' m',lastfaelle:[
+        {name:'g',einw:'G',alt:'',N:r.cs.g.Av,Hy:r.cs.g.Ah,Hz:0,My:0,Mz:0},
+        {name:'s',einw:'S',alt:'',N:r.cs.s.Av,Hy:r.cs.s.Ah,Hz:0,My:0,Mz:0},
+        {name:'w Druck',einw:'W',alt:'W',N:r.cs.wd.Av,Hy:r.cs.wd.Ah,Hz:0,My:0,Mz:0},
+        {name:'w Sog',einw:'W',alt:'W',N:r.cs.ws.Av,Hy:r.cs.ws.Ah,Hz:0,My:0,Mz:0}]}))};
+  }catch(err){console.error(err);return null}
+}
 /* ---------- Positionsdatei (für die Statik-Projektverwaltung) ---------- */
 async function saveJSON(){
   const fname=('Pos_'+(st.proj.pos||'Sparren')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').slice(0,80)+'.sparren.json';
   let pv=null;try{pv=svgVorschau(sysFig(evaluate(st),st),document.getElementById('paper'))}catch(e){}
-  if(pvHost){pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv})});toast('In der Position gespeichert');return}
-  const blob=new Blob([JSON.stringify(Object.assign({},st,{_vorschau:pv}),null,1)],{type:'application/json'});
+  const lasten=lastenExport(st);
+  if(pvHost){let ex={};try{const R=evaluate(st);if(R&&R.gov&&isFinite(R.gov.eta))ex={_eta:+R.gov.eta.toFixed(3),_etaText:R.gov.txt+' · '+st.mat+' '+st.b+'/'+st.h,_out:lasten?lasten.punkte.map(q=>q.name+': G '+f(q.lastfaelle[0].N,2)+' / S '+f(q.lastfaelle[1].N,2)+' kN').join(' · '):''}}catch(e){}
+    pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv,_lasten:lasten},ex)});toast('In der Position gespeichert');return}
+  const blob=new Blob([JSON.stringify(Object.assign({},st,{_vorschau:pv,_lasten:lasten}),null,1)],{type:'application/json'});
   const dl=await dlP;
   if(dl){try{await dl.save({filename:fname,data:blob});toast('Gespeichert: '+fname)}catch(e){toast(e&&e.code==='declined'?'Speichern abgebrochen':'Speichern hier nicht möglich.')}return}
   if(!framed&&window.showSaveFilePicker){try{const h=await window.showSaveFilePicker({suggestedName:fname,types:[{description:'Sparren-Position',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('Gespeichert: '+h.name);return}catch(e){if(e&&e.name==='AbortError'){toast('Speichern abgebrochen');return}}}
@@ -828,7 +843,7 @@ async function saveJSON(){
 }
 function loadData(s){
   if(!s||s.v!==1||!s.proj){toast('Das ist keine Datei der Sparrenstatik.');return false}
-  delete s._vorschau;st=Object.assign(clone(DEF),s);renderSpans();renderG();fillStatic();save();render();return true
+  delete s._vorschau;delete s._lasten;st=Object.assign(clone(DEF),s);renderSpans();renderG();fillStatic();save();render();return true
 }
 const loadIn=document.getElementById('loadIn');
 document.getElementById('saveBtn').addEventListener('click',saveJSON);
