@@ -1670,9 +1670,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=10;
+var APP_VERSION=11;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [11,'29.12.2026','Siegerbild korrigiert: Die Blöcke auf dem Treppchen haben jetzt die richtige Höhe. Der 1. Platz ist am höchsten, der 2. etwas niedriger, aber höher als der 3.'],
  [10,'29.12.2026','Siegerbild als JPEG: In jeder Olympiade und in der Gesamtwertung gibt es den Knopf „Siegerbild“. Es entsteht ein Treppchen mit dem 1. Platz in der Mitte, dem 2. links und dem 3. rechts, darunter die weiteren Plätze. Das Bild lässt sich speichern oder teilen'],
  [9,'28.12.2026','Spielerstatistik: Tippt man in einer Rangliste oder im Medaillenspiegel auf einen Namen, öffnet sich die Statistik des Spielers über alle Olympiaden: Übersicht, Platzverteilung, Verlauf, Form, Serien, Rekorde, Ergebnisse je Spielart, Bilanz gegen jeden Mitspieler und alle Olympiaden mit Platzierung'],
  [8,'28.12.2026','Korrekturfaktor 2 zeigt jetzt die Rechnung: Tabelle „So entstehen die Ausgleichspunkte“ mit Spieler, verpasstem Spiel, Mitspielern, Rechnung (Mitspieler + 1) ÷ 2 × Faktor und Summe – in jeder Olympiade und, bei globaler Einstellung, für alle Olympiaden unter den Gesamtwertungen'],
@@ -1870,7 +1871,7 @@ function drawPodiumPic(o){
   c.fillStyle='rgba(255,255,255,.82)';c.font='500 36px '+FONT;
   var sub=o.sub;while(c.measureText(sub).width>W-160&&sub.length>10)sub=sub.slice(0,-2);c.fillText(sub,W/2,322);
   // Podest
-  var base=1080,bw=300,gap=8,cx=[W/2-bw-gap,W/2,W/2+bw+gap],hh=[300,390,230],order=[1,0,2];
+  var base=1080,bw=300,gap=8,cx=[W/2-bw-gap,W/2,W/2+bw+gap],hh=[390,300,230],order=[1,0,2];
   var pal=[
     {a:'#ffe48a',b:'#d9a21b',t:'#7a5200'},
     {a:'#eef1f4',b:'#a4adb6',t:'#4b535b'},
