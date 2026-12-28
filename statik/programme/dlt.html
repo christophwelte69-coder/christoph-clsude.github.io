@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DLT Durchlaufträger v11</title>
+<title>DLT Durchlaufträger v12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -174,6 +174,11 @@ h3{font-size:12px;margin:14px 0 6px;color:#33445c;text-transform:uppercase;lette
 .mgrid2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .mgrid2 label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 @media (max-width:560px){.mgrid2{grid-template-columns:1fr}}
+.fsel{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.fsel .fbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fsel .fbox label{display:inline-flex;flex-direction:row;white-space:nowrap;align-items:center;gap:5px;border:1px solid #bcc7d5;border-radius:14px;padding:4px 10px;background:#fff;color:var(--ink);font-size:12.5px;cursor:pointer}
+.fsel .fbox label.on{border-color:var(--accent);background:var(--accentS)}
+.fsel .fbox label.all{font-weight:600}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mgrid label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 @media (max-width:560px){.mgrid{grid-template-columns:1fr 1fr}}
@@ -356,7 +361,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
         <div class="tw"><table class="tb" id="lmReac"></table></div>
         <div class="mstep"><span class="no">3</span> Lastangriff in dieser Position</div>
         <div class="mgrid">
-          <label>Feld<select id="lmSpan"></select></label>
+          <div class="fsel" id="lmSpans"><span class="fl">Auf Feld(er)</span><div class="fbox"></div></div>
           <label>Lastart<select id="lmTyp"><option value="einzel">Einzellast [kN]</option><option value="gleich">Streckenlast = A / e [kN/m]</option></select></label>
           <label>a [m]<input type="number" id="lmA" step="0.05" min="0" value="0"></label>
           <label class="lmLine">c [m]<input type="number" id="lmC" step="0.05" min="0" placeholder="bis Ende"></label>
@@ -920,7 +925,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=11;
+const APP_VERSION=12;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1071,8 +1076,8 @@ function storePosition(st,r,file){
 }
 let take={src:null,lager:null,extra:[]};
 function openTake(){
-  take={src:null,lager:null,extra:take.extra||[]};
-  $('#lmSpan').innerHTML=S.spans.map((s,i)=>`<option value="${i}">Feld ${i+1} (${f(+s.L)} m)</option>`).join('');
+  take={src:null,lager:null,extra:take.extra||[],spans:take.spans};
+  fillSpans();
   renderPosList(); $('#lmSrc').classList.add('hidden'); updTake();
   $('#lmod').classList.remove('hidden');
   $('#lmPv').classList.toggle('hidden',!pvHost); $('#lmLocal').classList.toggle('hidden',!!pvHost);
@@ -1141,23 +1146,44 @@ function pickSrc(p){
   if(ok.length){ const best=p.reac.reduce((a,b)=>(b.G+b.Qp)>(a.G+a.Qp)?b:a); $(`#lmReac tr[data-rk="${p.reac.indexOf(best)}"]`).click(); }
   $('#lmSrc').classList.remove('hidden'); updTake();
 }
+// Feldauswahl: einzelne, mehrere oder alle Felder
+function fillSpans(){
+  const n=S.spans.length, prev=take.spans||[0];
+  $('#lmSpans .fbox').innerHTML=(n>1?`<label class="all"><input type="checkbox" data-fa="1"> alle Felder</label>`:'')+
+    S.spans.map((s,i)=>`<label><input type="checkbox" data-fs="${i}" ${prev.includes(i)?'checked':''}> Feld ${i+1} <span style="color:var(--muted)">(${f(+s.L)} m)</span></label>`).join('');
+  $$('#lmSpans [data-fs]').forEach(c=>c.addEventListener('change',()=>{syncSpans();updTake();}));
+  const all=$('#lmSpans [data-fa]'); if(all) all.addEventListener('change',()=>{$$('#lmSpans [data-fs]').forEach(c=>c.checked=all.checked); syncSpans(); updTake();});
+  syncSpans();
+}
+function syncSpans(){
+  const cs=$$('#lmSpans [data-fs]'), sel=cs.filter(c=>c.checked).map(c=>+c.dataset.fs), all=$('#lmSpans [data-fa]');
+  take.spans=sel; if(all){ all.checked=sel.length===cs.length; all.indeterminate=sel.length>0&&sel.length<cs.length; all.parentElement.classList.toggle('on',all.checked); }
+  cs.forEach(c=>c.parentElement.classList.toggle('on',c.checked));
+}
+const selSpans=()=>(take.spans||[]).filter(i=>i<S.spans.length);
 function takeLoads(){
   const L=take.lager, p=take.src; if(!L||!p) return [];
-  const typ=$('#lmTyp').value, span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
+  const typ=$('#lmTyp').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
   const e=Math.max(parseFloat($('#lmE').value)||1,0.01), c=$('#lmC').value;
   const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, ${/^(auflager|lager)/i.test(L.lager)?L.lager:'Lager '+L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
   const out=[];
-  if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
-  if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+  selSpans().forEach(span=>{
+    if(a>+S.spans[span].L) return;   // Lastbeginn außerhalb dieses Feldes
+    if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+    if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
+  });
   return out;
 }
 function updTake(){
   $$('.lmLine').forEach(x=>x.classList.toggle('hidden',$('#lmTyp').value==='einzel'));
   const ls=takeLoads(), u=$('#lmTyp').value==='einzel'?'kN':'kN/m';
   $('#lmOk').disabled=!ls.length;
-  const span=+$('#lmSpan').value, a=parseFloat($('#lmA').value)||0, L=S.spans[span]?+S.spans[span].L:0;
-  const warn=a>L?` <span style="color:var(--bad)">⚠ a liegt außerhalb des Feldes (l = ${f(L)} m)</span>`:'';
-  $('#lmPrev').innerHTML=ls.length?('Übernahme in Feld '+(span+1)+':<br>'+ls.map(l=>`${l.lf==='g'?'g / G ständig     ':'q / Q veränderlich'} = ${f(l.p1)} ${u}`).join('<br>')+warn):'Bitte ein Lager mit Auflagerkraft wählen.';
+  const sp=selSpans(), a=parseFloat($('#lmA').value)||0, out=sp.filter(i=>a>+S.spans[i].L);
+  const ok=sp.filter(i=>!out.includes(i));
+  const warn=out.length?`<br><span style="color:var(--bad)">⚠ a = ${f(a)} m liegt außerhalb von Feld ${out.map(i=>i+1).join(', ')} – dort keine Übernahme</span>`:'';
+  const one=ls.filter(l=>l.span===ok[0]);
+  $('#lmPrev').innerHTML=!take.lager?'Bitte ein Lager mit Auflagerkraft wählen.':!sp.length?'<span style="color:var(--bad)">Bitte mindestens ein Feld wählen.</span>':
+    (ls.length?`Übernahme in ${ok.length===S.spans.length&&ok.length>1?'alle Felder':'Feld '+ok.map(i=>i+1).join(', ')}${ok.length>1?' (je Feld)':''}:<br>`+one.map(l=>`${l.lf==='g'?'g / G ständig     ':'q / Q veränderlich'} = ${f(l.p1)} ${u}`).join('<br>'):'Keine Übernahme möglich.')+warn;
 }
 // ---- Tolerante Suche nach Positionen in beliebigen JSON-Dateien (DLT, Projektverwaltung, andere Programme) ----
 const num=v=>{ if(typeof v==='number') return isFinite(v)?v:NaN; if(typeof v==='string'){ const t=v.trim().replace(/\s/g,'').replace(',','.'); return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(t)?parseFloat(t):NaN; } return NaN; };
@@ -1262,17 +1288,19 @@ function choose(title,items){ return new Promise(res=>{
 function applyTake(){
   const ls=takeLoads(); if(!ls.length) return;
   S.loads.push(...ls); buildLoads(); schedule(); closeTake();
-  toast(`${ls.length} Last${ls.length>1?'en':''} aus ${take.src.pos}, Lager ${take.lager.lager} übernommen.`);
+  const nf=new Set(ls.map(l=>l.span)).size;
+  toast(`${ls.length} Last${ls.length>1?'en':''} aus ${take.src.pos}, ${take.lager.lager} in ${nf} Feld${nf>1?'er':''} übernommen.`);
 }
 function bindTake(){
   $('#lmClose').onclick=closeTake; $('#lmCancel').onclick=closeTake; $('#lmOk').onclick=applyTake; $('#lmFile').onclick=loadSrcFiles;
   $('#lmod').addEventListener('click',e=>{ if(e.target.id==='lmod') closeTake(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#lmod').classList.contains('hidden')) closeTake(); });
-  ['#lmSpan','#lmTyp','#lmA','#lmC','#lmE','#lmF'].forEach(id=>{ $(id).addEventListener('input',updTake); $(id).addEventListener('change',updTake); });
+  ['#lmTyp','#lmA','#lmC','#lmE','#lmF'].forEach(id=>{ $(id).addEventListener('input',updTake); $(id).addEventListener('change',updTake); });
 }
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [12,'28.12.2026','Lastübernahme: Auswahl der Felder (einzelne, mehrere oder alle Felder)'],
   [11,'28.12.2026','Werkstoff Glas nach DIN 18008: Float/TVG/ESG, einschichtig oder VSG zweischichtig (ohne Schubverbund), Plattenstreifen oder Glasschwert mit Kippnachweis; Querschnitt bemessen über Glasdicke bzw. Schwerthöhe'],
   [10,'27.12.2026','Lasteingabe mit Lasteinzugsbreite e: Flächenlast in kN/m² × e = Streckenlast, Umrechnung in Eingabe und Ausdruck'],
   [9,'27.12.2026','Stahl: Profilreihe Rechteckrohr RRo (EN 10210), Querschnittsklasse für Gurt und Steg getrennt'],
