@@ -1524,9 +1524,6 @@ async function buildReport(host) {
   blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Querschnitt')}</div><div style="font-size:8.4pt;color:#333">${esc(matText(r))} · Biegung mit Längskraft und Querkraft · ${r.mat === 'rc' ? 'DIN EN 1992-1-1/NA' : r.mat === 'timber' ? 'DIN EN 1995-1-1/NA' : 'DIN EN 1993-1-1/NA'}</div>`));
   const rows = r.checks.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="l">${esc(c.ref)}</td><td>${c.info && !c.eta ? '' : fmt(Math.min(c.eta, 9.99), 2)}</td><td class="${c.info ? 'og' : c.eta <= 1 + 1e-9 ? 'gn' : 'rd'}">${stTxt(c)}</td></tr>`).join('');
   const ok = r.etaMax <= 1 + 1e-9 && !r.err.length;
-  blocks.push(blk(H1('1', 'Nachweisübersicht', `max η = ${fmt(Math.min(r.etaMax, 9.99), 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th>Status</th></tr>${rows}</table>`,
-    `<div class="rres ${ok ? 'ok' : 'bad'}">${ok ? 'Alle Nachweise erfüllt.' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`, `<div class="rhero">${heroText(r)}</div>`,
-    r.err.map(t => `<div class="rnote">✕ ${esc(t)}</div>`).join('') + r.warn.map(t => `<div class="rnote">⚠ ${esc(t)}</div>`).join('')));
   // 2 Querschnitt
   const sI = await svgImg(secSvg(m, r, { pal: PALR, fs: 13 }), 85);
   const kv = [];
@@ -1536,7 +1533,12 @@ async function buildReport(host) {
       ...(g.sh === 'circ' ? [['Achsabstand d₁', fmt(+m.rc.d1, 1) + ' cm']] : [['Achsabstände d₁ / d₂', `${fmt(+m.rc.d1, 1)} / ${fmt(+m.rc.d2, 1)} cm`]]), ['c_nom', fmt(+m.rc.cnom, 1) + ' cm'], ['Bauteil', m.rc.member === 'column' ? 'Druckglied' : 'Biegebauteil']); }
   else if (r.mat === 'timber') { const M = r.M; kv.push(['Festigkeitsklasse', `${m.timber.grade} (${M.t === 'VH' ? 'Vollholz' : 'Brettschichtholz'})`], ['f_m,k / f_t,0,k / f_c,0,k / f_v,k', `${fmt(M.fm, 1)} / ${fmt(M.ft, 1)} / ${fmt(M.fc, 1)} / ${fmt(M.fv, 1)} N/mm²`], ['Nutzungsklasse / γ_M', `${m.timber.nkl} / ${fmt(+m.timber.gM, 2)}`], ['A / W', `${fmt(r.g.A * 1e4, 1)} cm² / ${fmt(r.g.W * 1e6, 1)} cm³`], ['k_h Biegung / Zug, k_cr', `${fmt(r.kh, 3)} / ${fmt(r.khT, 3)}, ${fmt(r.kcr, 3)}`]); }
   else { const G = r.G; kv.push(['Profil / Stahlsorte', `${G.name} / ${m.steel.grade}, f_y = ${fmt(r.fy, 0)} N/mm², γ_M0 = ${fmt(+m.steel.gM0, 2)}`], ['A / I_y', `${fmt(G.A * 1e4, 2)} cm² / ${fmt(G.I * 1e8, 0)} cm⁴`], ['W_el,y / W_pl,y / A_v,z', `${fmt(G.Wel * 1e6, 1)} / ${fmt(G.Wpl * 1e6, 1)} cm³ / ${fmt(G.Av * 1e4, 2)} cm²`], ['N_pl,Rd / M_pl,Rd / V_pl,Rd', `${fmt(r.Npl, 1)} kN / ${fmt(r.Mpl, 2)} kNm / ${fmt(r.Vpl, 1)} kN`]); }
-  blocks.push(blk(H1('2', 'Querschnitt und Baustoffe'), sI, rkv(kv)));
+  blocks.push(blk(H1('1', 'Querschnitt'), sI));
+  // Nachweisübersicht direkt unter dem Systembild
+  blocks.push(blk(H1('2', 'Nachweisübersicht', `max η = ${fmt(Math.min(r.etaMax, 9.99), 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${ok ? 'ok' : 'bad'}">${ok ? 'Alle Nachweise erfüllt.' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`, `<div class="rhero">${heroText(r)}</div>`,
+    r.err.map(t => `<div class="rnote">✕ ${esc(t)}</div>`).join('') + r.warn.map(t => `<div class="rnote">⚠ ${esc(t)}</div>`).join('')));
+  blocks.push(blk('<div class="rcap" style="margin-top:0">Querschnittswerte und Baustoffe</div>', rkv(kv)));
   const so = r.mat === 'steel' ? m.steel : r.mat === 'timber' ? m.timber : null;
   if (so && so.stab.on) { const stI = await svgImg(stabSvg(so, r.mat, PALR).replace(/ data-k="[^"]*" tabindex="0" role="button" aria-label="[^"]*"/g, ''), 40);
     blocks.push(blk(H2('2.1', 'System für die Stabilität', 'Gabellagerung an den Enden'), stI)); }

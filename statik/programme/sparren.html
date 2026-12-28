@@ -683,7 +683,7 @@ function render(){
   </section>
 
   <section class="sec"><h2><span class="no">8</span>Querschnittsvorschlag<span class="rt">Breite ${R.b} cm, Höhe variiert</span></h2>
-    <div class="tw"><table><thead><tr><th class="n">b / h [cm]</th><th class="n">η max</th><th>maßgebend</th></tr></thead><tbody>${optRows}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th class="n">b / h [cm]</th><th class="n">η max</th><th style="text-transform:none">maßgebend</th></tr></thead><tbody>${optRows}</tbody></table></div>
     <p class="formula" style="margin:6px 0 0">${first?`Kleinste ausreichende Höhe bei b = ${R.b} cm: h = ${first} cm.`+(first!==R.h?` <button type="button" class="btn" id="applyH" data-h="${first}" style="margin-left:8px">${R.b}/${first} übernehmen</button>`:''):`Bei b = ${R.b} cm reicht keine Höhe bis 32 cm. Breite erhöhen oder Spannweite verkürzen.`}</p>
   </section>
 

@@ -6,84 +6,84 @@
    "id": "sparren",
    "name": "Sparrenstatik",
    "file": "sparren.html",
-   "v": "49e11c60ec7f",
-   "size": 72695
+   "v": "45560289abea",
+   "size": 72723
   },
   {
    "id": "platte",
    "name": "Plattenbemessung FEM",
    "file": "platte.html",
-   "v": "f01c4d3628bc",
-   "size": 703688
+   "v": "588943650a04",
+   "size": 707917
   },
   {
    "id": "dlt",
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
-   "v": "cc7f7583b9e2",
+   "v": "39c85c30b660",
    "size": 161369
   },
   {
    "id": "geb",
    "name": "Gebäudemodell",
    "file": "geb.html",
-   "v": "1c3587c6e779",
+   "v": "73dc478a06c5",
    "size": 62804
   },
   {
    "id": "stuetze",
    "name": "Stützen",
    "file": "stuetze.html",
-   "v": "3a62790320c5",
+   "v": "da8136612727",
    "size": 221425
   },
   {
    "id": "fk",
    "name": "FD-Fundament",
    "file": "fk.html",
-   "v": "ad47d1862e03",
+   "v": "113f6f8047c5",
    "size": 226946
   },
   {
    "id": "scheibe",
    "name": "Wandscheibe FEM",
    "file": "scheibe.html",
-   "v": "9569df863c61",
-   "size": 145737
+   "v": "2f9ff7305b89",
+   "size": 145865
   },
   {
    "id": "bwm",
    "name": "Bewehrungsmodul",
    "file": "bwm.html",
-   "v": "59022893bf47",
+   "v": "ec3a14160045",
    "size": 926207
   },
   {
    "id": "ds",
    "name": "Durchstanzen",
    "file": "ds.html",
-   "v": "28d1f02f3a1c",
-   "size": 149975
+   "v": "07d9ea873d05",
+   "size": 150107
   },
   {
    "id": "qs",
    "name": "Querschnittsbemessung",
    "file": "qs.html",
-   "v": "59590a9074bb",
-   "size": 195278
+   "v": "1a8030511f9b",
+   "size": 195416
   },
   {
    "id": "wsw",
    "name": "Winkelstützwand",
    "file": "wsw.html",
-   "v": "ed80ac0b527a",
-   "size": 191183
+   "v": "649b31e2ac2a",
+   "size": 191975
   },
   {
    "id": "viewer",
    "name": "3D-Foto-Viewer",
    "file": "viewer.html",
-   "v": "d7e134abd9bd",
+   "v": "32513e095d75",
    "size": 1221703,
    "tool": {
     "name": "3D-Foto-Viewer",
@@ -99,7 +99,7 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "4035967a1e48",
+   "v": "66d46a2466c7",
    "size": 5681538,
    "tool": {
     "name": "Rahmen 2D/3D",

@@ -1460,13 +1460,15 @@ function buildReport() {
   r.cuts.filter(c => !c.err).forEach(c => { rows += row(`Schnitt ${esc(c.cu.name)} – ${c.cu.dir === 'h' ? 'vertikale Zugkraft' : 'Zuggurt'}`, `Z_Ed = ${fmt(c.gov.Z, 1)} kN → A_s = ${fmt(c.As)} cm²`, c.As > 0 ? info(`A_s = ${fmt(c.As)} cm²`) : ok); });
   if (supMax != null) rows += row('Auflagerpressung', `max η = ${fmt(supMax)} (${supEta.find(s => s.etaP === supMax).name})`, supMax <= 1 ? ok : bad);
   const allOK = etaC <= 1 && baseOK && maxOK && (supMax == null || supMax <= 1);
-  blocks.push(blk(H1('1', 'Nachweisübersicht'), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Ergebnis</th><th>Status</th></tr>${rows}</table>`,
-    `<div class="rres ${allOK ? 'ok' : 'bad'}">${allOK ? 'Alle Nachweise erfüllt' + (zMax > 1e-6 ? ' – Zulagen und Zuggurtbewehrung nach Abschnitt 6 und 7 anordnen.' : '.') : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`
-    + (r.warn.length ? r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('') : '')));
   // 2 System
   const [X0, Y0, X1, Y1] = r.bbox, Lw = X1 - X0, Hw = Y1 - Y0;
-  blocks.push(blk(H1('2', 'System und Material', `L = ${fmt(Lw, 2)} m · H = ${fmt(Hw, 2)} m · t = ${fmt(Wl.t, 1)} cm`),
-    wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { dims: true, cuts: true, fs: 8.5 }), { l: 30, r: 62, t: 30, b: 62 }),
+  blocks.push(blk(H1('1', 'System', `L = ${fmt(Lw, 2)} m · H = ${fmt(Hw, 2)} m · t = ${fmt(Wl.t, 1)} cm`),
+    wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { dims: true, cuts: true, fs: 8.5 }), { l: 30, r: 62, t: 30, b: 62 })));
+  // Nachweisübersicht direkt unter dem Systembild
+  blocks.push(blk(H1('2', 'Nachweisübersicht'), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Ergebnis</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${allOK ? 'ok' : 'bad'}">${allOK ? 'Alle Nachweise erfüllt' + (zMax > 1e-6 ? ' – Zulagen und Zuggurtbewehrung nach Abschnitt 6 und 7 anordnen.' : '.') : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`
+    + (r.warn.length ? r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('') : '')));
+  blocks.push(blk('<div class="rcap" style="margin-top:0">Material und Bauteil</div>',
     `<div class="rkv">
       <span>Beton</span><span>${esc(Wl.beton)}: f_ck = ${fmt(mat.fck, 0)} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(r.fcd / 1000, 2)} N/mm², E_cm = ${fmt(mat.Ecm, 0)} N/mm², ν = ${fmt(Wl.nu, 2)}</span>
       <span>Betonstahl</span><span>B500, f_yd = 435 N/mm²</span>
