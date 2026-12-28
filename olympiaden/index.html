@@ -1016,7 +1016,7 @@ function renderAll(){
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege'};
     });
     rc.appendChild(picBtn('🏅 Siegerbild Gesamtwertung (JPEG)',function(){
-      showPodiumPic({title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[wmode],items:oi},'Siegerbild_Gesamtwertung.jpg');
+      showPodiumPic({title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[wmode],items:oi,gala:true},'Siegerbild_Gesamtwertung.jpg');
     }));
   }
   v.appendChild(rc);
@@ -1670,9 +1670,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=11;
+var APP_VERSION=12;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [12,'29.12.2026','Siegerbild der Gesamtwertung hat jetzt ein eigenes Aussehen: dunkelblaue Gala-Optik mit Scheinwerfern, Sternen, Goldrahmen mit Ecken, Lorbeerkranz für den Sieger und Goldbanner „GESAMTWERTUNG“'],
  [11,'29.12.2026','Siegerbild korrigiert: Die Blöcke auf dem Treppchen haben jetzt die richtige Höhe. Der 1. Platz ist am höchsten, der 2. etwas niedriger, aber höher als der 3.'],
  [10,'29.12.2026','Siegerbild als JPEG: In jeder Olympiade und in der Gesamtwertung gibt es den Knopf „Siegerbild“. Es entsteht ein Treppchen mit dem 1. Platz in der Mitte, dem 2. links und dem 3. rechts, darunter die weiteren Plätze. Das Bild lässt sich speichern oder teilen'],
  [9,'28.12.2026','Spielerstatistik: Tippt man in einer Rangliste oder im Medaillenspiegel auf einen Namen, öffnet sich die Statistik des Spielers über alle Olympiaden: Übersicht, Platzverteilung, Verlauf, Form, Serien, Rekorde, Ergebnisse je Spielart, Bilanz gegen jeden Mitspieler und alle Olympiaden mit Platzierung'],
@@ -1836,18 +1837,23 @@ function fitText(c,t,maxW,size,weight){
 }
 function drawPodiumPic(o){
   var items=o.items.slice(),rest=items.slice(3),W=1080,top3=items.slice(0,3);
+  var G=!!o.gala;
   var H=1260+Math.max(0,rest.length)*84+(rest.length?40:0)+110;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');
   var FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   // Hintergrund
-  var bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#17402a');bg.addColorStop(.55,'#2a7048');bg.addColorStop(1,'#14361f');
+  var bg=c.createLinearGradient(0,0,0,H);if(G){bg.addColorStop(0,'#0a1230');bg.addColorStop(.5,'#1b2a63');bg.addColorStop(1,'#070c20')}else{bg.addColorStop(0,'#17402a');bg.addColorStop(.55,'#2a7048');bg.addColorStop(1,'#14361f')}
   c.fillStyle=bg;c.fillRect(0,0,W,H);
-  var rg=c.createRadialGradient(W/2,430,40,W/2,430,640);rg.addColorStop(0,'rgba(255,236,170,.38)');rg.addColorStop(1,'rgba(255,236,170,0)');
+  var rg=c.createRadialGradient(W/2,430,40,W/2,430,640);rg.addColorStop(0,G?'rgba(150,175,255,.35)':'rgba(255,236,170,.38)');rg.addColorStop(1,G?'rgba(150,175,255,0)':'rgba(255,236,170,0)');
   c.fillStyle=rg;c.fillRect(0,0,W,H);
   // Strahlen
+  if(G){[[150,400],[W-150,W-400]].forEach(function(b){
+    var sg=c.createLinearGradient(b[0],0,b[1],980);sg.addColorStop(0,'rgba(190,210,255,.32)');sg.addColorStop(1,'rgba(190,210,255,0)');
+    c.fillStyle=sg;c.beginPath();c.moveTo(b[0]-18,0);c.lineTo(b[0]+18,0);c.lineTo(b[1]+170,980);c.lineTo(b[1]-170,980);c.closePath();c.fill();
+  })}
   c.save();c.translate(W/2,520);
-  for(var i=0;i<14;i++){c.rotate(Math.PI*2/14);c.fillStyle='rgba(255,255,255,.035)';c.beginPath();c.moveTo(0,0);c.lineTo(-70,-900);c.lineTo(70,-900);c.closePath();c.fill()}
+  for(var i=0;i<(G?0:14);i++){c.rotate(Math.PI*2/14);c.fillStyle='rgba(255,255,255,.035)';c.beginPath();c.moveTo(0,0);c.lineTo(-70,-900);c.lineTo(70,-900);c.closePath();c.fill()}
   c.restore();
   // Konfetti
   var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
@@ -1855,19 +1861,26 @@ function drawPodiumPic(o){
   for(var j=0;j<140;j++){
     var x=rnd()*W,y=rnd()*(H*0.62),sz=6+rnd()*12;
     c.save();c.translate(x,y);c.rotate(rnd()*6.28);c.globalAlpha=.25+rnd()*.5;c.fillStyle=cols[Math.floor(rnd()*cols.length)];
-    if(rnd()<.5)c.fillRect(-sz/2,-sz/4,sz,sz/2);else{c.beginPath();c.arc(0,0,sz/3,0,6.28);c.fill()}
+    if(G){c.fillStyle=rnd()<.7?'#ffe08a':'#ffffff';var r1=sz*.9,r2=sz*.18;c.beginPath();for(var k=0;k<8;k++){var rr_=k%2?r2:r1,aa=k*Math.PI/4;c.lineTo(Math.cos(aa)*rr_,Math.sin(aa)*rr_)}c.closePath();c.fill()}
+    else if(rnd()<.5)c.fillRect(-sz/2,-sz/4,sz,sz/2);else{c.beginPath();c.arc(0,0,sz/3,0,6.28);c.fill()}
     c.restore();
   }
   // Rahmen
   c.strokeStyle='rgba(255,216,115,.55)';c.lineWidth=4;rr(c,26,26,W-52,H-52,38);c.stroke();
   c.strokeStyle='rgba(255,216,115,.25)';c.lineWidth=2;rr(c,40,40,W-80,H-80,28);c.stroke();
+  if(G){c.strokeStyle='#ffd873';c.lineWidth=7;rr(c,22,22,W-44,H-44,6);c.stroke();
+    [[22,22,1,1],[W-22,22,-1,1],[22,H-22,1,-1],[W-22,H-22,-1,-1]].forEach(function(q){c.fillStyle='#ffd873';c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(q[0]+q[2]*90,q[1]);c.lineTo(q[0],q[1]+q[3]*90);c.closePath();c.fill();c.fillStyle='#0a1230';c.beginPath();c.moveTo(q[0]+q[2]*10,q[1]+q[3]*10);c.lineTo(q[0]+q[2]*62,q[1]+q[3]*10);c.lineTo(q[0]+q[2]*10,q[1]+q[3]*62);c.closePath();c.fill()})}
   // Kopf
   c.textAlign='center';c.textBaseline='alphabetic';
   c.fillStyle='#ffd873';c.font='700 34px '+FONT;
-  var lab='S P I E L E   O L Y M P I A D E N';c.fillText(lab,W/2,122);
+  var lab=G?'★  S P I E L E   O L Y M P I A D E N  ★':'S P I E L E   O L Y M P I A D E N';c.fillText(lab,W/2,122);
   c.strokeStyle='#ffd873';c.lineWidth=3;c.beginPath();c.moveTo(W/2-200,150);c.lineTo(W/2-24,150);c.moveTo(W/2+24,150);c.lineTo(W/2+200,150);c.stroke();
   c.fillStyle='#ffd873';c.beginPath();for(var q=0;q<5;q++){var a=-Math.PI/2+q*Math.PI*2/5,a2=a+Math.PI/5;c.lineTo(W/2+Math.cos(a)*16,150+Math.sin(a)*16);c.lineTo(W/2+Math.cos(a2)*7,150+Math.sin(a2)*7)}c.closePath();c.fill();
-  c.fillStyle='#ffffff';var tsz=fitText(c,o.title,W-180,84,'800');c.fillText(o.title,W/2,262);
+  if(G){var bgd=c.createLinearGradient(0,190,0,290);bgd.addColorStop(0,'#ffe9a0');bgd.addColorStop(1,'#d9a21b');
+    c.fillStyle=bgd;c.beginPath();c.moveTo(70,190);c.lineTo(W-70,190);c.lineTo(W-110,240);c.lineTo(W-70,290);c.lineTo(70,290);c.lineTo(110,240);c.closePath();c.fill();
+    c.strokeStyle='#8a6208';c.lineWidth=3;c.stroke();
+    c.fillStyle='#3a2800';fitText(c,'GESAMTWERTUNG',W-340,76,'900');c.fillText('GESAMTWERTUNG',W/2,267);
+  }else{c.fillStyle='#ffffff';var tsz=fitText(c,o.title,W-180,84,'800');c.fillText(o.title,W/2,262);}
   c.fillStyle='rgba(255,255,255,.82)';c.font='500 36px '+FONT;
   var sub=o.sub;while(c.measureText(sub).width>W-160&&sub.length>10)sub=sub.slice(0,-2);c.fillText(sub,W/2,322);
   // Podest
@@ -1880,6 +1893,7 @@ function drawPodiumPic(o){
   order.forEach(function(idx,slot){
     var it=top3[idx];if(!it)return;
     var x=cx[slot],h=hh[idx],T=base-h,p=pal[idx];
+    if(G&&idx>0){p={a:p.a,b:p.b,t:p.t}}
     // Schatten
     c.fillStyle='rgba(0,0,0,.28)';rr(c,x-bw/2+10,T+12,bw,h,16);c.fill();
     var gr=c.createLinearGradient(0,T,0,base);gr.addColorStop(0,p.a);gr.addColorStop(1,p.b);
@@ -1895,6 +1909,8 @@ function drawPodiumPic(o){
     c.strokeStyle='#fff';c.lineWidth=6;c.beginPath();c.arc(x,ay,ar,0,6.28);c.stroke();
     c.fillStyle=p.t;c.font='800 '+(ar*1.05)+'px '+FONT;c.textBaseline='middle';
     c.fillText((it.name||'?').trim().charAt(0).toUpperCase(),x,ay+4);c.textBaseline='alphabetic';
+    if(G&&idx===0){[-1,1].forEach(function(sd){for(var l=0;l<9;l++){var t=0.9+l*0.2,R=ar+24;
+        c.save();c.translate(x+sd*R*Math.sin(t),ay+R*Math.cos(t));c.rotate(-sd*t);c.fillStyle=l%2?'#f3c64f':'#d9a21b';c.beginPath();c.ellipse(0,0,19,8,0,0,6.28);c.fill();c.restore()}})}
     if(idx===0){ // Krone
       var cy=ay-ar-8;c.fillStyle='#ffd873';c.strokeStyle='#b88512';c.lineWidth=3;
       c.beginPath();c.moveTo(x-46,cy);c.lineTo(x-52,cy-46);c.lineTo(x-24,cy-22);c.lineTo(x,cy-58);c.lineTo(x+24,cy-22);c.lineTo(x+52,cy-46);c.lineTo(x+46,cy);c.closePath();c.fill();c.stroke();
@@ -1909,7 +1925,7 @@ function drawPodiumPic(o){
   // Weitere Plätze
   var y=base+80;
   rest.forEach(function(it){
-    c.fillStyle='rgba(255,255,255,.12)';rr(c,90,y-38,W-180,68,34);c.fill();
+    c.fillStyle=G?'rgba(255,216,115,.10)':'rgba(255,255,255,.12)';rr(c,90,y-38,W-180,68,G?10:34);c.fill();if(G){c.strokeStyle='rgba(255,216,115,.7)';c.lineWidth=2;rr(c,90,y-38,W-180,68,10);c.stroke()}
     c.fillStyle='#ffd873';c.beginPath();c.arc(140,y-4,26,0,6.28);c.fill();
     c.fillStyle='#4a3500';c.font='800 30px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(String(it.rank),140,y-3);
     c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#fff';
@@ -1921,7 +1937,7 @@ function drawPodiumPic(o){
   });
   // Fuß
   c.textAlign='center';c.fillStyle='rgba(255,216,115,.9)';c.font='600 28px '+FONT;
-  var dd=new Date();c.fillText('Spiele Olympiaden · '+String(dd.getDate()).padStart(2,'0')+'.'+String(dd.getMonth()+1).padStart(2,'0')+'.'+dd.getFullYear(),W/2,H-70);
+  var dd=new Date();c.fillText((G?'★  Gesamtwertung · ':'Spiele Olympiaden · ')+String(dd.getDate()).padStart(2,'0')+'.'+String(dd.getMonth()+1).padStart(2,'0')+'.'+dd.getFullYear(),W/2,H-70);
   return cv;
 }
 function showPodiumPic(o,fname){
