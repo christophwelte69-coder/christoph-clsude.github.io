@@ -1857,7 +1857,7 @@ function lastUebDialog(neu) {
   modal('Lastübernahme aus Position', `<div class="tools">${kopf}<button class="btn" data-a="xFile">Positionsdatei laden…</button></div>
    <div class="tools"><label>Quellposition <select id="lnkSrc">${og('x', 'Statik-Projektverwaltung – Positionen des Projekts')}${og('i', 'In dieser Fundament-Datei')}</select></label></div>${body}
    ${rows.length ? `<div class="tools"><label>Faktor <input id="lnkF" type="number" step="any" value="1" style="width:80px"></label>
-   <label><input type="radio" name="lnkM" value="link" checked> verknüpfen ${x ? '(beim Öffnen aus der Projektverwaltung aktualisiert)' : '(aktualisiert sich automatisch)'}</label><label><input type="radio" name="lnkM" value="copy"> Werte kopieren</label></div>${tab}` : ''}
+   <label><input type="radio" name="lnkM" value="link" checked> verknüpfen ${x ? '(beim Öffnen aus der Projektverwaltung aktualisiert)' : '(aktualisiert sich automatisch)'}</label><label><input type="radio" name="lnkM" value="copy"> Werte kopieren</label></div>${x && pvHost ? `<div class="tools"><label style="display:flex;gap:6px;align-items:flex-start"><input type="checkbox" id="lnkAuto" ${PR._pvAuto !== false ? 'checked' : ''}> <span><b>Automatisch aktualisieren</b> – ändert sich die Quellposition in der Projektverwaltung, werden die verknüpften Lastfälle neu übernommen und das Fundament neu berechnet.</span></label></div>` : ''}${tab}` : ''}
    <p class="small">Stütze: Lasten am Stützenfuß je Lastfall (Achsen: H<sub>y,St</sub> → H<sub>x</sub>, H<sub>z,St</sub> → H<sub>y</sub>, M<sub>y,St</sub> → M<sub>x</sub>, M<sub>z,St</sub> → M<sub>y</sub>). Durchlaufträger: Auflagerkraft g und q (feldweise ungünstig). Faktor z. B. für Lasteinzug, Anzahl oder kN → kN/m beim Streifenfundament (1/Einflusslänge).</p>
    <div class="bt"><button class="btn" data-a="mClose">Abbrechen</button>${rows.length ? '<button class="btn pri" data-a="lnkDo">Übernehmen</button>' : ''}</div>`);
 }
@@ -1881,10 +1881,11 @@ function lnkDo() {
       if (mode === 'link') {
         const ex = p.LF.find(z => z.ext && String(z.ext.nr) === String(it.nr) && z.ext.tool === it.tool && z.ext.pkey === pt.key && z.ext.lname === l.name);
         if (ex) { ex.ext.f = fct; ex.ext.v = Object.assign({}, l); ex.ext.fehl = ''; continue; }
-        p.LF.push({ id: uid(), name: nm, art: l.art, N: 0, Mx: 0, My: 0, Hx: 0, Hy: 0, alt: false, grp: '', quelle: '', ext: { nr: it.nr, name: it.name, tool: it.tool, pkey: pt.key, pname: pt.name, lname: l.name, f: fct, v: Object.assign({}, l), label, fehl: '' } });
+        p.LF.push({ id: uid(), name: nm, art: l.art, N: 0, Mx: 0, My: 0, Hx: 0, Hy: 0, alt: false, grp: '', quelle: '', ext: { nr: it.nr, name: it.name, tool: it.tool, pvid: it.id ? String(it.id) : '', pid: it.pid != null ? String(it.pid) : '', t: it.modified || '', pkey: pt.key, pname: pt.name, lname: l.name, f: fct, v: Object.assign({}, l), label, fehl: '' } });
       } else p.LF.push({ id: uid(), name: nm, art: l.art, ...Object.fromEntries(KEYS.map(k => [k, l[k] * fct])), alt: l.alt, grp: l.grp, quelle: label + (fct !== 1 ? ' × ' + f(fct, 3) : '') + ' (Kopie)' });
     }
   }
+  if ($('lnkAuto')) PR._pvAuto = $('lnkAuto').checked;
   closeModal(); btab = 'lf'; refresh();
 }
 // verknüpfte Lasten aus der Projektverwaltung neu einlesen
@@ -1894,19 +1895,39 @@ function pvAktualisieren(zeigen) {
   if (!pvHost) { if (zeigen) dlg('Aktualisieren geht nur, wenn das Programm aus der Statik-Projektverwaltung geöffnet wurde.'); return; }
   pvListe(items => {
     if (!items) return;
-    let n = 0, miss = 0;
-    PR.positions.forEach(q => (q.LF || []).forEach(l => {
-      if (!l.ext) return;
-      const it = items.find(i => String(i.nr) === String(l.ext.nr) && i.tool === l.ext.tool && i.name === l.ext.name) || items.find(i => String(i.nr) === String(l.ext.nr) && i.tool === l.ext.tool);
-      if (!it) { l.ext.fehl = 'Quellposition nicht gefunden'; miss++; return; }
-      const X = extPunkte(it), pt = X.punkte && X.punkte.find(z => z.key === l.ext.pkey), r = pt && pt.lf.find(z => z.name === l.ext.lname);
-      if (!r) { l.ext.fehl = X.err || 'Lastfall nicht mehr vorhanden'; miss++; return; }
-      if (KEYS.some(k => Math.abs((+l.ext.v[k] || 0) - r[k]) > 1e-9) || l.ext.v.art !== r.art || (l.ext.v.grp || '') !== r.grp) n++;
-      l.ext.v = Object.assign({}, r); l.ext.fehl = ''; l.ext.name = it.name;
-    }));
-    PR.positions.forEach(q => { if (q.kind === 'F') storeErg(q, calcPos(q)); }); refresh();
+    const { n, miss } = fdRelink(items);
     if (zeigen || n || miss) toast(`Lasten aus der Projektverwaltung: ${n} Lastfall/-fälle geändert${miss ? `, ${miss} nicht gefunden` : ''}`);
   });
+}
+function fdRelink(items) {
+  let n = 0, miss = 0; const missL = [];
+  PR.positions.forEach(q => (q.LF || []).forEach(l => {
+    if (!l.ext) return;
+    const it = (l.ext.pvid && items.find(i => String(i.id) === String(l.ext.pvid))) || items.find(i => String(i.nr) === String(l.ext.nr) && i.tool === l.ext.tool && i.name === l.ext.name) || items.find(i => String(i.nr) === String(l.ext.nr) && i.tool === l.ext.tool);
+    if (!it) { l.ext.fehl = 'Quellposition nicht gefunden'; miss++; missL.push(`Pos. ${l.ext.nr || ''} ${l.ext.name || ''}`.trim()); return; }
+    if (it.id) l.ext.pvid = String(it.id);
+    const X = extPunkte(it), pt = X.punkte && X.punkte.find(z => z.key === l.ext.pkey), r = pt && pt.lf.find(z => z.name === l.ext.lname);
+    if (!r) { l.ext.fehl = X.err || 'Lastfall nicht mehr vorhanden'; miss++; missL.push(`Pos. ${l.ext.nr || ''}: ${l.ext.lname}`); return; }
+    if (KEYS.some(k => Math.abs((+l.ext.v[k] || 0) - r[k]) > 1e-9) || l.ext.v.art !== r.art || (l.ext.v.grp || '') !== r.grp) n++;
+    l.ext.v = Object.assign({}, r); l.ext.fehl = ''; l.ext.name = it.name; l.ext.nr = it.nr; l.ext.t = it.modified || l.ext.t || '';
+  }));
+  PR.positions.forEach(q => { if (q.kind === 'F') storeErg(q, calcPos(q)); }); try { refresh(); } catch (e) { /* ohne Ansicht */ }
+  return { n, miss, missL };
+}
+// Daten für die Projektverwaltung: Positionen, Auslastung, Verknüpfungen
+function pvData() {
+  PR.positions.forEach(q => { if (q.kind === 'F') storeErg(q, calcPos(q)); });
+  const d = Object.assign(JSON.parse(JSON.stringify(PR)), { _vorschau: fdVorschau() });
+  delete d._eta; delete d._etaText; delete d._pvLinks;
+  let mx = -1, mq = null; PR.positions.forEach(q => { if (q.kind === 'F' && q.erg && isFinite(q.erg.eta) && q.erg.eta > mx) { mx = q.erg.eta; mq = q; } });
+  if (mq) { d._eta = +mx.toFixed(3); d._etaText = `${mq.pos} ${mq.titel || ''}`.trim() + ` · ${f(mq.erg.a)}${mq.erg.b ? ' × ' + f(mq.erg.b) : ''} × ${f(mq.erg.h)} m`; }
+  const L = new Map();
+  PR.positions.forEach(q => (q.LF || []).forEach(l => { if (!l.ext) return; const e = l.ext, k = e.pvid || (e.tool + '|' + e.nr);
+    if (!L.has(k)) L.set(k, { k, id: e.pvid || '', pid: e.pid || '', nr: String(e.nr || ''), name: e.name || '', tool: e.tool || '', t: e.t || '', what: [], G: 0, Q: 0, n: 0, fehl: '' });
+    const o = L.get(k), v = e.v || {}, N = (+v.N || 0) * (+e.f || 1); o.n++; if (v.art === 'G') o.G += N; else o.Q = Math.max(o.Q, N); if (e.fehl) o.fehl = e.fehl;
+    const w = `${e.pname || e.pkey} → ${q.pos}`; if (!o.what.includes(w)) o.what.push(w); }));
+  d._pvLinks = [...L.values()].map(o => ({ k: o.k, id: o.id, pid: o.pid, nr: o.nr, name: o.name, tool: o.tool, t: o.t, what: o.what.join(', ') + ` (${o.n} LF)`, sum: `G ${f(o.G, 1)} kN, max Q ${f(o.Q, 1)} kN`, fehl: o.fehl }));
+  return d;
 }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d3c6e;color:#fff;padding:8px 14px;border-radius:6px;z-index:80;box-shadow:0 4px 14px #0005;font-size:13px;max-width:90vw'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
 
@@ -1932,7 +1953,7 @@ function fdVorschau() {
   finally { if (cur !== keep) { cur = keep; recalc(); } }
 }
 function pvLaden(j) {
-  j = JSON.parse(JSON.stringify(j)); delete j._vorschau;
+  j = JSON.parse(JSON.stringify(j)); delete j._vorschau; delete j._eta; delete j._etaText; delete j._pvLinks;
   if (j.format === 'FK-Fundament-1' && !j.P) { const fo = j.format; delete j.format; j = { format: fo, P: j }; }
   PR = migrateProj(j); cur = 0; CHG = null; VAR = null; undoS.length = 0; redoS.length = 0;
   PR.positions.forEach(q => { if (q.kind === 'F') storeErg(q, calcPos(q)); }); refresh();
@@ -1944,6 +1965,9 @@ window.addEventListener('message', e => {
     try { if (m.data) pvLaden(m.data); else { const d = DEF_PROJ(); if (m.patch) pvMerge(d, m.patch); pvLaden(d); } }
     catch (err) { console.error(err); dlg('Positionsdaten konnten nicht gelesen werden: ' + err.message); }
     setTimeout(() => pvAktualisieren(false), 300);
+  } else if (m.type === 'pv-relink') {
+    try { PVITEMS = Array.isArray(m.items) ? m.items : []; const r = fdRelink(PVITEMS); pvPost({ type: 'pv-relinked', data: pvData(), n: r.n, miss: r.missL }); }
+    catch (err) { console.error(err); pvPost({ type: 'pv-relinked', error: String(err && err.message || err) }); }
   } else if (m.type === 'pv-list') {
     PVITEMS = Array.isArray(m.items) ? m.items : [];
     pvCbs.splice(0).forEach(cb => { try { cb(PVITEMS); } catch (err) { console.error(err); } });
@@ -2023,7 +2047,7 @@ window.addEventListener('message', e => {
 });
 function pvSpeichern() {
   PR.positions.forEach(q => { if (q.kind === 'F') storeErg(q, calcPos(q)); });
-  pvPost({ type: 'pv-save', data: Object.assign(JSON.parse(JSON.stringify(PR)), { _vorschau: fdVorschau() }) });
+  pvPost({ type: 'pv-save', data: pvData() });
   toast('✔ in der Position gespeichert');
 }
 if (window.parent !== window) setTimeout(() => pvPost({ type: 'pv-ready', module: 'fd' }), 0);

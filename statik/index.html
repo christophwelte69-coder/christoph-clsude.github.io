@@ -152,6 +152,27 @@ dl.kv dd.m{font-family:var(--f-num);font-size:11.5px}
 .dlg{background:var(--pane);border:1px solid var(--line);border-radius:8px;box-shadow:0 30px 60px -20px var(--shadow);width:min(520px,100%);max-height:100%;overflow:auto}
 .dlg.wide{width:min(720px,100%)}
 .dlg.xwide{width:min(1200px,100%)}
+.dprev{z-index:28}.dprev .run-h .t>svg{width:26px;height:26px;flex:none}.dprev .run-h{flex-wrap:wrap;gap:6px}.dprev .dp-pg{font:500 12.5px var(--f-num,monospace);color:var(--title-mut,#b9c8dc);margin-left:auto;padding:0 6px}
+.dp-body{flex:1;min-height:0;display:flex}.dp-thumbs{width:132px;flex:none;overflow:auto;background:var(--chrome);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.dp-th{flex:none;border:2px solid transparent;background:none;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);border-radius:3px;min-height:60px}.dp-th canvas{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);width:96px}.dp-th.on{border-color:var(--hdr)}
+.dp-main{flex:1;min-width:0;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;background:#8e99a6}
+.dp-page{position:relative;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);flex:none}.dp-page canvas{display:block}.dp-no{position:absolute;right:-30px;bottom:0;font-size:11px;color:#eef1f5}
+.dp-frame{width:100%;height:100%;min-height:70vh;border:0;background:#fff}.dp-alt{color:#eef1f5;font-size:12px}
+@media (max-width:720px){.dprev .run-h .t{flex-basis:100%}.dprev .dp-pg{margin-left:0}.dp-thumbs{display:none}.dp-main{padding:10px 6px}.dp-no{right:4px;bottom:4px;color:#5a6675}}
+
+.lwsum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:13px}.lwsum .st{color:#a86a00}.lwsum .bad{color:#b3261e}
+.lwgraph{overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--stripe);padding:6px;max-height:46vh}.lwgraph svg{display:block}
+.lwleg{font-size:11.5px;margin:4px 0 12px}
+table.lwtab{min-width:980px}table.lwtab td{vertical-align:top}table.lwtab tr.hl td{background:#fff6d6}
+.lwl{margin:0 0 4px;line-height:1.3}.lwl small{display:block;color:var(--muted);font-size:11.5px}.lwl.st{color:#8a5600}
+.lwtag{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:3px;background:#fbe9c4;color:#7a4b00;margin-left:4px;vertical-align:1px}.lwtag.bad{background:#f8d7d4;color:#8d1d16}.lwtag.auto{background:#dbe8f7;color:#1c3352}
+.lwe{display:inline-block;width:70px;height:7px;border-radius:2px;background:var(--line2);position:relative;vertical-align:middle;margin-right:6px;overflow:hidden}.lwe i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:#8b96a3}
+.lwe.ok i{background:#1f7a3d}.lwe.warn i{background:#c47a00}.lwe.bad i{background:#b3261e}.lwv{font:600 12.5px var(--f-num,monospace)}.lwv.ok{color:#1f7a3d}.lwv.warn{color:#a86a00}.lwv.bad{color:#b3261e}.lwv.na{color:var(--muted)}
+.lwsmall{display:block;color:var(--muted);font-size:11.5px}.lwsw{display:inline-flex;gap:4px;align-items:center;font-size:12px;cursor:pointer}
+.lwlog{margin-top:10px;font-size:12px}.lwlog div{padding:2px 0;border-bottom:1px solid var(--line2)}.lwlog .bad{color:#b3261e}.lwlog .m{font-family:var(--f-num,monospace);color:var(--muted)}
+.tb-in .verbtn{font:500 12px inherit;color:var(--title-ink);background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:3px 9px;cursor:pointer}.tb-in .verbtn:hover{background:rgba(255,255,255,.12)}
+@media (max-width:640px){.tb-in .verbtn{margin-left:auto}}
+
 .tw2{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
 table.ptab{min-width:1080px}
 table.ptab td{white-space:normal;max-width:none;overflow:visible;vertical-align:middle;padding:6px 8px}
@@ -313,6 +334,7 @@ table.ptab tr.hl td{background:var(--accent-soft)}
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2.8a9.2 9.2 0 0 0-2.9 17.9c.5.1.6-.2.6-.4v-1.6c-2.6.6-3.1-1.1-3.1-1.1-.4-1.1-1-1.4-1-1.4-.8-.6.1-.6.1-.6.9.1 1.4 1 1.4 1 .8 1.4 2.2 1 2.7.8.1-.6.3-1 .6-1.2-2-.2-4.2-1-4.2-4.5 0-1 .4-1.8 1-2.4-.1-.2-.4-1.2.1-2.5 0 0 .8-.2 2.5.9a8.6 8.6 0 0 1 4.6 0c1.8-1.2 2.5-.9 2.5-.9.5 1.3.2 2.3.1 2.5.6.6 1 1.4 1 2.4 0 3.5-2.2 4.3-4.2 4.5.3.3.6.8.6 1.6v2.4c0 .2.2.5.6.4A9.2 9.2 0 0 0 12 2.8z" fill="currentColor"/></symbol>
   <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M7 18.5h-.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.6-1.2 4.6 4.6 0 0 1-.2 9.2H17M12 20v-8m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cloud-down" viewBox="0 0 24 24"><path d="M7 18.5h-.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.6-1.2 4.6 4.6 0 0 1-.2 9.2H17M12 12v8m0 0-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2.5" y="4" width="6" height="4.5" rx="1"/><rect x="2.5" y="15.5" width="6" height="4.5" rx="1"/><rect x="15.5" y="9.75" width="6" height="4.5" rx="1"/><path d="M8.5 6.25c4 0 3 5.75 6.5 5.75M8.5 17.75c4 0 3-5.75 6.5-5.75" stroke-linecap="round"/></g></symbol>
 </svg>
 
 <div class="app">
@@ -600,7 +622,7 @@ window.addEventListener('message',async e=>{if(!runCtx||e.source!==runCtx.fr.con
     else{const tp=cur();if(tp)patch=applyMap({},ctx.tool,tp,{nr:'',name:''})}
     ctx.fr.contentWindow.postMessage({type:'pv-load',data,patch},'*')}
   else if(m.type==='pv-save'&&m.data&&typeof m.data==='object'){
-    if(p&&pos){await writePosData(p,pos,m.data);await persist(p);selPosId=pos.id;render();toast(posLabel(pos)+' gespeichert')}
+    if(p&&pos){await writePosData(p,pos,m.data);await persist(p);selPosId=pos.id;render();toast(posLabel(pos)+' gespeichert');lwAfterSave(p,pos)}
     else{const tp=cur();if(!tp){toast('Bitte zuerst ein Projekt wählen, dann erneut speichern.',5000);return}
       const ex=extractNames(m.data,ctx.tool);
       modal({title:'Als neue Position speichern',body:`<p>In Projekt <b>${esc(tp.nr+' · '+tp.name)}</b>:</p><div class="fgrid">
@@ -617,7 +639,7 @@ window.addEventListener('message',async e=>{if(!runCtx||e.source!==runCtx.fr.con
   else if(m.type==='pv-list'){
     const sel=m.pid!==undefined&&m.pid!==null&&m.pid!=='',tp=sel?projects.find(x=>String(x.id)===String(m.pid)):(p||cur()),items=[];
     if(tp)for(const x of tp.positions){if((pos&&x.id===pos.id)||!x.hasData)continue;
-      try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
+      try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({id:x.id,pid:tp.id,modified:x.modified,nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
     if(runCtx===ctx)ctx.fr.contentWindow.postMessage(sel?{type:'pv-list',pid:String(m.pid),items}:{type:'pv-list',items},'*')}
   else if(m.type==='pv-download'&&m.data instanceof Blob){saveMsg(await saveFile(String(m.name||'Datei'),m.data),String(m.name||'Datei'))}
   }catch(err){console.error(err);toast('Fehler: '+(err&&err.message||err),6000)}});
@@ -860,7 +882,7 @@ async function exportPos(p,pos){const d=await readPosData(p,pos);if(!d){toast('K
 async function readIntoPos(p,pos){const fs=await pickFiles(false);if(!fs.length)return;const f=fs[0];let obj;
   try{obj=JSON.parse(f.text)}catch(e){toast('„'+f.name+'“ ist keine gültige JSON-Datei.',6000);return}
   const t=detectTool(f.name,obj);obj=unwrapData(obj);
-  const doIt=async(close)=>{if(close)close();await writePosData(p,pos,obj);await persist(p);render();toast(posLabel(pos)+' aktualisiert')};
+  const doIt=async(close)=>{if(close)close();await writePosData(p,pos,obj);await persist(p);render();toast(posLabel(pos)+' aktualisiert');lwAfterSave(p,pos)};
   if(t&&t.id!==pos.tool){modal({title:'Anderes Programm?',body:`<p>Die Datei „${esc(f.name)}“ sieht nach <b>${esc(t.name)}</b> aus, die Position gehört aber zu <b>${esc((toolById(pos.tool)||{name:pos.tool}).name)}</b>.</p>`,
     actions:[{label:'Abbrechen'},{label:'Programm umstellen und einlesen',run:async(fm,close)=>{pos.tool=t.id;await doIt(close)}},{label:'Trotzdem einlesen',cls:'pri',submit:true,run:async(fm,close)=>doIt(close)}]});return}
   const ex=extractNames(obj,toolById(pos.tool));
@@ -1170,7 +1192,7 @@ function pickBinary(accept){return new Promise(res=>{const i=document.createElem
 const repCache=new Map();
 async function listItems(tp,skip){const items=[];
   for(const x of tp.positions){if((skip&&x.id===skip.id)||!x.hasData)continue;
-    try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
+    try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({id:x.id,pid:tp.id,modified:x.modified,nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
   return items}
 async function fetchReport(p,pos,onStat){
   const tool=toolById(pos.tool);if(!tool)return {err:'Programm der Position ist nicht eingetragen'};
@@ -1356,7 +1378,7 @@ async function openDocEditor(p){if(!p)return;if(!window.PDFLib){toast('PDF-Baust
   syncEntries(p);await persist(p,false);closeDocEditor();
   const wrap=document.createElement('div');wrap.className='runner docw';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Statikdokument');
   wrap.innerHTML=`<div class="run-h"><div class="t">${icon('i-book')}<div style="min-width:0"><b>Statikdokument</b><br><small>${esc(p.nr+' · '+p.name)}</small></div></div>
-    <button type="button" class="btn sm" data-d="gen">${icon('i-pdf')} PDF erzeugen</button><button type="button" class="btn sm" data-d="close">Schließen</button></div>
+    <button type="button" class="btn sm" data-d="prev" title="Gesamtes Dokument mit allen gewählten Einträgen ansehen">${icon('i-search')} Vorschau</button><button type="button" class="btn sm" data-d="gen">${icon('i-pdf')} PDF erzeugen</button><button type="button" class="btn sm" data-d="close">Schließen</button></div>
     <div class="dw-body"><section class="dw-col"><h3>Inhalt und Reihenfolge <small id="dwCount"></small></h3>
       <div class="dw-bar"><button type="button" class="btn sm" data-d="addKap">${icon('i-doc-plus')} Kapitel</button><button type="button" class="btn sm" data-d="addText">${icon('i-pen')} Textseite</button>
         <button type="button" class="btn sm" data-d="addPdf">${icon('i-in')} PDF-Anlage</button><span style="flex:1"></span><button type="button" class="btn sm" data-d="allOn">Alle an</button><button type="button" class="btn sm" data-d="allOff">Alle aus</button><button type="button" class="btn sm" data-d="sortNr" title="Positionen innerhalb der Kapitel nach Nummer ordnen">Nach Pos.-Nr.</button></div>
@@ -1459,6 +1481,7 @@ async function dwClick(ev){const b=ev.target.closest('[data-d],[data-tab],[data-
   switch(a){
     case 'close':closeDocEditor();break;
     case 'gen':await generateDoc(p);break;
+    case 'prev':await previewDoc(p);break;
     case 'up':case 'dn':{const {i}=dwEntry(b);if(i>=0)dwMove(i,a==='up'?i-1:i+1);break}
     case 'edit':{const {e}=dwEntry(b);if(e)editEntry(p,e);break}
     case 'del':{const {e,i}=dwEntry(b);if(!e)break;confirmDlg('Eintrag entfernen?',`<b>${esc(entryTitle(p,e))}</b> wird aus dem Statikdokument entfernt.`,'Entfernen',async()=>{d.entries=d.entries.filter(x=>x!==e);if(e.kind==='pdf'&&e.file){try{await store.deleteFile(p,e.file)}catch(err){}}await persist(p,false);renderDocRows()});break}
@@ -1533,10 +1556,75 @@ async function generateDoc(p){if(genBusy)return;genBusy=true;let stop=false;cons
     close();
     modal({title:'Statikdokument fertig',body:`<p><b>${r.pages}</b> Seiten · ${(blob.size/1048576).toFixed(1).replace('.',',')} MB · ${((performance.now()-t0)/1000).toFixed(0)} s</p>
       ${r.warn.length?`<div class="dw-prog">${r.warn.map(w=>`<div class="wrn">⚠ ${esc(w)}</div>`).join('')}</div>`:'<p class="muted">Alle Positionen wurden mit ihrem Programmbericht übernommen.</p>'}`,
-      actions:[{label:'Schließen'},...(!framed?[{label:'Im Browser öffnen',run:()=>{const u=URL.createObjectURL(blob);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),300000)}}]:[]),
+      actions:[{label:'Schließen'},{label:'Vorschau',run:async(f,cl)=>{cl();await openDocPreview(p,r)}},...(!framed?[{label:'Im Browser öffnen',run:()=>{const u=URL.createObjectURL(blob);window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),300000)}}]:[]),
         {label:'PDF speichern',cls:'pri',submit:true,run:async(f,cl)=>{const st=await saveFile(name,blob);saveMsg(st,name);if(st==='saved')cl()}}]})}
   catch(err){console.error(err);if(!stop){close();modal({title:'Erzeugen fehlgeschlagen',body:`<p>${esc(err.message||err)}</p>`,actions:[{label:'OK',cls:'pri'}]})}}
   finally{genBusy=false}}
+
+/* ================= Statikdokument: Vorschau des gesamten Dokuments ================= */
+const PDFJS_SRC='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WRK='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pdfjsP=null;
+function loadPdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(!pdfjsP)pdfjsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=PDFJS_SRC;s.onload=()=>{if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WRK;res(window.pdfjsLib)}else rej(new Error('pdf.js nicht verfügbar'))};s.onerror=()=>{pdfjsP=null;rej(new Error('Vorschau-Baustein konnte nicht geladen werden (keine Internetverbindung?)'))};document.head.append(s)});
+  return pdfjsP}
+let docPrev=null;
+async function previewDoc(p){if(genBusy)return;genBusy=true;let stop=false;const lines=[];
+  const {close}=modal({title:'Vorschau wird erstellt',wide:true,body:`<div class="dw-prog" id="dwProg" aria-live="polite">Vorbereitung …</div>`,actions:[{label:'Abbrechen',run:(f,cl)=>{stop=true;cl()}}]});
+  const log=(t,cls,replace)=>{if(replace&&lines.length&&lines[lines.length-1].tmp)lines.pop();lines.push({t,cls,tmp:!!replace});const b=$('#dwProg');if(b){b.innerHTML=lines.map(l=>`<div class="${l.cls||''}">${esc(l.t)}</div>`).join('');b.scrollTop=b.scrollHeight}};
+  try{const [r]=await Promise.all([buildStatikPdf(p,log,()=>stop),loadPdfJs().catch(()=>null)]);if(stop)return;
+    if(dw){dw.pages=r.entryPages;renderDocRows()}
+    close();await openDocPreview(p,r)}
+  catch(err){console.error(err);if(!stop){close();modal({title:'Vorschau fehlgeschlagen',body:`<p>${esc(err.message||err)}</p>`,actions:[{label:'OK',cls:'pri'}]})}}
+  finally{genBusy=false}}
+async function openDocPreview(p,r){closeDocPreview();
+  const blob=new Blob([r.bytes],{type:'application/pdf'}),name=fileSafe('Statik_'+(p.nr||'')+'_'+p.name)+'.pdf';
+  const wrap=document.createElement('div');wrap.className='runner dprev';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Vorschau Statikdokument');
+  wrap.innerHTML=`<div class="run-h"><div class="t">${icon('i-book')}<div style="min-width:0"><b>Vorschau Statikdokument</b><br><small>${esc(p.nr+' · '+p.name)} · ${r.pages} Seiten${r.warn.length?' · '+r.warn.length+' Hinweis'+(r.warn.length>1?'e':''):''}</small></div></div>
+    <span class="dp-pg" id="dpPg">Seite 1 / ${r.pages}</span>
+    <button type="button" class="btn sm" data-z="-" title="Verkleinern">−</button><button type="button" class="btn sm" data-z="fit" title="Seitenbreite">Breite</button><button type="button" class="btn sm" data-z="+" title="Vergrößern">+</button>
+    ${r.warn.length?`<button type="button" class="btn sm" data-dp="warn">⚠ Hinweise</button>`:''}
+    <button type="button" class="btn sm pri" data-dp="save">${icon('i-pdf')} PDF speichern</button><button type="button" class="btn sm" data-dp="close">Schließen</button></div>
+    <div class="dp-body"><nav class="dp-thumbs" id="dpThumbs" aria-label="Seitenübersicht"></nav><div class="dp-main" id="dpMain"><p class="muted" style="padding:20px">Seiten werden gezeichnet …</p></div></div>`;
+  document.body.append(wrap);
+  docPrev={wrap,zoom:1,doc:null,url:null,obs:null,tobs:null};
+  wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-dp],[data-z],[data-pg]');if(!b)return;
+    if(b.dataset.dp==='close')closeDocPreview();
+    else if(b.dataset.dp==='save'){const st=await saveFile(name,blob);saveMsg(st,name)}
+    else if(b.dataset.dp==='warn')modal({title:'Hinweise zum Dokument',wide:true,body:`<div class="dw-prog">${r.warn.map(w=>`<div class="wrn">⚠ ${esc(w)}</div>`).join('')}</div>`,actions:[{label:'OK',cls:'pri'}]});
+    else if(b.dataset.z){const z=b.dataset.z;docPrev.zoom=z==='fit'?1:Math.max(0.4,Math.min(3,docPrev.zoom*(z==='+'?1.25:0.8)));dpLayout()}
+    else if(b.dataset.pg){const el=wrap.querySelector(`.dp-page[data-n="${b.dataset.pg}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}});
+  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')closeDocPreview()});
+  const main=wrap.querySelector('#dpMain');
+  let lib=null;try{lib=await loadPdfJs()}catch(e){lib=null}
+  if(!lib){// Ausweichweg: PDF direkt im Rahmen anzeigen
+    docPrev.url=URL.createObjectURL(blob);wrap.querySelector('#dpThumbs').remove();wrap.querySelectorAll('[data-z],#dpPg').forEach(x=>x.remove());
+    main.innerHTML=`<iframe class="dp-frame" title="Statikdokument" src="${docPrev.url}"></iframe><p class="muted dp-alt">Wird hier nichts angezeigt, das PDF mit »PDF speichern« sichern und öffnen. Für die Seitenvorschau wird einmal Internet benötigt.</p>`;return}
+  const doc=await lib.getDocument({data:r.bytes.slice(0)}).promise;docPrev.doc=doc;
+  const sizes=[];for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const v=pg.getViewport({scale:1});sizes.push([v.width,v.height])}
+  docPrev.sizes=sizes;
+  // Gliederung aus den Einträgen (für die Seitenleiste)
+  main.innerHTML=sizes.map((s,i)=>`<div class="dp-page" data-n="${i+1}"><canvas></canvas><span class="dp-no">${i+1}</span></div>`).join('');
+  wrap.querySelector('#dpThumbs').innerHTML=sizes.map((s,i)=>`<button type="button" class="dp-th" data-pg="${i+1}" title="Seite ${i+1}"><canvas></canvas><span>${i+1}</span></button>`).join('');
+  dpLayout();
+  const pgLbl=wrap.querySelector('#dpPg');
+  docPrev.obs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)dpRender(en.target,false)}),{root:main,rootMargin:'600px 0px'});
+  main.querySelectorAll('.dp-page').forEach(x=>docPrev.obs.observe(x));
+  const th=wrap.querySelector('#dpThumbs');
+  docPrev.tobs=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)dpRender(en.target,true)}),{root:th,rootMargin:'400px 0px'});
+  th.querySelectorAll('.dp-th').forEach(x=>docPrev.tobs.observe(x));
+  main.addEventListener('scroll',()=>{const top=main.scrollTop+40;let n=1;main.querySelectorAll('.dp-page').forEach(x=>{if(x.offsetTop<=top)n=+x.dataset.n});pgLbl.textContent=`Seite ${n} / ${sizes.length}`;
+    th.querySelectorAll('.dp-th').forEach(b=>b.classList.toggle('on',+b.dataset.pg===n))},{passive:true});
+  window.addEventListener('resize',dpResize);main.focus&&main.setAttribute('tabindex','-1')}
+let dpRT=null;function dpResize(){clearTimeout(dpRT);dpRT=setTimeout(()=>{if(docPrev)dpLayout()},200)}
+function dpLayout(){if(!docPrev||!docPrev.sizes)return;const main=docPrev.wrap.querySelector('#dpMain');const base=Math.min(Math.max(200,main.clientWidth-32),860);
+  main.querySelectorAll('.dp-page').forEach(x=>{const [w,h]=docPrev.sizes[+x.dataset.n-1];const cw=Math.round(base*docPrev.zoom*w/595.28),ch=Math.round(cw*h/w);
+    x.style.width=cw+'px';x.style.height=ch+'px';x.dataset.w=cw;if(x.dataset.done&&+x.dataset.done!==cw){x.dataset.done='';if(docPrev.obs){docPrev.obs.unobserve(x);docPrev.obs.observe(x)}}})}
+async function dpRender(el,thumb){if(!docPrev||!docPrev.doc||el.dataset.busy)return;const n=+(thumb?el.dataset.pg:el.dataset.n);const cw=thumb?96:+el.dataset.w;if(+el.dataset.done===cw)return;
+  el.dataset.busy='1';try{const pg=await docPrev.doc.getPage(n);const v1=pg.getViewport({scale:1}),dpr=Math.min(2.5,window.devicePixelRatio||1),sc=cw/v1.width*dpr,v=pg.getViewport({scale:sc});
+    const cv=el.querySelector('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);cv.style.width=cw+'px';cv.style.height=Math.round(cw*v1.height/v1.width)+'px';
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;el.dataset.done=cw}catch(e){console.warn(e)}finally{delete el.dataset.busy}}
+function closeDocPreview(){if(!docPrev)return;try{docPrev.obs&&docPrev.obs.disconnect();docPrev.tobs&&docPrev.tobs.disconnect();docPrev.doc&&docPrev.doc.destroy()}catch(e){}
+  if(docPrev.url)URL.revokeObjectURL(docPrev.url);window.removeEventListener('resize',dpResize);docPrev.wrap.remove();docPrev=null}
 
 
 /* ================= GitHub-Sicherung ================= */
@@ -1620,9 +1708,187 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_24.html';
+const PV_FILE='Statik-Projektverwaltung_25.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
+
+/* ================= Lastweiterleitung: Verknüpfungen, automatische Aktualisierung, Übersicht ================= */
+const lwCache=new Map();
+const LW={busy:false,queue:[],cur:null,done:0,log:[]};
+async function lwInfo(p,pos){
+  if(!pos||!pos.hasData)return {links:[],auto:false,eta:null,etaText:'',out:''};
+  const k=pvKey(p,pos);if(lwCache.has(k))return lwCache.get(k);
+  let d=null;try{d=await readPosData(p,pos)}catch(e){d=null}
+  const links=Array.isArray(d&&d._pvLinks)?d._pvLinks.filter(L=>L&&(L.id||L.nr)):[];
+  const r={links,auto:!!(d&&links.length&&d._pvAuto!==false),eta:d&&isFinite(+d._eta)&&d._eta!==null&&d._eta!==''?+d._eta:null,etaText:d&&d._etaText?String(d._etaText):'',out:d&&d._out?String(d._out):''};
+  lwCache.set(k,r);return r}
+function lwMatch(L,q){if(L.id)return String(L.id)===String(q.id);const t=toolById(q.tool);
+  return String(L.nr||'')===String(q.nr||'')&&!!L.nr&&(L.tool===q.tool||(t&&L.tool===t.name))}
+// Quelle einer Verknüpfung finden: zuerst im eigenen Projekt, dann in allen Projekten
+function lwSrcOf(p,L){for(const q of p.positions)if(lwMatch(L,q))return {p,pos:q};
+  if(L.id||L.pid)for(const pp of projects){if(pp===p)continue;if(L.pid&&String(pp.id)!==String(L.pid)&&L.id)continue;for(const q of pp.positions)if(lwMatch(L,q))return {p:pp,pos:q}}
+  return null}
+const lwStale=(L,src)=>!!(src&&src.pos.hasData&&(!L.t||String(src.pos.modified)>String(L.t)));
+// Positionen, die Lasten aus (sp,spos) beziehen
+async function lwDependents(sp,spos){const out=[];
+  for(const p of projects)for(const x of p.positions){if(x.id===spos.id||!x.hasData)continue;
+    const I=await lwInfo(p,x);if(I.links.some(L=>{const s=lwSrcOf(p,L);return s&&s.pos.id===spos.id}))out.push({p,pos:x,auto:I.auto})}
+  return out}
+// Positionsliste für ein Programm: eigenes Projekt + verknüpfte Positionen anderer Projekte
+async function lwItems(p,pos){const items=await listItems(p,pos);
+  const I=await lwInfo(p,pos);
+  for(const L of I.links){const s=lwSrcOf(p,L);if(!s||s.p===p||items.some(it=>it.id===s.pos.id))continue;
+    try{const d=await readPosData(s.p,s.pos);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(s.pos.tool);items.push({id:s.pos.id,pid:s.p.id,modified:s.pos.modified,nr:s.pos.nr,name:s.pos.name,tool:s.pos.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
+  return items}
+// eine Position im verdeckten Rahmen neu übernehmen und rechnen lassen
+async function lwRelinkPos(p,pos){
+  const tool=toolById(pos.tool);if(!tool)return {err:'Programm der Position ist nicht eingetragen'};
+  const rec=await kvGet('prog:'+tool.id);if(!rec||!rec.html)return {err:'Programm ist nicht im Browser gespeichert'};
+  let data;try{data=await readPosData(p,pos)}catch(e){return {err:e.message}}
+  applyMap(data,tool,p,pos);delete data._vorschau;
+  const items=await lwItems(p,pos);
+  return new Promise(res=>{
+    const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.title='Lastweiterleitung';
+    fr.style.cssText='position:fixed;left:0;top:0;width:1360px;height:960px;border:0;opacity:0;pointer-events:none;z-index:-1';
+    let done=false,sent=false;const T={};
+    const fin=r=>{if(done)return;done=true;Object.values(T).forEach(clearTimeout);window.removeEventListener('message',on);fr.remove();res(r)};
+    const on=async e=>{if(e.source!==fr.contentWindow)return;const m=e.data;if(!m||typeof m!=='object')return;
+      try{
+      if(m.type==='pv-ready'){clearTimeout(T.ready);fr.contentWindow.postMessage({type:'pv-load',data:clone(data)},'*');
+        T.go=setTimeout(()=>{if(done)return;sent=true;fr.contentWindow.postMessage({type:'pv-relink',items},'*');
+          T.ack=setTimeout(()=>fin({err:'Diese Programmfassung kann Lasten nicht automatisch übernehmen – bitte die Programme aktualisieren'}),20000)},900)}
+      else if(m.type==='pv-relinked'){if(!sent)return;if(m.error){fin({err:String(m.error)});return}
+        if(!m.data||typeof m.data!=='object'){fin({err:'Programm hat keine Daten geliefert'});return}
+        fin({data:m.data,n:+m.n||0,miss:Array.isArray(m.miss)?m.miss:[]})}
+      else if(m.type==='pv-list'){if(!done)fr.contentWindow.postMessage({type:'pv-list',items},'*')}
+      else if(m.type==='pv-projects'){if(!done)fr.contentWindow.postMessage({type:'pv-projects',current:String(p.id),projects:[{id:String(p.id),nr:p.nr||'',name:p.name||'',cur:true}]},'*')}
+      }catch(err){console.error(err);fin({err:String(err&&err.message||err)})}};
+    window.addEventListener('message',on);
+    T.ready=setTimeout(()=>fin({err:'Programm meldet sich nicht'}),45000);
+    document.body.append(fr);fr.srcdoc=rec.html})}
+async function lwApply(p,pos,why){
+  if(runCtx&&runCtx.posId===pos.id){LW.log.unshift({t:now(),txt:`${posLabel(pos)}: ist gerade geöffnet – bitte im Programm die Lasten aktualisieren`,bad:true});return {err:'geöffnet'}}
+  LW.cur=posLabel(pos);lwStatus();
+  const old=await lwInfo(p,pos);
+  const r=await lwRelinkPos(p,pos);
+  if(r.err){LW.log.unshift({t:now(),txt:`${posLabel(pos)}: ${r.err}`,bad:true});return r}
+  await writePosData(p,pos,r.data);await persist(p);
+  const I=await lwInfo(p,pos);
+  LW.log.unshift({t:now(),txt:`${posLabel(pos)} aktualisiert${why?' ('+why+')':''}`+(I.eta!=null?` · η = ${nf(I.eta,2)}`:'')+(old.eta!=null&&I.eta!=null&&Math.abs(old.eta-I.eta)>5e-4?` (vorher ${nf(old.eta,2)})`:'')+(r.miss.length?` · nicht gefunden: ${r.miss.join(', ')}`:''),bad:!!r.miss.length||(I.eta!=null&&I.eta>1)});
+  LW.done++;return r}
+// nach dem Speichern einer Position: alle abhängigen Positionen mit »automatisch« nacheinander aktualisieren
+async function lwAfterSave(p,pos){
+  try{const deps=(await lwDependents(p,pos)).filter(d=>d.auto);
+    if(!deps.length)return;
+    deps.forEach(d=>{if(!LW.queue.some(q=>q.pos.id===d.pos.id))LW.queue.push({p:d.p,pos:d.pos,why:'Lasten aus '+posLabel(pos)})});
+    lwRun()}catch(e){console.error(e)}}
+async function lwRun(){if(LW.busy)return;LW.busy=true;LW.done=0;const seen=new Set();
+  try{while(LW.queue.length){const j=LW.queue.shift();if(seen.has(j.pos.id))continue;seen.add(j.pos.id);
+      const r=await lwApply(j.p,j.pos,j.why);
+      if(!r.err){const deps=(await lwDependents(j.p,j.pos)).filter(d=>d.auto&&!seen.has(d.pos.id));
+        deps.forEach(d=>{if(!LW.queue.some(q=>q.pos.id===d.pos.id))LW.queue.push({p:d.p,pos:d.pos,why:'Lasten aus '+posLabel(j.pos)})})}
+      render();lwRefreshDlg()}
+    if(LW.done)toast(`Lastweiterleitung: ${LW.done} Position${LW.done===1?'':'en'} automatisch aktualisiert – Details unter »Lastweiterleitung«`,6000)
+  }finally{LW.busy=false;LW.cur=null;lwStatus();lwRefreshDlg()}}
+function lwStatus(){const st=$('#status');if(!st)return;let s=$('#lwStat');
+  if(!LW.busy){if(s)s.remove();return}
+  if(!s){st.insertAdjacentHTML('beforeend','<span id="lwStat"></span>');s=$('#lwStat')}
+  s.innerHTML=`Lastweiterleitung: <b>${esc(LW.cur||'…')}</b>${LW.queue.length?' (+'+LW.queue.length+')':''}`}
+{const _rs3=renderStatus;renderStatus=function(){_rs3();lwStatus()}}
+
+/* ---------- Übersicht ---------- */
+let lwDlgOpen=null;
+function lwRefreshDlg(){if(lwDlgOpen)lwDlgOpen().catch(e=>console.error(e))}
+const etaCls=e=>e==null?'na':e>1+1e-9?'bad':e>0.9?'warn':'ok';
+const etaBar=e=>`<span class="lwe ${etaCls(e)}"><i style="width:${e==null?0:Math.min(100,e/1.25*100).toFixed(0)}%"></i></span><b class="lwv ${etaCls(e)}">${e==null?'–':nf(e,2)}</b>`;
+async function lwModel(p){
+  const nodes=[],byId=new Map(),edges=[],ext=new Map();
+  for(const x of p.positions){if(!x.hasData)continue;const I=await lwInfo(p,x);const n={pos:x,I,ins:[],outs:[],ext:false};nodes.push(n);byId.set(x.id,n)}
+  for(const n of nodes)for(const L of n.I.links){const s=lwSrcOf(p,L);let sn=null;
+    if(s&&s.p===p)sn=byId.get(s.pos.id);
+    else if(s){const k=s.p.id+'/'+s.pos.id;if(!ext.has(k))ext.set(k,{pos:s.pos,proj:s.p,I:await lwInfo(s.p,s.pos),ins:[],outs:[],ext:true});sn=ext.get(k)}
+    const e={from:sn,to:n,L,stale:s?lwStale(L,s):false,missing:!s};edges.push(e);n.ins.push(e);if(sn)sn.outs.push(e)}
+  const all=[...ext.values(),...nodes];
+  // Ebenen: Quellen links, Empfänger rechts
+  const lev=new Map();const L0=n=>{if(lev.has(n))return lev.get(n);lev.set(n,0);let v=0;n.ins.forEach(e=>{if(e.from&&e.from!==n)v=Math.max(v,L0(e.from)+1)});lev.set(n,v);return v};
+  all.forEach(L0);
+  return {nodes,edges,all,lev}}
+function lwSvg(M){
+  const linked=M.all.filter(n=>n.ins.length||n.outs.length);if(!linked.length)return '';
+  const cols=[];linked.forEach(n=>{const l=M.lev.get(n)||0;(cols[l]=cols[l]||[]).push(n)});
+  const W=212,H=60,GX=78,GY=16,P=14,ncol=cols.length,nrow=Math.max(...cols.map(c=>c?c.length:0));
+  const pos=new Map();cols.forEach((c,i)=>(c||[]).sort((a,b)=>String(a.pos.nr).localeCompare(String(b.pos.nr),'de',{numeric:true})).forEach((n,j)=>pos.set(n,{x:P+i*(W+GX),y:P+j*(H+GY)+((nrow-c.length)*(H+GY))/2})));
+  const VW=P*2+ncol*W+(ncol-1)*GX,VH=P*2+nrow*H+(nrow-1)*GY;let s='';
+  M.edges.forEach(e=>{if(!e.from||!pos.has(e.from)||!pos.has(e.to))return;const a=pos.get(e.from),b=pos.get(e.to);
+    const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2,cx=(x1+x2)/2,col=e.stale?'#c47a00':'#2a5a96';
+    s+=`<path d="M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2-7},${y2}" fill="none" stroke="${col}" stroke-width="1.8"${e.stale?' stroke-dasharray="6 4"':''}/><path d="M${x2},${y2} l-8,-4.5 v9z" fill="${col}"/>`});
+  linked.forEach(n=>{const q=pos.get(n),t=toolById(n.pos.tool),e=n.I.eta,c={ok:'#1f7a3d',warn:'#a86a00',bad:'#b3261e',na:'#8b96a3'}[etaCls(e)];
+    s+=`<g class="lwn" data-pid="${esc(n.ext?n.proj.id:'')}" data-pos="${esc(n.pos.id)}" style="cursor:pointer"><rect x="${q.x}" y="${q.y}" width="${W}" height="${H}" rx="5" fill="${n.ext?'#f3f5f8':'#fff'}" stroke="${n.I.auto?'#2a5a96':'#9aa6b4'}" stroke-width="${n.I.auto?1.8:1}"${n.ext?' stroke-dasharray="4 3"':''}/>
+      <rect x="${q.x}" y="${q.y}" width="5" height="${H}" rx="2" fill="${c}"/>
+      <text x="${q.x+13}" y="${q.y+19}" font-size="12.5" font-weight="600" fill="#18212d">${esc(('Pos. '+(n.pos.nr||'–')+' '+n.pos.name).slice(0,30))}</text>
+      <text x="${q.x+13}" y="${q.y+35}" font-size="11" fill="#5a6675">${esc(((n.ext?'↗ '+n.proj.nr+' · ':'')+(t?t.name:n.pos.tool)).slice(0,34))}${n.I.auto?' · auto':''}</text>
+      <rect x="${q.x+13}" y="${q.y+43}" width="120" height="7" rx="2" fill="#e3e8ee"/><rect x="${q.x+13}" y="${q.y+43}" width="${e==null?0:Math.min(120,e/1.25*120).toFixed(1)}" height="7" rx="2" fill="${c}"/><line x1="${q.x+13+96}" y1="${q.y+41}" x2="${q.x+13+96}" y2="${q.y+52}" stroke="#18212d" stroke-width="1"/>
+      <text x="${q.x+W-10}" y="${q.y+51}" font-size="12" font-weight="600" text-anchor="end" fill="${c}">${e==null?'η –':'η '+nf(e,2)}</text></g>`});
+  return `<svg class="lwsvg" viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}" font-family="IBM Plex Sans,Segoe UI,sans-serif" role="img" aria-label="Lastweiterleitung im Projekt">${s}</svg>`}
+async function lwSetAuto(p,pos,on){const d=await readPosData(p,pos);if(!d)return;d._pvAuto=!!on;const keep=pos.modified;await writePosData(p,pos,d);pos.modified=keep;lwCache.clear();await persist(p)}
+async function openLoadFlow(p){if(!p){toast('Bitte zuerst ein Projekt wählen.');return}
+  const {f,close}=modal({title:'Lastweiterleitung – '+p.nr+' · '+p.name,wide:'x',body:'<div id="lwBody"><p class="muted">Verknüpfungen werden gelesen …</p></div>',
+    actions:[{label:'Veraltete aktualisieren',run:async()=>{await lwUpdateStale(p)}},{label:'Schließen',cls:'pri',submit:true,run:(f,close)=>{lwDlgOpen=null;close()}}]});
+  const draw=async()=>{const box=document.getElementById('lwBody');if(!box){lwDlgOpen=null;return}
+    const M=await lwModel(p),nl=M.edges.length,ns=M.edges.filter(e=>e.stale).length,na=M.nodes.filter(n=>n.I.auto).length,nb=M.nodes.filter(n=>n.I.eta!=null&&n.I.eta>1+1e-9).length;
+    const svg=lwSvg(M);
+    const lnk=e=>{const s=e.from;const nm=s?`Pos. ${esc(s.pos.nr||'–')} ${esc(s.pos.name)}${s.ext?' <span class="muted">('+esc(s.proj.nr)+')</span>':''}`:`<span class="bad">Pos. ${esc(e.L.nr||'?')} ${esc(e.L.name||'')} – nicht gefunden</span>`;
+      return `<div class="lwl${e.stale?' st':''}">${nm}${e.stale?' <span class="lwtag">Quelle geändert</span>':''}${e.L.fehl?' <span class="lwtag bad">'+esc(e.L.fehl)+'</span>':''}<small>${esc(e.L.what||'')}${e.L.sum?' · '+esc(e.L.sum):''}</small></div>`};
+    const rows=M.nodes.slice().sort((a,b)=>(M.lev.get(a)-M.lev.get(b))||String(a.pos.nr).localeCompare(String(b.pos.nr),'de',{numeric:true})).map(n=>{const t=toolById(n.pos.tool),st=n.ins.some(e=>e.stale);
+      return `<tr data-pos="${esc(n.pos.id)}"><td class="c">${badge(n.pos.tool)}</td><td><b>Pos. ${esc(n.pos.nr||'–')}</b> ${esc(n.pos.name)}<small>${esc(t?t.name:'')}</small></td>
+        <td>${etaBar(n.I.eta)}<small>${esc(n.I.etaText)}</small></td>
+        <td>${n.ins.length?n.ins.map(lnk).join(''):'<span class="muted">–</span>'}</td>
+        <td>${n.outs.length?n.outs.map(e=>`<div class="lwl">Pos. ${esc(e.to.pos.nr||'–')} ${esc(e.to.pos.name)}<small>${esc(e.L.what||'')}</small></div>`).join(''):'<span class="muted">–</span>'}${n.I.out?`<small>${esc(n.I.out)}</small>`:''}</td>
+        <td class="c">${n.ins.length?`<label class="lwsw" title="Bei Änderung einer Quellposition automatisch neu übernehmen und rechnen"><input type="checkbox" data-auto="${esc(n.pos.id)}" ${n.I.auto?'checked':''}><span>auto</span></label>`:''}</td>
+        <td class="c">${n.ins.length?`<button type="button" class="btn sm${st?' pri':''}" data-upd="${esc(n.pos.id)}" ${LW.busy?'disabled':''}>${st?'Aktualisieren':'Neu übernehmen'}</button>`:''}</td></tr>`}).join('');
+    box.innerHTML=`<div class="lwsum"><span><b>${M.nodes.length}</b> Positionen</span><span><b>${nl}</b> Verknüpfungen</span><span><b>${na}</b> automatisch</span><span class="${ns?'st':''}"><b>${ns}</b> Quelle geändert</span><span class="${nb?'bad':''}"><b>${nb}</b> mit η &gt; 1</span>${LW.busy?`<span class="st">⟳ aktualisiere ${esc(LW.cur||'')} …</span>`:''}</div>
+      ${svg?`<div class="lwgraph">${svg}</div><p class="muted lwleg">Pfeil = Lastweitergabe von der Quelle zum Empfänger · gestrichelt orange = Quelle seit der Übernahme geändert · blauer Rahmen = automatische Aktualisierung · Farbbalken = Auslastung η (Strich bei 1,0)</p>`:`<p class="muted">In diesem Projekt sind noch keine Lasten verknüpft. Verknüpfungen entstehen, wenn in einem Programm (Durchlaufträger, Stütze, Fundament, Durchstanzen, Querschnitt, Winkelstützwand) Lasten aus einer Position der Projektverwaltung übernommen werden.</p>`}
+      <div class="tw2"><table class="ptab lwtab"><thead><tr><th></th><th>Position</th><th>Auslastung</th><th>erhält Lasten von</th><th>gibt Lasten an</th><th>Auto</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="empty">Keine Positionen mit Daten.</td></tr>'}</tbody></table></div>
+      ${LW.log.length?`<details class="lwlog"><summary>Protokoll der Aktualisierungen (${LW.log.length})</summary>${LW.log.slice(0,40).map(x=>`<div class="${x.bad?'bad':''}"><span class="m">${fmtDate(x.t)}</span> ${esc(x.txt)}</div>`).join('')}</details>`:''}`;
+    box.querySelectorAll('[data-auto]').forEach(c=>c.addEventListener('change',async()=>{const x=p.positions.find(q=>q.id===c.dataset.auto);if(!x)return;await lwSetAuto(p,x,c.checked);toast(posLabel(x)+(c.checked?': automatische Aktualisierung an':': automatische Aktualisierung aus'));draw()}));
+    box.querySelectorAll('[data-upd]').forEach(b=>b.addEventListener('click',async()=>{const x=p.positions.find(q=>q.id===b.dataset.upd);if(!x||LW.busy)return;LW.queue.push({p,pos:x,why:'von Hand'});await lwRun()}));
+    box.querySelectorAll('.lwn').forEach(g=>g.addEventListener('click',()=>{const id=g.dataset.pos;if(g.dataset.pid)return;selPosId=id;render();const tr=box.querySelector(`tr[data-pos="${CSS.escape(id)}"]`);if(tr){tr.scrollIntoView({block:'nearest',behavior:'smooth'});tr.classList.add('hl');setTimeout(()=>tr.classList.remove('hl'),1600)}}))};
+  lwDlgOpen=draw;await draw()}
+async function lwUpdateStale(p){if(LW.busy){toast('Aktualisierung läuft bereits …');return}
+  const M=await lwModel(p),list=M.nodes.filter(n=>n.ins.some(e=>e.stale)).sort((a,b)=>M.lev.get(a)-M.lev.get(b));
+  if(!list.length){toast('Alle Verknüpfungen sind aktuell.');return}
+  list.forEach(n=>LW.queue.push({p,pos:n.pos,why:'Quelle geändert'}));await lwRun()}
+// Übersicht einer Position: Lasten von / an
+async function lwOverview(p,pos){const o=document.querySelector('#ov .kv');if(!o||!pos.hasData)return;
+  const I=await lwInfo(p,pos),deps=await lwDependents(p,pos);
+  if(curPos()!==pos||!document.querySelector('#ov .kv'))return;
+  let h='';
+  if(I.eta!=null)h+=`<dt>Auslastung</dt><dd>${etaBar(I.eta)}${I.etaText?`<small class="lwsmall">${esc(I.etaText)}</small>`:''}</dd>`;
+  if(I.links.length)h+=`<dt>Lasten von</dt><dd>${I.links.map(L=>{const s=lwSrcOf(p,L),st=s&&lwStale(L,s);return `<div class="lwl${st?' st':''}">${s?'Pos. '+esc(s.pos.nr||'–')+' '+esc(s.pos.name):'<span class="bad">Pos. '+esc(L.nr||'?')+' fehlt</span>'}${st?' <span class="lwtag">geändert</span>':''}<small>${esc(L.sum||L.what||'')}</small></div>`}).join('')}<small class="lwsmall">${I.auto?'automatische Aktualisierung an':'automatische Aktualisierung aus'}</small></dd>`;
+  if(deps.length)h+=`<dt>Lasten an</dt><dd>${deps.map(d=>`<div class="lwl">Pos. ${esc(d.pos.nr||'–')} ${esc(d.pos.name)}${d.auto?' <span class="lwtag auto">auto</span>':''}</div>`).join('')}</dd>`;
+  if(h){o.insertAdjacentHTML('beforeend',h)}}
+{const _ro=renderOverview;renderOverview=function(){_ro();const p=cur(),pos=curPos();if(p&&pos)lwOverview(p,pos).catch(e=>console.warn(e))}}
+{const _rr4=renderRibbon;renderRibbon=function(){_rr4();if(settings.tab!=='pos'&&settings.tab!=='proj')return;const p=cur();
+  $('#ribbon').insertAdjacentHTML('beforeend',rgroup('Lasten',[rb('loadFlow','i-flow','Last&shy;weiterleitung',!!p,'Verknüpfungen der Positionen, Auslastungen und automatische Lastübernahme anzeigen')]))}}
+{const _act4=act;act=async function(a){if(a==='loadFlow'){await openLoadFlow(cur());return}return _act4(a)}}
+
+/* ---------- Versionen ---------- */
+const PV_VERSIONS=[
+  [25,'28.12.2026','Statikdokument: Vorschau des gesamten Dokuments (alle Seiten mit Seitenleiste, Zoom, Speichern); Lastweiterleitung: Fenster mit Verknüpfungsbild und Tabelle (wer gibt welche Lasten an wen, Auslastung je Position), Schalter »auto« je Position, automatische Neuberechnung abhängiger Positionen nach dem Speichern, Anzeige in der Übersicht; Knopf »Versionen«'],
+  [24,'27.12.2026','Lastübernahme aus anderen Projekten (Projektliste für die Programme)'],
+  [23,'12.12.2026','GitHub-Sicherung standardmäßig in das Repository christoph-clsude.github.io'],
+  [22,'09.12.2026','Dateiname der Version oben rechts'],
+  [21,'09.12.2026','Programme als einzelne Dateien auf GitHub, automatische Aktualisierung beim Start'],
+  [20,'09.12.2026','Sicherung der Projektdaten auf GitHub, automatisch nach jeder Änderung'],
+  [19,'09.12.2026','Eigenes App-Icon'],
+  [18,'03.12.2026','Durchstanzen, Querschnittsbemessung und Winkelstützwand eingebaut'],
+  [17,'','Alle Programme auf den neuesten Stand gebracht'],
+  [16,'','Statikdokument: Deckblatt, Inhaltsverzeichnis, Kopf- und Fußzeile, Reihenfolge per Maus, PDF'],
+  [15,'','FD-Fundament 9'],[14,'','FD-Fundament 8'],
+  [13,'','Gebäudemodell 2-1, Bewehrungsmodul 8, Platte FEM 29, Wandscheibe FEM'],
+  [12,'','Versionsnummer im Dateinamen']];
+function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===25?' class="sel"':''}><td class="c"><b>${v}</b>${v===25?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
+(()=>{const fn=document.getElementById('fileName');if(fn&&!document.getElementById('verBtn')){fn.insertAdjacentHTML('beforebegin','<button type="button" class="verbtn" id="verBtn" title="Versionsgeschichte">Versionen</button>');document.getElementById('verBtn').addEventListener('click',showPvVersions)}})();
 
 /* ================= Programme von GitHub ================= */
 const PROG_REMOTE=(()=>{const abs='https://christophwelte69-coder.github.io/christoph-clsude.github.io/statik/programme/';

@@ -1089,7 +1089,7 @@ function normalize(m) {
   m.L = +m.L > 0 ? +m.L : d.L; m.ulim = +m.ulim > 0 ? +m.ulim : 150;
   m.sup = m.sup || {}; ['y', 'z'].forEach(a => { m.sup[a] = Object.assign({}, d.sup[a], m.sup[a] || {}); });
   ['beton', 'stahl', 'holz'].forEach(k => { m[k] = Object.assign({}, d[k], m[k] || {}); });
-  delete m._lasten; delete m._vorschau;
+  delete m._lasten; delete m._vorschau; delete m._eta; delete m._etaText; delete m._out;
   m.loadcases = Array.isArray(m.loadcases) ? m.loadcases : [];
   m.loadcases.forEach(lc => { LCKEYS.forEach(k => { lc[k] = +lc[k] || 0; }); lc.alt = lc.alt || ''; lc.action = CORE.ACTIONS[lc.action] ? lc.action : 'G'; lc.name = lc.name || 'LF'; });
   return m;
@@ -1705,7 +1705,7 @@ function lastDialog() {
   let src = null, pi = 0, live = pvHost ? null : undefined, projSel = null, q = '', curPos = null;
   const close = () => { pvListCb = null; dlg.remove(); };
   const setSrc = (label, obj, prefix) => {
-    try { const r = obj && obj._reg ? obj : CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { label, typ: r.typ, punkte: r.punkte }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); }
+    try { const r = obj && obj._reg ? obj : CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { label, typ: r.typ, punkte: r.punkte, pv: obj && obj._reg ? obj.pv || null : null }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); }
     catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; }
   };
   const showPick = () => {
@@ -1725,6 +1725,8 @@ function lastDialog() {
         field('Bezeichnung der Lastfälle', txtIn(opts, 'prefix', { on: () => 0, ph: 'z. B. Pos 1.03 B' })),
         field('Übernahme', selIn(opts, 'mode', [['add', 'als neue Lastfälle anhängen'], ['replace', 'gleiche Quelle ersetzen'], ['all', 'alle Lastfälle ersetzen']], { on: () => 0 }))),
       effP,
+      src.pv ? (() => { const cb = el('input', { type: 'checkbox', style: 'width:auto;margin:2px 0 0' }); cb.checked = model._pvAuto !== false; opts.auto = cb.checked; cb.addEventListener('change', () => { opts.auto = cb.checked; });
+        return el('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px' }, cb, el('span', null, el('b', null, 'Automatisch aktualisieren'), ' – ändert sich die Quellposition in der Projektverwaltung, werden diese Lastfälle neu übernommen und die Stütze neu berechnet.')); })() : null,
       el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'primary', type: 'button', onclick: () => { const f0 = opts.f; opts.f = (+opts.f || 1) * (+opts.be || 1); try { apply(); } finally { opts.f = f0; } } }, `${P.lastfaelle.length} Lastfälle übernehmen`)));
     requestAnimationFrame(() => { try { pick.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* alt */ } });
   };
@@ -1732,7 +1734,12 @@ function lastDialog() {
     const P = src.punkte[pi], f = +opts.f || 1, tag = (src.label + ' / ' + P.name).trim(), pre = (opts.prefix || '').trim();
     if (opts.mode === 'all') model.loadcases = [];
     else if (opts.mode === 'replace') model.loadcases = model.loadcases.filter(l => l.src !== tag);
-    P.lastfaelle.forEach(l => model.loadcases.push({ name: (pre ? pre + ' ' : '') + l.name, action: CORE.ACTIONS[l.einw] ? l.einw : 'A', alt: l.alt || '', selfweight: false, N: +(f * l.N).toFixed(3), ey: +opts.ey || 0, ez: +opts.ez || 0, Hy: +(f * (l.Hy || 0)).toFixed(3), Hz: +(f * (l.Hz || 0)).toFixed(3), qy: 0, qz: 0, My: +(f * (l.My || 0)).toFixed(3), Mz: +(f * (l.Mz || 0)).toFixed(3), src: tag }));
+    let lwk = '';
+    if (src.pv) { lwk = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (opts.mode === 'all') model._pvLinks = [];
+      model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k)).concat([{ k: lwk, id: src.pv.id, pid: src.pv.pid, nr: src.pv.nr, name: src.pv.name, tool: src.pv.tool, t: src.pv.t, what: `${P.name} → ${P.lastfaelle.length} Lastfälle${f !== 1 ? ' × ' + fmt(f, 3) : ''}`, sum: lwSumSt(P), r: { pname: P.name, pi, f, ez: +opts.ez || 0, ey: +opts.ey || 0, pre, tag } }]);
+      model._pvAuto = opts.auto !== false; }
+    P.lastfaelle.forEach(l => model.loadcases.push(lwLC(l, f, +opts.ey || 0, +opts.ez || 0, pre, tag, lwk)));
     selLC = Math.max(0, model.loadcases.length - P.lastfaelle.length); close(); changed(); renderLasten(); toast(`${P.lastfaelle.length} Lastfälle aus ${tag} übernommen`);
   };
   // Projekte und Positionen
@@ -1759,7 +1766,7 @@ function lastDialog() {
     listBox.append(el('div', { class: 'poslist', role: 'list', 'aria-label': 'Positionen' }, rows.map(e => {
       const id = (e.live ? '*' : '') + regId(e), np = e.punkte.length;
       const b = el('button', { type: 'button', class: 'posrow' + (curPos === id ? ' on' : ''), 'aria-pressed': curPos === id ? 'true' : 'false',
-        onclick: () => { curPos = id; setSrc(`Pos. ${e.nr || '–'} ${e.name || ''}`.trim(), { _reg: 1, typ: e.typ, punkte: e.punkte }, 'Pos ' + (e.nr || e.name || '')); renderList(); } },
+        onclick: () => { curPos = id; setSrc(`Pos. ${e.nr || '–'} ${e.name || ''}`.trim(), { _reg: 1, typ: e.typ, punkte: e.punkte, pv: e.pv || null }, 'Pos ' + (e.nr || e.name || '')); renderList(); } },
         el('b', null, 'Pos. ' + (e.nr || '–')), el('span', null, [e.name, e.tool, np + ' Lastpunkt' + (np === 1 ? '' : 'e')].filter(Boolean).join(' · ')));
       const del = e.live ? null : el('button', { type: 'button', class: 'small ghost', title: 'Aus der Liste entfernen', 'aria-label': 'Pos. ' + (e.nr || '') + ' aus der Liste entfernen', onclick: () => { regWrite(regRead().filter(x => regId(x) !== regId(e))); renderProj(); } }, '✕');
       return el('div', { class: 'positem', role: 'listitem' }, b, del);
@@ -1780,7 +1787,7 @@ function lastDialog() {
   if (pvHost) {
     pvListCb = items => {
       const ok = [];
-      (Array.isArray(items) ? items : []).forEach(it => { if (!it || !it.data || typeof it.data !== 'object') return; try { const r = CORE.lastenAus(it.data); if (r.punkte.length) ok.push({ live: true, proj: own.proj, nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || r.typ, typ: r.typ, punkte: r.punkte }); } catch (e) { /* keine Lasten */ } });
+      (Array.isArray(items) ? items : []).forEach(it => { if (!it || !it.data || typeof it.data !== 'object') return; try { const r = CORE.lastenAus(it.data); if (r.punkte.length) ok.push({ live: true, proj: own.proj, nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || r.typ, typ: r.typ, punkte: r.punkte, pv: it.id ? { id: String(it.id), pid: it.pid != null ? String(it.pid) : '', nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '' } : null }); } catch (e) { /* keine Lasten */ } });
       live = ok; if (projSel === '*live') renderList();
     };
     pvPost({ type: 'pv-list' });
@@ -1826,6 +1833,42 @@ function lastDialog() {
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
   document.body.append(dlg);
   renderProj();
+}
+
+/* ======================= Lastweiterleitung (Projektverwaltung) ======================= */
+function lwLC(l, f, ey, ez, pre, tag, lwk) {
+  const o = { name: (pre ? pre + ' ' : '') + l.name, action: CORE.ACTIONS[l.einw] ? l.einw : 'A', alt: l.alt || '', selfweight: false, N: +(f * l.N).toFixed(3), ey, ez, Hy: +(f * (l.Hy || 0)).toFixed(3), Hz: +(f * (l.Hz || 0)).toFixed(3), qy: 0, qz: 0, My: +(f * (l.My || 0)).toFixed(3), Mz: +(f * (l.Mz || 0)).toFixed(3), src: tag };
+  if (lwk) o.lw = lwk; return o;
+}
+function lwSumSt(P) { let G = 0, Q = 0; (P.lastfaelle || []).forEach(l => { const N = +l.N || 0; if (String(l.einw).toUpperCase() === 'G') G += N; else Q = Math.max(Q, N); }); return `G ${fmt(G, 1)} kN, max Q ${fmt(Q, 1)} kN`; }
+function pvRelink(items) {
+  const miss = [], info = []; let n = 0;
+  model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k));
+  for (const L of model._pvLinks) {
+    const it = (items || []).find(x => String(x.id) === String(L.id));
+    if (!it || !it.data) { miss.push(L.nr || L.name || L.id); continue; }
+    let r; try { r = CORE.lastenAus(it.data); } catch (e) { miss.push((L.nr || L.name) + ': ' + e.message); continue; }
+    const P = r.punkte.find(p => p.name === L.r.pname) || r.punkte[L.r.pi];
+    if (!P) { miss.push((L.nr || L.name) + ' – ' + L.r.pname); continue; }
+    const neu = P.lastfaelle.map(l => lwLC(l, L.r.f, L.r.ey, L.r.ez, L.r.pre, L.r.tag, L.k));
+    const at = model.loadcases.findIndex(l => l.lw === L.k);
+    model.loadcases = model.loadcases.filter(l => l.lw !== L.k); model.loadcases.splice(at < 0 ? model.loadcases.length : Math.min(at, model.loadcases.length), 0, ...neu);
+    L.sum = lwSumSt(P); L.t = it.modified || L.t; L.nr = String(it.nr || L.nr); L.name = it.name || L.name; n++; info.push(`${L.nr} ${L.sum}`);
+  }
+  model = normalize(model); res = null; selLC = 0;
+  try { delete model._lasten; res = CORE.analyze(clone(model)); } catch (e) { res = null; }
+  save(); try { render(); } catch (e) { /* ohne Ansicht */ }
+  return { n, miss, info };
+}
+function pvData() {
+  if (!res) { try { delete model._lasten; res = CORE.analyze(clone(model)); } catch (e) { res = null; } }
+  let la = null; try { la = { format: 'LASTEN-1', programm: 'Stütze', punkte: CORE.lastenAusStuetze(clone(model)) }; } catch (e) { la = null; }
+  model._pvLinks = (model._pvLinks || []).filter(L => model.loadcases.some(l => l.lw === L.k));
+  const pv = stuetzeVorschau();
+  const d = Object.assign({ format: 'stuetze', version: 1 }, clone(model), la ? { _lasten: la } : {}, pv ? { _vorschau: pv } : {});
+  if (res && isFinite(res.etaMax)) { d._eta = +res.etaMax.toFixed(3); d._etaText = (res.govCheck && (res.govCheck.name || res.govCheck.title) || '') + ' · ' + varLabel(model, res); }
+  if (la) d._out = la.punkte.map(lwSumSt).join(' · ');
+  return d;
 }
 
 /* ======================= Berechnung ======================= */
@@ -2248,12 +2291,13 @@ function pvPost(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) { 
 window.addEventListener('message', e => {
   const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
   if (msg.type === 'pv-list') { if (pvListCb) pvListCb(Array.isArray(msg.items) ? msg.items : []); return; }
+  if (msg.type === 'pv-relink') { try { const r = pvRelink(msg.items); pvPost({ type: 'pv-relinked', data: pvData(), n: r.n, miss: r.miss, info: r.info }); } catch (err) { console.error(err); pvPost({ type: 'pv-relinked', error: String(err && err.message || err) }); } return; }
   if (msg.type === 'pv-load') { pvHost = true; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { model = normalize(d); res = null; selLC = 0; curTab = 'system'; save(); render(); } } catch (err) { console.error(err); } }
 });
 if (window.parent !== window) { const ready = () => setTimeout(() => pvPost({ type: 'pv-ready', module: 'stuetze' }), 0); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready(); }
 function inPreviewFrame() { try { return window.top !== window.self && !window.claude; } catch (e) { return true; } }
 async function offerFile(filename, blob, kind, text) {
-  if (pvHost) { if (kind === 'json') { pvPost({ type: 'pv-save', data: JSON.parse(text) }); toast('In der Position gespeichert'); } else pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
+  if (pvHost) { if (kind === 'json') { pvPost({ type: 'pv-save', data: pvData() }); toast('In der Position gespeichert'); } else pvPost({ type: 'pv-download', name: filename, data: blob }); return; }
   document.querySelectorAll('.savedlg').forEach(d => d.remove());
   const url = URL.createObjectURL(blob), kb = Math.max(1, Math.round(blob.size / 1024));
   const file = (() => { try { return new File([blob], filename, { type: blob.type }); } catch (e) { return null; } })();
@@ -2328,7 +2372,7 @@ function newModel() {
 }
 
 /* ======================= Versionen ======================= */
-const APP_VERSION = 14, APP_FILE = 'stuetzen-14.html';
+const APP_VERSION = 15, APP_FILE = 'stuetzen-15.html';
 const VERSIONS = [
   [1, 'Erste Fassung: Stützenbemessung Stahlbeton, Stahl und Holz nach Eurocode mit NA, PDF-Bericht im Hörmann-Stil'],
   [2, 'Skizze immer oben in der App'],
@@ -2344,6 +2388,7 @@ const VERSIONS = [
   [12, 'Knopf „Lastfall löschen“'],
   [13, 'Versionsnummer und Dateiname oben rechts, Knopf „Versionen“ (27.12.2026)'],
   [14, 'Bericht: Nachweisübersicht direkt unter dem Systembild'],
+  [15, 'Lastweiterleitung: übernommene Lastfälle bleiben mit der Quellposition verknüpft und werden auf Wunsch automatisch aktualisiert; Auslastung für die Übersicht der Projektverwaltung (28.12.2026)'],
 ];
 function showVersions() {
   document.querySelectorAll('.savedlg').forEach(d => d.remove());

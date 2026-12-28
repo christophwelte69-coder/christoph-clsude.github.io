@@ -6,8 +6,8 @@
    "id": "sparren",
    "name": "Sparrenstatik",
    "file": "sparren.html",
-   "v": "d6d4e756f0eb",
-   "size": 72402
+   "v": "49e11c60ec7f",
+   "size": 72695
   },
   {
    "id": "platte",
@@ -20,8 +20,8 @@
    "id": "dlt",
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
-   "v": "24a2a234113a",
-   "size": 158120
+   "v": "cc7f7583b9e2",
+   "size": 161369
   },
   {
    "id": "geb",
@@ -34,15 +34,15 @@
    "id": "stuetze",
    "name": "Stützen",
    "file": "stuetze.html",
-   "v": "89284657c056",
-   "size": 216909
+   "v": "3a62790320c5",
+   "size": 221425
   },
   {
    "id": "fk",
    "name": "FD-Fundament",
    "file": "fk.html",
-   "v": "3c2f79225d4c",
-   "size": 224187
+   "v": "ad47d1862e03",
+   "size": 226946
   },
   {
    "id": "scheibe",
@@ -62,22 +62,22 @@
    "id": "ds",
    "name": "Durchstanzen",
    "file": "ds.html",
-   "v": "64a59b3dc043",
-   "size": 145457
+   "v": "28d1f02f3a1c",
+   "size": 149975
   },
   {
    "id": "qs",
    "name": "Querschnittsbemessung",
    "file": "qs.html",
-   "v": "e44d76451346",
-   "size": 190688
+   "v": "59590a9074bb",
+   "size": 195278
   },
   {
    "id": "wsw",
    "name": "Winkelstützwand",
    "file": "wsw.html",
-   "v": "aadd5153c802",
-   "size": 186805
+   "v": "ed80ac0b527a",
+   "size": 191183
   },
   {
    "id": "viewer",
@@ -99,8 +99,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "9e0a1218ce27",
-   "size": 5681193,
+   "v": "4035967a1e48",
+   "size": 5681538,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",

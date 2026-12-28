@@ -370,6 +370,7 @@ body.pdfmode .tb td:nth-child(4){min-width:200px}
         </div>
         <div class="hint">Einzellast: a = Lage der Last ab linkem Feldrand. Streckenlast: Auflagerkraft geteilt durch den Abstand e der aufliegenden Bauteile (z. B. Sparren, Balken), über c ab a. G<sub>k</sub> wird als ständige, max Q<sub>k</sub> als veränderliche Last übernommen.</div>
         <div id="lmPrev" class="mprev"></div>
+        <label id="lmAutoRow" class="hidden" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px"><input type="checkbox" id="lmAuto" style="width:auto;margin-top:2px"> <span><b>Automatisch aktualisieren</b> – ändert sich die Quellposition in der Projektverwaltung, werden diese Lasten neu übernommen und die Position neu berechnet.</span></label>
       </div>
     </div>
     <div class="mft"><button class="mbtn" id="lmCancel">Abbrechen</button><button class="mbtn pri" id="lmOk" disabled>Lasten übernehmen</button></div>
@@ -925,7 +926,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=13;
+const APP_VERSION=14;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1116,7 +1117,7 @@ function pvItemsToEntries(items,pid){
     const {res}=sourcesToEntries({nr:it.nr,bezeichnung:it.name,daten:it.data},it.toolName||'');
     const base={pos:it.nr?(/^pos/i.test(it.nr)?it.nr:'Pos. '+it.nr):(it.name||'Position'),part:it.nr?(it.name||''):'',file:it.toolName||''};
     if(!res.length) out.push({...base,proj:pl,info:'',reac:[],tmp:true});
-    res.forEach((x,k)=>out.push({...x,pos:base.pos+(res.length>1?` (${k+1})`:''),part:base.part||x.part,file:base.file,proj:pl,projOther:!cur,tmp:true}));
+    res.forEach((x,k)=>out.push({...x,pos:base.pos+(res.length>1?` (${k+1})`:''),part:base.part||x.part,file:base.file,proj:pl,projOther:!cur,tmp:true,pv:it.id?{id:String(it.id),pid:it.pid!=null?String(it.pid):(pid||''),k,nr:it.nr||'',name:it.name||'',tool:it.toolName||it.tool||'',t:it.modified||''}:null}));
   });
   return out;
 }
@@ -1144,7 +1145,9 @@ function pickSrc(p){
     p.reac.map((r,k)=>`<tr data-rk="${k}"><td><input type="radio" name="lmR" value="${k}"></td><td><b style="color:var(--accent)">${r.lager}</b></td><td>${r.art}</td><td class="r m">${f(r.G)}</td><td class="r m">${f(r.Qp)}</td><td class="r m">${f(r.Qm)}</td></tr>`).join('');
   $$('#lmReac tr[data-rk]').forEach(tr=>tr.onclick=()=>{ take.lager=p.reac[+tr.dataset.rk]; tr.querySelector('input').checked=true; $$('#lmReac tr').forEach(x=>x.classList.toggle('sel',x===tr)); updTake(); });
   if(ok.length){ const best=p.reac.reduce((a,b)=>(b.G+b.Qp)>(a.G+a.Qp)?b:a); $(`#lmReac tr[data-rk="${p.reac.indexOf(best)}"]`).click(); }
-  $('#lmSrc').classList.remove('hidden'); updTake();
+  $('#lmSrc').classList.remove('hidden');
+  $('#lmAutoRow').classList.toggle('hidden',!p.pv); if(p.pv) $('#lmAuto').checked=S._pvAuto!==false;
+  updTake();
 }
 // Feldauswahl: einzelne, mehrere oder alle Felder
 function fillSpans(){
@@ -1161,13 +1164,16 @@ function syncSpans(){
   cs.forEach(c=>c.parentElement.classList.toggle('on',c.checked));
 }
 const selSpans=()=>(take.spans||[]).filter(i=>i<S.spans.length);
+function takeParams(){ return {typ:$('#lmTyp').value, a:parseFloat($('#lmA').value)||0, fac:parseFloat($('#lmF').value)||1, e:Math.max(parseFloat($('#lmE').value)||1,0.01), c:$('#lmC').value, spans:selSpans()}; }
 function takeLoads(){
   const L=take.lager, p=take.src; if(!L||!p) return [];
-  const typ=$('#lmTyp').value, a=parseFloat($('#lmA').value)||0, fac=parseFloat($('#lmF').value)||1;
-  const e=Math.max(parseFloat($('#lmE').value)||1,0.01), c=$('#lmC').value;
+  return mkTakeLoads(p,L,takeParams());
+}
+function mkTakeLoads(p,L,P){
+  const {typ,a,fac,e,c}=P;
   const div=typ==='einzel'?1:e, src=`${p.projOther&&p.proj?p.proj+' / ':''}${p.pos}, ${/^(auflager|lager)/i.test(L.lager)?L.lager:'Lager '+L.lager}${fac!==1?`, × ${f(fac)}`:''}${typ!=='einzel'?`, e = ${f(e)} m`:''}`;
   const out=[];
-  selSpans().forEach(span=>{
+  (P.spans||[]).filter(i=>i<S.spans.length).forEach(span=>{
     if(a>+S.spans[span].L) return;   // Lastbeginn außerhalb dieses Feldes
     if(L.G) out.push({span,lf:'g',typ,p1:+(L.G*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
     if(L.Qp) out.push({span,lf:'q',typ,p1:+(L.Qp*fac/div).toFixed(3),p2:0,a,c:typ==='einzel'?'':c,src});
@@ -1287,6 +1293,10 @@ function choose(title,items){ return new Promise(res=>{
 });}
 function applyTake(){
   const ls=takeLoads(); if(!ls.length) return;
+  const pv=take.src&&take.src.pv;
+  if(pv){ const P=takeParams(), k='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    S._pvLinks=(S._pvLinks||[]).concat([{k,id:pv.id,pid:pv.pid,nr:pv.nr,name:pv.name,tool:pv.tool,t:pv.t,what:`${/^(auflager|lager)/i.test(take.lager.lager)?take.lager.lager:'Lager '+take.lager.lager} → Feld ${P.spans.map(i=>i+1).join(', ')}${P.typ==='einzel'?' (Einzellast)':' (Streckenlast)'}`,sum:lwSum(take.lager),r:{k:pv.k,lager:take.lager.lager,...P}}]);
+    ls.forEach(l=>l.lw=k); S._pvAuto=$('#lmAuto').checked; }
   S.loads.push(...ls); buildLoads(); schedule(); closeTake();
   const nf=new Set(ls.map(l=>l.span)).size;
   toast(`${ls.length} Last${ls.length>1?'en':''} aus ${take.src.pos}, ${take.lager.lager} in ${nf} Feld${nf>1?'er':''} übernommen.`);
@@ -1300,6 +1310,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [14,'28.12.2026','Lastweiterleitung: übernommene Lasten bleiben mit der Quellposition verknüpft und werden auf Wunsch automatisch aktualisiert, wenn sich die Quelle in der Projektverwaltung ändert; Auslastung für die Übersicht der Verwaltung'],
   [13,'28.12.2026','Ausdruck: Nachweisübersicht direkt unter dem Systembild, dazu Tabelle mit dem maßgebenden Feld je Nachweis'],
   [12,'28.12.2026','Lastübernahme: Auswahl der Felder (einzelne, mehrere oder alle Felder)'],
   [11,'28.12.2026','Werkstoff Glas nach DIN 18008: Float/TVG/ESG, einschichtig oder VSG zweischichtig (ohne Schubverbund), Plattenstreifen oder Glasschwert mit Kippnachweis; Querschnitt bemessen über Glasdicke bzw. Schwerthöhe'],
@@ -1585,18 +1596,43 @@ function dltVorschau(){
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
   }catch(e){return null;}
 }
+function pvData(){ if(S._pvLinks) S._pvLinks=S._pvLinks.filter(L=>S.loads.some(l=>l.lw===L.k)); const d=Object.assign(clone(S),{_vorschau:dltVorschau(),auflager:reacOf(R)});
+  if(R&&!R.err&&isFinite(R.etaMax)){ d._eta=+R.etaMax.toFixed(3); d._etaText=(R.gov?R.gov.name:'')+(R.secs&&R.secs[0]?' · '+R.secs[0].label:''); }
+  d._out=reacOf(R).map(r=>`${r.lager}: G ${f(r.G)} / Q ${f(r.Qp)} kN`).join(' · ');
+  return d; }
+function lwSum(L){ return `G ${f(L.G)} kN, Q ${f(L.Qp)} kN`; }
+// Verknüpfte Lasten aus den aktuellen Quellpositionen neu aufbauen (Auftrag der Projektverwaltung)
+function pvRelink(items){
+  const links=S._pvLinks||[], miss=[], info=[]; let n=0;
+  for(const L of links){
+    const it=(items||[]).find(x=>String(x.id)===String(L.id));
+    if(!it){ miss.push(L.nr||L.name||L.id); continue; }
+    const ents=pvItemsToEntries([it],L.pid).filter(e=>e.pv), p=ents.find(e=>e.pv.k===L.r.k)||ents[0];
+    const lag=p&&p.reac.find(r=>r.lager===L.r.lager);
+    if(!lag){ miss.push((L.nr||L.name)+' – '+L.r.lager); continue; }
+    const ls=mkTakeLoads(p,lag,L.r); ls.forEach(l=>l.lw=L.k);
+    const at=S.loads.findIndex(l=>l.lw===L.k);
+    S.loads=S.loads.filter(l=>l.lw!==L.k); S.loads.splice(at<0?S.loads.length:Math.min(at,S.loads.length),0,...ls);
+    L.sum=lwSum(lag); L.t=it.modified||L.t; L.nr=it.nr||L.nr; L.name=it.name||L.name; n++; info.push(`${L.nr} ${L.sum}`);
+  }
+  buildLoads(); run();
+  return {n,miss,info};
+}
 function pvSave(){
   run();
-  pvPost({type:'pv-save',data:Object.assign(clone(S),{_vorschau:dltVorschau(),auflager:reacOf(R)})});
+  pvPost({type:'pv-save',data:pvData()});
   savedSnap=snap(); updateFileUI(); toast('In der Position gespeichert');
 }
-function pvStrip(d){d=clone(d); if(d&&d.daten) d=d.daten; ['_vorschau','auflager','dlt','format','app','programm','version','gespeichert'].forEach(k=>delete d[k]); return d;}
+function pvStrip(d){d=clone(d); if(d&&d.daten) d=d.daten; ['_vorschau','auflager','dlt','format','app','programm','version','gespeichert','_eta','_etaText','_out'].forEach(k=>delete d[k]); return d;}
 window.addEventListener('message',e=>{
   const m=e.data; if(!m||e.source!==window.parent||typeof m!=='object') return;
   if(m.type==='pv-load'){
     pvHost=true; $('#fSave').textContent='💾 In Position speichern'; $('#fSaveAs').classList.add('hidden');
     try{ const d=m.data?pvStrip(m.data):m.patch?pvMerge(clone(S),m.patch):null; if(d) applyState(normalize(d),'',null); }
     catch(err){ toast('Positionsdaten konnten nicht gelesen werden: '+err.message); }
+  } else if(m.type==='pv-relink'){
+    try{ const r=pvRelink(m.items); pvPost({type:'pv-relinked',data:pvData(),n:r.n,miss:r.miss,info:r.info}); }
+    catch(err){ pvPost({type:'pv-relinked',error:String(err&&err.message||err)}); }
   } else if(m.type==='pv-projects'){
     pvProj.ok=true; clearTimeout(pvProj.t);
     pvProj.list=(m.projects||[]).map(p=>({id:String(p.id),nr:p.nr||'',name:p.name||'',count:p.count,cur:!!p.cur}));

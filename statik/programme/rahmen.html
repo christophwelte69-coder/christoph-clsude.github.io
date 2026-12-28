@@ -8314,7 +8314,8 @@ async function speichernUnter() {
   box.querySelector('#suOk').onclick = () => { let n = box.querySelector('#suN').value.trim() || name; if (!/\.json$/i.test(n)) n += '.json'; zu(); if (pvHost) pvPost({ type: 'pv-download', name: n, data: jsonBlob() }); else { download(jsonBlob(), n); meldung('ok', `✓ Gespeichert: <b>${escXml(n)}</b> (Download-Ordner)`); } };
 }
 async function speichern() {
-  if (pvHost) { pvPost({ type: 'pv-save', data: datenObj() }); meldung('ok', '✓ In der Position der Projektverwaltung gespeichert.'); return; }
+  if (pvHost) { const d = datenObj(); try { const E = etaByMember(M); if (E && !E.err) { let mx = -1, mk = ''; Object.entries(E).forEach(([k, v]) => { if (v && isFinite(v.eta) && v.eta > mx) { mx = v.eta; mk = k; } }); if (mx >= 0) { d._eta = +mx.toFixed(3); d._etaText = `Stab ${mk}` + (E[mk].nw ? ' · ' + E[mk].nw : ''); } } } catch (e) { /* ohne Ausnutzung */ }
+    pvPost({ type: 'pv-save', data: d }); meldung('ok', '✓ In der Position der Projektverwaltung gespeichert.'); return; }
   if (dateiHandle) { try { await schreibe(dateiHandle); return; } catch (e) { console.warn(e); dateiHandle = null; } }
   if (typeof window.showSaveFilePicker === 'function') { await speichernUnter(); return; }
   download(jsonBlob(), fileName('json')); meldung('ok', `✓ Gespeichert: <b>${escXml(fileName('json'))}</b> (Download-Ordner)`);

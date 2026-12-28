@@ -832,7 +832,8 @@ async function saveJSON(){
   const fname=('Pos_'+(st.proj.pos||'Sparren')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').slice(0,80)+'.sparren.json';
   let pv=null;try{pv=svgVorschau(sysFig(evaluate(st),st),document.getElementById('paper'))}catch(e){}
   const lasten=lastenExport(st);
-  if(pvHost){pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv,_lasten:lasten})});toast('In der Position gespeichert');return}
+  if(pvHost){let ex={};try{const R=evaluate(st);if(R&&R.gov&&isFinite(R.gov.eta))ex={_eta:+R.gov.eta.toFixed(3),_etaText:R.gov.txt+' · '+st.mat+' '+st.b+'/'+st.h,_out:lasten?lasten.punkte.map(q=>q.name+': G '+f(q.lastfaelle[0].N,2)+' / S '+f(q.lastfaelle[1].N,2)+' kN').join(' · '):''}}catch(e){}
+    pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv,_lasten:lasten},ex)});toast('In der Position gespeichert');return}
   const blob=new Blob([JSON.stringify(Object.assign({},st,{_vorschau:pv,_lasten:lasten}),null,1)],{type:'application/json'});
   const dl=await dlP;
   if(dl){try{await dl.save({filename:fname,data:blob});toast('Gespeichert: '+fname)}catch(e){toast(e&&e.code==='declined'?'Speichern abgebrochen':'Speichern hier nicht möglich.')}return}

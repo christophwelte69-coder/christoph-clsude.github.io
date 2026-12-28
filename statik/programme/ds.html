@@ -738,7 +738,7 @@ const EXAMPLE = {
 };
 function normalize(m) {
   const d = clone(EXAMPLE); m = m && typeof m === 'object' ? m : {};
-  delete m.format; delete m.version; delete m._vorschau; delete m._ergebnis;
+  delete m.format; delete m.version; delete m._vorschau; delete m._ergebnis; delete m._eta; delete m._etaText; delete m._out;
   m.meta = Object.assign({}, d.meta, m.meta || {});
   m.bt = m.bt === 'fund' ? 'fund' : 'decke'; m.lage = ['innen', 'rand', 'ecke'].includes(m.lage) ? m.lage : 'innen';
   ['col', 'slab', 'reinf', 'fund', 'beta', 'rails'].forEach(k => { m[k] = Object.assign({}, d[k], m[k] || {}); });
@@ -1039,12 +1039,60 @@ function renderLasten() {
 
 /* ---------- Lastübernahme ---------- */
 let pvListCb = null;
+function lwArr() { return model.loads.lf; }
+function lwSet(a) { model.loads.lf = a; }
+function lwRow(l, f, R, pre, tag) { const N = (R.flipN ? -1 : 1) * (+l.N || 0), a = +l.My || 0, b = +l.Mz || 0, q = { V: N, Mx: R.map === 'yz' ? a : b, My: R.map === 'yz' ? b : a };
+  return { name: (pre ? pre + ' ' : '') + l.name, einw: l.einw === 'G' ? 'G' : (CORE.CATS[l.einw] ? l.einw : 'A'), V: +(f * q.V).toFixed(2), Mx: +(f * q.Mx).toFixed(2), My: +(f * q.My).toFixed(2), src: tag }; }
+const LW_ETATEXT = r => (r.g && r.g.fund ? 'Fundament' : 'Flachdecke') + (r.hero && r.hero[1] ? ' · ' + r.hero[1].l + ': ' + r.hero[1].b : '');
+
+/* ======================= Lastweiterleitung (Projektverwaltung) ======================= */
+function lwPv(it) { return it && it.id ? { id: String(it.id), pid: it.pid != null ? String(it.pid) : '', nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '' } : null; }
+function lwAutoBox(src, opts) {
+  if (!src || !src.pv) return null;
+  const cb = el('input', { type: 'checkbox', style: 'width:auto;margin:2px 0 0' }); cb.checked = model._pvAuto !== false; opts.auto = cb.checked; cb.addEventListener('change', () => { opts.auto = cb.checked; });
+  return el('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px' }, cb, el('span', null, el('b', null, 'Automatisch aktualisieren'), ' – ändert sich die Quellposition in der Projektverwaltung, werden diese Lastfälle neu übernommen und die Position neu berechnet.'));
+}
+function lwSum(P) { let G = 0, Q = 0; (P.lastfaelle || []).forEach(l => { const N = +l.N || 0; if (String(l.einw).toUpperCase() === 'G') G += N; else Q = Math.max(Q, N); }); return `G ${fmt(G, 1)} kN, max Q ${fmt(Q, 1)} kN`; }
+function lwLink(src, P, pi, f, opts, pre, tag, rows) {
+  if (!src || !src.pv) return '';
+  const k = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), A = lwArr();
+  model._pvLinks = (model._pvLinks || []).filter(L => A.some(x => x.lw === L.k)).concat([{ k, id: src.pv.id, pid: src.pv.pid, nr: src.pv.nr, name: src.pv.name, tool: src.pv.tool, t: src.pv.t,
+    what: `${P.name} → ${P.lastfaelle.length} Lastfälle${f !== 1 ? ' × ' + fmt(f, 3) : ''}`, sum: lwSum(P), r: Object.assign({}, opts, { pname: P.name, pi, f, pre, tag, kind: src.kind || '' }) }]);
+  model._pvAuto = opts.auto !== false; rows.forEach(x => { x.lw = k; }); return k;
+}
+function pvRelink(items) {
+  const miss = [], info = []; let n = 0;
+  model._pvLinks = (model._pvLinks || []).filter(L => lwArr().some(x => x.lw === L.k));
+  for (const L of model._pvLinks) {
+    const it = (items || []).find(x => String(x.id) === String(L.id));
+    if (!it || !it.data) { miss.push(L.nr || L.name || L.id); continue; }
+    let r; try { r = CORE.lastenAus(it.data); } catch (e) { miss.push((L.nr || L.name) + ': ' + e.message); continue; }
+    const P = r.punkte.find(p => p.name === L.r.pname) || r.punkte[L.r.pi];
+    if (!P) { miss.push((L.nr || L.name) + ' – ' + L.r.pname); continue; }
+    const neu = P.lastfaelle.map(l => lwRow(l, L.r.f, Object.assign({}, L.r, { kind: r.kind || L.r.kind }), L.r.pre, L.r.tag)); neu.forEach(x => { x.lw = L.k; });
+    const A = lwArr(), at = A.findIndex(x => x.lw === L.k), B = A.filter(x => x.lw !== L.k); B.splice(at < 0 ? B.length : Math.min(at, B.length), 0, ...neu); lwSet(B);
+    L.sum = lwSum(P); L.t = it.modified || L.t; L.nr = String(it.nr || L.nr); L.name = it.name || L.name; n++; info.push(`${L.nr} ${L.sum}`);
+  }
+  model = normalize(model); res = null;
+  try { res = CORE.analyze(clone(model)); } catch (e) { res = null; }
+  save(); try { render(); } catch (e) { /* ohne Ansicht */ }
+  return { n, miss, info };
+}
+function lwData() {
+  const d = serialize(); delete d._eta; delete d._etaText;
+  let r = null; try { r = res || CORE.analyze(clone(model)); } catch (e) { r = null; }
+  if (r && isFinite(r.etaMax)) { d._eta = +r.etaMax.toFixed(3); d._etaText = LW_ETATEXT(r); }
+  d._pvLinks = (model._pvLinks || []).filter(L => lwArr().some(x => x.lw === L.k));
+  if (d._lasten && Array.isArray(d._lasten.punkte)) d._out = d._lasten.punkte.map(p => `${p.name}: ${lwSum(p)}`).join(' · ');
+  return d;
+}
+
 function lastDialog() {
   closeEdit(); document.querySelectorAll('.savedlg').forEach(d => d.remove());
   const msgP = el('p', { class: 'hint', 'aria-live': 'polite' }), pick = el('div'), opts = { f: 1, map: 'yz', flipN: false, mode: 'replace', prefix: '' };
   let src = null, pi = 0;
   const close = () => { pvListCb = null; dlg.remove(); };
-  const setSrc = (label, obj, prefix) => { try { const r = CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { label, typ: r.typ, punkte: r.punkte }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); } catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; } };
+  const setSrc = (label, obj, prefix, pvIt) => { try { const r = CORE.lastenAus(obj); if (!r.punkte.length) throw new Error('Keine Lastpunkte gefunden.'); src = { pv: lwPv(pvIt), label, typ: r.typ, punkte: r.punkte }; pi = 0; opts.prefix = prefix || ''; msgP.textContent = ''; showPick(); } catch (e) { src = null; pick.innerHTML = ''; msgP.textContent = (label ? label + ': ' : '') + e.message; } };
   const mapLF = l => { const N = (opts.flipN ? -1 : 1) * (+l.N || 0), a = +l.My || 0, b = +l.Mz || 0; return { V: N, Mx: opts.map === 'yz' ? a : b, My: opts.map === 'yz' ? b : a }; };
   const showPick = () => {
     pick.innerHTML = ''; if (!src) return;
@@ -1060,12 +1108,13 @@ function lastDialog() {
         el('label', null, ' ', chkIn(opts, 'flipN', 'Vorzeichen von N umkehren', { on: upd })),
         field('Bezeichnung', txtIn(opts, 'prefix', { on: () => 0, ph: 'z. B. Pos 3' })),
         field('Übernahme', selIn(opts, 'mode', [['replace', 'alle Lastfälle ersetzen'], ['add', 'anhängen']], { on: () => 0 }))),
+      lwAutoBox(src, opts),
       el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { class: 'primary', type: 'button', onclick: apply }, `${P.lastfaelle.length} Lastfälle übernehmen`)));
   };
   const apply = () => {
     const P = src.punkte[pi], f = +opts.f || 1, tag = (src.label + ' / ' + P.name).trim(), pre = (opts.prefix || '').trim(), L = model.loads;
-    if (opts.mode === 'replace') L.lf = [];
-    P.lastfaelle.forEach(l => { const q = mapLF(l); L.lf.push({ name: (pre ? pre + ' ' : '') + l.name, einw: l.einw === 'G' ? 'G' : (CORE.CATS[l.einw] ? l.einw : 'A'), V: +(f * q.V).toFixed(2), Mx: +(f * q.Mx).toFixed(2), My: +(f * q.My).toFixed(2), src: tag }); });
+    if (opts.mode === 'replace') { L.lf = []; model._pvLinks = []; }
+    const rows = P.lastfaelle.map(l => lwRow(l, f, opts, pre, tag)); lwLink(src, P, pi, f, { map: opts.map, flipN: opts.flipN, auto: opts.auto }, pre, tag, rows); L.lf.push(...rows);
     const sw = L.mode !== 'char'; L.mode = 'char';
     close(); rerenderTab(); toast(`${P.lastfaelle.length} Lastfälle aus ${tag} übernommen` + (sw ? ' – Eingabe auf charakteristische Lastfälle umgestellt' : ''), 5000);
   };
@@ -1076,7 +1125,7 @@ function lastDialog() {
     pvListCb = items => { got = true; posBox.innerHTML = ''; const usable = items.filter(it => it && it.data && typeof it.data === 'object');
       if (!usable.length) { posBox.append(el('p', { class: 'hint', style: 'margin:0' }, 'Keine anderen Positionen mit Daten in diesem Projekt.')); return; }
       posBox.append(el('label', { class: 'hint' }, 'Position im Projekt'), el('div', { class: 'row', style: 'gap:6px' }, usable.map(it => { const lab = `Pos ${it.nr || '–'} ${it.name || ''}`.trim();
-        return el('button', { class: 'small', type: 'button', title: it.toolName || it.tool || '', onclick: () => setSrc(lab, it.data, 'Pos ' + (it.nr || it.name || '')) }, lab + (it.toolName ? ` (${it.toolName})` : '')); }))); };
+        return el('button', { class: 'small', type: 'button', title: it.toolName || it.tool || '', onclick: () => setSrc(lab, it.data, 'Pos ' + (it.nr || it.name || ''), it) }, lab + (it.toolName ? ` (${it.toolName})` : '')); }))); };
     pvPost({ type: 'pv-list' });
     setTimeout(() => { if (!got) { posBox.innerHTML = ''; posBox.append(el('p', { class: 'warnbox' }, 'Die Projektverwaltung liefert keine Positionsliste – bitte die Positionsdatei unten wählen.')); } }, 2500);
   }
@@ -1283,7 +1332,7 @@ function loadData(j, name, handle) {
   model = normalize(clone(j)); res = null; curTab = 'system'; fileName = name || ''; fileHandle = handle || null; dirty = false; save(); render(); setStatus('Eingabe geladen' + (name ? ': ' + name : ''));
 }
 async function doSave() {
-  if (pvHost) { pvPost({ type: 'pv-save', data: serialize() }); dirty = false; updFile(); toast('In der Position gespeichert'); return; }
+  if (pvHost) { pvPost({ type: 'pv-save', data: lwData() }); dirty = false; updFile(); toast('In der Position gespeichert'); return; }
   if (fileHandle) { try { const w = await fileHandle.createWritable(); await w.write(JSON.stringify(serialize(), null, 1)); await w.close(); dirty = false; save(); updFile(); toast('Gespeichert: ' + fileName); return; } catch (e) { if (e && e.name === 'AbortError') return; console.warn(e); } }
   return doSaveAs();
 }
@@ -1360,6 +1409,7 @@ async function pvReport() {
 window.addEventListener('message', e => {
   const msg = e.data; if (!msg || e.source !== window.parent || typeof msg !== 'object') return;
   if (msg.type === 'pv-list') { if (pvListCb) pvListCb(Array.isArray(msg.items) ? msg.items : []); return; }
+  if (msg.type === 'pv-relink') { try { const r = pvRelink(msg.items); pvPost({ type: 'pv-relinked', data: lwData(), n: r.n, miss: r.miss, info: r.info }); } catch (err) { console.error(err); pvPost({ type: 'pv-relinked', error: String(err && err.message || err) }); } return; }
   if (msg.type === 'pv-report') { pvReport(); return; }
   if (msg.type === 'pv-load') { pvHost = true; try { const d = msg.data ? clone(msg.data) : msg.patch ? pvMerge(clone(model), msg.patch) : null; if (d) { model = normalize(d); res = null; curTab = 'system'; fileName = ''; fileHandle = null; dirty = false; save(); } render(); } catch (err) { console.error(err); } }
 });
