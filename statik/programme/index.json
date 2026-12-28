@@ -1,6 +1,6 @@
 {
  "format": "statik-programme",
- "stand": "27.12.2026",
+ "stand": "28.12.2026",
  "programme": [
   {
    "id": "sparren",
@@ -93,6 +93,22 @@
     "desc": "3D-Modelle (GLB, OBJ, STL, FBX, 3MF, DAE) ansehen, in Fotos einpassen und fotorealistisch rendern",
     "detect": "format=viewer3d",
     "map": "meta.projektnr = {projektnr}\nmeta.kunde = {bauherr}\nmeta.ort = {ort}\nmeta.pos = {posnr}\nmeta.position = {position}\nmeta.bearbeiter = {bearbeiter}"
+   }
+  },
+  {
+   "id": "rahmen",
+   "name": "Rahmen 2D/3D",
+   "file": "rahmen.html",
+   "v": "72da46ea8ca8",
+   "size": 5678327,
+   "tool": {
+    "name": "Rahmen 2D/3D",
+    "kurz": "RA",
+    "url": "https://christophwelte69-coder.github.io/christoph-clsude.github.io/rahmen/",
+    "ext": "rahmen",
+    "desc": "Ebene und räumliche Rahmen: Schnittgrößen Theorie I./II. Ordnung, Nachweise Stahl (EC 3) und Holz (EC 5), Auflagerkräfte für die Lastübernahme",
+    "detect": "format=rahmen",
+    "map": "info.projnr = {projektnr}\ninfo.kunde = {bauherr}\ninfo.ort = {ort}\ninfo.pos = {posnr}\ninfo.bez = {position}\ninfo.author = {bearbeiter}"
    }
   }
  ]
