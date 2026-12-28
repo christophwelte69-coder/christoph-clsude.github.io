@@ -229,7 +229,7 @@ footer { color: var(--ink-3); font-family: var(--font-cond); font-size: 12px; ma
 </style>
 <div class="app">
   <header class="top">
-    <div class="brand"><h1>Rahmen 2D / 3D</h1><span>Schnittgrößen nach dem Weggrößenverfahren · eben oder räumlich · Kombinationen DIN EN 1990 · Spannungsnachweis · <b>rahmen22 · Stand 28.12.2026</b></span></div>
+    <div class="brand"><h1>Rahmen 2D / 3D</h1><span>Schnittgrößen nach dem Weggrößenverfahren · eben oder räumlich · Kombinationen DIN EN 1990 · Spannungsnachweis · <b>rahmen23 · Stand 28.12.2026</b></span></div>
     <div class="actions">
       <button id="bNew">Neu</button>
       <button id="bEx">Beispielrahmen</button>
@@ -3311,7 +3311,7 @@ function pdfDraw(doc, F, ox, oy) {
 /* Ausgabeumfang des Berichts (Fenster „Ausgabe“, gespeichert in M.pdfOpt): [Gruppe, [[Schlüssel, Text, Standard]]].
    Standard: grafisch nur die Umhüllende GZT, keine Schnittgrößen je Lastfall/Kombination */
 const PDF_OPT = [
-  ['System', [['sys', 'Systemskizze', 1], ['nodes', 'Knoten', 1], ['mems', 'Stäbe', 1], ['secs', 'Querschnitte und Werkstoffe', 1], ['sups', 'Auflager', 1]]],
+  ['System', [['sys', 'Systemskizze', 1], ['ueb', 'Nachweisübersicht unter dem Systembild', 1], ['nodes', 'Knoten', 1], ['mems', 'Stäbe', 1], ['secs', 'Querschnitte und Werkstoffe', 1], ['sups', 'Auflager', 1]]],
   ['Belastung', [['loadFig', 'Lastbilder je Lastfall', 1], ['loadTab', 'Lasttabellen je Lastfall', 1], ['combos', 'Liste der Kombinationen', 1]]],
   ['Schnittgrößen – Umhüllende GZT', [['envM', 'Biegemoment M_y', 1], ['envV', 'Querkraft V_z', 1], ['envN', 'Normalkraft N', 1], ['envMz', 'Biegemoment M_z (3D)', 1], ['envVy', 'Querkraft V_y (3D)', 1], ['envMt', 'Torsionsmoment M_t (3D)', 1], ['envReact', 'Auflagerkräfte max / min', 1], ['envExt', 'Extremwerte je Stab', 1], ['th12', 'Vergleich Theorie I / II (bei Th. II. O.)', 1]]],
   ['Schnittgrößen einzeln', [['perLc', 'je Lastfall (charakteristisch)', 0], ['perCombo', 'je Kombination', 0], ['oneM', 'dabei M_y', 1], ['oneV', 'dabei V_z', 1], ['oneN', 'dabei N', 1], ['oneReact', 'dabei Auflagerkräfte', 1]]],
@@ -3411,8 +3411,9 @@ function buildPDF(M, R, C, CHK, opt = {}) {
     y += 2;
   };
   const drawing = (h, builder, caption, o3) => {
-    ensure(h + (caption ? 5 : 1));
-    if (caption) { T(caption, ML + 1.2, y + 3, 7.6, { color: PDF_MUTED }); y += 4.2; }
+    const cap = caption ? wrap(caption, 7.6, CW - 2.4) : [];
+    ensure(h + 1 + 4 * cap.length);
+    cap.forEach((ln, i) => { T(ln, ML + 1.2, y + 3, 7.6, { color: PDF_MUTED }); y += i === cap.length - 1 ? 4.2 : 3.6; });
     const F = o3 ? mitCam(o3.cam, () => fitDrawing(o3.S, CW, h, (D, V) => builder(D, V, o3.S))) : fitDrawing(S, CW, h, (D, V) => builder(D, V, S));
     pdfDraw(doc, F, ML, y);
     y += h + 2;
@@ -3439,6 +3440,29 @@ function buildPDF(M, R, C, CHK, opt = {}) {
   y += 5;
   if (O.sys || O.nodes || O.mems || O.secs || O.sups) bar('System', `${S.nodes.length} Knoten · ${S.mems.length} Stäbe · statisch ${R.indet === 0 ? 'bestimmt' : R.indet + '-fach unbestimmt'}`);
   if (O.sys) drawing(sysH + 14, (D, V) => { drawSecBands(D, S, V); if (!viel) drawSystem(D, S, V, { ts: TS }); else for (const sp of S.sups) drawSupport3(D, V, S, sp); if (!S.d3) drawSecLabels(D, S, V, { ts: TS, dims: true, band: true }); drawDims(D, S, V, { ts: TS }); if (S.d3) drawTriad(D, S, V, { ts: TS }); }, S.d3 ? 'Systemskizze räumlich, Stäbe maßstäblich mit ihrem Querschnitt' : 'Systemskizze mit Knoten- (rot) und Stabnummern (blau), Querschnitt, Werkstoff und Abmessungen (violett), Stäbe maßstäblich mit Querschnittshöhe; Kreis = Momentengelenk');
+  /* Nachweisübersicht je Querschnitt direkt unter dem Systembild */
+  if (O.ueb && CHK && CHK.gov) {
+    const nm = s => { const q = (M.sections || []).find(v => String(v.nr) === String(s.nr)); return q && q.bez ? q.bez + ', ' : ''; };
+    const zl = S.secs.map(s => {
+      const gs = CHK.gov.filter(g => !g.none && g.m.sec.nr === s.nr && g.eta != null); if (!gs.length) return null;
+      const g = gs.reduce((a, v) => (v.eta > a.eta ? v : a)), c = g.eta > 1 + 1e-9 ? PDF_BAD : g.eta > 0.85 ? PDF_WARN : PDF_OK;
+      const row = [{ t: nm(s) + s.label, b: true }, `${g.art} ${g.nw}`, String(g.m.nr), g.set.short, { t: fx(g.eta, 2), b: true, c }, { bar: g.eta }];
+      if (S.d3) {
+        const kn = new Set(S.mems.filter(m => m.sec.nr === s.nr).flatMap(m => [String(m.a), String(m.b)])), nd = CHK.nodeMax.filter(r => r.bz && kn.has(String(r.n.nr)));
+        const mx = k => nd.reduce((a, r) => (!a || Math.abs(r[k].v) > Math.abs(a[k].v) ? r : a), null), z = mx('bz'), x = mx('bx');
+        return [...row, z ? fx(Math.abs(z.bz.v) * 1000, 1) : '–', z ? String(z.n.nr) : '', x ? fx(Math.abs(x.bx.v) * 1000, 1) : '–', x ? String(x.n.nr) : ''];
+      }
+      const ds = CHK.def.filter(r => r.best && r.m.sec.nr === s.nr && Math.abs(r.best.w) > 1e-7), d = ds.length ? ds.reduce((a, r) => (Math.abs(r.best.w) / r.m.L > Math.abs(a.best.w) / a.m.L ? r : a)) : null;
+      return [...row, d ? fx(Math.abs(d.best.w) * 1000, 1) : '–', d ? 'L / ' + Math.round(d.m.L / Math.abs(d.best.w)) : '–', d ? String(d.m.nr) : ''];
+    }).filter(Boolean);
+    if (zl.length) {
+      const top = CHK.top ? CHK.top.eta : 0;
+      bar2('Nachweisübersicht', `max η = ${fx(top, 2)} – ${top <= 1 + 1e-9 ? 'Tragfähigkeit nachgewiesen' : 'Tragfähigkeit NICHT nachgewiesen'}`, 18 + zl.length * 4.6);
+      table([{ w: 2.7, h: 'Bauteil, Querschnitt', al: 'l' }, { w: 1.35, h: 'maßgebend', al: 'l' }, { w: 0.55, h: 'Stab', al: 'c' }, { w: 0.85, h: 'Komb.', al: 'c' }, { w: 0.55, h: 'η' }, { w: 1, h: '', al: 'l' },
+        ...(S.d3 ? [{ w: 0.85, h: 'u_z [mm]' }, { w: 0.75, h: 'Knoten', al: 'c' }, { w: 0.85, h: 'u_x [mm]' }, { w: 0.7, h: 'Knoten', al: 'c' }] : [{ w: 0.9, h: 'max w [mm]' }, { w: 0.9, h: 'L / w' }, { w: 0.55, h: 'Stab', al: 'c' }])], zl, { size: 7.0 });
+      para('η = größte Auslastung im GZT (σ_v, σ, τ: Querschnitt; 6.xx: Stabilität). ' + (S.d3 ? 'u_z, u_x = größte Verschiebung der zugehörigen Knoten im GZG.' : 'w = größte Durchbiegung im GZG, bezogen auf die Stabsehne.'), 7.2, { color: PDF_MUTED });
+    }
+  }
   if (O.sys && S.d3 && viel) {
     drawing(sysH, (D, V) => { drawSystem(D, S, V, { ts: S.nodes.length > 45 ? 1.5 : 1.9 }); }, 'Knoten- (rot) und Stabnummern (blau)');
     for (const y of [eb3[0], eb3.find(v => v > (eb3[0] ?? 0))].filter(v => v != null)) drawing(Math.min(sysH, 80), (D, V, S3) => { drawSecBands(D, S3, V); drawSystem(D, S3, V, { ts: TS }); drawSecLabels(D, S3, V, { ts: TS, dims: true }); }, `Rahmenachse y = ${fx(y, 2)} m`, { S: teilS(S, String(y)), cam: CAMS.front });
@@ -8078,8 +8102,9 @@ function rahmenAus3D(M0, y) {
 /* ==========================================================================
    Oberfläche 3D: Umschalter 2D/3D, Erweiterungsfenster, Ansichtssteuerung, Tabellen, Datei, Projektverwaltung
    ========================================================================== */
-const PROG_VERSION = 22, PROG_DATEI = 'rahmen22.html', PROG_STAND = '28.12.2026';
+const PROG_VERSION = 23, PROG_DATEI = 'rahmen23.html', PROG_STAND = '28.12.2026';
 const VERSIONEN = [
+  [23, '28.12.2026', ['PDF-Bericht: Nachweisübersicht je Querschnitt direkt unter dem Systembild (maßgebender Nachweis, Stab, Kombination, Auslastung, größte Verformung)']],
   [22, '28.12.2026', ['Rechnung wahlweise eben (2D) oder räumlich (3D) – umschaltbar über der Grafik', '3D-Erweiterung: ebenen Rahmen mit Achsabständen vervielfachen, Längsträger (Pfetten, Traufe, First), Wand- und Dachverbände',
     '3D-Stabwerk mit 6 Freiheitsgraden je Knoten: N, V_z, M_y, V_y, M_z, M_t; Auflager, Gelenke, Lasten in y-Richtung; Theorie II. Ordnung mit Schiefstellung in x und y', 'Nachweise zweiachsig (Stahl EC 3 mit k_yz/k_zz, Holz EC 5/NA), Schub mit Torsion', 'Drehbare 3D-Ansicht, einzelne Achsen darstellbar, Stäbe als Körper', 'Speichern unter, Öffnen mit Dateiwahl, Knopf „Versionen“', 'Einbindung in die Statik-Projektverwaltung mit Bericht, Systembild und Lastübergabe der Auflagerkräfte']],
   [21, '25.11.2026', ['Ebener Rahmen: Weggrößenverfahren Theorie I./II. Ordnung, Kombinationen DIN EN 1990, Spannungs- und Stabilitätsnachweise, Vouten, Autobemessung', 'Einlesen von Hörmann-Rahmenberechnungen (PDF), Tabellen und Skizzenfotos, PDF-Bericht']],

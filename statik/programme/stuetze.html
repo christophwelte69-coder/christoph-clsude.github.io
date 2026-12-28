@@ -2083,29 +2083,30 @@ function buildReport() {
   const r = res, m = r.model, blocks = [], sec = r.sec;
   const P = PAPER, fs = 8.5;
   blocks.push(blk(`<div style="font:700 13pt 'IBM Plex Sans Condensed',sans-serif;margin-bottom:1mm">Pos. ${esc(m.meta.pos)} – ${esc(m.meta.position || 'Stütze')}</div><div style="font-size:8.4pt;color:#333">${esc(matName(m.mat))}stütze ${esc(sectionLabel(r))}, L = ${fmt(m.L, 2)} m · ${m.mat === 'beton' ? 'DIN EN 1992-1-1 mit NA' : m.mat === 'stahl' ? 'DIN EN 1993-1-1 mit NA' : 'DIN EN 1995-1-1 mit NA'} · Kombinationen nach DIN EN 1990/NA</div>`));
-  // 1 Nachweisübersicht
+  // 1 Systembild, direkt darunter die Nachweisübersicht
+  const sysImg = canvasImg(RW, 330, (ctx, W, H) => { drawElev(ctx, 0, 0, W / 2, H, m, 'y', P, { fs }); drawElev(ctx, W / 2, 0, W / 2, H, m, 'z', P, { fs }); });
+  blocks.push(blk(H1('1', 'System', `L = ${fmt(m.L, 2)} m`), sysImg));
+  // 2 Nachweisübersicht
   const rows = r.checks.map(c => `<tr><td class="l">${esc(c.name)}</td><td class="l">${esc(c.ref)}</td><td>${fmt(Math.min(c.eta, 9.99), 2)}</td><td class="l">${c.key === 'u' ? 'char.' : c.gi >= 0 ? 'K' + (c.gi + 1) : '–'}</td><td class="${c.eta <= 1 ? 'gn' : c.info ? 'og' : 'rd'}">${stTxt(c)}</td></tr>`).join('');
   const allOK = r.etaMax <= 1;
   let sumTxt = allOK ? 'Alle Nachweise erfüllt' : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.';
   if (allOK && m.mat === 'beton') sumTxt += ` – Längsbewehrung ${bewText(m.beton, r.rc.lay, false)}, Bügel Ø ${m.beton.dbue} / ${fmt(r.rc.bue.s / 10, 0)} cm.`;
   else if (allOK) sumTxt += '.';
-  blocks.push(blk(H1('1', 'Nachweisübersicht', `max η = ${fmt(r.etaMax, 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th class="l">maßg.</th><th>Status</th></tr>${rows}</table>`,
+  blocks.push(blk(H1('2', 'Nachweisübersicht', `max η = ${fmt(r.etaMax, 2)}`), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Regel</th><th>η</th><th class="l">maßg.</th><th>Status</th></tr>${rows}</table>`,
     `<div class="rres ${allOK ? 'ok' : 'bad'}">${sumTxt}</div>` + r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('')));
   // 2 System
-  const sysImg = canvasImg(RW, 330, (ctx, W, H) => { drawElev(ctx, 0, 0, W / 2, H, m, 'y', P, { fs }); drawElev(ctx, W / 2, 0, W / 2, H, m, 'z', P, { fs }); });
   const mrows = [];
   if (m.mat === 'beton') { const c = m.beton, mt = CORE.CONCRETE[c.klasse]; mrows.push(['Beton', `${c.klasse}: f_ck = ${mt.fck} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(r.rc.S.fcd, 2)} N/mm², E_cm = ${fmt(mt.Ecm, 0)} N/mm²`], ['Betonstahl', 'B500: f_yd = 435 N/mm², E_s = 200 000 N/mm²'], ['Betondeckung / Bügel / d_g', `c_nom = ${fmt(c.cnom, 1)} cm / Ø ${c.dbue} mm / ${c.dg} mm`], ['Endkriechzahl', `φ(∞, t₀) = ${fmt(+c.phi, 2)}`]); }
   else if (m.mat === 'stahl') { const s = m.stahl; mrows.push(['Stahl', `${s.guete}: f_y = ${r.st.fy} N/mm² (t = ${fmt(sec.type === 'I' ? sec.tf : sec.t, 1)} mm), E = 210 000 N/mm², γ_M0 = 1,0, γ_M1 = 1,1`], ['Profil', `${s.profil}${sec.type !== 'I' ? (sec.cold ? ', kaltgefertigt' : ', warmgefertigt') : ''}`]); }
   else { const t = m.holz, M = CORE.TIMBER[t.klasse]; mrows.push(['Holz', `${t.klasse} (${M.typ === 'VH' ? 'Vollholz' : 'Brettschichtholz'}): f_m,k = ${fmt(M.fmk, 1)}, f_c,0,k = ${fmt(M.fc0k, 1)}, f_v,k = ${fmt(M.fvk, 1)} N/mm², E_0,05 = ${fmt(M.E005, 0)} N/mm²`], ['Nutzungsklasse / γ_M', `NKL ${t.nkl} / 1,3`]); }
   ['y', 'z'].forEach(a => mrows.push([`Lagerung Biegung um ${a}`, `${supTxt(m.sup[a])} → β = ${fmt(CORE.betaOf(m, a), 2)}, l₀ = ${fmt(CORE.betaOf(m, a) * m.L, 2)} m`]));
-  blocks.push(blk(H1('2', 'System und Baustoffe', `L = ${fmt(m.L, 2)} m`), sysImg, rkv(mrows)));
   // 3 Querschnitt
   const secImg = canvasImg(RW, 230, (ctx, W, H) => drawSection(ctx, 0, 0, W, H, m, P, { fs }));
   const srows = [['A', `${fmt(sec.A / 100, 1)} cm²`], ['I_y / I_z', `${fmt(sec.Iy / 1e4, 0)} / ${fmt(sec.Iz / 1e4, 0)} cm⁴`], ['i_y / i_z', `${fmt(sec.iy / 10, 2)} / ${fmt(sec.iz / 10, 2)} cm`]];
   if (m.mat === 'stahl') srows.push(['W_el,y / W_el,z', `${fmt(sec.Wely / 1e3, 0)} / ${fmt(sec.Welz / 1e3, 0)} cm³`], ['W_pl,y / W_pl,z', `${fmt(sec.Wply / 1e3, 0)} / ${fmt(sec.Wplz / 1e3, 0)} cm³`], ['I_T / I_w', `${fmt(sec.It / 1e4, 1)} cm⁴ / ${fmt(sec.Iw / 1e6, 0)} cm⁶`]);
   if (m.mat === 'holz') srows.push(['W_y / W_z', `${fmt(sec.Wy / 1e3, 0)} / ${fmt(sec.Wz / 1e3, 0)} cm³`]);
   srows.push(['Eigengewicht', `${fmt(sec.g, 3)} kN/m`]);
-  blocks.push(blk(H1('3', 'Querschnitt', sectionLabel(r)), secImg, rkv(srows)));
+  blocks.push(blk(H1('3', 'Querschnitt, Baustoffe und Lagerung', sectionLabel(r)), secImg, rkv(srows.concat(mrows))));
   // 4 Belastung
   const lrows = m.loadcases.map((lc, i) => { const a = CORE.ACTIONS[lc.action]; return `<tr><td class="l">${i + 1} ${esc(lc.name)}${lc.src ? `<br><span style="font-size:6.8pt;color:#555">aus ${esc(lc.src)}</span>` : ''}</td><td class="l">${esc(a.name)}${lc.alt ? ' · ' + esc(lc.alt) : ''}</td><td>${fmt(lc.N, 1)}${lc.selfweight ? ' + EG' : ''}</td><td>${fmt(lc.ez, 1)} / ${fmt(lc.ey, 1)}</td><td>${fmt(lc.Hz, 2)} / ${fmt(lc.Hy, 2)}</td><td>${fmt(lc.qz, 2)} / ${fmt(lc.qy, 2)}</td><td>${fmt(lc.My, 2)} / ${fmt(lc.Mz, 2)}</td></tr>`; }).join('');
   blocks.push(blk(H1('4', 'Belastung', 'charakteristische Werte'), `<table class="rt"><tr><th class="l">LF</th><th class="l">Einwirkung</th><th>N [kN]</th><th>e_z / e_y [cm]</th><th>H_z / H_y [kN]</th><th>q_z / q_y [kN/m]</th><th>M_y / M_z [kNm]</th></tr>${lrows}</table><div class="rcap" style="font-weight:400">N am Kopf als Druck positiv, EG = Eigengewicht der Stütze ${fmt(sec.g, 3)} kN/m. Gleiche Alternativgruppe wirkt nie gleichzeitig.</div>`));
@@ -2327,7 +2328,7 @@ function newModel() {
 }
 
 /* ======================= Versionen ======================= */
-const APP_VERSION = 13, APP_FILE = 'stuetzen-13.html';
+const APP_VERSION = 14, APP_FILE = 'stuetzen-14.html';
 const VERSIONS = [
   [1, 'Erste Fassung: Stützenbemessung Stahlbeton, Stahl und Holz nach Eurocode mit NA, PDF-Bericht im Hörmann-Stil'],
   [2, 'Skizze immer oben in der App'],
@@ -2342,6 +2343,7 @@ const VERSIONS = [
   [11, 'Feld Einzugsbreite bei der Lastübernahme'],
   [12, 'Knopf „Lastfall löschen“'],
   [13, 'Versionsnummer und Dateiname oben rechts, Knopf „Versionen“ (27.12.2026)'],
+  [14, 'Bericht: Nachweisübersicht direkt unter dem Systembild'],
 ];
 function showVersions() {
   document.querySelectorAll('.savedlg').forEach(d => d.remove());

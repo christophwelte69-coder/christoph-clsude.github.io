@@ -20,8 +20,8 @@
    "id": "dlt",
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
-   "v": "33cd31863055",
-   "size": 157303
+   "v": "24a2a234113a",
+   "size": 158120
   },
   {
    "id": "geb",
@@ -34,8 +34,8 @@
    "id": "stuetze",
    "name": "Stützen",
    "file": "stuetze.html",
-   "v": "758c5eca6576",
-   "size": 216772
+   "v": "89284657c056",
+   "size": 216909
   },
   {
    "id": "fk",
@@ -99,8 +99,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "72da46ea8ca8",
-   "size": 5678327,
+   "v": "9e0a1218ce27",
+   "size": 5681193,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",

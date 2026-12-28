@@ -925,7 +925,7 @@ function compute(S){
 /*CALC_END*/
 
 // ======================= Programmversion =======================
-const APP_VERSION=12;
+const APP_VERSION=13;
 const APP_FILE='dlt-durchlauftraeger_v'+APP_VERSION+'.html';
 function realFileName(){try{const p=decodeURIComponent(location.pathname||'');const n=p.split(/[\\/]/).pop();return /\.html?$/i.test(n)?n:'';}catch(e){return '';}}
 function showVersion(){
@@ -1300,6 +1300,7 @@ function bindTake(){
 
 // ======================= Versionen =======================
 const VERSIONS=[
+  [13,'28.12.2026','Ausdruck: Nachweisübersicht direkt unter dem Systembild, dazu Tabelle mit dem maßgebenden Feld je Nachweis'],
   [12,'28.12.2026','Lastübernahme: Auswahl der Felder (einzelne, mehrere oder alle Felder)'],
   [11,'28.12.2026','Werkstoff Glas nach DIN 18008: Float/TVG/ESG, einschichtig oder VSG zweischichtig (ohne Schubverbund), Plattenstreifen oder Glasschwert mit Kippnachweis; Querschnitt bemessen über Glasdicke bzw. Schwerthöhe'],
   [10,'27.12.2026','Lasteingabe mit Lasteinzugsbreite e: Flächenlast in kN/m² × e = Streckenlast, Umrechnung in Eingabe und Ausdruck'],
@@ -1688,7 +1689,7 @@ function svgSystem(Rr){
   Object.values(grp).forEach(p=>{
     const xa=X(off[p.i]+p.a), top=y-hmax-30;
     o+=`<line x1="${xa}" y1="${top}" x2="${xa}" y2="${y-5}" stroke="${p.g?'#1a2330':'#d17a1f'}" stroke-width="2.2" marker-end="url(#${p.g?'ark':'arq'})"/>`;
-    o+=`<text x="${xa+5}" y="${top+4}" fill="#1a2330" font-weight="600">${[p.g?`G = ${f(p.g,1)}`:'',p.q?`Q = ${f(p.q,1)}`:''].filter(Boolean).join(' / ')} kN</text>`;
+    const re=xa>W-120; o+=`<text x="${re?xa-5:xa+5}" y="${top+(re?-9:4)}" ${re?'text-anchor="end" ':""}fill="#1a2330" font-weight="600">${[p.g?`G = ${f(p.g,1)}`:'',p.q?`Q = ${f(p.q,1)}`:''].filter(Boolean).join(' / ')} kN</text>`;
   });
   // Träger (Strichstärke ~ Querschnittshöhe)
   spans.forEach((s,i)=>{const hh=secs[i].h||secs[i].p.h; o+=`<line x1="${X(off[i])}" y1="${y}" x2="${X(off[i+1])}" y2="${y}" stroke="#1a2330" stroke-width="${(2.5+4*hh/hMax).toFixed(1)}"/>`;});
@@ -1889,12 +1890,15 @@ function render(Rr){
   h+=`<div class="title"><h1>Durchlaufträger – ${n===1?'Einfeldträger':n+'-Feld-Träger'}</h1><div class="nm">${norm} · DIN EN 1990 / 1991</div></div>`;
   h+=`<div class="status ${ok?'ok':'bad'}"><div class="big">η = ${f(etaMax)}</div><div class="txt"><b>${ok?'Alle Nachweise erfüllt':'Nachweis nicht erfüllt'}</b><span>maßgebend: ${gov.name} (${gov.grp}) · ${matName}, ${uniSec?secs[0].label:'feldweise veränderlich'}</span></div></div>`;
 
+  // 1 System
+  h+=`<h2><span class="n">1</span> System</h2><div class="fig">${svgSystem(Rr)}</div>`;
   // Nachweisübersicht
   h+=`<h2><span class="n">◼</span> Nachweisübersicht</h2><div class="fig">${svgOverview(Rr)}</div>
   <div class="cap">Ausnutzung η je Nachweis, entlang der Trägerachse den Feldern bzw. Lagern zugeordnet. Details in den Abschnitten 7 und 8.</div>`;
-
-  // 1 System
-  h+=`<h2><span class="n">1</span> System</h2><div class="fig">${svgSystem(Rr)}</div>`;
+  { const art={}; checks.forEach(c=>{ const k=c.name.replace(/ (Feld \d+|[A-Z])$/,''); if(!art[k]||c.eta>art[k].eta) art[k]=c; });
+    h+=`<div class="tw"><table class="tb"><tr><th>Maßgebend je Nachweis</th><th class="r">vorhanden</th><th class="r">zulässig</th><th class="r">η</th><th></th></tr>`+
+      Object.values(art).map(c=>`<tr><td>${c.name}</td><td class="r">${c.val}</td><td class="r">${c.res}</td><td class="r m"><b>${f(c.eta)}</b></td><td>${c.eta<=1?'erfüllt':'<b style="color:var(--bad)">nicht erfüllt</b>'}</td></tr>`).join('')+`</table></div>`; }
+  h+=`<div class="cap"><b>Felder und Lager</b></div>`;
   h+=`<div class="tw"><table class="tb"><tr><th>Feld</th><th>von–bis</th><th class="r">l [m]</th><th class="r">Kipplänge l<sub>k</sub> [m]</th><th>Querschnitt</th></tr>`+
      spans.map((s,i)=>`<tr><td>${i+1}${spanRes[i].cant?' (Kragarm)':''}</td><td>${NODE(i)}–${NODE(i+1)}</td><td class="r m">${f(s.L)}</td><td class="r m">${s.lk>0?f(s.lk):'gehalten'}</td><td>${secs[i].label}</td></tr>`).join('')+
      `<tr><td colspan="2"><b>Gesamt</b></td><td class="r m"><b>${f(Lt)}</b></td><td></td><td>Lager: ${S.sup.map((t,j)=>NODE(j)+' '+(t==='gelenkig'?'gelenkig':t==='eingespannt'?'eingespannt':'frei')).join(' · ')}</td></tr></table></div>`;
