@@ -546,7 +546,7 @@ function renderSum(){
       tr.appendChild(c1);
       tr.appendChild(plinkTd(nm(k)));
       tr.appendChild(el('td','',String(wins[k])));
-      tr.appendChild(el('td','',f2(base[k])));
+      tr.appendChild(el('td','',f2(F4?base[k]-F4.fill[k]:base[k])));
       if(F4)tr.appendChild(el('td','',F4.fill[k]>0?'+'+f2(F4.fill[k]):'0'));
       if(showB)tr.appendChild(el('td','',bsum[k]?((bsum[k]>0?'+':'−')+f2(Math.abs(bsum[k]))):'0'));
       if(S.avg){
@@ -1006,7 +1006,7 @@ function renderAll(){
     tr.appendChild(el('td','',String(e.wins)));
     tr.appendChild(el('td',wmode==='wins'?'tt':'',f2(e.owins||0)));
     tr.appendChild(el('td',wmode==='medals'?'tt':'',f2(e.mp||0)));
-    tr.appendChild(el('td','',f2(e.pts0)));
+    tr.appendChild(el('td','',f2(k2c?e.pts0-(e.k2||0):e.pts0)));
     if(k2c)tr.appendChild(el('td','',e.k2>0?'+'+f2(e.k2):'0'));
     if(cfg.on)tr.appendChild(el('td','',e.bonus?((e.bonus>0?'+':'−')+Math.abs(e.bonus)):'0'));
     tr.appendChild(el('td',wmode==='avg'?'tt':'',f2(e.avg)));
@@ -1674,9 +1674,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=13;
+var APP_VERSION=14;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [14,'29.12.2026','Spalte „Platzpunkte“ (Olympiade) bzw. „Punkte“ (Gesamt aller Olympiaden) zeigt jetzt die reinen Platzpunkte ohne Korrektur 2. Die Zusatzpunkte stehen nur noch in der eigenen Spalte daneben'],
  [13,'29.12.2026','Neue Spalte „Korrektur 2“ in den Gesamtwertungen (in jeder Olympiade und in der Gesamtwertung aller Olympiaden): zeigt die Plus-Zusatzpunkte aus dem Korrekturfaktor 2 (verpasste Spiele)'],
  [12,'29.12.2026','Siegerbild der Gesamtwertung hat jetzt ein eigenes Aussehen: dunkelblaue Gala-Optik mit Scheinwerfern, Sternen, Goldrahmen mit Ecken, Lorbeerkranz für den Sieger und Goldbanner „GESAMTWERTUNG“'],
  [11,'29.12.2026','Siegerbild korrigiert: Die Blöcke auf dem Treppchen haben jetzt die richtige Höhe. Der 1. Platz ist am höchsten, der 2. etwas niedriger, aber höher als der 3.'],
