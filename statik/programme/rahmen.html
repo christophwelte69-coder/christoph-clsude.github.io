@@ -8129,8 +8129,9 @@ function rahmenAus3D(M0, y) {
 /* ==========================================================================
    Oberfläche 3D: Umschalter 2D/3D, Erweiterungsfenster, Ansichtssteuerung, Tabellen, Datei, Projektverwaltung
    ========================================================================== */
-const PROG_VERSION = 26, PROG_DATEI = 'rahmen26.html', PROG_STAND = '29.12.2026';
+const PROG_VERSION = 27, PROG_DATEI = 'rahmen27.html', PROG_STAND = '29.12.2026';
 const VERSIONEN = [
+  [27, '29.12.2026', ['Lastweiterleitung: alternative Lastfälle aus anderen Positionen bekommen eine lesbare Gruppe (z. B. »Wind aus Pos. 4«)']],
   [26, '29.12.2026', ['Bericht: Abschnitt »Lastweiterleitung« mit den Lasten aus anderen Positionen (Quelle, Lastpunkt, Faktor, Lastfälle) und der Weitergabe an andere Positionen; Lasttabellen mit Spalte »aus Pos. …«']],
   [25, '29.12.2026', ['Lastweiterleitung: Streckenlasten auf Stäben wahlweise je m Grundriss (Vp) für Schnee und Nutzlast']],
   [24, '29.12.2026', ['Lastweiterleitung: Knotenlasten aus anderen Positionen der Projektverwaltung übernehmen (Durchlaufträger, Stütze, Sparren, Rahmen …), verknüpft und auf Wunsch automatisch aktualisiert', 'Querschnitte lassen sich aus der Tabelle »Lastweiterleitung« der Projektverwaltung ändern und neu rechnen']],
@@ -8524,9 +8525,10 @@ const LWK = (() => {
 LWK.init({
   store: () => M,
   norm: e => ({ B: 'A', C: 'A', D: 'A', F: 'A' }[e] || e),
-  lcs: () => M.lcs.map(l => ({ id: num(l.nr), name: l.name || l.kurz, act: ({ QA: 'A', QE: 'E', QH: 'H' }[l.kat] || l.kat), alt: /^lw/.test(l.gruppe || '') ? l.gruppe : '', lw: l.lw })),
+  lcs: () => M.lcs.map(l => ({ id: num(l.nr), name: l.name || l.kurz, act: ({ QA: 'A', QE: 'E', QH: 'H' }[l.kat] || l.kat), alt: l.lw && l.gruppe ? l.gruppe : '', lw: l.lw })),
   addLC: c => { const nr = nextNr(M.lcs); const kat = { G: 'G', S: 'S', W: 'W', H: 'QH', E: 'QE', T: 'T' }[c.act] || 'QA';
-    M.lcs.push({ nr, kurz: ({ G: 'g', S: 's', W: 'w' }[c.act] || 'q') + nr, name: c.name, kat, gruppe: c.alt || '', sw: false, lw: c.lw }); return nr; },
+    const gr = c.alt ? (({ W: 'Wind', S: 'Schnee' }[c.act] || 'Alternative') + ' ' + ((String(c.name).match(/aus Pos\. .*$/) || [''])[0])).trim() : '';
+    M.lcs.push({ nr, kurz: ({ G: 'g', S: 's', W: 'w' }[c.act] || 'q') + nr, name: c.name, kat, gruppe: gr, sw: false, lw: c.lw }); return nr; },
   put: (nr, v, pl, k) => { const r3 = x => +(+x).toFixed(3);
     if (pl.mode === 'stab') { String(pl.stab || '').split(/[\s,;]+/).map(num).filter(isFinite).forEach(m => { if (Math.abs(v.N) > 1e-9) M.loads.push({ lc: nr, typ: 'q', ref: m, dir: v.einw !== 'G' && pl.dirq === 'Vp' ? 'Vp' : 'V', v1: r3(v.N), lw: k }); }); return; }
     const node = num(pl.node);
