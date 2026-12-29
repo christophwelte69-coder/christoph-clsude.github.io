@@ -176,6 +176,20 @@ table.lwtab tr.lwp td{background:#f8f3fd}.lwch{min-width:190px}.lwch small{displ
 .lwnew{color:#5b2a87}.lwbusy{color:#7a3fb0}.lwpend{border:1px solid #c9b2e2;background:#faf6fe;border-radius:6px;padding:8px 10px;margin:0 0 12px}.lwph{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.lwph span{display:flex;gap:6px}
 .lwpi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-top:1px solid #eadff5;flex-wrap:wrap}.lwpi small{display:block;color:var(--muted);font-size:11.5px}.lwpi>span:last-child{text-align:right}.lwfolge{color:#7a3fb0;font-weight:700;margin-right:4px}
 .dlg:has(#lwBody){overflow-x:hidden}#lwBody{min-width:0}#lwBody .lwgraph,#lwBody .tw2{max-width:100%}
+.lwh{font-size:13.5px;margin:14px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.lwh small{font-weight:400;color:var(--muted);font-size:12px}.lwflt{margin-left:auto;font-weight:400;font-size:12.5px;display:flex;gap:5px;align-items:center}
+.lwtree{border:1px solid var(--line);border-radius:5px;overflow:hidden;font-size:13px}
+.lwt-r{display:grid;grid-template-columns:minmax(270px,1.45fr) minmax(220px,2fr) minmax(170px,1.05fr) 108px 74px;gap:10px;align-items:center;padding:4px 10px;border-top:1px solid var(--line2,#e8ecf0);cursor:pointer;min-width:0}
+.lwt-r>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lwt-r:hover{background:var(--stripe)}
+.lwt-hd{border-top:0;background:var(--stripe);font-size:11.5px;color:var(--muted);cursor:default;font-weight:600}.lwt-r.root{background:color-mix(in srgb,var(--stripe) 55%,transparent);margin-top:0}.lwt-r.root+.lwt-r.root{border-top:2px solid var(--line)}
+.lwt-r.pd{background:#f8f3fd}.lwt-p{display:flex;align-items:center;gap:6px}.lwt-p .badge{flex:none}.lwt-n{overflow:hidden;text-overflow:ellipsis}.lwt-a{color:var(--muted);flex:none}
+.lwt-src{color:var(--muted)}.lwt-s{font-family:var(--f-num,monospace);font-size:12px}.lwt-e .lwe{width:56px}.lwt-pd{color:#5b2a87;font-weight:600;font-family:var(--f-num,monospace);font-size:12px}
+.lwt-f{display:flex;gap:4px;justify-content:flex-end}.lwtag.man{background:#eef1f4;color:#5a6675}.lwtag.pv{background:#efe4fa;color:#5b2a87}
+.lwgd{margin-top:8px}.lwgd summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.lwc{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin:1px 3px 1px 0;font-size:12px;white-space:nowrap;background:var(--panel,#fff)}.lwc.st{border-color:#c47a00;color:#8a5600}.lwc.bad{border-color:#b3261e;color:#b3261e}.lwcc{max-width:230px}
+.lwq{flex-direction:column;gap:2px;max-width:none}.lwqi{flex-direction:row;align-items:center;gap:5px}.lwqi>small{min-width:44px;text-align:right}
+@media (max-width:900px){.lwt-r{grid-template-columns:1fr 1fr;row-gap:2px}.lwt-hd{display:none}.lwt-w{grid-column:1/-1;white-space:normal}}
+.lwc small{display:inline;font-size:11px;color:var(--muted)}.lwqi>small{white-space:nowrap;min-width:58px}.lwt-f .lwtag{font-size:11px}
+#lwBody .lwc small,#lwBody .lwqr>small,#lwBody .lwqi>small{display:inline!important}#lwBody .lwqr>small{min-width:22px}
 .lwlog{margin-top:10px;font-size:12px}.lwlog div{padding:2px 0;border-bottom:1px solid var(--line2)}.lwlog .bad{color:#b3261e}.lwlog .m{font-family:var(--f-num,monospace);color:var(--muted)}
 .tb-in .verbtn{font:500 12px inherit;color:var(--title-ink);background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:3px 9px;cursor:pointer}.tb-in .verbtn:hover{background:rgba(255,255,255,.12)}
 @media (max-width:640px){.tb-in .verbtn{margin-left:auto}}
@@ -1715,7 +1729,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_26.html';
+const PV_FILE='Statik-Projektverwaltung_27.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
@@ -1894,6 +1908,18 @@ async function lwModel(p){
   const lev=new Map();const L0=n=>{if(lev.has(n))return lev.get(n);lev.set(n,0);let v=0;n.ins.forEach(e=>{if(e.from&&e.from!==n)v=Math.max(v,L0(e.from)+1)});lev.set(n,v);return v};
   all.forEach(L0);
   return {nodes,edges,all,lev}}
+// mehrere Verknüpfungen zwischen zwei Positionen zu einer kurzen Zeile zusammenfassen
+let lwOnlyLinked=true;
+const lwRuns=s=>s.replace(/\d+(?:, \d+){2,}/g,m=>{const a=m.split(', ').map(Number),o=[];let i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j-i>=2?a[i]+'–'+a[j]:a.slice(i,j+1).join(', '));i=j+1}return o.join(', ')});
+function lwEdgeGroup(es){
+  const parts=es.map(e=>{const w=String(e.L.what||''),i=w.indexOf('→');return i<0?['',w.trim()]:[w.slice(0,i).trim(),w.slice(i+1).trim()]});
+  const src=[...new Set(parts.map(x=>x[0]).filter(Boolean))].join(', ');const R=parts.map(x=>lwRuns(x[1]));let tgt=R[0]||'';
+  const ez=R.map(r=>r.match(/^(.*?)\(Einzellast bei a = ([\d,.]+) m(, × [\d,.]+)?\)$/));
+  if(R.length>1&&ez.every(Boolean)&&new Set(ez.map(m=>m[1])).size===1)tgt=`${R.length} Einzellasten in ${ez[0][1].trim()}, a = ${ez.map(m=>m[2]+(m[3]?' ('+m[3].replace(', ','').trim()+')':'')).join(' · ')} m`;else
+  if(R.length>1){let cp=R[0];R.forEach(r=>{let i=0;while(i<cp.length&&i<r.length&&cp[i]===r[i])i++;cp=cp.slice(0,i)});const cut=cp.lastIndexOf(' ');cp=cut>0?cp.slice(0,cut+1):'';
+    const op=cp.includes('(')&&!cp.includes(')');tgt=cp+R.map(r=>{let x=r.slice(cp.length).trim();if(op)x=x.replace(/\)\s*$/,'');return x}).join(' · ')+(op?')':'');if(!cp)tgt=R.length+' Lasten: '+tgt}
+  const su=[...new Set(es.map(e=>e.L.sum).filter(Boolean))];su.sort((x,y)=>(/^×/.test(x)?1:0)-(/^×/.test(y)?1:0));
+  return {src,tgt,full:es.map(e=>(e.L.what||'')+(e.L.sum?' · '+e.L.sum:'')).join('\n'),sum:su}}
 function lwSvg(M){
   const linked=M.all.filter(n=>n.ins.length||n.outs.length);if(!linked.length)return '';
   const cols=[];linked.forEach(n=>{const l=M.lev.get(n)||0;(cols[l]=cols[l]||[]).push(n)});
@@ -1917,7 +1943,7 @@ async function lwSetAuto(p,pos,on){const d=await readPosData(p,pos);if(!d)return
 const lwEtaChange=q=>q.busy?'<span class="lwbusy">⟳ rechnet …</span>':q.err?`<span class="bad">${esc(q.err)}</span>`:
   q.eta0==null&&q.eta1==null?'<span class="lwnew">neu gerechnet</span><small>Programm liefert keine Auslastung</small>':`<span class="lwdelta">${etaBar(q.eta0)}<span class="lwarr">→</span>${etaBar(q.eta1)}</span>${q.txt1?`<small>${esc(q.txt1)}</small>`:''}`;
 function lwQsCell(n){const q=LW.pend.get(n.pos.id),F=q&&q.qs&&q.qsv?q.qsv:n.I.qs;if(!F||!F.length)return '<span class="muted">–</span>';
-  return `<div class="lwq">${F.map((x,i)=>`<span class="lwqi${q&&q.qs&&String(x.v)!==String((n.I.qs[i]||{}).v)?' ch':''}"><small>${esc(x.label)}</small><span class="lwqr"><span class="lwqb"><button type="button" data-qd="${esc(n.pos.id)}|${i}|-1" title="kleiner" aria-label="${esc(x.label)} kleiner">−</button><input data-qv="${esc(n.pos.id)}|${i}" value="${esc(String(x.v).replace('.',','))}" aria-label="${esc(x.label)}" style="width:${x.kind==='prof'?64:42}px"><button type="button" data-qd="${esc(n.pos.id)}|${i}|1" title="größer" aria-label="${esc(x.label)} größer">+</button></span>${x.unit?`<small>${esc(x.unit)}</small>`:''}</span></span>`).join('')}</div>`}
+  return `<div class="lwq">${F.map((x,i)=>`<span class="lwqi${q&&q.qs&&String(x.v)!==String((n.I.qs[i]||{}).v)?' ch':''}"><small>${esc(x.label)}</small><span class="lwqr"><span class="lwqb"><button type="button" data-qd="${esc(n.pos.id)}|${i}|-1" title="kleiner" aria-label="${esc(x.label)} kleiner">−</button><input data-qv="${esc(n.pos.id)}|${i}" value="${esc(String(x.v).replace('.',','))}" aria-label="${esc(x.label)}" style="width:${x.kind==='prof'?86:42}px"><button type="button" data-qd="${esc(n.pos.id)}|${i}|1" title="größer" aria-label="${esc(x.label)} größer">+</button></span>${x.unit?`<small>${esc(x.unit)}</small>`:''}</span></span>`).join('')}</div>`}
 async function openLoadFlow(p){if(!p){toast('Bitte zuerst ein Projekt wählen.');return}
   const {f,close}=modal({title:'Lastweiterleitung – '+p.nr+' · '+p.name,wide:'x',body:'<div id="lwBody"><p class="muted">Verknüpfungen werden gelesen …</p></div>',
     actions:[{label:'Änderungen prüfen',run:async()=>{await lwCheckAll(p)}},{label:'Veraltete direkt übernehmen',run:async()=>{await lwUpdateStale(p)}},{label:'Schließen',cls:'pri',submit:true,run:(f,close)=>{lwDlgOpen=null;close()}}]});
@@ -1929,26 +1955,49 @@ async function openLoadFlow(p){if(!p){toast('Bitte zuerst ein Projekt wählen.')
     const pend=M.nodes.map(n=>LW.pend.get(n.pos.id)).filter(Boolean).sort((a,b)=>(M.lev.get(M.nodes.find(n=>n.pos===a.pos))||0)-(M.lev.get(M.nodes.find(n=>n.pos===b.pos))||0));
     const ready=pend.filter(q=>!q.busy&&!q.err);
     const svg=lwSvg(M);
-    const lnk=e=>{const s=e.from,q=LW.pend.get(e.to.pos.id),s1=q&&q.sum1&&q.sum1[e.L.k],s0=e.L.sum||'';const nm=s?`Pos. ${esc(s.pos.nr||'–')} ${esc(s.pos.name)}${s.ext?' <span class="muted">('+esc(s.proj.nr)+')</span>':''}`:`<span class="bad">Pos. ${esc(e.L.nr||'?')} ${esc(e.L.name||'')} – nicht gefunden</span>`;
-      return `<div class="lwl${e.stale?' st':''}">${nm}${e.stale?' <span class="lwtag">Quelle geändert</span>':''}${e.L.fehl?' <span class="lwtag bad">'+esc(e.L.fehl)+'</span>':''}<small>${esc(e.L.what||'')}</small><small>${s1&&s1!==s0?`<s>${esc(s0)}</s> → <b class="lwnew">${esc(s1)}</b>`:esc(s0)}</small></div>`};
-    const rows=M.nodes.slice().sort((a,b)=>(M.lev.get(a)-M.lev.get(b))||String(a.pos.nr).localeCompare(String(b.pos.nr),'de',{numeric:true})).map(n=>{const t=toolById(n.pos.tool),st=n.ins.some(e=>e.stale),q=LW.pend.get(n.pos.id);
-      return `<tr data-pos="${esc(n.pos.id)}"${q?' class="lwp"':''}><td class="c">${badge(n.pos.tool)}</td><td><b>Pos. ${esc(n.pos.nr||'–')}</b> ${esc(n.pos.name)}<small>${esc(t?t.name:'')}</small></td>
+    const cmp=(a,b)=>String(a.pos.nr).localeCompare(String(b.pos.nr),'de',{numeric:true});
+    const pn=n=>`Pos. ${esc(n.pos.nr||'–')}`;
+    // Lastweg als Baum: jede Zeile = Empfänger mit dem, was er von der darüberstehenden Position bekommt
+    const kids=n=>{const g=new Map();n.outs.forEach(e=>{if(!g.has(e.to))g.set(e.to,[]);g.get(e.to).push(e)});return [...g.entries()].sort((a,b)=>cmp(a[0],b[0]))};
+    const lines=[],seen=new Set();
+    const walk=(n,d,es,path)=>{const rep=seen.has(n);seen.add(n);lines.push({n,d,es,rep});if(rep||path.has(n))return;const P2=new Set(path).add(n);kids(n).forEach(([t,g])=>walk(t,d+1,g,P2))};
+    M.all.filter(n=>n.outs.length&&!n.ins.some(e=>e.from)).sort(cmp).forEach(r=>walk(r,0,null,new Set()));
+    M.nodes.filter(n=>n.ins.length&&!seen.has(n)).sort(cmp).forEach(n=>walk(n,0,null,new Set()));
+    const tree=lines.map(({n,d,es,rep})=>{const g=es?lwEdgeGroup(es):null,q=LW.pend.get(n.pos.id),st=es&&es.some(e=>e.stale),t=toolById(n.pos.tool);
+      const s1=q&&q.sum1&&es?[...new Set(es.map(e=>q.sum1[e.L.k]).filter(Boolean))]:[];
+      return `<div class="lwt-r${d?'':' root'}${q?' pd':''}" data-tpos="${esc(n.pos.id)}" title="${esc(g?g.full:(t?t.name:''))}">
+        <div class="lwt-p" style="padding-left:${d*20}px">${d?'<span class="lwt-a">↳</span>':''}${badge(n.pos.tool)}<b>${pn(n)}</b><span class="lwt-n">${esc(n.pos.name)}</span>${n.ext?`<small> (${esc(n.proj.nr)})</small>`:''}</div>
+        <div class="lwt-w">${g?(g.src?`<span class="lwt-src">${esc(g.src)}</span> → `:'')+esc(g.tgt):'<span class="muted">Ausgangsposition</span>'}</div>
+        <div class="lwt-s" title="${esc(g?g.sum.join('\n'):'')}">${g?(s1.length&&s1.join(' | ')!==g.sum.join(' | ')?`<s>${esc(g.sum[0]||'')}</s> <b class="lwnew">${esc(s1[0])}</b>`:esc(g.sum[0]||'')+(g.sum.length>1?' …':'')):''}</div>
+        <div class="lwt-e">${rep?'<span class="muted">siehe oben</span>':q&&!q.busy&&!q.err&&(q.eta0!=null||q.eta1!=null)?`<span class="lwt-pd">${nf(q.eta0,2)} → ${nf(q.eta1,2)}</span>`:etaBar(n.I.eta)}</div>
+        <div class="lwt-f">${q?`<span class="lwtag pv">${q.busy?'rechnet':'Vorschau'}</span>`:''}${st?'<span class="lwtag">Quelle geändert</span>':''}${es?(n.I.auto?'<span class="lwtag auto">auto</span>':'<span class="lwtag man">prüfen</span>'):''}</div></div>`}).join('');
+    const chips=(list,dir)=>{const g=new Map();list.forEach(e=>{const o=dir==='in'?e.from:e.to,k=o?o.pos.id:'?'+e.L.nr;if(!g.has(k))g.set(k,{o,es:[]});g.get(k).es.push(e)});
+      return [...g.values()].map(({o,es})=>`<span class="lwc${es.some(e=>e.stale)?' st':''}${!o?' bad':''}" title="${esc(es.map(e=>(e.L.what||'')+(e.L.sum?' · '+e.L.sum:'')).join('\n'))}">${dir==='in'?'← ':'→ '}${o?pn(o):'Pos. '+esc(es[0].L.nr||'?')+' fehlt'}${es.length>1?` <small>×${es.length}</small>`:''}</span>`).join('')};
+    const shown=M.nodes.filter(n=>!lwOnlyLinked||n.ins.length||n.outs.length||LW.pend.has(n.pos.id));
+    const rows=shown.slice().sort((a,b)=>(M.lev.get(a)-M.lev.get(b))||cmp(a,b)).map(n=>{const t=toolById(n.pos.tool),st=n.ins.some(e=>e.stale),q=LW.pend.get(n.pos.id);
+      return `<tr data-pos="${esc(n.pos.id)}"${q?' class="lwp"':''}><td class="c">${badge(n.pos.tool)}</td><td><b>${pn(n)}</b> ${esc(n.pos.name)}<small>${esc(t?t.name:'')}</small></td>
         <td>${etaBar(n.I.eta)}<small>${esc(n.I.etaText)}</small></td>
         <td>${lwQsCell(n)}</td>
-        <td>${n.ins.length?n.ins.map(lnk).join(''):'<span class="muted">–</span>'}</td>
-        <td>${n.outs.length?n.outs.map(e=>`<div class="lwl">Pos. ${esc(e.to.pos.nr||'–')} ${esc(e.to.pos.name)}${e.to.I.auto?' <span class="lwtag auto">auto</span>':''}<small>${esc(e.L.what||'')}</small></div>`).join(''):'<span class="muted">–</span>'}${n.I.out?`<small>${esc(n.I.out)}</small>`:''}</td>
+        <td class="lwcc">${chips(n.ins,'in')}${chips(n.outs,'out')||''}${!n.ins.length&&!n.outs.length?'<span class="muted">–</span>':''}</td>
         <td class="c">${n.ins.length?`<label class="lwsw" title="Bei Änderung einer Quellposition automatisch neu übernehmen und rechnen – sonst wird die Änderung zur Prüfung angezeigt"><input type="checkbox" data-auto="${esc(n.pos.id)}" ${n.I.auto?'checked':''}><span>auto</span></label>`:''}</td>
         <td class="lwch">${q?`${lwEtaChange(q)}<small>${esc(q.why||'')}</small>${!q.busy?`<div class="lwbtn">${!q.err?`<button type="button" class="btn sm pri" data-acc="${esc(n.pos.id)}" ${LW.busy?'disabled':''}>Übernehmen</button>`:''}<button type="button" class="btn sm" data-rej="${esc(n.pos.id)}">Verwerfen</button></div>`:''}`
           :n.ins.length?`<button type="button" class="btn sm${st?' pri':''}" data-prv="${esc(n.pos.id)}" ${LW.busy?'disabled':''} title="Neu übernehmen und probeweise rechnen – Ergebnis vor dem Übernehmen ansehen">${st?'Änderung prüfen':'Probe rechnen'}</button>`:''}</td></tr>`}).join('');
     const pendBox=pend.length?`<div class="lwpend"><div class="lwph"><b>Änderungen zur Prüfung (${pend.length})</b><span>${ready.length?`<button type="button" class="btn sm pri" data-accall="1" ${LW.busy?'disabled':''}>Alle übernehmen</button>`:''}<button type="button" class="btn sm" data-rejall="1">Alle verwerfen</button></span></div>
       ${pend.map(q=>`<div class="lwpi"><span class="lwpn">${q.up&&q.up.length?'<span class="lwfolge">↳</span>':''}<b>${esc(posLabel(q.pos))}</b><small>${esc(q.why||'')}</small></span><span>${lwEtaChange(q)}</span></div>`).join('')}
-      <p class="muted lwleg">Vorschau: die Positionen sind probeweise mit den neuen Lasten bzw. dem neuen Querschnitt gerechnet, aber noch nicht gespeichert. Folgepositionen (↳) zeigen, was die Änderung weiter unten bewirkt.</p></div>`:'';
+      <p class="muted lwleg">Vorschau: probeweise gerechnet, noch nicht gespeichert. ↳ = Folgeposition, zeigt was die Änderung weiter unten bewirkt.</p></div>`:'';
+    const nHid=M.nodes.length-shown.length;
     box.innerHTML=`<div class="lwsum"><span><b>${M.nodes.length}</b> Positionen</span><span><b>${nl}</b> Verknüpfungen</span><span><b>${na}</b> automatisch</span><span class="${ns?'st':''}"><b>${ns}</b> Quelle geändert</span><span class="${nb?'bad':''}"><b>${nb}</b> mit η &gt; 1</span>${LW.busy?`<span class="st">⟳ ${esc(LW.cur||'rechnet')} …</span>`:''}</div>
       ${pendBox}
-      ${svg?`<div class="lwgraph">${svg}</div><p class="muted lwleg">Pfeil = Lastweitergabe von der Quelle zum Empfänger · gestrichelt orange = Quelle seit der Übernahme geändert · violett = Vorschau, noch nicht übernommen · blauer Rahmen = automatische Aktualisierung · Farbbalken = Auslastung η (Strich bei 1,0)</p>`:`<p class="muted">In diesem Projekt sind noch keine Lasten verknüpft. Verknüpfungen entstehen, wenn in einem Programm Lasten aus einer Position übernommen werden: Durchlaufträger, Stütze, Fundament, Durchstanzen, Querschnitt, Winkelstützwand, Rahmen, Platte und Wandscheibe (»Lasten aus Projekt …«), Gebäudemodell (»Platten aus Projekt …«), Bewehrungsmodul (»FEM aus Projekt …«).</p>`}
-      <div class="tw2"><table class="ptab lwtab"><thead><tr><th></th><th>Position</th><th>Auslastung</th><th>Querschnitt</th><th>erhält Lasten von</th><th>gibt Lasten an</th><th>Auto</th><th>Änderung</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">Keine Positionen mit Daten.</td></tr>'}</tbody></table></div>
-      <p class="muted lwleg">Querschnitt mit − / + oder durch Eingabe ändern: die Position wird probeweise neu gerechnet, die Folgepositionen ebenso. Mit »Übernehmen« wird gespeichert, mit »Verwerfen« bleibt alles wie es war.</p>
+      ${lines.length?`<h3 class="lwh">Lastweg <small>– wer gibt was an wen (von oben nach unten)</small></h3>
+        <div class="lwtree"><div class="lwt-r lwt-hd"><div>Position</div><div>übernimmt von der Position darüber</div><div>Lasten (charakt.)</div><div>Auslastung</div><div></div></div>${tree}</div>
+        <details class="lwgd"><summary>Bild der Lastweiterleitung</summary><div class="lwgraph">${svg}</div><p class="muted lwleg">Pfeil = Lastweitergabe · gestrichelt orange = Quelle geändert · violett = Vorschau · blauer Rahmen = auto · Farbbalken = η (Strich bei 1,0)</p></details>`
+      :`<p class="muted">In diesem Projekt sind noch keine Lasten verknüpft. Verknüpfungen entstehen, wenn in einem Programm Lasten aus einer Position übernommen werden: Durchlaufträger, Stütze, Fundament, Durchstanzen, Querschnitt, Winkelstützwand, Rahmen, Platte und Wandscheibe (»Lasten aus Projekt …«), Gebäudemodell (»Platten aus Projekt …«), Bewehrungsmodul (»FEM aus Projekt …«).</p>`}
+      <h3 class="lwh">Positionen <small>– Auslastung, Querschnitt ändern, Änderungen übernehmen</small><label class="lwflt"><input type="checkbox" id="lwOnly" ${lwOnlyLinked?'checked':''}> nur verknüpfte${nHid?` (${nHid} ausgeblendet)`:''}</label></h3>
+      <div class="tw2"><table class="ptab lwtab"><thead><tr><th></th><th>Position</th><th>Auslastung</th><th>Querschnitt</th><th>Lasten von ← / an →</th><th>Auto</th><th>Änderung</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="empty">Keine Positionen.</td></tr>'}</tbody></table></div>
+      <p class="muted lwleg">Querschnitt mit − / + oder durch Eingabe ändern: die Position wird probeweise neu gerechnet, die Folgepositionen ebenso. »Übernehmen« speichert, »Verwerfen« lässt alles wie es war. Details einer Verknüpfung: Maus auf die Zeile bzw. das Kästchen.</p>
       ${LW.log.length?`<details class="lwlog"><summary>Protokoll (${LW.log.length})</summary>${LW.log.slice(0,60).map(x=>`<div class="${x.bad?'bad':''}"><span class="m">${fmtDate(x.t)}</span> ${esc(x.txt)}</div>`).join('')}</details>`:''}`;
+    const oc=box.querySelector('#lwOnly');if(oc)oc.addEventListener('change',()=>{lwOnlyLinked=oc.checked;draw()});
+    box.querySelectorAll('[data-tpos]').forEach(r=>r.addEventListener('click',()=>{const tr=box.querySelector(`tr[data-pos="${CSS.escape(r.dataset.tpos)}"]`);if(tr){tr.scrollIntoView({block:'center',behavior:'smooth'});tr.classList.add('hl');setTimeout(()=>tr.classList.remove('hl'),1600)}}));
     const posOf=id=>p.positions.find(q=>q.id===id);
     box.querySelectorAll('[data-auto]').forEach(c=>c.addEventListener('change',async()=>{const x=posOf(c.dataset.auto);if(!x)return;await lwSetAuto(p,x,c.checked);toast(posLabel(x)+(c.checked?': automatische Aktualisierung an':': automatische Aktualisierung aus – Änderungen werden zur Prüfung angezeigt'));draw()}));
     box.querySelectorAll('[data-prv]').forEach(b=>b.addEventListener('click',()=>{const x=posOf(b.dataset.prv);if(!x||LW.busy)return;lwEnq({kind:'preview',p,pos:x,why:'Lasten neu übernommen (Probe)'});lwRun()}));
@@ -1986,6 +2035,7 @@ async function lwOverview(p,pos){const o=document.querySelector('#ov .kv');if(!o
 
 /* ---------- Versionen ---------- */
 const PV_VERSIONS=[
+  [27,'29.12.2026','Lastweiterleitung übersichtlicher: kompakter Lastweg als Liste (wer gibt was an wen, mehrere Lasten zwischen zwei Positionen in einer Zeile), Positionstabelle mit Kästchen ← / → statt langer Texte, nur verknüpfte Positionen, Bild einklappbar'],
   [26,'29.12.2026','Lastweiterleitung: Änderungen werden vor dem Übernehmen probeweise gerechnet (Auslastung vorher → nachher, auch für alle Folgepositionen), Übernehmen oder Verwerfen je Position oder für alle; Querschnitte direkt in der Tabelle ändern (− / + oder Eingabe, Profile nach Reihe); Lastübernahme jetzt auch in Rahmen, Platte, Wandscheibe, Gebäudemodell und Bewehrungsmodul'],
   [25,'28.12.2026','Lastweiterleitung: Fenster mit Verknüpfungsbild und Tabelle (wer gibt welche Lasten an wen, Auslastung je Position), Schalter »auto« je Position, automatische Neuberechnung abhängiger Positionen nach dem Speichern, Anzeige in der Übersicht; Knopf »Versionen«'],
   [24,'27.12.2026','Lastübernahme aus anderen Projekten (Projektliste für die Programme)'],
@@ -2000,7 +2050,7 @@ const PV_VERSIONS=[
   [15,'','FD-Fundament 9'],[14,'','FD-Fundament 8'],
   [13,'','Gebäudemodell 2-1, Bewehrungsmodul 8, Platte FEM 29, Wandscheibe FEM'],
   [12,'','Versionsnummer im Dateinamen']];
-function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===26?' class="sel"':''}><td class="c"><b>${v}</b>${v===26?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
+function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===27?' class="sel"':''}><td class="c"><b>${v}</b>${v===27?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
 (()=>{const fn=document.getElementById('fileName');if(fn&&!document.getElementById('verBtn')){fn.insertAdjacentHTML('beforebegin','<button type="button" class="verbtn" id="verBtn" title="Versionsgeschichte">Versionen</button>');document.getElementById('verBtn').addEventListener('click',showPvVersions)}})();
 
 /* ================= Programme von GitHub ================= */
