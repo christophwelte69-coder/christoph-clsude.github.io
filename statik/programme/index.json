@@ -101,8 +101,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "12ac8c01ac80",
-   "size": 5704622,
+   "v": "320c974b79f0",
+   "size": 5707020,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",
@@ -112,7 +112,7 @@
     "detect": "format=rahmen",
     "map": "info.projnr = {projektnr}\ninfo.kunde = {bauherr}\ninfo.ort = {ort}\ninfo.pos = {posnr}\ninfo.bez = {position}\ninfo.author = {bearbeiter}"
    },
-   "nr": 27
+   "nr": 28
   }
  ]
 }

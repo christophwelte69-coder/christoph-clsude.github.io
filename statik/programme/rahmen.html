@@ -2711,6 +2711,29 @@ function drawSecLabels(D, S, V, o = {}) {
     }
   }
 }
+/* räumliches Systembild: Querschnitt dezent als Text, je Strang gleicher Stäbe (gerade, gleicher Querschnitt) einmal */
+function drawSecLabels3(D, S, V, o = {}) {
+  const ts = (o.ts || 2.4) * 0.7, P = n => S.nodes[n], vec = m => { const a = P(m.i), b = P(m.j), d = [b.x - a.x, (b.y || 0) - (a.y || 0), b.z - a.z], l = Math.hypot(...d) || 1; return d.map(v => v / l); };
+  const skip = m => !m.sec || m.sec.typ === 'FREI' || /kopplung|starr|frei/i.test(String(m.sec.label || ''));
+  const at = new Map(); S.mems.forEach(m => { [m.i, m.j].forEach(n => { if (!at.has(n)) at.set(n, []); at.get(n).push(m); }); });
+  const seen = new Set();
+  const next = (m, n) => { const d = vec(m), c = (at.get(n) || []).filter(q => q !== m && !seen.has(q) && !skip(q) && q.sec.nr === m.sec.nr && Math.abs(vec(q).reduce((s, v, k) => s + v * d[k], 0)) > 0.995); return c.length === 1 ? c[0] : null; };
+  const out = [];
+  for (const m of S.mems) { if (seen.has(m) || skip(m)) continue; seen.add(m); const ch = [m];
+    for (const end of [m.j, m.i]) { let cur = m, n = end; for (;;) { const q = next(cur, n); if (!q) break; seen.add(q); end === m.j ? ch.push(q) : ch.unshift(q); n = q.i === n ? q.j : q.i; cur = q; } }
+    out.push(ch); }
+  const txtOf = s => String(s.label || ('QS ' + s.nr)).replace(/\s*·.*$/, '');
+  const nSec = new Map();
+  out.map(ch => ({ ch, L: ch.reduce((s, q) => s + q.L, 0) })).sort((a, b) => b.L - a.L).forEach(({ ch, L }) => {
+    if ((nSec.get(ch[0].sec.nr) || 0) >= (o.max || 2)) return;
+    let x = L / 2, m = ch[0]; for (const q of ch) { if (x <= q.L) { m = q; break; } x -= q.L; }
+    const g = memGeo(S, V, m), plen = ch.reduce((s, q) => s + memGeo(S, V, q).len, 0), t = txtOf(m.sec);
+    let size = Math.min(ts, plen * 0.85 / Math.max(1, textW(t, 1))); if (size < ts * 0.55) return;
+    const off = 1.2 + Math.max(secDepth(m.sec), 0) * V.sc / 2 + size * 0.55, pt = add2(g.at(Math.min(m.L, Math.max(0, x))), g.z, -off);
+    if (typeof platz3 === 'function' && !platz3(D, pt, t, size)) return;
+    D.text(pt, t, size, { s: 'sec', rot: textRot(g) }); nSec.set(m.sec.nr, (nSec.get(m.sec.nr) || 0) + 1);
+  });
+}
 /* Stäbe maßstäblich mit ihrer Querschnittshöhe (symmetrisch zur Systemlinie) */
 function drawSecBands(D, S, V) {
   if (V.d3) { drawSolids3(D, S, V); return; }
@@ -3439,7 +3462,7 @@ function buildPDF(M, R, C, CHK, opt = {}) {
   T(`${S.d3 ? 'Stabwerk 3D' : 'Ebener Rahmen'} · Schnittgrößen nach dem Weggrößenverfahren · ${S.th2 ? 'GZT und GZG nach Theorie II. Ordnung mit Schiefstellung' : 'Theorie I. Ordnung'}, linear-elastisch`, ML + CW / 2, y, 8.2, { anchor: 'middle', color: PDF_MUTED });
   y += 5;
   if (O.sys || O.nodes || O.mems || O.secs || O.sups) bar('System', `${S.nodes.length} Knoten · ${S.mems.length} Stäbe · statisch ${R.indet === 0 ? 'bestimmt' : R.indet + '-fach unbestimmt'}`);
-  if (O.sys) drawing(sysH + 14, (D, V) => { drawSecBands(D, S, V); if (!viel) drawSystem(D, S, V, { ts: TS }); else for (const sp of S.sups) drawSupport3(D, V, S, sp); if (!S.d3) drawSecLabels(D, S, V, { ts: TS, dims: true, band: true }); drawDims(D, S, V, { ts: TS }); if (S.d3) drawTriad(D, S, V, { ts: TS }); }, S.d3 ? 'Systemskizze räumlich, Stäbe maßstäblich mit ihrem Querschnitt' : 'Systemskizze mit Knoten- (rot) und Stabnummern (blau), Querschnitt, Werkstoff und Abmessungen (violett), Stäbe maßstäblich mit Querschnittshöhe; Kreis = Momentengelenk');
+  if (O.sys) drawing(sysH + 14, (D, V) => { drawSecBands(D, S, V); if (!viel) drawSystem(D, S, V, { ts: TS }); else for (const sp of S.sups) drawSupport3(D, V, S, sp); if (!S.d3) drawSecLabels(D, S, V, { ts: TS, dims: true, band: true }); drawDims(D, S, V, { ts: TS }); if (S.d3) { drawTriad(D, S, V, { ts: TS }); drawSecLabels3(D, S, V, { ts: TS }); } }, S.d3 ? 'Systemskizze räumlich, Stäbe maßstäblich mit ihrem Querschnitt (Querschnitt als Text)' : 'Systemskizze mit Knoten- (rot) und Stabnummern (blau), Querschnitt, Werkstoff und Abmessungen (violett), Stäbe maßstäblich mit Querschnittshöhe; Kreis = Momentengelenk');
   /* Nachweisübersicht je Querschnitt direkt unter dem Systembild */
   if (O.ueb && CHK && CHK.gov) {
     const nm = s => { const q = (M.sections || []).find(v => String(v.nr) === String(s.nr)); return q && q.bez ? q.bez + ', ' : ''; };
@@ -6511,7 +6534,7 @@ const MODES = [['sys', 'System'], ['sketch', 'Skizze'], ['load', 'Lasten'], ['M'
 const etaSets = set => (set.kind === 'env' ? (set.art === 'GZT' ? set.sets : C.map((c, k) => comboSet(R, c, k)).filter(s => s.art === 'GZT')) : [set]);
 function buildView(S, W, H, mode, set, opt) {
   return fitDrawing(S, W, H, (D, V) => {
-    if (mode === 'sys' || !R || !R.ok) { if (ui.secDims) drawSecBands(D, S, V); if (S.d3) { drawTriad(D, S, V, { ts: opt.ts }); if (ui.lokal) drawLokal(D, S, V, opt.ts); } drawSystem(D, S, V, { light: S.d3 && ui.secDims, zahlen: true, ts: opt.ts, hideMem: !ui.showMem, hideNodes: !ui.showNodes }); if ((ui.secs || ui.secDims) && !(S.d3 && S.mems.length > 24)) drawSecLabels(D, S, V, { ts: opt.ts, names: ui.secs, dims: ui.secDims, band: ui.secDims }); if (ui.dims) drawDims(D, S, V, { ts: opt.ts }); }
+    if (mode === 'sys' || !R || !R.ok) { if (ui.secDims) drawSecBands(D, S, V); if (S.d3) { drawTriad(D, S, V, { ts: opt.ts }); if (ui.lokal) drawLokal(D, S, V, opt.ts); } drawSystem(D, S, V, { light: S.d3 && ui.secDims, zahlen: true, ts: opt.ts, hideMem: !ui.showMem, hideNodes: !ui.showNodes }); if ((ui.secs || ui.secDims) && !(S.d3 && S.mems.length > 24)) drawSecLabels(D, S, V, { ts: opt.ts, names: ui.secs, dims: ui.secDims, band: ui.secDims }); else if (ui.secs && S.d3) drawSecLabels3(D, S, V, { ts: opt.ts }); if (ui.dims) drawDims(D, S, V, { ts: opt.ts }); }
     else if (mode === 'load') drawLoads(D, S, V, set && set.terms ? set.terms[0][0] : 0, { ts: opt.ts, numbers: opt.numbers });
     else if (mode === 'u') drawDeformed(D, S, V, R, set, { fac: opt.fac, values: opt.values, ts: opt.ts });
     else if (mode === 'R') drawReactions(D, S, V, R, set, { numbers: opt.numbers, ts: opt.ts, fac: opt.fac });
@@ -8129,8 +8152,9 @@ function rahmenAus3D(M0, y) {
 /* ==========================================================================
    Oberfläche 3D: Umschalter 2D/3D, Erweiterungsfenster, Ansichtssteuerung, Tabellen, Datei, Projektverwaltung
    ========================================================================== */
-const PROG_VERSION = 27, PROG_DATEI = 'rahmen27.html', PROG_STAND = '29.12.2026';
+const PROG_VERSION = 28, PROG_DATEI = 'rahmen28.html', PROG_STAND = '29.12.2026';
 const VERSIONEN = [
+  [28, '29.12.2026', ['Systembild: Querschnitte auch im räumlichen System als dezenter Text, je gerader Strang gleicher Stäbe einmal']],
   [27, '29.12.2026', ['Lastweiterleitung: alternative Lastfälle aus anderen Positionen bekommen eine lesbare Gruppe (z. B. »Wind aus Pos. 4«)']],
   [26, '29.12.2026', ['Bericht: Abschnitt »Lastweiterleitung« mit den Lasten aus anderen Positionen (Quelle, Lastpunkt, Faktor, Lastfälle) und der Weitergabe an andere Positionen; Lasttabellen mit Spalte »aus Pos. …«']],
   [25, '29.12.2026', ['Lastweiterleitung: Streckenlasten auf Stäben wahlweise je m Grundriss (Vp) für Schnee und Nutzlast']],
