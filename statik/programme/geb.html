@@ -591,9 +591,9 @@ function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:
 const safe=s=>String(s).replace(/[^\wäöüÄÖÜß.\- ]+/g,'_').trim().replace(/\s+/g,'_');
 const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{try{res(JSON.parse(r.result))}catch(e){rej(new Error(f.name+': kein gültiges JSON'))}};r.onerror=()=>rej(new Error(f.name+': nicht lesbar'));r.readAsText(f)});
 
-function loadModel(j){S.plates=[];arr(j.plates).forEach(pj=>{const p=parsePlate(pj.raw||pj,pj.name);Object.assign(p,{name:pj.name,kote:+pj.kote,thickness:+pj.thickness,selfWeight:pj.selfWeight!==false,useFEM:!!pj.useFEM&&!!p.results});S.plates.push(p)});
+function loadModel(j){S.plates=[];S.links=Array.isArray(j._pvLinks)?j._pvLinks:[];S.pvAuto=j._pvAuto!==false;arr(j.plates).forEach(pj=>{const p=parsePlate(pj.raw||pj,pj.name);Object.assign(p,{name:pj.name,kote:+pj.kote,thickness:+pj.thickness,selfWeight:pj.selfWeight!==false,useFEM:!!pj.useFEM&&!!p.results});if(pj.lw)p.lw=pj.lw;S.plates.push(p)});
   if(j.set)Object.assign(S.set,j.set);if(j.found)Object.assign(S.found,j.found);syncInputs()}
-function saveModel(){return{type:'gebaeudemodell',version:1,_vorschau:vorschau3D(),set:S.set,found:S.found,plates:S.plates.map(p=>({name:p.name,kote:p.kote,thickness:p.thickness,selfWeight:p.selfWeight,useFEM:p.useFEM,raw:{...(p.native||p.raw),results:p.results||undefined}}))}}
+function saveModel(){const lk=(S.links||[]).filter(L=>S.plates.some(p=>p.lw===L.k));return Object.assign({type:'gebaeudemodell',version:1,_vorschau:vorschau3D(),set:S.set,found:S.found,plates:S.plates.map(p=>Object.assign({name:p.name,kote:p.kote,thickness:p.thickness,selfWeight:p.selfWeight,useFEM:p.useFEM,raw:{...(p.native||p.raw),results:p.results||undefined}},p.lw?{lw:p.lw}:{}))},lk.length?{_pvLinks:lk,_pvAuto:S.pvAuto!==false}:{})}
 const setIds={wallSW:'wallSW',wallT:'wallT',wallG:'wallG',colSW:'colSW',colB:'colB',colH:'colH',colG:'colG',grid:'grid'};
 const fIds={name:'fName',kote:'fKote',mode:'fMode',u:'fU',d:'fD',gc:'fGc',ks:'fKs',sigma:'fSig',mat:'fMat',gz:'fGz',pz:'fPz'};
 function syncInputs(){for(const[k,id]of Object.entries(setIds)){const e=$('#'+id);if(e.type==='checkbox')e.checked=!!S.set[k];else e.value=S.set[k]}for(const[k,id]of Object.entries(fIds))$('#'+id).value=S.found[k]}
@@ -641,6 +641,34 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',renderTab
 syncInputs();renderPlates();update();
 window.addEventListener('message',e=>{const m=e.data;if(m&&e.source===window.parent&&m.type==='pv-report'){pvPost({type:'pv-report-start'});pvPost({type:'pv-report',error:'Das Gebäudemodell hat keinen eigenen Bericht – es wird das Systembild eingefügt.',soft:true})}});
 if(window.parent!==window){const pvReady=()=>setTimeout(()=>pvPost({type:'pv-ready'}),0);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pvReady);else pvReady();}
+
+/* ---------- Lastweiterleitung: Platten aus Positionen der Projektverwaltung verknüpfen ---------- */
+let gebWait=false;
+const gebIsPlatte=d=>d&&typeof d==='object'&&(isNative(d)||Array.isArray(d.outline));
+function gebPick(items){const L=(items||[]).filter(it=>it&&gebIsPlatte(it.data));const esc_=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px;z-index:200';
+  box.innerHTML=`<div style="background:var(--panel,#fff);color:var(--ink,#111);border-radius:10px;padding:16px 18px;width:min(560px,100%);max-height:84vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:14px">
+    <h2 style="margin:0 0 6px;font-size:16px">Platten aus dem Projekt</h2><p style="margin:0 0 8px;opacity:.75;font-size:13px">Die gewählten Positionen der Plattenbemessung werden als Ebenen übernommen und bleiben verknüpft: ändert sich eine Platte, wird die Ebene neu eingelesen (Kote und Eigengewicht bleiben).</p>
+    ${L.length?L.map((it,i)=>{const on=(S.links||[]).some(k=>String(k.id)===String(it.id)&&S.plates.some(p=>p.lw===k.k));return `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-i="${i}" ${on?'disabled checked':''}> Pos. ${esc_(it.nr)} – ${esc_(it.name)}${on?' <small style="opacity:.6">(schon verknüpft)</small>':''}</label>`}).join(''):'<p>Im Projekt gibt es keine Position der Plattenbemessung FEM mit Daten.</p>'}
+    <p><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gebAuto" ${S.pvAuto!==false?'checked':''}> Automatisch aktualisieren, wenn sich eine Platte ändert</label></p>
+    <div style="text-align:right;margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-x="1">Schließen</button>${L.length?'<button class="btn primary" data-go="1">Übernehmen</button>':''}</div></div>`;
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===box||(b&&b.dataset.x)){box.remove();return}
+    if(b&&b.dataset.go){let n=0;box.querySelectorAll('input[data-i]:checked:not(:disabled)').forEach(c=>{const it=L[+c.dataset.i];try{const k='G'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+        const j=JSON.parse(JSON.stringify(it.data));delete j._vorschau;const nm='Pos. '+it.nr+' '+(it.name||'');const p=parsePlate(j,nm);p.name=nm;
+        const kRaw=isNative(j)?(j.meta&&+j.meta.kote):(j.kote??j.elevation??j.z);if(kRaw==null||(isNative(j)&&!kRaw)){const top=S.plates.length?Math.max(...S.plates.map(q=>q.kote)):S.found.kote;p.kote=+(top+3).toFixed(2)}
+        p.lw=k;S.plates.push(p);S.links=(S.links||[]).concat([{k,id:String(it.id||''),pid:String(it.pid||''),nr:String(it.nr||''),name:it.name||'',tool:it.toolName||it.tool||'',t:it.modified||'',what:'Ebene „'+nm+'“ (Geometrie, Lager, Lasten)',sum:'Kote '+String(p.kote).replace('.',',')+' m'}]);n++}catch(err){alert(err.message)}});
+      S.pvAuto=!!box.querySelector('#gebAuto').checked;box.remove();if(n){renderPlates();update();toast(n+' Platte(n) verknüpft – zum Sichern speichern')}}});
+  document.body.append(box)}
+function gebRelink(items){const miss=[],info=[];let n=0;S.links=(S.links||[]).filter(L=>S.plates.some(p=>p.lw===L.k));
+  for(const L of S.links){const it=(items||[]).find(x=>String(x.id)===String(L.id));const i=S.plates.findIndex(p=>p.lw===L.k);
+    if(!it||!gebIsPlatte(it.data)){miss.push(L.nr||L.name);L.fehl='Quellposition nicht gefunden';continue}
+    const old=S.plates[i],j=JSON.parse(JSON.stringify(it.data));delete j._vorschau;const p=parsePlate(j,old.name);
+    Object.assign(p,{name:old.name,kote:old.kote,selfWeight:old.selfWeight,useFEM:old.useFEM&&!!p.results,lw:L.k});S.plates[i]=p;delete L.fehl;L.t=it.modified||L.t;L.nr=String(it.nr||L.nr);L.name=it.name||L.name;L.sum='Kote '+String(p.kote).replace('.',',')+' m';n++;info.push(L.nr)}
+  return{n,miss,info}}
+window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||typeof m!=='object')return;
+  if(m.type==='pv-load'&&!document.getElementById('bGebLw')){const a=$('#bSave');if(a){const b=document.createElement('button');b.id='bGebLw';b.textContent='Platten aus Projekt …';b.title='Positionen der Plattenbemessung als Ebenen übernehmen und verknüpfen';b.onclick=()=>{gebWait=true;pvPost({type:'pv-list'})};a.after(b)}}
+  else if(m.type==='pv-list'&&gebWait){gebWait=false;gebPick(m.items)}
+  else if(m.type==='pv-relink'){try{const r=gebRelink(m.items);renderPlates();update();pvPost({type:'pv-relinked',data:JSON.parse(JSON.stringify(saveModel())),n:r.n,miss:r.miss,info:r.info})}catch(err){console.error(err);pvPost({type:'pv-relinked',error:String(err&&err.message||err)})}}});
 </script>
 </body>
 </html>

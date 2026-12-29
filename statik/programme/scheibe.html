@@ -1460,13 +1460,15 @@ function buildReport() {
   r.cuts.filter(c => !c.err).forEach(c => { rows += row(`Schnitt ${esc(c.cu.name)} – ${c.cu.dir === 'h' ? 'vertikale Zugkraft' : 'Zuggurt'}`, `Z_Ed = ${fmt(c.gov.Z, 1)} kN → A_s = ${fmt(c.As)} cm²`, c.As > 0 ? info(`A_s = ${fmt(c.As)} cm²`) : ok); });
   if (supMax != null) rows += row('Auflagerpressung', `max η = ${fmt(supMax)} (${supEta.find(s => s.etaP === supMax).name})`, supMax <= 1 ? ok : bad);
   const allOK = etaC <= 1 && baseOK && maxOK && (supMax == null || supMax <= 1);
-  blocks.push(blk(H1('1', 'Nachweisübersicht'), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Ergebnis</th><th>Status</th></tr>${rows}</table>`,
-    `<div class="rres ${allOK ? 'ok' : 'bad'}">${allOK ? 'Alle Nachweise erfüllt' + (zMax > 1e-6 ? ' – Zulagen und Zuggurtbewehrung nach Abschnitt 6 und 7 anordnen.' : '.') : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`
-    + (r.warn.length ? r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('') : '')));
   // 2 System
   const [X0, Y0, X1, Y1] = r.bbox, Lw = X1 - X0, Hw = Y1 - Y0;
-  blocks.push(blk(H1('2', 'System und Material', `L = ${fmt(Lw, 2)} m · H = ${fmt(Hw, 2)} m · t = ${fmt(Wl.t, 1)} cm`),
-    wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { dims: true, cuts: true, fs: 8.5 }), { l: 30, r: 62, t: 30, b: 62 }),
+  blocks.push(blk(H1('1', 'System', `L = ${fmt(Lw, 2)} m · H = ${fmt(Hw, 2)} m · t = ${fmt(Wl.t, 1)} cm`),
+    wallImg(r, (ctx, v) => drawSystem(ctx, v, m, PAPER, { dims: true, cuts: true, fs: 8.5 }), { l: 30, r: 62, t: 30, b: 62 })));
+  // Nachweisübersicht direkt unter dem Systembild
+  blocks.push(blk(H1('2', 'Nachweisübersicht'), `<table class="rt"><tr><th class="l">Nachweis</th><th class="l">Ergebnis</th><th>Status</th></tr>${rows}</table>`,
+    `<div class="rres ${allOK ? 'ok' : 'bad'}">${allOK ? 'Alle Nachweise erfüllt' + (zMax > 1e-6 ? ' – Zulagen und Zuggurtbewehrung nach Abschnitt 6 und 7 anordnen.' : '.') : 'Nicht alle Nachweise erfüllt – siehe rot markierte Zeilen.'}</div>`
+    + (r.warn.length ? r.warn.map(w => `<div class="rnote">⚠ ${esc(w)}</div>`).join('') : '')));
+  blocks.push(blk('<div class="rcap" style="margin-top:0">Material und Bauteil</div>',
     `<div class="rkv">
       <span>Beton</span><span>${esc(Wl.beton)}: f_ck = ${fmt(mat.fck, 0)} N/mm², f_cd = 0,85·f_ck/1,5 = ${fmt(r.fcd / 1000, 2)} N/mm², E_cm = ${fmt(mat.Ecm, 0)} N/mm², ν = ${fmt(Wl.nu, 2)}</span>
       <span>Betonstahl</span><span>B500, f_yd = 435 N/mm²</span>
@@ -1718,5 +1720,170 @@ function init() {
 }
 document.addEventListener('DOMContentLoaded', init);
 
+</script>
+<script>
+/* ===== Lastweiterleitung (Statik-Projektverwaltung): Lasten aus anderen Positionen übernehmen, verknüpfen, automatisch aktualisieren ===== */
+const LWK = (() => {
+  let cfg = null, wait = null, items = [], box = null;
+  const post = m => { try { window.parent.postMessage(m, '*'); } catch (e) { /* kein Rahmen */ } };
+  const H = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const F = (v, d = 2) => { v = +v || 0; if (Math.abs(v) < Math.pow(10, -d) / 2) v = 0; return v.toFixed(d).replace('.', ','); };
+  const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : 0; };
+  const ACT = { G: 'G', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', H: 'H', S: 'S', S2: 'S', W: 'W', T: 'T', Q: 'A', QA: 'A', QB: 'B', QC: 'C', QD: 'D', QE: 'E', QH: 'H', P: 'A' };
+  const act = e => ACT[String(e || '').toUpperCase().replace(/[^A-Z0-9]/g, '')] || 'A';
+  // Lastpunkte einer Quellposition: Lastexport LASTEN-1 (Stütze, Sparren, Rahmen, WSW …) oder Auflagerkräfte des Durchlaufträgers
+  function punkte(d) {
+    if (!d || typeof d !== 'object') return { err: 'Position enthält noch keine Daten.' };
+    const lp = d._lasten && Array.isArray(d._lasten.punkte) ? d._lasten : (d.format === 'LASTEN-1' && Array.isArray(d.punkte) ? d : null);
+    if (lp) return { typ: lp.programm || 'Lastexport', per: lp.programm === 'Sparren' && +lp.e > 0 ? +lp.e : 0, punkte: lp.punkte.map((q, i) => ({ name: String(q.name || 'Punkt ' + (i + 1)), info: q.info || '',
+      lf: (q.lastfaelle || []).map(l => ({ name: String(l.name || 'LF'), einw: act(l.einw), alt: String(l.alt || ''), N: +l.N || 0, H: +l.Hy || 0, Hz: +l.Hz || 0, M: +l.My || 0 })) })) };
+    if (Array.isArray(d.spans) && Array.isArray(d.auflager) && d.auflager.length) {
+      const e = act(d.cat || 'A');
+      return { typ: 'Durchlaufträger', per: 0, punkte: d.auflager.map(a => { const lf = [{ name: 'g', einw: 'G', alt: '', N: +a.G || 0, H: 0, Hz: 0, M: 0 }];
+        const up = +a.Qm < -1e-6; if (+a.Qp > 1e-6) lf.push({ name: 'q', einw: e, alt: up ? 'q' : '', N: +a.Qp, H: 0, Hz: 0, M: 0 });
+        if (up) lf.push({ name: 'q abhebend', einw: e, alt: 'q', N: +a.Qm, H: 0, Hz: 0, M: 0 });
+        return { name: 'Lager ' + a.lager, info: a.art || '', lf }; }) };
+    }
+    if (Array.isArray(d.spans)) return { err: 'Durchlaufträger ohne Auflagerkräfte – im Programm einmal rechnen und speichern.' };
+    if (d.sup && d.sup.y && Array.isArray(d.loadcases)) return { err: 'Stütze ohne Lastexport – im Programm einmal rechnen und speichern.' };
+    return { err: 'Keine weiterleitbaren Lasten (unterstützt: Durchlaufträger, Stütze, Sparren, Rahmen, Winkelstützwand, Lastexport).' };
+  }
+  const sumTxt = P => { const g = {}; P.lf.forEach(l => { const k = l.einw === 'G' ? 'G' : l.einw; if (l.alt && g[k] != null) g[k] = Math.max(g[k], l.N); else g[k] = (g[k] || 0) + l.N; });
+    return Object.entries(g).map(([k, v]) => `${k} ${F(v)}`).join(' / ') + ' kN'; };
+  const links = () => { const s = cfg.store(); if (!Array.isArray(s._pvLinks)) s._pvLinks = []; return s._pvLinks; };
+  // Lastfall für einen übernommenen Lastfall: ständige und nicht alternative Lasten in den ersten passenden Lastfall, alternative in eigene Lastfälle
+  function lcFor(l, L) {
+    const all = cfg.lcs(), a = cfg.norm ? cfg.norm(l.einw) : l.einw;
+    if (!l.alt) { const hit = all.find(c => c.act === a && !c.alt); if (hit) return hit.id; }
+    const nm = l.alt ? `${l.name} aus Pos. ${L.nr}` : (a === 'G' ? 'g' : a === 'S' ? 's' : a === 'W' ? 'w' : 'q') + ' – Lasten aus anderen Positionen';
+    const hit = all.find(c => c.lw === L.k && c.name === nm); if (hit) return hit.id;
+    return cfg.addLC({ name: nm, act: a, alt: l.alt ? 'lw' + L.k + l.alt : '', lw: L.k });
+  }
+  function build(L, P) {
+    cfg.drop(L.k);
+    const f = +L.r.f || 1;
+    P.lf.forEach(l => { if (Math.abs(l.N) + Math.abs(l.H) + Math.abs(l.M) < 1e-9) return; cfg.put(lcFor(l, L), { N: l.N * f, H: l.H * f, Hz: l.Hz * f, M: l.M * f, name: l.name, einw: l.einw }, L.r.place || {}, L.k); });
+    if (cfg.tidy) cfg.tidy(L.k);
+    L.sum = (f !== 1 ? `× ${F(f, 3)}: ` : '') + sumTxt(P);
+  }
+  function relink(its) {
+    const miss = [], info = []; let n = 0;
+    const s = cfg.store(); s._pvLinks = links().filter(L => cfg.has(L.k));
+    for (const L of s._pvLinks) {
+      const it = (its || []).find(x => String(x.id) === String(L.id)) || (its || []).find(x => !L.id && String(x.nr) === String(L.nr) && x.name === L.name);
+      if (!it || !it.data) { miss.push(L.nr || L.name || L.id); L.fehl = 'Quellposition nicht gefunden'; continue; }
+      const X = punkte(it.data), P = X.punkte && (X.punkte.find(q => q.name === L.r.pname) || X.punkte[L.r.pi]);
+      if (!P) { miss.push((L.nr || L.name) + ' – ' + (X.err || L.r.pname)); L.fehl = X.err || 'Lastpunkt nicht mehr vorhanden'; continue; }
+      build(L, P); delete L.fehl; L.t = it.modified || L.t; L.nr = String(it.nr || L.nr); L.name = it.name || L.name; n++; info.push(`${L.nr} ${L.sum}`);
+    }
+    return { n, miss, info };
+  }
+  function remove(k) { cfg.drop(k); const s = cfg.store(); s._pvLinks = links().filter(L => L.k !== k); cfg.refresh(); draw(); }
+  /* ---------- Dialog ---------- */
+  const css = `.lwk-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto;font:14px/1.4 system-ui,Segoe UI,sans-serif}
+.lwk{background:#fff;color:#18212d;border-radius:10px;box-shadow:0 14px 50px rgba(0,0,0,.3);width:min(760px,100%);padding:16px 18px}
+.lwk h2{margin:0 0 4px;font-size:17px}.lwk h3{margin:14px 0 6px;font-size:14px}.lwk p{margin:4px 0}.lwk .m{color:#5a6675;font-size:12.5px}
+.lwk button{font:inherit;border:1px solid #9aa6b4;background:#f6f8fa;border-radius:6px;padding:5px 10px;cursor:pointer;color:#18212d}.lwk button:hover{background:#e9eef4}
+.lwk button.pri{background:#2a5a96;border-color:#2a5a96;color:#fff}.lwk button.on{outline:2px solid #2a5a96;background:#e7eef8}.lwk button:disabled{opacity:.5;cursor:default}
+.lwk .src{display:flex;flex-wrap:wrap;gap:6px}.lwk .src button{text-align:left}.lwk .src small{display:block;color:#5a6675;font-size:11.5px}
+.lwk table{border-collapse:collapse;width:100%;font-size:13px}.lwk td,.lwk th{border-bottom:1px solid #e3e8ee;padding:4px 6px;text-align:left;vertical-align:top}
+.lwk .grid{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end}.lwk label{display:flex;flex-direction:column;font-size:12px;color:#5a6675;gap:2px}
+.lwk input[type=number],.lwk input[type=text],.lwk select{font:inherit;padding:4px 6px;border:1px solid #9aa6b4;border-radius:5px;width:96px;color:#18212d;background:#fff}.lwk select{width:auto}
+.lwk .chk{flex-direction:row;align-items:center;gap:6px;color:#18212d;font-size:13px}.lwk .bar{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.lwk .err{color:#b3261e}.lwk .ok{color:#1f7a3d}.lwk .lk{background:#f3f6f9;border-radius:6px;padding:6px 8px;margin:4px 0;display:flex;gap:8px;align-items:center;justify-content:space-between}`;
+  let sel = null;
+  function open() {
+    if (!document.getElementById('lwk-css')) { const st = document.createElement('style'); st.id = 'lwk-css'; st.textContent = css; document.head.append(st); }
+    box && box.remove(); box = document.createElement('div'); box.className = 'lwk-bg'; box.innerHTML = '<div class="lwk" role="dialog" aria-label="Lasten aus Position übernehmen"></div>';
+    box.addEventListener('click', e => { if (e.target === box) close(); }); document.body.append(box);
+    sel = null; items = []; wait = true; draw(); post({ type: 'pv-list' });
+  }
+  function close() { box && box.remove(); box = null; wait = null; }
+  function draw() {
+    if (!box) return; const D = box.firstChild, own = links();
+    const srcs = items.map((it, i) => ({ it, i, X: punkte(it.data) }));
+    const ok = srcs.filter(s => s.X.punkte && s.X.punkte.length), bad = srcs.filter(s => !(s.X.punkte && s.X.punkte.length));
+    let h = `<h2>Lasten aus einer Position übernehmen</h2><p class="m">Die Lasten bleiben mit der Quellposition verknüpft. Ändert sich die Quelle, werden sie neu übernommen – automatisch oder nach Prüfung im Fenster »Lastweiterleitung« der Projektverwaltung.</p>`;
+    if (own.length) h += `<h3>Verknüpfte Lasten (${own.length})</h3>` + own.map(L => `<div class="lk"><div><b>Pos. ${H(L.nr)} ${H(L.name)}</b> · ${H(L.what || '')}<br><span class="m">${H(L.sum || '')}${L.fehl ? ' · <span class="err">' + H(L.fehl) + '</span>' : ''}</span></div><button type="button" data-rm="${H(L.k)}">Entfernen</button></div>`).join('');
+    h += `<h3>1. Quellposition</h3>`;
+    if (wait && !items.length) h += '<p class="m">Positionen werden gelesen …</p>';
+    else if (!ok.length) h += '<p class="m">Im Projekt gibt es keine Position mit weiterleitbaren Lasten. Quellen sind Durchlaufträger, Stützen, Sparren, Rahmen und Winkelstützwände, die einmal gerechnet und gespeichert wurden.</p>';
+    h += `<div class="src">${ok.map(s => `<button type="button" data-src="${s.i}" class="${sel && sel.i === s.i ? 'on' : ''}">Pos. ${H(s.it.nr || '–')} ${H(s.it.name || '')}<small>${H(s.it.toolName || s.X.typ)} · ${s.X.punkte.length} Lastpunkt${s.X.punkte.length === 1 ? '' : 'e'}</small></button>`).join('')}</div>`;
+    if (bad.length) h += `<p class="m">Ohne Lasten: ${bad.map(s => H('Pos. ' + (s.it.nr || '–') + ' ' + (s.it.name || ''))).join(', ')}</p>`;
+    if (sel) {
+      const X = sel.X;
+      h += `<h3>2. Lastpunkt</h3><table><thead><tr><th></th><th>Punkt</th><th>Lastfälle (charakteristisch)</th></tr></thead><tbody>${X.punkte.map((P, j) => `<tr><td><input type="radio" name="lwkP" value="${j}" ${sel.pi === j ? 'checked' : ''}></td><td><b>${H(P.name)}</b><br><span class="m">${H(P.info)}</span></td><td>${P.lf.map(l => `${H(l.name)} (${l.einw}${l.alt ? ', alt.' : ''}): N ${F(l.N)}${l.H ? ' · H ' + F(l.H) : ''}${l.M ? ' · M ' + F(l.M) : ''}`).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
+      const P = X.punkte[sel.pi], pl = cfg.place(P, sel.vals);
+      h += `<h3>3. Lage im System</h3><div class="grid">${pl.map(fd => fd.opts ? `<label>${H(fd.label)}<select data-pl="${fd.k}">${fd.opts.map(([v, t]) => `<option value="${H(v)}" ${String(sel.vals[fd.k]) === String(v) ? 'selected' : ''}>${H(t)}</option>`).join('')}</select></label>` : `<label>${H(fd.label)}${fd.unit ? ' [' + H(fd.unit) + ']' : ''}<input type="${fd.text ? 'text' : 'number'}" step="any" data-pl="${fd.k}" value="${H(sel.vals[fd.k] != null ? sel.vals[fd.k] : '')}"></label>`).join('')}
+        <label>Faktor<input type="number" step="any" id="lwkF" value="${H(sel.f)}"></label></div>
+        ${X.per ? `<p class="m">Sparren: Werte je Sparren, Sparrenabstand e = ${F(X.per)} m – für eine Linienlast je m Faktor 1/e = ${F(1 / X.per, 3)} eintragen.</p>` : ''}
+        ${cfg.hint ? `<p class="m">${cfg.hint}</p>` : ''}
+        <p style="margin-top:10px"><label class="chk"><input type="checkbox" id="lwkAuto" ${sel.auto ? 'checked' : ''}> Automatisch aktualisieren, wenn sich Pos. ${H(sel.it.nr || '')} ändert</label></p>`;
+    }
+    h += `<div class="bar"><button type="button" data-x="1">Schließen</button>${sel ? '<button type="button" class="pri" id="lwkGo">Lasten übernehmen</button>' : ''}</div><p class="m" id="lwkMsg" aria-live="polite"></p>`;
+    D.innerHTML = h;
+    D.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { const s = srcs[+b.dataset.src]; sel = { i: s.i, it: s.it, X: s.X, pi: 0, f: 1, auto: true, vals: {} }; sel.vals = cfg.defaults(s.X.punkte[0], {}); draw(); });
+    D.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => remove(b.dataset.rm));
+    D.querySelectorAll('input[name=lwkP]').forEach(r => r.onchange = () => { sel.pi = +r.value; sel.vals = cfg.defaults(sel.X.punkte[sel.pi], sel.vals); draw(); });
+    D.querySelectorAll('[data-pl]').forEach(c => c.onchange = () => { sel.vals[c.dataset.pl] = c.type === 'number' ? num(c.value) : c.value; if (c.tagName === 'SELECT') draw(); });
+    const fi = D.querySelector('#lwkF'); if (fi) fi.onchange = () => { sel.f = num(fi.value) || 1; };
+    const au = D.querySelector('#lwkAuto'); if (au) au.onchange = () => { sel.auto = au.checked; };
+    D.querySelector('[data-x]').onclick = close;
+    const go = D.querySelector('#lwkGo'); if (go) go.onclick = take;
+  }
+  function take() {
+    const it = sel.it, P = sel.X.punkte[sel.pi], msg = box.querySelector('#lwkMsg');
+    const chk = cfg.check ? cfg.check(sel.vals) : ''; if (chk) { msg.innerHTML = `<span class="err">${H(chk)}</span>`; return; }
+    const k = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const L = { k, id: it.id != null ? String(it.id) : '', pid: it.pid != null ? String(it.pid) : '', nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '',
+      what: `${P.name} → ${cfg.what(sel.vals)}`, r: { pname: P.name, pi: sel.pi, f: sel.f, place: Object.assign({}, sel.vals) } };
+    build(L, P); links().push(L); const s = cfg.store(); s._pvAuto = !!sel.auto; cfg.refresh();
+    sel = null; draw(); const m2 = box && box.querySelector('#lwkMsg'); if (m2) m2.innerHTML = `<span class="ok">✓ Lasten aus Pos. ${H(L.nr)} übernommen (${H(L.sum)}). Zum Sichern die Position speichern.</span>`;
+  }
+  window.addEventListener('message', e => {
+    const m = e.data; if (!m || e.source !== window.parent || typeof m !== 'object' || !cfg) return;
+    if (m.type === 'pv-load' && !cfg._mounted && cfg.mount) { cfg._mounted = true; try { cfg.mount(); } catch (err) { console.warn(err); } }
+    else if (m.type === 'pv-list' && wait) { items = Array.isArray(m.items) ? m.items.filter(x => x && x.data && typeof x.data === 'object') : []; wait = false; draw(); }
+    else if (m.type === 'pv-relink') {
+      Promise.resolve().then(async () => { const r = relink(m.items); cfg.refresh(); if (cfg.recalc) await cfg.recalc(); return Object.assign(r, { data: await cfg.data() }); })
+        .then(r => post({ type: 'pv-relinked', data: r.data, n: r.n, miss: r.miss, info: r.info }), err => { console.error(err); post({ type: 'pv-relinked', error: String(err && err.message || err) }); });
+    }
+  });
+  return { init(c) { cfg = c; }, open, punkte, relink, act, F };
+})();
+
+/* Adapter Lastweiterleitung: Platte / Scheibe (Lastfälle mit Lastliste) */
+function lwFlaecheAdapter(o) {
+  const lcs = () => model.loadcases.map((c, i) => ({ id: i, name: c.name, act: c.action, alt: c.alt || '', lw: c.lw }));
+  const r3 = v => +(+v || 0).toFixed(3);
+  const bb = () => { const P = o.pts(); if (!P.length) return [0, 0, 1, 1]; const xs = P.map(p => p[0]), ys = P.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  return {
+    hint: o.hint,
+    store: () => model,
+    lcs,
+    addLC: c => { model.loadcases.push(Object.assign({ name: c.name, action: o.acts.includes(c.act) ? c.act : 'A', alt: c.alt, selfweight: false, loads: [] }, o.lcExtra || {}, { lw: c.lw })); return model.loadcases.length - 1; },
+    put: (id, v, pl, k) => { const lc = model.loadcases[id]; if (!lc) return; lc.loads.push(o.mk(v, pl, k)); },
+    drop: k => { model.loadcases.forEach(lc => { lc.loads = (lc.loads || []).filter(l => l.lw !== k); }); model.loadcases = model.loadcases.filter(lc => !(lc.lw === k && !lc.loads.length)); if (typeof selLC !== 'undefined' && selLC >= model.loadcases.length) selLC = 0; },
+    has: k => model.loadcases.some(lc => (lc.loads || []).some(l => l.lw === k)),
+    defaults: (P, v) => { const [x0, y0, x1, y1] = bb(); return Object.assign({ mode: 'punkt', x: r3((x0 + x1) / 2), y: r3(o.topY ? y1 : (y0 + y1) / 2), x1: r3(x0), y1: r3(o.topY ? y1 : (y0 + y1) / 2), x2: r3(x1), y2: r3(o.topY ? y1 : (y0 + y1) / 2) }, v || {}); },
+    place: (P, v) => [{ k: 'mode', label: 'Lastart', opts: [['punkt', 'Einzellast [kN]'], ['linie', 'Linienlast [kN/m] = Wert × Faktor']] }].concat(v.mode === 'linie'
+      ? [{ k: 'x1', label: 'x Anfang', unit: 'm' }, { k: 'y1', label: 'y Anfang', unit: 'm' }, { k: 'x2', label: 'x Ende', unit: 'm' }, { k: 'y2', label: 'y Ende', unit: 'm' }]
+      : [{ k: 'x', label: 'x', unit: 'm' }, { k: 'y', label: 'y', unit: 'm' }]),
+    check: v => v.mode === 'linie' && Math.hypot(v.x2 - v.x1, v.y2 - v.y1) < 1e-3 ? 'Die Linienlast braucht zwei verschiedene Endpunkte.' : '',
+    what: v => v.mode === 'linie' ? `Linienlast (${LWK.F(v.x1)}|${LWK.F(v.y1)}) – (${LWK.F(v.x2)}|${LWK.F(v.y2)})` : `Einzellast bei x = ${LWK.F(v.x)}, y = ${LWK.F(v.y)} m`,
+    refresh: o.refresh, recalc: o.recalc, data: o.data, mount: o.mount,
+  };
+}
+
+LWK.init(lwFlaecheAdapter({
+  acts: ['G', 'A', 'B', 'C', 'D', 'E', 'H', 'S', 'W', 'T'],
+  topY: true,
+  hint: 'Vertikallast v nach unten = N der Quelle × Faktor, Horizontallast h = H der Quelle × Faktor. Vorgabe: Lage an der Oberkante der Scheibe.',
+  pts: () => (model.outline || []).map(p => [+p[0], +p[1]]),
+  mk: (v, pl, k) => pl.mode === 'linie' ? { type: 'line', x1: +pl.x1, y1: +pl.y1, x2: +pl.x2, y2: +pl.y2, v: +v.N.toFixed(3), h: +v.H.toFixed(3), lw: k } : { type: 'point', x1: +pl.x, y1: +pl.y, v: +v.N.toFixed(3), h: +v.H.toFixed(3), lw: k },
+  refresh: () => { res = null; save(); render(); },
+  data: () => Object.assign({ format: 'scheibe-fem', version: 1 }, JSON.parse(JSON.stringify(model)), { _vorschau: scheibeVorschau() }),
+  mount: () => { const a = document.getElementById('btnCalc'); if (!a || document.getElementById('btnLwk')) return; const b = document.createElement('button'); b.type = 'button'; b.id = 'btnLwk'; b.textContent = 'Lasten aus Projekt …'; b.title = 'Lasten aus einer anderen Position übernehmen und verknüpfen (Lastweiterleitung)'; b.onclick = () => LWK.open(); a.before(b); },
+}));
 </script>
 </body></html>

@@ -683,7 +683,7 @@ function render(){
   </section>
 
   <section class="sec"><h2><span class="no">8</span>Querschnittsvorschlag<span class="rt">Breite ${R.b} cm, Höhe variiert</span></h2>
-    <div class="tw"><table><thead><tr><th class="n">b / h [cm]</th><th class="n">η max</th><th>maßgebend</th></tr></thead><tbody>${optRows}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th class="n">b / h [cm]</th><th class="n">η max</th><th style="text-transform:none">maßgebend</th></tr></thead><tbody>${optRows}</tbody></table></div>
     <p class="formula" style="margin:6px 0 0">${first?`Kleinste ausreichende Höhe bei b = ${R.b} cm: h = ${first} cm.`+(first!==R.h?` <button type="button" class="btn" id="applyH" data-h="${first}" style="margin-left:8px">${R.b}/${first} übernehmen</button>`:''):`Bei b = ${R.b} cm reicht keine Höhe bis 32 cm. Breite erhöhen oder Spannweite verkürzen.`}</p>
   </section>
 
@@ -828,12 +828,18 @@ function lastenExport(s){
   }catch(err){console.error(err);return null}
 }
 /* ---------- Positionsdatei (für die Statik-Projektverwaltung) ---------- */
+function pvDatenSp(pv){const lasten=lastenExport(st);if(pv===undefined){pv=null;try{pv=svgVorschau(sysFig(evaluate(st),st),document.getElementById('paper'))}catch(e){}}
+  let ex={};try{const R=evaluate(st);if(R&&R.gov&&isFinite(R.gov.eta))ex={_eta:+R.gov.eta.toFixed(3),_etaText:R.gov.txt+' · '+st.mat+' '+st.b+'/'+st.h,_out:lasten?lasten.punkte.map(q=>q.name+': G '+f(q.lastfaelle[0].N,2)+' / S '+f(q.lastfaelle[1].N,2)+' kN').join(' · '):''}}catch(e){}
+  return Object.assign({},clone(st),{_vorschau:pv,_lasten:lasten},ex)}
+// Lastweiterleitung: neu rechnen (z. B. nach Änderung des Querschnitts in der Projektverwaltung) – Sparren erhalten keine Lasten aus anderen Positionen
+window.addEventListener('message',e=>{const m=e.data;if(!m||e.source!==window.parent||m.type!=='pv-relink')return;
+  try{render()}catch(err){console.warn(err)}
+  try{pvPost({type:'pv-relinked',data:pvDatenSp(),n:0,miss:[],info:[]})}catch(err){pvPost({type:'pv-relinked',error:String(err&&err.message||err)})}});
 async function saveJSON(){
   const fname=('Pos_'+(st.proj.pos||'Sparren')).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').replace(/_+/g,'_').slice(0,80)+'.sparren.json';
   let pv=null;try{pv=svgVorschau(sysFig(evaluate(st),st),document.getElementById('paper'))}catch(e){}
   const lasten=lastenExport(st);
-  if(pvHost){let ex={};try{const R=evaluate(st);if(R&&R.gov&&isFinite(R.gov.eta))ex={_eta:+R.gov.eta.toFixed(3),_etaText:R.gov.txt+' · '+st.mat+' '+st.b+'/'+st.h,_out:lasten?lasten.punkte.map(q=>q.name+': G '+f(q.lastfaelle[0].N,2)+' / S '+f(q.lastfaelle[1].N,2)+' kN').join(' · '):''}}catch(e){}
-    pvPost({type:'pv-save',data:Object.assign({},clone(st),{_vorschau:pv,_lasten:lasten},ex)});toast('In der Position gespeichert');return}
+  if(pvHost){pvPost({type:'pv-save',data:pvDatenSp(pv)});toast('In der Position gespeichert');return}
   const blob=new Blob([JSON.stringify(Object.assign({},st,{_vorschau:pv,_lasten:lasten}),null,1)],{type:'application/json'});
   const dl=await dlP;
   if(dl){try{await dl.save({filename:fname,data:blob});toast('Gespeichert: '+fname)}catch(e){toast(e&&e.code==='declined'?'Speichern abgebrochen':'Speichern hier nicht möglich.')}return}
@@ -843,7 +849,7 @@ async function saveJSON(){
 }
 function loadData(s){
   if(!s||s.v!==1||!s.proj){toast('Das ist keine Datei der Sparrenstatik.');return false}
-  delete s._vorschau;delete s._lasten;st=Object.assign(clone(DEF),s);renderSpans();renderG();fillStatic();save();render();return true
+  delete s._vorschau;delete s._lasten;delete s._eta;delete s._etaText;delete s._out;st=Object.assign(clone(DEF),s);renderSpans();renderG();fillStatic();save();render();return true
 }
 const loadIn=document.getElementById('loadIn');
 document.getElementById('saveBtn').addEventListener('click',saveJSON);

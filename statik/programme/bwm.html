@@ -10971,7 +10971,8 @@ function pvFemDialog(items) {
       const it = L[+b.dataset.i], j = JSON.parse(JSON.stringify(it.data)); delete j._vorschau; box.remove();
       const name = 'Pos. ' + it.nr + ' ' + it.name;
       if (S.mode !== 'model') setMode('model');
-      try { if (j.pts && j.walls) setFem(j, name); else { const r = FEMPDF.fromPlatte(j); setFem(r.M, name, r); status(`FEM-Projekt „${name}“ übernommen: ${r.summary}`); } }
+      try { if (j.pts && j.walls) setFem(j, name); else { const r = FEMPDF.fromPlatte(j); setFem(r.M, name, r); status(`FEM-Projekt „${name}“ übernommen: ${r.summary}`); }
+        S.doc._pvLinks = [{ k: 'B' + Date.now().toString(36), id: String(it.id || ''), pid: String(it.pid || ''), nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '', what: 'FEM-Ergebnisse der Platte für die Bewehrung', sum: '' }]; S.doc._pvAuto = false; }
       catch (err) { console.error(err); status('FEM-Projekt: ' + err.message); }
     }
   });
@@ -10991,6 +10992,8 @@ window.addEventListener('message', e => {
     } catch (err) { console.error(err); status('Positionsdaten konnten nicht gelesen werden: ' + err.message); }
   }
   if (m.type === 'pv-list') pvFemDialog(m.items);
+  // Lastweiterleitung: Bewehrungspläne werden nicht selbsttätig neu erzeugt – die Verknüpfung zeigt nur an, dass sich die Platte geändert hat
+  if (m.type === 'pv-relink') pvPost({ type: 'pv-relinked', error: 'Die Platte hat sich geändert – Bewehrungsplan bitte im Bewehrungsmodul öffnen, »FEM aus Projekt …« neu wählen und die Bewehrung neu erzeugen.' });
 });
 // Pläne für das Statikdokument der Projektverwaltung
 window.addEventListener('message', e => {
