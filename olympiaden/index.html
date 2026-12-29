@@ -955,9 +955,10 @@ function renderAll(){
     Object.keys(m).forEach(function(key){
       var e=tot[key];
       if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0,k2:0};order.push(key)}
-      e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+      (e.seenList||(e.seenList=[])).push(o);e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
     });
   });
+  addAbsent(tot,sorted,null,gnum);
   addOlyWins(tot,sorted,null);
   var rows=order.map(function(k){var e=tot[k];e.key=k;e.avg=e.ws?e.pts/e.ws:0;return e}).filter(function(e){return e.games>0});
   var mdA=medalData(sorted,null);
@@ -989,7 +990,7 @@ function renderAll(){
   rc.appendChild(rsub);
   var tb=el('table','rk');
   var rh=el('tr');
-  var heads=wmode==='pts'?['Platz','Spieler','Spiele','Siege','Platzpunkte','davon Korrektur 2 (Zusatzpunkte)','Gesamt','Ø pro Spiel']:['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
+  var heads=wmode==='pts'?['Platz','Spieler','Olympiaden','Spiele','Siege','Platzpunkte','davon Korrektur 2 (Zusatzpunkte)','Gesamt','Ø pro Spiel']:['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
   var k2c=!!(R.korr2||R.olys.some(function(o){return o&&o.korr2}));
   if(k2c&&wmode!=='pts')heads.splice(8,0,'davon Korrektur 2 (Zusatzpunkte)');
   if(cfg.on)heads.push('Bonus');
@@ -1004,6 +1005,7 @@ function renderAll(){
     tr.appendChild(c1);
     tr.appendChild(plinkTd(e.name));
     if(wmode==='pts'){
+      tr.appendChild(el('td','',e.oly+' von '+sorted.length));
       tr.appendChild(el('td','',String(e.games)));
       tr.appendChild(el('td','',String(e.wins)));
       tr.appendChild(el('td','',f2(e.pts0-(e.k2||0))));
@@ -1024,6 +1026,17 @@ function renderAll(){
     tb.appendChild(tr);
   });
   rc.appendChild(tb);
+  if(wmode==='pts'&&k2full()){
+    var ab=[];rows.forEach(function(e){(e.absent||[]).forEach(function(x){ab.push({n:e.name,x:x})})});
+    var at=el('div','','Korrektur 2 für nicht besuchte Olympiaden');at.style.cssText='font-weight:700;margin:12px 0 4px';rc.appendChild(at);
+    if(!ab.length)rc.appendChild(el('div','gm','Alle waren bei allen Olympiaden dabei.'));
+    else{
+      var atb=el('table','rk'),ah=el('tr');['Spieler','Nicht besucht','Spiele','Punkte'].forEach(function(t){ah.appendChild(el('th','',t))});atb.appendChild(ah);
+      ab.forEach(function(z){var r=el('tr');r.appendChild(el('td','nm',z.n));r.appendChild(el('td','',z.x.oly));r.appendChild(el('td','',String(z.x.n)));r.appendChild(el('td','','+'+f2(z.x.v)));atb.appendChild(r)});
+      rc.appendChild(atb);
+    }
+    rc.appendChild(el('div','gm','Für jedes Spiel einer Olympiade, an der jemand gar nicht teilgenommen hat, bekommt er den Durchschnittsplatz der Mitspieler: (Anzahl der Mitspieler + 1) ÷ 2. So sind die Summen vergleichbar. Ausschalten unter „Wertung wählen“.'));
+  }
   if(!allTied){
     var oi=rows.map(function(e){
       var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
@@ -1081,6 +1094,13 @@ function renderAll(){
     rl.appendChild(rb);rl.appendChild(rs);
     blk.appendChild(rl);
     blk.appendChild(el('div','gm',op.d));
+    if(op.k==='pts'){
+      var kl2=el('label');kl2.style.cssText='display:flex;align-items:center;gap:10px;margin-top:8px';
+      var kc=el('input');kc.type='checkbox';kc.checked=R.k2full!==false;kc.style.cssText='width:22px;height:22px;flex:0 0 auto';
+      kc.onchange=function(){R.k2full=kc.checked;save();render()};
+      kl2.appendChild(kc);kl2.appendChild(el('span','','Auch nicht besuchte Olympiaden ausgleichen (Korrektur 2)'));
+      blk.appendChild(kl2);
+    }
     wc.appendChild(blk);
   });
   var kbox=el('div');kbox.style.marginTop='16px';kbox.style.borderTop='1px solid var(--bd)';kbox.style.paddingTop='14px';
@@ -1272,6 +1292,38 @@ function olyData(o,flt){
   S=keep;
   return d;
 }
+function k2full(){return wm()==='pts'&&R.k2full!==false}
+function absentFill(o,flt,gn){
+  var keep=S;S=o;GN=(gn==null?null:gn);
+  var v=0,fw=0,n=0;
+  o.games.forEach(function(g){
+    if(!played(g)||(flt&&!flt(g)))return;
+    var pt=partOf(g),nr=0;
+    o.names.forEach(function(_,k){if(pt[k]&&!isGuest(k))nr++});
+    if(!nr)return;
+    var gf=gfac(g);v+=(nr+1)/2*gf;fw+=gf;n++;
+  });
+  S=keep;GN=null;
+  return {v:v,fw:fw,n:n};
+}
+function addAbsent(tot,sorted,flt,gn){
+  if(!k2full())return;
+  sorted.forEach(function(o){
+    if(!k2on(o))return;
+    var present={};
+    o.names.forEach(function(n,k){present[(n||'').trim().toLowerCase()]=1});
+    var A=null;
+    Object.keys(tot).forEach(function(key){
+      var e=tot[key];
+      if(e.seen&&e.seen[o.oname||'']===o)return;
+      if(e.seenList&&e.seenList.indexOf(o)>=0)return;
+      if(!A)A=absentFill(o,flt,gn);
+      if(!A.n)return;
+      e.pts+=A.v;e.ws+=A.fw;e.k2+=A.v;
+      (e.absent||(e.absent=[])).push({oly:o.oname||'Olympiade',n:A.n,v:A.v});
+    });
+  });
+}
 function overallData(flt,list){
   var sorted=byDate().filter(function(o){return list.indexOf(o)>=0});
   var gnum=fAvg()?globalN(sorted):null;
@@ -1281,9 +1333,10 @@ function overallData(flt,list){
     Object.keys(m).forEach(function(key){
       var e=tot[key];
       if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0,k2:0};order.push(key)}
-      e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+      (e.seenList||(e.seenList=[])).push(o);e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
     });
   });
+  addAbsent(tot,sorted,typeof flt==='undefined'?null:flt,gnum);
   addOlyWins(tot,sorted,typeof flt==='undefined'?null:flt);
   var rows=order.map(function(k){var e=tot[k];e.key=k;e.avg=e.ws?e.pts/e.ws:0;return e}).filter(function(e){return e.games>0});
   var mdA=medalData(sorted,typeof flt==='undefined'?null:flt);
@@ -1687,9 +1740,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=15;
+var APP_VERSION=16;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [16,'29.12.2026','Gesamtwertung „Platzpunkte (Summe)“: neue Spalte „Olympiaden“ (Teilnahmen von allen). Der Korrekturfaktor 2 gleicht jetzt auch ganz verpasste Olympiaden aus (Durchschnittsplatz für jedes Spiel), umschaltbar, mit Aufstellung darunter'],
  [15,'29.12.2026','Neue Wertungsart „Platzpunkte (Summe)“ für die Gesamtwertung aller Olympiaden, wie in den einzelnen Olympiaden: Wer die wenigsten Platzpunkte insgesamt hat, führt. Tabelle mit Siegen, Platzpunkten, Korrektur 2 und Gesamt (unter „Wertung wählen“)'],
  [14,'29.12.2026','Spalte „Platzpunkte“ (Olympiade) bzw. „Punkte“ (Gesamt aller Olympiaden) zeigt jetzt die reinen Platzpunkte ohne Korrektur 2. Die Zusatzpunkte stehen nur noch in der eigenen Spalte daneben'],
  [13,'29.12.2026','Neue Spalte „Korrektur 2“ in den Gesamtwertungen (in jeder Olympiade und in der Gesamtwertung aller Olympiaden): zeigt die Plus-Zusatzpunkte aus dem Korrekturfaktor 2 (verpasste Spiele)'],
