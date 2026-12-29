@@ -8102,8 +8102,9 @@ function rahmenAus3D(M0, y) {
 /* ==========================================================================
    Oberfläche 3D: Umschalter 2D/3D, Erweiterungsfenster, Ansichtssteuerung, Tabellen, Datei, Projektverwaltung
    ========================================================================== */
-const PROG_VERSION = 24, PROG_DATEI = 'rahmen24.html', PROG_STAND = '29.12.2026';
+const PROG_VERSION = 25, PROG_DATEI = 'rahmen25.html', PROG_STAND = '29.12.2026';
 const VERSIONEN = [
+  [25, '29.12.2026', ['Lastweiterleitung: Streckenlasten auf Stäben wahlweise je m Grundriss (Vp) für Schnee und Nutzlast']],
   [24, '29.12.2026', ['Lastweiterleitung: Knotenlasten aus anderen Positionen der Projektverwaltung übernehmen (Durchlaufträger, Stütze, Sparren, Rahmen …), verknüpft und auf Wunsch automatisch aktualisiert', 'Querschnitte lassen sich aus der Tabelle »Lastweiterleitung« der Projektverwaltung ändern und neu rechnen']],
   [23, '28.12.2026', ['PDF-Bericht: Nachweisübersicht je Querschnitt direkt unter dem Systembild (maßgebender Nachweis, Stab, Kombination, Auslastung, größte Verformung)']],
   [22, '28.12.2026', ['Rechnung wahlweise eben (2D) oder räumlich (3D) – umschaltbar über der Grafik', '3D-Erweiterung: ebenen Rahmen mit Achsabständen vervielfachen, Längsträger (Pfetten, Traufe, First), Wand- und Dachverbände',
@@ -8499,7 +8500,7 @@ LWK.init({
   addLC: c => { const nr = nextNr(M.lcs); const kat = { G: 'G', S: 'S', W: 'W', H: 'QH', E: 'QE', T: 'T' }[c.act] || 'QA';
     M.lcs.push({ nr, kurz: ({ G: 'g', S: 's', W: 'w' }[c.act] || 'q') + nr, name: c.name, kat, gruppe: c.alt || '', sw: false, lw: c.lw }); return nr; },
   put: (nr, v, pl, k) => { const r3 = x => +(+x).toFixed(3);
-    if (pl.mode === 'stab') { String(pl.stab || '').split(/[\s,;]+/).map(num).filter(isFinite).forEach(m => { if (Math.abs(v.N) > 1e-9) M.loads.push({ lc: nr, typ: 'q', ref: m, dir: 'V', v1: r3(v.N), lw: k }); }); return; }
+    if (pl.mode === 'stab') { String(pl.stab || '').split(/[\s,;]+/).map(num).filter(isFinite).forEach(m => { if (Math.abs(v.N) > 1e-9) M.loads.push({ lc: nr, typ: 'q', ref: m, dir: v.einw !== 'G' && pl.dirq === 'Vp' ? 'Vp' : 'V', v1: r3(v.N), lw: k }); }); return; }
     const node = num(pl.node);
     if (Math.abs(v.N) > 1e-9) M.loads.push({ lc: nr, typ: 'K', ref: node, dir: 'V', v1: r3(v.N), lw: k });
     if (Math.abs(v.H) > 1e-9 && pl.hor !== '0') M.loads.push({ lc: nr, typ: 'K', ref: node, dir: 'H', v1: r3(v.H), lw: k });
@@ -8508,7 +8509,7 @@ LWK.init({
   drop: k => { M.loads = M.loads.filter(l => l.lw !== k); M.lcs = M.lcs.filter(c => !(c.lw === k && !M.loads.some(l => num(l.lc) === num(c.nr)))); },
   has: k => M.loads.some(l => l.lw === k),
   defaults: (P, v) => { if (v && v.node != null) return v; const top = M.nodes.slice().sort((a, b) => num(b.z) - num(a.z))[0]; return { mode: 'knoten', node: top ? String(top.nr) : '1', hor: '1', mom: '0', stab: M.members.map(m => m.nr).join(', ') }; },
-  place: (P, v) => v.mode === 'stab' ? [{ k: 'mode', label: 'Lastart', opts: [['knoten', 'Knotenlast [kN]'], ['stab', 'Streckenlast auf Stäben [kN/m]']] }, { k: 'stab', label: 'Stäbe (z. B. 1, 2, 3)', text: true }] : [{ k: 'mode', label: 'Lastart', opts: [['knoten', 'Knotenlast [kN]'], ['stab', 'Streckenlast auf Stäben [kN/m]']] }, { k: 'node', label: 'Knoten', opts: M.nodes.map(n => [String(n.nr), `Knoten ${n.nr} (x = ${LWK.F(num(n.x))}${M.d3 ? ', y = ' + LWK.F(numOr(n.y, 0)) : ''}, z = ${LWK.F(num(n.z))} m)`]) },
+  place: (P, v) => v.mode === 'stab' ? [{ k: 'mode', label: 'Lastart', opts: [['knoten', 'Knotenlast [kN]'], ['stab', 'Streckenlast auf Stäben [kN/m]']] }, { k: 'stab', label: 'Stäbe (z. B. 1, 2, 3)', text: true }, { k: 'dirq', label: 'Richtung Schnee/Nutzlast', opts: [['V', 'V – je m Stablänge'], ['Vp', 'Vp – je m Grundriss (projiziert)']] }] : [{ k: 'mode', label: 'Lastart', opts: [['knoten', 'Knotenlast [kN]'], ['stab', 'Streckenlast auf Stäben [kN/m]']] }, { k: 'node', label: 'Knoten', opts: M.nodes.map(n => [String(n.nr), `Knoten ${n.nr} (x = ${LWK.F(num(n.x))}${M.d3 ? ', y = ' + LWK.F(numOr(n.y, 0)) : ''}, z = ${LWK.F(num(n.z))} m)`]) },
     { k: 'hor', label: 'Horizontalkraft H', opts: [['1', 'ansetzen (→ +x)'], ['0', 'nicht ansetzen']] }, { k: 'mom', label: 'Moment', opts: [['0', 'nicht ansetzen'], ['1', 'ansetzen'], ['-1', 'ansetzen, Vorzeichen umgekehrt']] }],
   hint: 'Knotenlast V nach unten = N der Quelle × Faktor, H in +x = H der Quelle × Faktor, Moment = M_y der Quelle. Streckenlast: q nach unten = N × Faktor (z. B. Auflagerkraft je m × Einzugsbreite). Vorzeichen der Quelle prüfen.',
   what: v => v.mode === 'stab' ? `Streckenlast auf Stab ${v.stab}` : `Knotenlast an Knoten ${v.node}`,
