@@ -1779,9 +1779,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=20;
+var APP_VERSION=21;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [21,'29.12.2026','Siegerbild der Gesamtwertung: In der Tabelle unten steht bei jeder Wertungsart eine Spalte „Olymp.“ mit der Zahl der Olympiaden, an denen der Spieler teilgenommen hat, von allen Olympiaden (zum Beispiel 3/10)'],
  [20,'29.12.2026','Korrekturfaktor 2 und 3: Die Schalter in jeder Olympiade zeigen jetzt den tatsächlich wirksamen Zustand und lassen sich einzeln gegen die Voreinstellung der Gesamtwertung umstellen (an oder aus nur für diese Olympiade)'],
  [19,'29.12.2026','Neuer Korrekturfaktor 3 (optional, zusammen mit Korrekturfaktor 2): Verpasste Spiele und verpasste Olympiaden werden nicht mit dem Durchschnittsplatz der Mitspieler ausgeglichen, sondern mit dem eigenen Durchschnitt des Spielers über alle seine Teilnahmen. Einstellbar je Olympiade und für die Gesamtwertung'],
  [18,'29.12.2026','Siegerbild jeder Olympiade: Unter dem Treppchen steht jetzt dezent die Gesamtwertung der Olympiade als kleine Tabelle (Siege, Platzpunkte, Korrektur 2, Gesamt bzw. Ø pro Spiel) mit allen Spielern'],
@@ -2043,7 +2044,7 @@ function drawPodiumPic(o){
   // Weitere Plätze
   var y=base+80;
   if(TB){
-    var nc=o.tcols.length,cw=nc>3?138:160,xr=W-110,ty=base+84;
+    var nc=o.tcols.length,cw=nc>4?116:(nc>3?136:160),xr=W-110,ty=base+84;
     c.font='600 21px '+FONT;c.fillStyle='rgba(255,216,115,.75)';c.textAlign='right';
     o.tcols.forEach(function(t,j){c.fillText(t,xr-(nc-1-j)*cw,ty)});
     c.strokeStyle='rgba(255,216,115,.35)';c.lineWidth=1.5;c.beginPath();c.moveTo(100,ty+14);c.lineTo(W-100,ty+14);c.stroke();
@@ -2098,7 +2099,7 @@ function gesamtPicData(mode){
   var keep=R.wmode,res=null;
   R.wmode=mode;
   try{
-    var od=overallData(null,byDate()),rows=od.rows;
+    var od=overallData(null,byDate()),rows=od.rows,NO=od.sorted.length;
     var items=rows.map(function(e){
       var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
       var val,cells;
@@ -2106,9 +2107,11 @@ function gesamtPicData(mode){
       else if(mode==='wins'){val=f2(e.owins||0)+' Olympiade-Siege';cells=[f2(e.owins||0),String(e.oly),String(e.wins)]}
       else if(mode==='medals'){val=f2(e.mp||0)+' Medaillenpunkte';var pv=e.pv||[];cells=[f2(e.mp||0),String(pv[0]||0),String(pv[1]||0),String(pv[2]||0)]}
       else{val='Ø '+f2(e.avg)+' pro Spiel';cells=[f2(e.avg),String(e.games),String(e.wins)]}
+      var ol=e.oly+'/'+NO;
+      if(mode==='wins')cells[1]=ol;else cells.unshift(ol);
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege',cells:cells};
     });
-    var tcols={pts:['Platzpkt.','Korr. 2','Gesamt'],wins:['Olymp.-Siege','Olymp.','Spielsiege'],medals:['Med.-Pkt.','Gold','Silber','Bronze'],avg:['Ø/Spiel','Spiele','Siege']}[mode];
+    var tcols={pts:['Olymp.','Platzpkt.','Korr. 2','Gesamt'],wins:['Olymp.-Siege','Olymp.','Spielsiege'],medals:['Olymp.','Med.-Pkt.','Gold','Silber','Bronze'],avg:['Olymp.','Ø/Spiel','Spiele','Siege']}[mode];
     res={title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[mode],items:items,gala:true,tcols:tcols};
   }finally{R.wmode=keep}
   return res;
