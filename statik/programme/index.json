@@ -1,20 +1,20 @@
 {
  "format": "statik-programme",
- "stand": "28.12.2026",
+ "stand": "29.12.2026",
  "programme": [
   {
    "id": "sparren",
    "name": "Sparrenstatik",
    "file": "sparren.html",
-   "v": "bfc2bff383fb",
-   "size": 72723
+   "v": "cc60fc076881",
+   "size": 73428
   },
   {
    "id": "platte",
    "name": "Plattenbemessung FEM",
    "file": "platte.html",
-   "v": "9a07586c479c",
-   "size": 707917
+   "v": "695b629435fd",
+   "size": 725628
   },
   {
    "id": "dlt",
@@ -27,8 +27,8 @@
    "id": "geb",
    "name": "Gebäudemodell",
    "file": "geb.html",
-   "v": "1c3587c6e779",
-   "size": 62804
+   "v": "2dde0ea0a0fb",
+   "size": 67933
   },
   {
    "id": "stuetze",
@@ -48,15 +48,15 @@
    "id": "scheibe",
    "name": "Wandscheibe FEM",
    "file": "scheibe.html",
-   "v": "7b90c2d7d52b",
-   "size": 145865
+   "v": "2e661002f172",
+   "size": 163733
   },
   {
    "id": "bwm",
    "name": "Bewehrungsmodul",
    "file": "bwm.html",
-   "v": "59022893bf47",
-   "size": 926207
+   "v": "027824e40558",
+   "size": 926887
   },
   {
    "id": "ds",
@@ -99,8 +99,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "4035967a1e48",
-   "size": 5681538,
+   "v": "83657bdd30ec",
+   "size": 5700310,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",
