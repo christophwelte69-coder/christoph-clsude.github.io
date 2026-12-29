@@ -242,10 +242,14 @@ function fillArr(flt){
   });
   return {fill:fill,fw:fw,det:det};
 }
+function detBox(title,inner){
+  var d=document.createElement('details');d.style.cssText='margin-top:10px;border-top:1px solid var(--bd);padding-top:2px';
+  var sm=document.createElement('summary');sm.textContent=title;sm.style.cssText='cursor:pointer;font-weight:'+(inner?'600':'700')+';padding:9px 0;font-size:'+(inner?'.95rem':'1rem');
+  d.appendChild(sm);return d;
+}
 function k2Table(F,title){
-  var box=el('div');box.style.marginTop='10px';
+  var box=title?detBox(title,true):el('div');box.style.marginTop='6px';
   var any=F.det.some(function(d){return d.length});
-  if(title){var t=el('div','',title);t.style.cssText='font-weight:700;margin:8px 0 4px';box.appendChild(t)}
   if(!any){box.appendChild(el('div','gm','Alle waren bei allen gespielten Spielen dabei, daher keine Ausgleichspunkte.'));return box}
   var tb=el('table','rk');
   var h=el('tr');['Spieler','Verpasstes Spiel','Rechnung','Punkte'].forEach(function(x){h.appendChild(el('th','',x))});tb.appendChild(h);
@@ -1059,14 +1063,15 @@ function renderAll(){
   rc.appendChild(tb);
   if(wmode==='pts'&&k2full()){
     var ab=[];rows.forEach(function(e){(e.absent||[]).forEach(function(x){ab.push({n:e.name,x:x})})});
-    var at=el('div','','Korrektur 2 für nicht besuchte Olympiaden');at.style.cssText='font-weight:700;margin:12px 0 4px';rc.appendChild(at);
-    if(!ab.length)rc.appendChild(el('div','gm','Alle waren bei allen Olympiaden dabei.'));
+    var ad=detBox('Korrektur 2 für nicht besuchte Olympiaden');
+    if(!ab.length)ad.appendChild(el('div','gm','Alle waren bei allen Olympiaden dabei.'));
     else{
       var atb=el('table','rk'),ah=el('tr');['Spieler','Nicht besucht','Spiele','Punkte'].forEach(function(t){ah.appendChild(el('th','',t))});atb.appendChild(ah);
       ab.forEach(function(z){var r=el('tr');r.appendChild(el('td','nm',z.n));r.appendChild(el('td','',z.x.oly));r.appendChild(el('td','',String(z.x.n)));r.appendChild(el('td','','+'+f2(z.x.v)+(z.x.own!=null?' (Ø '+f2(z.x.own)+')':'')));atb.appendChild(r)});
-      rc.appendChild(atb);
+      ad.appendChild(atb);
     }
-    rc.appendChild(el('div','gm','Für jedes Spiel einer Olympiade, an der jemand gar nicht teilgenommen hat, bekommt er '+(R.korr3?'seinen eigenen Durchschnittsplatz über alle seine Teilnahmen (Korrekturfaktor 3)':'den Durchschnittsplatz der Mitspieler: (Anzahl der Mitspieler + 1) ÷ 2')+'. So sind die Summen vergleichbar. Ausschalten unter „Wertung wählen“.'));
+    ad.appendChild(el('div','gm','Für jedes Spiel einer Olympiade, an der jemand gar nicht teilgenommen hat, bekommt er '+(R.korr3?'seinen eigenen Durchschnittsplatz über alle seine Teilnahmen (Korrekturfaktor 3)':'den Durchschnittsplatz der Mitspieler: (Anzahl der Mitspieler + 1) ÷ 2')+'. So sind die Summen vergleichbar. Ausschalten unter „Wertung wählen“.'));
+    rc.appendChild(ad);
   }
   if(!allTied){
     var oi=rows.map(function(e){
@@ -1159,14 +1164,15 @@ function renderAll(){
   k3b.appendChild(el('div','gm','Optional, wirkt nur zusammen mit Korrekturfaktor 2 und gilt für alle Olympiaden. Verpasste Spiele und verpasste Olympiaden werden nicht mit dem Durchschnittsplatz der Mitspieler ausgeglichen, sondern mit dem eigenen Durchschnittsplatz des Spielers über alle seine Teilnahmen. Wer gut spielt, bekommt so auch für Verpasstes gute Plätze, und der Durchschnitt pro Spiel ändert sich durch den Ausgleich nicht.'));
   kbox.appendChild(k2b);kbox.appendChild(k3b);
   {
-    var keepS=S;
+    var keepS=S,ko=detBox('Korrekturfaktor 2: Aufstellung je Olympiade');
     sorted.forEach(function(o){
       if(!k2on(o))return;
       S=o;
       var FF=fillArr(null);
-      if(FF.det.some(function(d){return d.length}))kbox.appendChild(k2Table(FF,(o.oname||'Olympiade')));
+      if(FF.det.some(function(d){return d.length}))ko.appendChild(k2Table(FF,(o.oname||'Olympiade')));
     });
     S=keepS;
+    if(ko.children.length>1)kbox.appendChild(ko);
   }
   wc.appendChild(kbox);
   v.appendChild(wc);
@@ -1779,9 +1785,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=21;
+var APP_VERSION=22;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [22,'29.12.2026','Die Aufstellungen zu den Korrekturfaktoren (Ausgleichspunkte je Olympiade, Nicht besuchte Olympiaden) sind jetzt zuklappbar und standardmäßig eingeklappt, damit die Gesamtübersicht übersichtlich bleibt'],
  [21,'29.12.2026','Siegerbild der Gesamtwertung: In der Tabelle unten steht bei jeder Wertungsart eine Spalte „Olymp.“ mit der Zahl der Olympiaden, an denen der Spieler teilgenommen hat, von allen Olympiaden (zum Beispiel 3/10)'],
  [20,'29.12.2026','Korrekturfaktor 2 und 3: Die Schalter in jeder Olympiade zeigen jetzt den tatsächlich wirksamen Zustand und lassen sich einzeln gegen die Voreinstellung der Gesamtwertung umstellen (an oder aus nur für diese Olympiade)'],
  [19,'29.12.2026','Neuer Korrekturfaktor 3 (optional, zusammen mit Korrekturfaktor 2): Verpasste Spiele und verpasste Olympiaden werden nicht mit dem Durchschnittsplatz der Mitspieler ausgeglichen, sondern mit dem eigenen Durchschnitt des Spielers über alle seine Teilnahmen. Einstellbar je Olympiade und für die Gesamtwertung'],
