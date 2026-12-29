@@ -638,7 +638,7 @@ window.addEventListener('message',async e=>{if(!runCtx||e.source!==runCtx.fr.con
   const ctx=runCtx,p=projects.find(x=>x.id===ctx.pid),pos=p?p.positions.find(x=>x.id===ctx.posId):null;
   try{
   if(m.type==='pv-ready'){ctx.loaded=true;let data=null,patch=null;
-    if(p&&pos&&pos.hasData){data=await readPosData(p,pos);applyMap(data,ctx.tool,p,pos);delete data._vorschau}
+    if(p&&pos&&pos.hasData){data=await readPosData(p,pos);applyMap(data,ctx.tool,p,pos);delete data._vorschau;try{data._pvAn=await lwReceivers(p,pos)}catch(e){}}
     else if(p&&pos)patch=applyMap({},ctx.tool,p,pos);
     else{const tp=cur();if(tp)patch=applyMap({},ctx.tool,tp,{nr:'',name:''})}
     ctx.fr.contentWindow.postMessage({type:'pv-load',data,patch},'*')}
@@ -1729,7 +1729,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_27.html';
+const PV_FILE='Statik-Projektverwaltung_28.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
@@ -1784,6 +1784,11 @@ async function lwDependents(sp,spos){const out=[];
   for(const p of projects)for(const x of p.positions){if(x.id===spos.id||!x.hasData)continue;
     const I=await lwInfo(p,x);if(I.links.some(L=>{const s=lwSrcOf(p,L);return s&&s.pos.id===spos.id}))out.push({p,pos:x,auto:I.auto})}
   return out}
+// Empfänger einer Position (für den Ausdruck im Programm): wer übernimmt welche Lasten
+async function lwReceivers(p,pos){const out=[];
+  for(const d of await lwDependents(p,pos)){const I=await lwInfo(d.p,d.pos),es=I.links.filter(L=>{const s=lwSrcOf(d.p,L);return s&&s.pos.id===pos.id}).map(L=>({L}));
+    if(!es.length)continue;const g=lwEdgeGroup(es);out.push({nr:String(d.pos.nr||''),name:d.pos.name||'',proj:d.p!==p?d.p.nr:'',auto:!!d.auto,what:(g.src?g.src+' → ':'')+g.tgt})}
+  return out.sort((a,b)=>a.nr.localeCompare(b.nr,'de',{numeric:true}))}
 // Positionsliste für ein Programm: eigenes Projekt + verknüpfte Positionen anderer Projekte
 async function lwItems(p,pos){const items=await listItems(p,pos);
   const I=await lwInfo(p,pos);
@@ -1800,7 +1805,7 @@ async function lwRelinkPos(p,pos,o){o=o||{};
   const rec=await kvGet('prog:'+tool.id);if(!rec||!rec.html)return {err:'Programm ist nicht im Browser gespeichert'};
   let data;try{data=o.base?clone(o.base):await readPosData(p,pos)}catch(e){return {err:e.message}}
   if(!data)return {err:'Position enthält noch keine Daten'};
-  applyMap(data,tool,p,pos);delete data._vorschau;
+  applyMap(data,tool,p,pos);delete data._vorschau;try{data._pvAn=await lwReceivers(p,pos)}catch(e){}
   const items=o.over?await lwItemsOver(p,pos):await lwItems(p,pos);
   return new Promise(res=>{
     const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.title='Lastweiterleitung';
@@ -2035,6 +2040,7 @@ async function lwOverview(p,pos){const o=document.querySelector('#ov .kv');if(!o
 
 /* ---------- Versionen ---------- */
 const PV_VERSIONS=[
+  [28,'29.12.2026','Beim Öffnen einer Position erfährt das Programm, welche Positionen ihre Lasten übernehmen – für den Abschnitt »Lastweiterleitung« im Ausdruck (zuerst im Rahmen)'],
   [27,'29.12.2026','Lastweiterleitung übersichtlicher: kompakter Lastweg als Liste (wer gibt was an wen, mehrere Lasten zwischen zwei Positionen in einer Zeile), Positionstabelle mit Kästchen ← / → statt langer Texte, nur verknüpfte Positionen, Bild einklappbar'],
   [26,'29.12.2026','Lastweiterleitung: Änderungen werden vor dem Übernehmen probeweise gerechnet (Auslastung vorher → nachher, auch für alle Folgepositionen), Übernehmen oder Verwerfen je Position oder für alle; Querschnitte direkt in der Tabelle ändern (− / + oder Eingabe, Profile nach Reihe); Lastübernahme jetzt auch in Rahmen, Platte, Wandscheibe, Gebäudemodell und Bewehrungsmodul'],
   [25,'28.12.2026','Lastweiterleitung: Fenster mit Verknüpfungsbild und Tabelle (wer gibt welche Lasten an wen, Auslastung je Position), Schalter »auto« je Position, automatische Neuberechnung abhängiger Positionen nach dem Speichern, Anzeige in der Übersicht; Knopf »Versionen«'],
@@ -2050,7 +2056,7 @@ const PV_VERSIONS=[
   [15,'','FD-Fundament 9'],[14,'','FD-Fundament 8'],
   [13,'','Gebäudemodell 2-1, Bewehrungsmodul 8, Platte FEM 29, Wandscheibe FEM'],
   [12,'','Versionsnummer im Dateinamen']];
-function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===27?' class="sel"':''}><td class="c"><b>${v}</b>${v===27?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
+function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===28?' class="sel"':''}><td class="c"><b>${v}</b>${v===28?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
 (()=>{const fn=document.getElementById('fileName');if(fn&&!document.getElementById('verBtn')){fn.insertAdjacentHTML('beforebegin','<button type="button" class="verbtn" id="verBtn" title="Versionsgeschichte">Versionen</button>');document.getElementById('verBtn').addEventListener('click',showPvVersions)}})();
 
 /* ================= Programme von GitHub ================= */
