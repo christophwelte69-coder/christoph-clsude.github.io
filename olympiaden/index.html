@@ -536,10 +536,11 @@ function renderSum(){
     ['Platz','Spieler','Siege','Platzpunkte'].concat(F4?['davon Korrektur 2 (Zusatzpunkte)']:[]).concat(showB?['Bonus']:[]).concat(S.avg?['Spiele','Gesamt','Ø pro Spiel']:['Gesamt']).forEach(function(t){rh.appendChild(el('th','',t))});
     rtb.appendChild(rh);
     var podItems=[];
+    var podCols=['Siege','Platzpkt.'].concat(F4?['Korr. 2']:[]).concat(S.avg?['Ø/Spiel']:['Gesamt']);
     ord.forEach(function(k){
       var gs=isGuest(k);
       var rank=1+regs.filter(function(j){return mv(j)<mv(k)}).length;
-      if(!gs)podItems.push({rank:rank,name:nm(k),val:S.avg?('Ø '+f2(ws[k]?tot[k]/ws[k]:0)+' pro Spiel'):(f2(tot[k])+' Punkte'),sub:wins[k]+' Spielsiege'});
+      if(!gs)podItems.push({rank:rank,name:nm(k),val:S.avg?('Ø '+f2(ws[k]?tot[k]/ws[k]:0)+' pro Spiel'):(f2(tot[k])+' Punkte'),sub:wins[k]+' Spielsiege',cells:[String(wins[k]),f2(F4?base[k]-F4.fill[k]:base[k])].concat(F4?[F4.fill[k]>0?'+'+f2(F4.fill[k]):'0']:[]).concat([S.avg?(ws[k]?f2(tot[k]/ws[k]):'-'):f2(tot[k])])});
       var medal=(!gs&&!allTied&&rank<=3)?['🥇','🥈','🥉'][rank-1]:'';
       var tr=el('tr',(!gs&&!allTied&&rank===1)?'first':'');
       var c1=el('td','',gs?'Gast':(medal||(rank+'.')));c1.style.fontSize=gs?'.8rem':'1.2rem';
@@ -561,7 +562,7 @@ function renderSum(){
     if(podItems.length&&!allTied){
       var oTitle=S.oname||'Olympiade',oDm=fdm(S);
       rc.appendChild(picBtn('🏅 Siegerbild (JPEG)',function(){
-        showPodiumPic({title:oTitle,sub:'Gesamtwertung'+(oDm&&oTitle.indexOf(oDm)<0?' · '+oDm:''),items:podItems},picName(oTitle));
+        showPodiumPic({title:oTitle,sub:'Gesamtwertung'+(oDm&&oTitle.indexOf(oDm)<0?' · '+oDm:''),items:podItems,tcols:podCols},picName(oTitle));
       }));
     }
     v.appendChild(rc);
@@ -1738,9 +1739,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=17;
+var APP_VERSION=18;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [18,'29.12.2026','Siegerbild jeder Olympiade: Unter dem Treppchen steht jetzt dezent die Gesamtwertung der Olympiade als kleine Tabelle (Siege, Platzpunkte, Korrektur 2, Gesamt bzw. Ø pro Spiel) mit allen Spielern'],
  [17,'29.12.2026','Siegerbild der Gesamtwertung: Die Wertungsart lässt sich im Bild direkt wählen (Durchschnitt, Siege, Medaillen, Platzpunkte). Unter dem Treppchen steht eine kleine, dezente Tabelle mit allen Spielern und den Werten der gewählten Wertung'],
  [16,'29.12.2026','Gesamtwertung „Platzpunkte (Summe)“: neue Spalte „Olympiaden“ (Teilnahmen von allen). Der Korrekturfaktor 2 gleicht jetzt auch ganz verpasste Olympiaden aus (Durchschnittsplatz für jedes Spiel), umschaltbar, mit Aufstellung darunter'],
  [15,'29.12.2026','Neue Wertungsart „Platzpunkte (Summe)“ für die Gesamtwertung aller Olympiaden, wie in den einzelnen Olympiaden: Wer die wenigsten Platzpunkte insgesamt hat, führt. Tabelle mit Siegen, Platzpunkten, Korrektur 2 und Gesamt (unter „Wertung wählen“)'],
@@ -1911,7 +1913,7 @@ function fitText(c,t,maxW,size,weight){
 function drawPodiumPic(o){
   var items=o.items.slice(),rest=items.slice(3),W=1080,top3=items.slice(0,3);
   var G=!!o.gala;
-  var TB=G&&o.tcols&&o.items.length;
+  var TB=o.tcols&&o.items.length;
   var H=TB?(1080+60+(o.items.length+1)*54+150):(1260+Math.max(0,rest.length)*84+(rest.length?40:0)+110);
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');
