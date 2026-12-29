@@ -1043,9 +1043,7 @@ function renderAll(){
       var val=wmode==='pts'?(f2(e.pts0)+' Platzpunkte'):wmode==='wins'?(f2(e.owins||0)+' Olympiade-Siege'):wmode==='medals'?(f2(e.mp||0)+' Medaillenpunkte'):('Ø '+f2(e.avg)+' pro Spiel');
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege'};
     });
-    rc.appendChild(picBtn('🏅 Siegerbild Gesamtwertung (JPEG)',function(){
-      showPodiumPic({title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[wmode],items:oi,gala:true},'Siegerbild_Gesamtwertung.jpg');
-    }));
+    rc.appendChild(picBtn('🏅 Siegerbild Gesamtwertung (JPEG)',function(){showGesamtPic(wmode)}));
   }
   v.appendChild(rc);
 
@@ -1740,9 +1738,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=16;
+var APP_VERSION=17;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [17,'29.12.2026','Siegerbild der Gesamtwertung: Die Wertungsart lässt sich im Bild direkt wählen (Durchschnitt, Siege, Medaillen, Platzpunkte). Unter dem Treppchen steht eine kleine, dezente Tabelle mit allen Spielern und den Werten der gewählten Wertung'],
  [16,'29.12.2026','Gesamtwertung „Platzpunkte (Summe)“: neue Spalte „Olympiaden“ (Teilnahmen von allen). Der Korrekturfaktor 2 gleicht jetzt auch ganz verpasste Olympiaden aus (Durchschnittsplatz für jedes Spiel), umschaltbar, mit Aufstellung darunter'],
  [15,'29.12.2026','Neue Wertungsart „Platzpunkte (Summe)“ für die Gesamtwertung aller Olympiaden, wie in den einzelnen Olympiaden: Wer die wenigsten Platzpunkte insgesamt hat, führt. Tabelle mit Siegen, Platzpunkten, Korrektur 2 und Gesamt (unter „Wertung wählen“)'],
  [14,'29.12.2026','Spalte „Platzpunkte“ (Olympiade) bzw. „Punkte“ (Gesamt aller Olympiaden) zeigt jetzt die reinen Platzpunkte ohne Korrektur 2. Die Zusatzpunkte stehen nur noch in der eigenen Spalte daneben'],
@@ -1912,7 +1911,8 @@ function fitText(c,t,maxW,size,weight){
 function drawPodiumPic(o){
   var items=o.items.slice(),rest=items.slice(3),W=1080,top3=items.slice(0,3);
   var G=!!o.gala;
-  var H=1260+Math.max(0,rest.length)*84+(rest.length?40:0)+110;
+  var TB=G&&o.tcols&&o.items.length;
+  var H=TB?(1080+60+(o.items.length+1)*54+150):(1260+Math.max(0,rest.length)*84+(rest.length?40:0)+110);
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');
   var FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -1998,7 +1998,22 @@ function drawPodiumPic(o){
   c.fillStyle='rgba(0,0,0,.3)';rr(c,W/2-bw*1.5-gap-30,base,bw*3+gap*2+60,22,11);c.fill();
   // Weitere Plätze
   var y=base+80;
-  rest.forEach(function(it){
+  if(TB){
+    var nc=o.tcols.length,cw=nc>3?138:160,xr=W-110,ty=base+84;
+    c.font='600 21px '+FONT;c.fillStyle='rgba(255,216,115,.75)';c.textAlign='right';
+    o.tcols.forEach(function(t,j){c.fillText(t,xr-(nc-1-j)*cw,ty)});
+    c.strokeStyle='rgba(255,216,115,.35)';c.lineWidth=1.5;c.beginPath();c.moveTo(100,ty+14);c.lineTo(W-100,ty+14);c.stroke();
+    o.items.forEach(function(it,i){
+      var yy=ty+14+(i+1)*54-12;
+      if(i%2===0){c.fillStyle='rgba(255,255,255,.045)';c.fillRect(100,yy-34,W-200,50)}
+      c.textAlign='center';c.fillStyle='rgba(255,216,115,.85)';c.font='700 24px '+FONT;c.fillText(String(it.rank),136,yy);
+      c.textAlign='left';c.fillStyle='rgba(255,255,255,.88)';fitText(c,it.name,W-200-nc*cw-90,26,'600');c.fillText(it.name,176,yy);
+      c.textAlign='right';c.fillStyle='rgba(255,255,255,.78)';c.font='500 24px '+FONT;
+      it.cells.forEach(function(t,j){c.fillText(t,xr-(nc-1-j)*cw,yy)});
+    });
+    c.textAlign='center';
+  }
+  (TB?[]:rest).forEach(function(it){
     c.fillStyle=G?'rgba(255,216,115,.10)':'rgba(255,255,255,.12)';rr(c,90,y-38,W-180,68,G?10:34);c.fill();if(G){c.strokeStyle='rgba(255,216,115,.7)';c.lineWidth=2;rr(c,90,y-38,W-180,68,10);c.stroke()}
     c.fillStyle='#ffd873';c.beginPath();c.arc(140,y-4,26,0,6.28);c.fill();
     c.fillStyle='#4a3500';c.font='800 30px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(String(it.rank),140,y-3);
@@ -2014,15 +2029,17 @@ function drawPodiumPic(o){
   var dd=new Date();c.fillText((G?'★  Gesamtwertung · ':'Spiele Olympiaden · ')+String(dd.getDate()).padStart(2,'0')+'.'+String(dd.getMonth()+1).padStart(2,'0')+'.'+dd.getFullYear(),W/2,H-70);
   return cv;
 }
-function showPodiumPic(o,fname){
+function showPodiumPic(o,fname,ch){
   var cv=drawPodiumPic(o);
   cv.toBlob(function(blob){
     if(!blob){modal('<h2>Siegerbild</h2><p>Das Bild konnte nicht erstellt werden.</p>');return}
     var url=URL.createObjectURL(blob);
-    var m=modal('<h2>Siegerbild</h2><img src="'+url+'" style="width:100%;border-radius:12px;display:block" alt="Siegerbild">'
+    var chips='';if(ch)chips='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+ch.list.map(function(x){return '<button class="btn pcch" data-k="'+x.k+'" style="padding:6px 10px;font-size:.82rem;'+(x.k===ch.cur?'':'background:var(--bd);color:var(--tx)')+'">'+x.t+'</button>'}).join('')+'</div>';
+    var m=modal('<h2>Siegerbild</h2>'+chips+'<img src="'+url+'" style="width:100%;border-radius:12px;display:block" alt="Siegerbild">'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="pcsave">Als JPEG speichern</button><button class="btn" id="pcshare" style="background:var(--bd);color:var(--tx);display:none">Teilen</button></div>'
       +'<div class="small muted" style="margin-top:6px">Auf dem Handy kannst du das Bild auch lange drücken und speichern.</div>');
     m.querySelector('#pcsave').onclick=function(){dlBlob(fname,blob)};
+    if(ch)m.querySelectorAll('.pcch').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-k');var cl=m.querySelector('[data-close]');if(cl)cl.click();showGesamtPic(k)}});
     try{
       var f=new File([blob],fname,{type:'image/jpeg'});
       if(navigator.canShare&&navigator.canShare({files:[f]})){
@@ -2031,6 +2048,31 @@ function showPodiumPic(o,fname){
       }
     }catch(e){}
   },'image/jpeg',0.92);
+}
+var GPW=[{k:'avg',t:'Ø pro Spiel'},{k:'wins',t:'Siege'},{k:'medals',t:'Medaillen'},{k:'pts',t:'Platzpunkte'}];
+function gesamtPicData(mode){
+  var keep=R.wmode,res=null;
+  R.wmode=mode;
+  try{
+    var od=overallData(null,byDate()),rows=od.rows;
+    var items=rows.map(function(e){
+      var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
+      var val,cells;
+      if(mode==='pts'){val=f2(e.pts0)+' Platzpunkte';cells=[f2(e.pts0-(e.k2||0)),e.k2>0?'+'+f2(e.k2):'0',f2(e.pts0)]}
+      else if(mode==='wins'){val=f2(e.owins||0)+' Olympiade-Siege';cells=[f2(e.owins||0),String(e.oly),String(e.wins)]}
+      else if(mode==='medals'){val=f2(e.mp||0)+' Medaillenpunkte';var pv=e.pv||[];cells=[f2(e.mp||0),String(pv[0]||0),String(pv[1]||0),String(pv[2]||0)]}
+      else{val='Ø '+f2(e.avg)+' pro Spiel';cells=[f2(e.avg),String(e.games),String(e.wins)]}
+      return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege',cells:cells};
+    });
+    var tcols={pts:['Platzpkt.','Korr. 2','Gesamt'],wins:['Olymp.-Siege','Olymp.','Spielsiege'],medals:['Med.-Pkt.','Gold','Silber','Bronze'],avg:['Ø/Spiel','Spiele','Siege']}[mode];
+    res={title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[mode],items:items,gala:true,tcols:tcols};
+  }finally{R.wmode=keep}
+  return res;
+}
+function showGesamtPic(mode){
+  var d=gesamtPicData(mode);
+  if(!d||!d.items.length){modal('<h2>Siegerbild</h2><p>Es gibt noch keine Wertung.</p>');return}
+  showPodiumPic(d,'Siegerbild_Gesamtwertung.jpg',{list:GPW,cur:mode});
 }
 function picName(t){return 'Siegerbild_'+String(t).replace(/[^A-Za-z0-9ÄÖÜäöüß_-]+/g,'_').replace(/^_+|_+$/g,'')+'.jpg'}
 
