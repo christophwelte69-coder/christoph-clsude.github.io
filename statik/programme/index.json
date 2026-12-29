@@ -13,8 +13,8 @@
    "id": "platte",
    "name": "Plattenbemessung FEM",
    "file": "platte.html",
-   "v": "695b629435fd",
-   "size": 725628
+   "v": "c0fcef74d5b5",
+   "size": 725972
   },
   {
    "id": "dlt",
@@ -50,8 +50,8 @@
    "id": "scheibe",
    "name": "Wandscheibe FEM",
    "file": "scheibe.html",
-   "v": "2e661002f172",
-   "size": 163733
+   "v": "405b380c8b9a",
+   "size": 164077
   },
   {
    "id": "bwm",
@@ -101,8 +101,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "320c974b79f0",
-   "size": 5707020,
+   "v": "45153e8086b8",
+   "size": 5707640,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",
@@ -112,7 +112,7 @@
     "detect": "format=rahmen",
     "map": "info.projnr = {projektnr}\ninfo.kunde = {bauherr}\ninfo.ort = {ort}\ninfo.pos = {posnr}\ninfo.bez = {position}\ninfo.author = {bearbeiter}"
    },
-   "nr": 28
+   "nr": 29
   }
  ]
 }

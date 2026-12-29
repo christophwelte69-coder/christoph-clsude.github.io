@@ -6796,7 +6796,8 @@ const LWK = (() => {
       h += `<h3>2. Lastpunkt</h3><table><thead><tr><th></th><th>Punkt</th><th>Lastfälle (charakteristisch)</th></tr></thead><tbody>${X.punkte.map((P, j) => `<tr><td><input type="radio" name="lwkP" value="${j}" ${sel.pi === j ? 'checked' : ''}></td><td><b>${H(P.name)}</b><br><span class="m">${H(P.info)}</span></td><td>${P.lf.map(l => `${H(l.name)} (${l.einw}${l.alt ? ', alt.' : ''}): N ${F(l.N)}${l.H ? ' · H ' + F(l.H) : ''}${l.M ? ' · M ' + F(l.M) : ''}`).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
       const P = X.punkte[sel.pi], pl = cfg.place(P, sel.vals);
       h += `<h3>3. Lage im System</h3><div class="grid">${pl.map(fd => fd.opts ? `<label>${H(fd.label)}<select data-pl="${fd.k}">${fd.opts.map(([v, t]) => `<option value="${H(v)}" ${String(sel.vals[fd.k]) === String(v) ? 'selected' : ''}>${H(t)}</option>`).join('')}</select></label>` : `<label>${H(fd.label)}${fd.unit ? ' [' + H(fd.unit) + ']' : ''}<input type="${fd.text ? 'text' : 'number'}" step="any" data-pl="${fd.k}" value="${H(sel.vals[fd.k] != null ? sel.vals[fd.k] : '')}"></label>`).join('')}
-        <label>Faktor<input type="number" step="any" id="lwkF" value="${H(sel.f)}"></label></div>
+        <label>Faktor<input type="number" step="any" id="lwkF" value="${H(sel.f)}"></label>
+        <label style="flex:1 1 260px">Herkunft des Faktors (erscheint im Ausdruck)<input type="text" id="lwkN" value="${H(sel.note || '')}" placeholder="z. B. zwei Scheiben je Sparren" style="width:100%"></label></div>
         ${X.per ? `<p class="m">Sparren: Werte je Sparren, Sparrenabstand e = ${F(X.per)} m – für eine Linienlast je m Faktor 1/e = ${F(1 / X.per, 3)} eintragen.</p>` : ''}
         ${cfg.hint ? `<p class="m">${cfg.hint}</p>` : ''}
         <p style="margin-top:10px"><label class="chk"><input type="checkbox" id="lwkAuto" ${sel.auto ? 'checked' : ''}> Automatisch aktualisieren, wenn sich Pos. ${H(sel.it.nr || '')} ändert</label></p>`;
@@ -6808,6 +6809,7 @@ const LWK = (() => {
     D.querySelectorAll('input[name=lwkP]').forEach(r => r.onchange = () => { sel.pi = +r.value; sel.vals = cfg.defaults(sel.X.punkte[sel.pi], sel.vals); draw(); });
     D.querySelectorAll('[data-pl]').forEach(c => c.onchange = () => { sel.vals[c.dataset.pl] = c.type === 'number' ? num(c.value) : c.value; if (c.tagName === 'SELECT') draw(); });
     const fi = D.querySelector('#lwkF'); if (fi) fi.onchange = () => { sel.f = num(fi.value) || 1; };
+    const ni = D.querySelector('#lwkN'); if (ni) ni.oninput = () => { sel.note = ni.value; };
     const au = D.querySelector('#lwkAuto'); if (au) au.onchange = () => { sel.auto = au.checked; };
     D.querySelector('[data-x]').onclick = close;
     const go = D.querySelector('#lwkGo'); if (go) go.onclick = take;
@@ -6817,7 +6819,7 @@ const LWK = (() => {
     const chk = cfg.check ? cfg.check(sel.vals) : ''; if (chk) { msg.innerHTML = `<span class="err">${H(chk)}</span>`; return; }
     const k = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const L = { k, id: it.id != null ? String(it.id) : '', pid: it.pid != null ? String(it.pid) : '', nr: String(it.nr || ''), name: it.name || '', tool: it.toolName || it.tool || '', t: it.modified || '',
-      what: `${P.name} → ${cfg.what(sel.vals)}`, r: { pname: P.name, pi: sel.pi, f: sel.f, place: Object.assign({}, sel.vals) } };
+      what: `${P.name} → ${cfg.what(sel.vals)}`, r: { pname: P.name, pi: sel.pi, f: sel.f, note: String(sel.note || '').trim(), place: Object.assign({}, sel.vals) } };
     build(L, P); links().push(L); const s = cfg.store(); s._pvAuto = !!sel.auto; cfg.refresh();
     sel = null; draw(); const m2 = box && box.querySelector('#lwkMsg'); if (m2) m2.innerHTML = `<span class="ok">✓ Lasten aus Pos. ${H(L.nr)} übernommen (${H(L.sum)}). Zum Sichern die Position speichern.</span>`;
   }
