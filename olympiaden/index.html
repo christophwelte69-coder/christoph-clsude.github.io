@@ -774,11 +774,12 @@ function addOlyWins(tot,sorted,flt){
     olyWinners(o,flt).forEach(function(key){if(tot[key])tot[key].owins=(tot[key].owins||0)+val});
   });
 }
-var WNAME={avg:'Durchschnittspunkte',wins:'Anzahl der Siege',medals:'Medaillenpunkte'};
-var WHINT={avg:'Wer den niedrigsten Schnitt der Platzpunkte pro Spiel hat, führt (inklusive Bonus).',
+var WNAME={avg:'Durchschnittspunkte',wins:'Anzahl der Siege',medals:'Medaillenpunkte',pts:'Platzpunkte (Summe)'};
+var WHINT={pts:'Alle Platzpunkte der Olympiaden werden addiert (wie in den einzelnen Olympiaden, inklusive Korrektur 2). Wer die wenigsten hat, führt; bei Gleichstand entscheidet der Durchschnitt pro Spiel.',
+  avg:'Wer den niedrigsten Schnitt der Platzpunkte pro Spiel hat, führt (inklusive Bonus).',
   wins:'Es zählen die Siege der Olympiaden; bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.',
   medals:'Gold 3, Silber 2, Bronze 1 Punkt; bei Gleichstand entscheiden die Siege der Olympiaden, dann der Durchschnitt.'};
-function wm(){return (R&&(R.wmode==='wins'||R.wmode==='medals'))?R.wmode:'avg'}
+function wm(){return (R&&(R.wmode==='wins'||R.wmode==='medals'||R.wmode==='pts'))?R.wmode:'avg'}
 function fAvg(){return wm()==='avg'&&!!R.korr}
 function fWins(){return wm()==='wins'&&!!R.korr}
 function fMed(){return wm()==='medals'&&!!R.korr}
@@ -792,6 +793,7 @@ function rkCmp(a,b){
     for(var i=0;i<n;i++){var d=r2(B[i]||0)-r2(A[i]||0);if(d)return d}
     return 0;
   }
+  if(m==='pts')return (r2(a.pts)-r2(b.pts))||(r2(a.avg)-r2(b.avg));
   if(m==='medals')return (r2(b.mp||0)-r2(a.mp||0))||(r2(b.owins||0)-r2(a.owins||0))||(r2(a.avg)-r2(b.avg));
   return r2(a.avg)-r2(b.avg);
 }
@@ -987,11 +989,11 @@ function renderAll(){
   rc.appendChild(rsub);
   var tb=el('table','rk');
   var rh=el('tr');
-  var heads=['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
+  var heads=wmode==='pts'?['Platz','Spieler','Spiele','Siege','Platzpunkte','davon Korrektur 2 (Zusatzpunkte)','Gesamt','Ø pro Spiel']:['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
   var k2c=!!(R.korr2||R.olys.some(function(o){return o&&o.korr2}));
-  if(k2c)heads.splice(8,0,'davon Korrektur 2 (Zusatzpunkte)');
+  if(k2c&&wmode!=='pts')heads.splice(8,0,'davon Korrektur 2 (Zusatzpunkte)');
   if(cfg.on)heads.push('Bonus');
-  heads.push('Ø pro Spiel');
+  if(wmode!=='pts')heads.push('Ø pro Spiel');
   heads.forEach(function(t){rh.appendChild(el('th','',t))});
   tb.appendChild(rh);
   rows.forEach(function(e){
@@ -1001,6 +1003,15 @@ function renderAll(){
     var c1=el('td','',medal||(rank+'.'));c1.style.fontSize='1.2rem';
     tr.appendChild(c1);
     tr.appendChild(plinkTd(e.name));
+    if(wmode==='pts'){
+      tr.appendChild(el('td','',String(e.games)));
+      tr.appendChild(el('td','',String(e.wins)));
+      tr.appendChild(el('td','',f2(e.pts0-(e.k2||0))));
+      tr.appendChild(el('td','',e.k2>0?'+'+f2(e.k2):'0'));
+      tr.appendChild(el('td','tt',f2(e.pts0)));
+      tr.appendChild(el('td','',f2(e.avg)));
+      tb.appendChild(tr);return;
+    }
     tr.appendChild(el('td','',String(e.oly)));
     tr.appendChild(el('td','',String(e.games)));
     tr.appendChild(el('td','',String(e.wins)));
@@ -1016,7 +1027,7 @@ function renderAll(){
   if(!allTied){
     var oi=rows.map(function(e){
       var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
-      var val=wmode==='wins'?(f2(e.owins||0)+' Olympiade-Siege'):wmode==='medals'?(f2(e.mp||0)+' Medaillenpunkte'):('Ø '+f2(e.avg)+' pro Spiel');
+      var val=wmode==='pts'?(f2(e.pts0)+' Platzpunkte'):wmode==='wins'?(f2(e.owins||0)+' Olympiade-Siege'):wmode==='medals'?(f2(e.mp||0)+' Medaillenpunkte'):('Ø '+f2(e.avg)+' pro Spiel');
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege'};
     });
     rc.appendChild(picBtn('🏅 Siegerbild Gesamtwertung (JPEG)',function(){
@@ -1057,6 +1068,7 @@ function renderAll(){
   var opts=[
     {k:'avg',t:'Durchschnittspunkte',d:'Wer den niedrigsten Schnitt der Platzpunkte pro Spiel hat, führt.'},
     {k:'wins',t:'Anzahl der Siege',d:'Wer die meisten Siege der Olympiaden hat, führt. Bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.'},
+    {k:'pts',t:'Platzpunkte (Summe)',d:'Alle Platzpunkte der Olympiaden werden addiert, wie in den einzelnen Olympiaden. Wer die wenigsten hat, führt. Bei Gleichstand entscheidet der Durchschnitt pro Spiel.'},
     {k:'medals',t:'Medaillenpunkte',d:'Gold 3, Silber 2, Bronze 1 Punkt. Wer die meisten Punkte hat, führt. Bei Gleichstand entscheiden die Siege der Olympiaden, dann der Durchschnitt.'}
   ];
   opts.forEach(function(op,idx){
@@ -1228,7 +1240,8 @@ function renderAll(){
       v.appendChild(lc);
     }
   }
-  var hints={avg:'Gerechnet wird mit den Platzpunkten (inklusive Bonus). Weil nicht alle gleich viele Spiele haben, entscheidet der Durchschnitt pro Spiel: Wer den niedrigsten hat, führt.',
+  var hints={pts:'Alle Platzpunkte der Olympiaden werden addiert (inklusive Korrektur 2). Wer die wenigsten hat, führt. Bei Gleichstand entscheidet der niedrigste Durchschnitt pro Spiel.',
+    avg:'Gerechnet wird mit den Platzpunkten (inklusive Bonus). Weil nicht alle gleich viele Spiele haben, entscheidet der Durchschnitt pro Spiel: Wer den niedrigsten hat, führt.',
     wins:'Es zählen die Siege der Olympiaden. Bei Gleichstand zählt die Anzahl der 2. Plätze, dann der 3. Plätze und so weiter.',
     medals:'Es zählen die Medaillenpunkte (Gold 3, Silber 2, Bronze 1). Bei Gleichstand entscheiden die Siege der Olympiaden, dann der niedrigste Durchschnitt pro Spiel.'};
   v.appendChild(el('div','hint',hints[wmode]+' Die Spieler werden über ihren Namen zugeordnet, Gäste zählen mit.'));
@@ -1674,9 +1687,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=14;
+var APP_VERSION=15;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [15,'29.12.2026','Neue Wertungsart „Platzpunkte (Summe)“ für die Gesamtwertung aller Olympiaden, wie in den einzelnen Olympiaden: Wer die wenigsten Platzpunkte insgesamt hat, führt. Tabelle mit Siegen, Platzpunkten, Korrektur 2 und Gesamt (unter „Wertung wählen“)'],
  [14,'29.12.2026','Spalte „Platzpunkte“ (Olympiade) bzw. „Punkte“ (Gesamt aller Olympiaden) zeigt jetzt die reinen Platzpunkte ohne Korrektur 2. Die Zusatzpunkte stehen nur noch in der eigenen Spalte daneben'],
  [13,'29.12.2026','Neue Spalte „Korrektur 2“ in den Gesamtwertungen (in jeder Olympiade und in der Gesamtwertung aller Olympiaden): zeigt die Plus-Zusatzpunkte aus dem Korrekturfaktor 2 (verpasste Spiele)'],
  [12,'29.12.2026','Siegerbild der Gesamtwertung hat jetzt ein eigenes Aussehen: dunkelblaue Gala-Optik mit Scheinwerfern, Sternen, Goldrahmen mit Ecken, Lorbeerkranz für den Sieger und Goldbanner „GESAMTWERTUNG“'],
