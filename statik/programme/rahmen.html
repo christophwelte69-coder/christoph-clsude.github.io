@@ -3312,7 +3312,7 @@ function pdfDraw(doc, F, ox, oy) {
    Standard: grafisch nur die Umhüllende GZT, keine Schnittgrößen je Lastfall/Kombination */
 const PDF_OPT = [
   ['System', [['sys', 'Systemskizze', 1], ['ueb', 'Nachweisübersicht unter dem Systembild', 1], ['nodes', 'Knoten', 1], ['mems', 'Stäbe', 1], ['secs', 'Querschnitte und Werkstoffe', 1], ['sups', 'Auflager', 1]]],
-  ['Belastung', [['loadFig', 'Lastbilder je Lastfall', 1], ['loadTab', 'Lasttabellen je Lastfall', 1], ['combos', 'Liste der Kombinationen', 1]]],
+  ['Belastung', [['lw', 'Lastweiterleitung (Lasten aus anderen Positionen, Weitergabe)', 1], ['loadFig', 'Lastbilder je Lastfall', 1], ['loadTab', 'Lasttabellen je Lastfall', 1], ['combos', 'Liste der Kombinationen', 1]]],
   ['Schnittgrößen – Umhüllende GZT', [['envM', 'Biegemoment M_y', 1], ['envV', 'Querkraft V_z', 1], ['envN', 'Normalkraft N', 1], ['envMz', 'Biegemoment M_z (3D)', 1], ['envVy', 'Querkraft V_y (3D)', 1], ['envMt', 'Torsionsmoment M_t (3D)', 1], ['envReact', 'Auflagerkräfte max / min', 1], ['envExt', 'Extremwerte je Stab', 1], ['th12', 'Vergleich Theorie I / II (bei Th. II. O.)', 1]]],
   ['Schnittgrößen einzeln', [['perLc', 'je Lastfall (charakteristisch)', 0], ['perCombo', 'je Kombination', 0], ['oneM', 'dabei M_y', 1], ['oneV', 'dabei V_z', 1], ['oneN', 'dabei N', 1], ['oneReact', 'dabei Auflagerkräfte', 1]]],
   ['Nachweise', [['util', 'Auslastungsgrafik (Umhüllende GZT)', 1], ['gov', 'Maßgebender Nachweis je Stab', 1], ['bem', 'Protokoll der Autobemessung', 1], ['stress', 'Spannungsnachweis', 1], ['stab', 'Stabilitätsnachweise', 1],
@@ -3494,21 +3494,48 @@ function buildPDF(M, R, C, CHK, opt = {}) {
   if (O.sups && !S.d3) table([{ w: 0.8, h: 'Knoten', al: 'l' }, { w: 1.8, h: 'Lagerart', al: 'l' }, { w: 1.6, h: 'u_x', al: 'c' }, { w: 1.6, h: 'u_z', al: 'c' }, { w: 1.8, h: 'φ', al: 'c' }, { w: 0.7, h: 'α [°]' }],
     S.sups.map(sp => [sp.node, SUP_PRESETS.find(q => q[0] === supPreset({ ux: sp.t[0], uz: sp.t[1], phi: sp.t[2] }))?.[1] || 'benutzerdefiniert', fixTxt(sp.t[0], sp.c[0], 'kN/m'), fixTxt(sp.t[1], sp.c[1], 'kN/m'), fixTxt(sp.t[2], sp.c[2], 'kNm/rad'), fx(sp.alpha, 1)]));
 
+  /* ======================= Lastweiterleitung ======================= */
+  const lwRun = s => String(s || '').replace(/\d+(?:, \d+){2,}/g, m => { const a = m.split(', ').map(Number), o = []; let i = 0; while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; o.push(j - i >= 2 ? a[i] + '–' + a[j] : a.slice(i, j + 1).join(', ')); i = j + 1; } return o.join(', '); });
+  const lwWrap = (rows, c, n) => rows.flatMap(r => { const t = String(r[c] || ''); if (t.length <= n) return [r]; const parts = t.split(/(?<=, | · )/), out = []; let cur = '';
+    parts.forEach(x => { if ((cur + x).length > n && cur) { out.push(cur); cur = '   ' + x; } else cur += x; }); if (cur) out.push(cur);
+    return out.map((s, i) => i ? r.map((v, j) => (j === c ? s : '')) : r.map((v, j) => (j === c ? s : v))); });
+  const lwCut = (s, n) => (s = String(s || ''), s.length > n ? s.slice(0, n - 1) + '…' : s);
+  const lwAll = Array.isArray(M._pvLinks) ? M._pvLinks.filter(L => (M.loads || []).some(l => l.lw === L.k)) : [];
+  const lwAn = Array.isArray(M._pvAn) ? M._pvAn : [];
+  const lwSrc = k => { const L = lwAll.find(x => x.k === k); return L ? 'Pos. ' + L.nr : ''; };
+  if (O.lw && (lwAll.length || lwAn.length)) {
+    bar('Lastweiterleitung', 'Verknüpfung mit anderen Positionen der Projektverwaltung');
+    if (lwAll.length) {
+      bar2('Lasten aus anderen Positionen', M._pvAuto !== false ? 'bei Änderung der Quelle automatisch neu übernommen' : 'Änderungen der Quelle werden vor der Übernahme geprüft', 16 + lwAll.length * 4.4);
+      table([{ w: 2.0, h: 'Quelle', al: 'l' }, { w: 0.95, h: 'Lastpunkt', al: 'l' }, { w: 3.3, h: 'Ort im System', al: 'l' }, { w: 0.6, h: 'Faktor' }, { w: 1.9, h: 'Lasten (charakt.)', al: 'l' }, { w: 0.55, h: 'LF', al: 'l' }],
+        lwWrap(lwAll.map(L => { const lf = [...new Set((M.loads || []).filter(l => l.lw === L.k).map(l => l.lc))].sort((a, b) => num(a) - num(b)), w = String(L.what || ''), i = w.indexOf('→');
+          return [lwCut(`Pos. ${L.nr} ${L.name || ''}`.trim(), 30), i < 0 ? '' : w.slice(0, i).trim(), lwRun(i < 0 ? w : w.slice(i + 1).trim()), fx(+(L.r && L.r.f) || 1, 3).replace(/,?0+$/, ''), lwCut(String(L.sum || '').replace(/^× [\d,.]+: /, ''), 32), lf.join(', ')]; }), 2, 38));
+      para('Last am System = Wert der Quelle × Faktor. Bei den Lastfällen sind die übernommenen Lasten mit »aus Pos. …« gekennzeichnet.', 7.2, { color: PDF_MUTED });
+    }
+    if (lwAn.length) {
+      bar2('Weitergabe an andere Positionen', 'charakteristische Auflagerkräfte je Lastfall (siehe Auflagerkräfte)', 16 + lwAn.length * 4.4);
+      table([{ w: 2.6, h: 'Empfänger', al: 'l' }, { w: 4.4, h: 'übernimmt', al: 'l' }, { w: 1.4, h: 'Aktualisierung', al: 'l' }],
+        lwWrap(lwAn.map(a => [lwCut(`Pos. ${a.nr} ${a.name || ''}`.trim() + (a.proj ? ` (${a.proj})` : ''), 40), lwRun(a.what), a.auto ? 'automatisch' : 'nach Prüfung']), 1, 58));
+    }
+  }
+
   /* ======================= Belastung ======================= */
   if (O.loadFig || O.loadTab) bar('Belastung', 'Lasten ↓ vertikal, → horizontal, ⊥ lokal z positiv');
   const dirName = (t, d) => (dirsOf(S.d3, t).find(x => x[0] === d) || ['', d])[1];
   if (O.loadFig || O.loadTab) S.lcs.forEach((l, li) => {
     bar2(`LF ${l.nr} ${l.kurz}${l.name ? ' – ' + l.name : ''}`, `${KAT[l.kat].name}${l.gruppe ? ' · Gruppe ' + l.gruppe : ''}${l.sw ? ' · mit Eigengewicht' : ''}`, O.loadFig ? Math.min(sysH, 100) + 20 : 20);
-    if (O.loadFig) drawing(Math.min(sysH, 100), (D, V) => drawLoads(D, S, V, li, { ts: TS }), `Lasten in kN/m, kN, kNm${l.sw ? ' · zzgl. Eigengewicht der Stäbe (γ·A, nicht dargestellt)' : ''}`);
+    const lwHier = [...new Set(S.loads.filter(q => q.li === li).map(q => lwSrc(((M.loads || [])[q.row] || {}).lw)).filter(Boolean))];
+    if (O.loadFig) drawing(Math.min(sysH, 100), (D, V) => drawLoads(D, S, V, li, { ts: TS }), `Lasten in kN/m, kN, kNm${l.sw ? ' · zzgl. Eigengewicht der Stäbe (γ·A, nicht dargestellt)' : ''}${lwHier.length ? ' · enthält Lasten aus ' + lwHier.join(', ') + ' (verknüpft, siehe Lastweiterleitung)' : ''}`);
     const rows = S.loads.filter(q => q.li === li).map(q => {
       const t = LOAD_TYPES.find(x => x[0] === q.typ)[1], on = loadOnNode(q.typ), u = loadUnit(q.typ, q.dir);
       const val = q.typ === 'q' ? (Math.abs(q.v1 - q.v2) < 1e-9 ? fx(q.v1) : `${fx(q.v1)} … ${fx(q.v2)}`) : q.typ === 'T' ? `${fx(q.v1, 1)} | ${fx(q.v2, 1)}` : fx(q.v1);
       const pos = q.typ === 'q' ? `${fx(q.a, 2)} … ${fx(q.b, 2)}` : q.typ === 'P' || q.typ === 'MS' ? fx(q.a, 2) : '';
-      return [t, `${on ? 'Knoten' : 'Stab'} ${q.ref}`, dirName(q.typ, q.dir), val, u, pos];
+      return [t, `${on ? 'Knoten' : 'Stab'} ${q.ref}`, dirName(q.typ, q.dir), val, u, pos, lwSrc(((M.loads || [])[q.row] || {}).lw)];
     });
-    if (l.sw) rows.unshift(['Eigengewicht', 'alle Stäbe', '↓ vertikal, Stablänge', 'γ·A', 'kN/m', '']);
+    if (l.sw) rows.unshift(['Eigengewicht', 'alle Stäbe', '↓ vertikal, Stablänge', 'γ·A', 'kN/m', '', '']);
     if (!O.loadTab) return;
-    if (rows.length) table([{ w: 1.5, h: 'Lastart', al: 'l' }, { w: 1.1, h: 'Ort', al: 'l' }, { w: 1.9, h: 'Richtung', al: 'l' }, { w: 1.3, h: 'Wert' }, { w: 0.7, h: '', al: 'l' }, { w: 1.2, h: 'a … b [m]' }], rows);
+    const mitLw = rows.some(r => r[6]);
+    if (rows.length) table([{ w: 1.5, h: 'Lastart', al: 'l' }, { w: 1.1, h: 'Ort', al: 'l' }, { w: 1.9, h: 'Richtung', al: 'l' }, { w: 1.3, h: 'Wert' }, { w: 0.7, h: '', al: 'l' }, { w: 1.2, h: 'a … b [m]' }, ...(mitLw ? [{ w: 0.9, h: 'aus', al: 'l' }] : [])], mitLw ? rows.map(r => r.map((c, i) => i === 6 && c ? 'aus ' + c : c)) : rows.map(r => r.slice(0, 6)));
     else para('keine Lasten', 7.6, { color: PDF_MUTED });
   });
 
@@ -8102,8 +8129,9 @@ function rahmenAus3D(M0, y) {
 /* ==========================================================================
    Oberfläche 3D: Umschalter 2D/3D, Erweiterungsfenster, Ansichtssteuerung, Tabellen, Datei, Projektverwaltung
    ========================================================================== */
-const PROG_VERSION = 25, PROG_DATEI = 'rahmen25.html', PROG_STAND = '29.12.2026';
+const PROG_VERSION = 26, PROG_DATEI = 'rahmen26.html', PROG_STAND = '29.12.2026';
 const VERSIONEN = [
+  [26, '29.12.2026', ['Bericht: Abschnitt »Lastweiterleitung« mit den Lasten aus anderen Positionen (Quelle, Lastpunkt, Faktor, Lastfälle) und der Weitergabe an andere Positionen; Lasttabellen mit Spalte »aus Pos. …«']],
   [25, '29.12.2026', ['Lastweiterleitung: Streckenlasten auf Stäben wahlweise je m Grundriss (Vp) für Schnee und Nutzlast']],
   [24, '29.12.2026', ['Lastweiterleitung: Knotenlasten aus anderen Positionen der Projektverwaltung übernehmen (Durchlaufträger, Stütze, Sparren, Rahmen …), verknüpft und auf Wunsch automatisch aktualisiert', 'Querschnitte lassen sich aus der Tabelle »Lastweiterleitung« der Projektverwaltung ändern und neu rechnen']],
   [23, '28.12.2026', ['PDF-Bericht: Nachweisübersicht je Querschnitt direkt unter dem Systembild (maßgebender Nachweis, Stab, Kombination, Auslastung, größte Verformung)']],
