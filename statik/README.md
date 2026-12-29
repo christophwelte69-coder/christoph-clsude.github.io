@@ -1,7 +1,7 @@
 # Statik-Projektverwaltung
 
 - Aufruf immer über `statik/` (leitet auf die neueste Version weiter).
-- `Statik-Projektverwaltung_26.html` – Projektverwaltung (App-Icon, GitHub-Sicherung der Projektdaten).
+- `Statik-Projektverwaltung_27.html` – Projektverwaltung (App-Icon, GitHub-Sicherung der Projektdaten).
 - Lastweiterleitung (ab Version 25/26): Positionen übernehmen Lasten verknüpft aus anderen Positionen; Fenster »Lastweiterleitung« mit Verknüpfungsbild, Auslastungen, Querschnittsänderung in der Tabelle und Vorschau (η vorher → nachher) vor dem Übernehmen.
 - `programme/` – die Bemessungsprogramme als einzelne HTML-Dateien. `programme/index.json` enthält je Programm
   Kennung, Datei und Versionskennung `v`. Beim Start lädt die Verwaltung jedes Programm neu, dessen `v` sich geändert hat.
