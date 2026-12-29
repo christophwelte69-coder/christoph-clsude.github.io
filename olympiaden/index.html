@@ -533,7 +533,7 @@ function renderSum(){
     rc.appendChild(rt);
     var rtb=el('table','rk');
     var rh=el('tr');
-    ['Platz','Spieler','Siege','Platzpunkte'].concat(showB?['Bonus']:[]).concat(S.avg?['Spiele','Gesamt','Ø pro Spiel']:['Gesamt']).forEach(function(t){rh.appendChild(el('th','',t))});
+    ['Platz','Spieler','Siege','Platzpunkte'].concat(F4?['davon Korrektur 2 (Zusatzpunkte)']:[]).concat(showB?['Bonus']:[]).concat(S.avg?['Spiele','Gesamt','Ø pro Spiel']:['Gesamt']).forEach(function(t){rh.appendChild(el('th','',t))});
     rtb.appendChild(rh);
     var podItems=[];
     ord.forEach(function(k){
@@ -547,6 +547,7 @@ function renderSum(){
       tr.appendChild(plinkTd(nm(k)));
       tr.appendChild(el('td','',String(wins[k])));
       tr.appendChild(el('td','',f2(base[k])));
+      if(F4)tr.appendChild(el('td','',F4.fill[k]>0?'+'+f2(F4.fill[k]):'0'));
       if(showB)tr.appendChild(el('td','',bsum[k]?((bsum[k]>0?'+':'−')+f2(Math.abs(bsum[k]))):'0'));
       if(S.avg){
         tr.appendChild(el('td','',String(cnt[k])));
@@ -805,13 +806,13 @@ function oStats(o,flt,gn){
     S.names.forEach(function(n,k){
       if(pl[k]===null)return;
       var key=(n||'').trim().toLowerCase();
-      var e=m[key]||(m[key]={name:n,games:0,pts:0,wins:0,ws:0});
+      var e=m[key]||(m[key]={name:n,games:0,pts:0,wins:0,ws:0,k2:0});
       e.games++;e.pts+=(pl[k]+bo[k])*gf;e.ws+=gf;if(pl[k]===1)e.wins++;
     });
   });
   if(k2on(o)){
     var F3=fillArr(flt);
-    S.names.forEach(function(n,k){var key=(n||'').trim().toLowerCase();if(m[key]&&F3.fw[k]){m[key].pts+=F3.fill[k];m[key].ws+=F3.fw[k]}});
+    S.names.forEach(function(n,k){var key=(n||'').trim().toLowerCase();if(m[key]&&F3.fw[k]){m[key].pts+=F3.fill[k];m[key].ws+=F3.fw[k];m[key].k2+=F3.fill[k]}});
   }
   S=keep;GN=null;
   return m;
@@ -951,8 +952,8 @@ function renderAll(){
     var m=oStats(o,null,gnum);per.push(m);
     Object.keys(m).forEach(function(key){
       var e=tot[key];
-      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0};order.push(key)}
-      e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0,k2:0};order.push(key)}
+      e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
     });
   });
   addOlyWins(tot,sorted,null);
@@ -987,6 +988,8 @@ function renderAll(){
   var tb=el('table','rk');
   var rh=el('tr');
   var heads=['Platz','Spieler','Olympiaden','Spiele','Spielsiege',fWins()?'Siege Olympiaden (gewichtet)':'Siege Olympiaden',fMed()?'Medaillenpunkte (gewichtet)':'Medaillenpunkte','Punkte'];
+  var k2c=!!(R.korr2||R.olys.some(function(o){return o&&o.korr2}));
+  if(k2c)heads.splice(8,0,'davon Korrektur 2 (Zusatzpunkte)');
   if(cfg.on)heads.push('Bonus');
   heads.push('Ø pro Spiel');
   heads.forEach(function(t){rh.appendChild(el('th','',t))});
@@ -1004,6 +1007,7 @@ function renderAll(){
     tr.appendChild(el('td',wmode==='wins'?'tt':'',f2(e.owins||0)));
     tr.appendChild(el('td',wmode==='medals'?'tt':'',f2(e.mp||0)));
     tr.appendChild(el('td','',f2(e.pts0)));
+    if(k2c)tr.appendChild(el('td','',e.k2>0?'+'+f2(e.k2):'0'));
     if(cfg.on)tr.appendChild(el('td','',e.bonus?((e.bonus>0?'+':'−')+Math.abs(e.bonus)):'0'));
     tr.appendChild(el('td',wmode==='avg'?'tt':'',f2(e.avg)));
     tb.appendChild(tr);
@@ -1263,8 +1267,8 @@ function overallData(flt,list){
     var m=oStats(o,flt,gnum);per.push(m);
     Object.keys(m).forEach(function(key){
       var e=tot[key];
-      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0};order.push(key)}
-      e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
+      if(!e){e=tot[key]={name:m[key].name,games:0,pts:0,wins:0,ws:0,oly:0,k2:0};order.push(key)}
+      e.k2+=m[key].k2||0;e.games+=m[key].games;e.pts+=m[key].pts;e.ws+=m[key].ws;e.wins+=m[key].wins;e.oly++;
     });
   });
   addOlyWins(tot,sorted,typeof flt==='undefined'?null:flt);
@@ -1670,9 +1674,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=12;
+var APP_VERSION=13;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [13,'29.12.2026','Neue Spalte „Korrektur 2“ in den Gesamtwertungen (in jeder Olympiade und in der Gesamtwertung aller Olympiaden): zeigt die Plus-Zusatzpunkte aus dem Korrekturfaktor 2 (verpasste Spiele)'],
  [12,'29.12.2026','Siegerbild der Gesamtwertung hat jetzt ein eigenes Aussehen: dunkelblaue Gala-Optik mit Scheinwerfern, Sternen, Goldrahmen mit Ecken, Lorbeerkranz für den Sieger und Goldbanner „GESAMTWERTUNG“'],
  [11,'29.12.2026','Siegerbild korrigiert: Die Blöcke auf dem Treppchen haben jetzt die richtige Höhe. Der 1. Platz ist am höchsten, der 2. etwas niedriger, aber höher als der 3.'],
  [10,'29.12.2026','Siegerbild als JPEG: In jeder Olympiade und in der Gesamtwertung gibt es den Knopf „Siegerbild“. Es entsteht ein Treppchen mit dem 1. Platz in der Mitte, dem 2. links und dem 3. rechts, darunter die weiteren Plätze. Das Bild lässt sich speichern oder teilen'],
