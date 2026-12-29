@@ -21,7 +21,8 @@
    "name": "DLT Durchlaufträger",
    "file": "dlt.html",
    "v": "cc7f7583b9e2",
-   "size": 161369
+   "size": 161369,
+   "nr": 14
   },
   {
    "id": "geb",
@@ -35,7 +36,8 @@
    "name": "Stützen",
    "file": "stuetze.html",
    "v": "3a62790320c5",
-   "size": 221425
+   "size": 221425,
+   "nr": 15
   },
   {
    "id": "fk",
@@ -99,8 +101,8 @@
    "id": "rahmen",
    "name": "Rahmen 2D/3D",
    "file": "rahmen.html",
-   "v": "ddbe73a6eea3",
-   "size": 5704340,
+   "v": "12ac8c01ac80",
+   "size": 5704622,
    "tool": {
     "name": "Rahmen 2D/3D",
     "kurz": "RA",
@@ -109,7 +111,8 @@
     "desc": "Ebene und räumliche Rahmen: Schnittgrößen Theorie I./II. Ordnung, Nachweise Stahl (EC 3) und Holz (EC 5), Auflagerkräfte für die Lastübernahme",
     "detect": "format=rahmen",
     "map": "info.projnr = {projektnr}\ninfo.kunde = {bauherr}\ninfo.ort = {ort}\ninfo.pos = {posnr}\ninfo.bez = {position}\ninfo.author = {bearbeiter}"
-   }
+   },
+   "nr": 27
   }
  ]
 }
