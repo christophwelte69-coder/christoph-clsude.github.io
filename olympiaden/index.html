@@ -106,6 +106,7 @@ body{padding-top:calc(40px + env(safe-area-inset-top,0px))}
 <div id="verLine"></div>
 <div class="oly"><select id="osel" aria-label="Olympiade wählen"></select><button id="onew">+ Neue Olympiade</button><button id="opdf">PDF</button><button id="obak">Sichern</button><button id="oload">Laden</button><button id="osync" title="Speicherort">💾</button><button id="ofoto">📷 Foto</button><input type="file" id="ofile" accept=".json,application/json" hidden></div>
 <div id="ostat" class="hint" style="margin:2px 0 6px"></div>
+<div id="rolebar"></div>
 <input class="ot" id="oname" placeholder="Name der Olympiade">
 <input type="month" id="odate" aria-label="Datum der Olympiade" style="width:auto;font-size:.9rem;padding:6px 8px;margin-bottom:8px;text-align:left">
 <label style="display:flex;align-items:center;gap:10px;margin:2px 0 8px"><input type="checkbox" id="ocount" style="width:22px;height:22px;flex:0 0 auto"><span>Zählt zur Gesamtwertung</span></label>
@@ -148,7 +149,7 @@ function norm(){
   });
 }
 var BOOT=true;
-function save(){try{if(R){if(!BOOT)R.updated=Date.now();localStorage.setItem(KEY4,JSON.stringify(R))}}catch(e){}if(!BOOT&&typeof ghSched==='function')ghSched()}
+function save(){try{if(R){if(!BOOT&&typeof guard==='function')guard();if(!BOOT)R.updated=Date.now();localStorage.setItem(KEY4,JSON.stringify(R))}}catch(e){}if(!BOOT&&typeof ghSched==='function')ghSched()}
 function load(){
   var ok=false;
   try{
@@ -1657,7 +1658,8 @@ function loadBackup(file){
   };
   r.readAsText(file);
 }
-function render(){
+function render(){render0();if(typeof renderRole==='function')renderRole()}
+function render0(){
   renderOly();
   if(R.all){
     $('tabs').innerHTML='';$('oname').style.display='none';$('odate').style.display='none';
@@ -1734,7 +1736,9 @@ function loadAll(){
   if(R.korr===undefined)R.korr=!!(R.korrAll||R.owRel||R.medRel);
   if(!R.wmode)R.wmode=R.medPts?'medals':(R.rankWins?'wins':'avg');
   if(added){R.all=false;R.cur=R.olys.indexOf(added);S=added}else{S=R.olys[R.cur]}
+  R.olys.forEach(function(o){if(!o.id)o.id=newId()});
   save();BOOT=false;
+  if(typeof snap==='function')snap();
 }
 function setOly(i){R.all=false;R.cur=i;S=R.olys[i];save();render()}
 function newOly(){
@@ -1781,13 +1785,219 @@ $('odel').onclick=function(){
   R.cur=Math.min(i,R.olys.length-1);R.all=false;S=R.olys[R.cur];
   save();render();
 };
+
+/* ===== Rechteverwaltung (Spielleiter, Abschließen) ===== */
+var MEK='kartenspiele-me';
+var ME=(function(){try{return JSON.parse(localStorage.getItem(MEK)||'null')||{}}catch(e){return {}}})();
+var PREV={},PREVORD=[],PREVR='',PREVA='';
+var RULE_KEYS=['korr','korr2','korr3','k2full','bonusAll'];
+var CLOSEKEYS=['closed','closedBy','closedAt','editors','owner'];
+var STRIPKEYS=CLOSEKEYS.concat(['active']);
+function newId(){return 'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function hashPin(pin,salt){var h1=0xdeadbeef^0,h2=0x41c6ce57^0,str=salt+'|'+pin+'|'+salt;for(var i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function saveMe(){try{localStorage.setItem(MEK,JSON.stringify(ME))}catch(e){}}
+function rightsOn(){return !!(R&&R.admin&&R.admin.hash)}
+function isAdmin(){return rightsOn()&&ME.ah===R.admin.hash}
+function pkey(n){return (n||'').trim().toLowerCase()}
+function permOf(n){var p=(R.perm&&R.perm[pkey(n)])||{};return {create:p.create!==false,close:p.close!==false,editOthers:p.editOthers!==false}}
+function meName(){return ME.name||''}
+function inList(a,n){return Array.isArray(a)&&a.some(function(x){return pkey(x)===pkey(n)})}
+function canCreate(){if(!rightsOn())return true;if(isAdmin())return true;return !!meName()&&permOf(meName()).create}
+function canEdit(o){
+  if(!rightsOn()||isAdmin())return true;
+  var me=meName();if(!me)return false;
+  if(inList(o.editors,me))return true;
+  if(o.closed)return false;
+  if(pkey(o.owner)===pkey(me))return true;
+  return permOf(me).editOthers;
+}
+function canClose(o){if(!rightsOn()||isAdmin())return true;var me=meName();return !!me&&!o.closed&&permOf(me).close}
+function strip(o){var c=JSON.parse(JSON.stringify(o));STRIPKEYS.forEach(function(k){delete c[k]});return c}
+function snap(){
+  PREV={};PREVORD=[];
+  R.olys.forEach(function(o){if(!o.id)o.id=newId();PREV[o.id]=JSON.stringify(o);PREVORD.push(o.id)});
+  var rk={};RULE_KEYS.forEach(function(k){rk[k]=R[k]});PREVR=JSON.stringify(rk);
+  PREVA=JSON.stringify([R.admin||null,R.perm||null]);
+}
+function toast(t){
+  var d=document.createElement('div');d.textContent=t;
+  d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:88%;background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+  document.body.appendChild(d);setTimeout(function(){d.remove()},3800);
+}
+function guard(){
+  R.olys.forEach(function(o){if(!o.id)o.id=newId()});
+  if(!rightsOn()){snap();return}
+  if(isAdmin()){
+    R.olys.forEach(function(o){if(!PREV[o.id]&&!o.owner)o.owner=meName()||R.admin.name});
+    snap();return;
+  }
+  var msgs=[],keepCur=R.olys[R.cur]&&R.olys[R.cur].id;
+  // geloeschte wiederherstellen
+  var curIds={};R.olys.forEach(function(o){curIds[o.id]=1});
+  PREVORD.forEach(function(id,idx){
+    if(curIds[id])return;
+    var po=JSON.parse(PREV[id]);
+    if(!canEdit(po)){R.olys.splice(Math.min(idx,R.olys.length),0,po);msgs.push('„'+(po.oname||'Olympiade')+'“ kann nur der Spielleiter löschen.')}
+  });
+  // geaendert / neu
+  for(var i=R.olys.length-1;i>=0;i--){
+    var o=R.olys[i],p=PREV[o.id];
+    if(p===undefined){
+      if(!canCreate()){R.olys.splice(i,1);msgs.push('Du darfst keine neuen Olympiaden anlegen.')}
+      else if(!o.owner)o.owner=meName();
+      continue;
+    }
+    if(JSON.stringify(o)===p)continue;
+    var po2=JSON.parse(p),bad=false;
+    if(JSON.stringify(strip(po2))!==JSON.stringify(strip(o))&&!canEdit(po2)){
+      po2.active=o.active;R.olys[i]=po2;o=po2;bad=true;msgs.push('„'+(po2.oname||'Olympiade')+'“ ist '+(po2.closed?'abgeschlossen':'für dich gesperrt')+'. Änderung rückgängig gemacht.');
+    }
+    if(!!o.closed!==!!po2.closed){
+      var okc=o.closed?canClose(po2):false;
+      if(!okc){o.closed=po2.closed;o.closedBy=po2.closedBy;o.closedAt=po2.closedAt;if(!bad)msgs.push(o.closed?'Nur der Spielleiter kann eine Olympiade wieder öffnen.':'Du darfst diese Olympiade nicht abschließen.')}
+    }
+    if(JSON.stringify(o.editors||[])!==JSON.stringify(po2.editors||[])||o.owner!==po2.owner){o.editors=po2.editors;o.owner=po2.owner;msgs.push('Bearbeiter und Ersteller ändert nur der Spielleiter.')}
+  }
+  // Regeln und Rechte
+  var rk={};RULE_KEYS.forEach(function(k){rk[k]=R[k]});
+  if(JSON.stringify(rk)!==PREVR){var old=JSON.parse(PREVR);RULE_KEYS.forEach(function(k){if(old[k]===undefined)delete R[k];else R[k]=old[k]});msgs.push('Die Korrekturfaktoren der Gesamtwertung ändert nur der Spielleiter.')}
+  if(JSON.stringify([R.admin||null,R.perm||null])!==PREVA){var oa=JSON.parse(PREVA);R.admin=oa[0]||undefined;R.perm=oa[1]||undefined}
+  var ix=R.olys.findIndex(function(o){return o.id===keepCur});
+  R.cur=ix>=0?ix:Math.min(R.cur,R.olys.length-1);
+  S=R.olys[R.cur]||S;
+  R.olys.forEach(function(o){if(typeof o==='object'){var k=S;fix(o);S=k}});
+  S=R.olys[R.cur];
+  snap();
+  if(msgs.length){toast(msgs[0]);setTimeout(function(){render()},0)}
+}
+function allPlayers(){
+  var seen={},out=[];
+  R.olys.forEach(function(o){(o.names||[]).forEach(function(n,k){var key=pkey(n);if(!key||seen[key])return;if(o.guest&&o.guest[k])return;seen[key]=1;out.push(n.trim())})});
+  if(R.admin&&R.admin.name&&!seen[pkey(R.admin.name)])out.unshift(R.admin.name);
+  return out;
+}
+function statusText(o){
+  var t=o.closed?('🔒 Abgeschlossen'+(o.closedBy?' von '+o.closedBy:'')+(o.closedAt?' am '+new Date(o.closedAt).toLocaleDateString('de-DE'):'')):'✏️ Offen';
+  if(o.owner)t+=' · Ersteller: '+o.owner;
+  return t;
+}
+function closeOly(o){o.closed=true;o.closedBy=meName()||(R.admin&&R.admin.name)||'';o.closedAt=Date.now();save();render()}
+function reopenOly(o){o.closed=false;delete o.closedAt;delete o.closedBy;save();render()}
+function renderRole(){
+  var rb=$('rolebar');if(!rb)return;rb.innerHTML='';
+  var line=el('div');line.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px;font-size:.85rem';
+  var who=!rightsOn()?'🔓 Rechte nicht eingerichtet':(isAdmin()?'👤 '+(meName()||R.admin.name)+' · Spielleiter':(meName()?'👤 '+meName():'👁 Zuschauer (nur ansehen)'));
+  var cb=el('button','',who);cb.style.cssText='border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 12px;font-size:.82rem';cb.onclick=mIdent;line.appendChild(cb);
+  if(isAdmin()||!rightsOn()){var rb2=el('button','','⚙ Rechte');rb2.style.cssText=cb.style.cssText;rb2.onclick=rightsOn()?mRights:mIdent;line.appendChild(rb2)}
+  rb.appendChild(line);
+  var ro=false;
+  if(!R.all&&S){
+    if(rightsOn()){
+      var st=el('div','',statusText(S));st.style.cssText='font-size:.85rem;margin:0 0 6px;padding:7px 10px;border-radius:8px;background:'+(S.closed?'#fdecea':'#e8f3ec')+';display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+      if(!S.closed&&canClose(S)){var bc=el('button','','Olympiade abschließen');bc.style.cssText='margin-left:auto;border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:5px 10px;font-size:.82rem';bc.onclick=function(){if(confirm('„'+(S.oname||'Olympiade')+'“ abschließen? Danach kann sie nur noch der Spielleiter ändern.'))closeOly(S)};st.appendChild(bc)}
+      if(S.closed&&isAdmin()){var bo=el('button','','Wieder öffnen');bo.style.cssText='margin-left:auto;border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:5px 10px;font-size:.82rem';bo.onclick=function(){reopenOly(S)};st.appendChild(bo)}
+      rb.appendChild(st);
+      ro=!canEdit(S);
+      if(ro){var hn=el('div','hint','Du kannst diese Olympiade ansehen, aber nicht ändern.'+(S.closed?' Nur der Spielleiter oder ein zugewiesener Bearbeiter darf sie ändern.':''));rb.appendChild(hn)}
+    }
+  }
+  var dis=function(x){x.disabled=ro};
+  ['oname','odate','ocount','odel','ofoto'].forEach(function(id){var x=$(id);if(x)x.disabled=ro});
+  document.querySelectorAll('#view input,#view select,#view textarea').forEach(function(x){
+    if(R.all||ro){ if(R.all){ if(!isAdmin()&&rightsOn()&&x.type==='checkbox')x.disabled=true } else x.disabled=true }
+  });
+  var nb=$('onew');if(nb)nb.disabled=!canCreate();
+  var ld=$('oload');if(ld)ld.disabled=rightsOn()&&!isAdmin();
+}
+function mIdent(){
+  var m=modal('<h2>Wer bist du?</h2>');var box=m.querySelector('.box');var anchor=box.lastElementChild;
+  var c=el('div');
+  c.appendChild(el('p','muted small','Dein Name bestimmt, was du in dieser App darf (nur auf diesem Gerät gespeichert).'));
+  var sel=el('select');sel.style.cssText='width:100%;padding:10px;font-size:1rem;margin-bottom:8px';
+  var o0=el('option','','Zuschauer (nur ansehen)');o0.value='';sel.appendChild(o0);
+  allPlayers().forEach(function(n){var op=el('option','',n);op.value=n;sel.appendChild(op)});
+  sel.value=meName();c.appendChild(sel);
+  var bs=el('button','btn','Übernehmen');bs.onclick=function(){ME.name=sel.value;if(!isAdmin()||pkey(sel.value)!==pkey(R.admin&&R.admin.name)){}saveMe();m.remove();render()};c.appendChild(bs);
+  var hr=el('hr');hr.style.cssText='margin:16px 0;border:0;border-top:1px solid var(--bd)';c.appendChild(hr);
+  c.appendChild(el('h3','','Spielleiter'));
+  if(!rightsOn()){
+    c.appendChild(el('p','muted small','Noch nicht eingerichtet: Alle dürfen alles. Mit einer PIN richtest du dich als Spielleiter ein, danach gelten die Rechte: Jeder Spieler kann Olympiaden anlegen und abschließen, abgeschlossene sind gesperrt.'));
+    var ns=el('select');ns.style.cssText='width:100%;padding:10px;font-size:1rem;margin-bottom:8px';allPlayers().forEach(function(n){var op=el('option','',n);op.value=n;ns.appendChild(op)});
+    var gi=allPlayers().findIndex(function(n){return pkey(n)==='christoph'});if(gi>=0)ns.selectedIndex=gi;
+    c.appendChild(el('div','small','Wer ist Spielleiter?'));c.appendChild(ns);
+    var pin=el('input');pin.type='password';pin.placeholder='PIN festlegen (mind. 4 Zeichen)';pin.style.cssText='width:100%;padding:10px;font-size:1rem;margin-bottom:8px';c.appendChild(pin);
+    var bn=el('button','btn','Spielleiter einrichten');bn.onclick=function(){
+      if(pin.value.length<4){toast('Die PIN braucht mindestens 4 Zeichen.');return}
+      var salt=newId();R.admin={name:ns.value,salt:salt,hash:hashPin(pin.value,salt)};
+      ME.name=ns.value;ME.ah=R.admin.hash;saveMe();BOOT=false;
+      R.updated=Date.now();try{localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}
+      snap();if(typeof ghSched==='function')ghSched();m.remove();render();toast('Spielleiter eingerichtet: '+ns.value);
+    };c.appendChild(bn);
+  }else if(isAdmin()){
+    c.appendChild(el('p','small','Du bist als Spielleiter angemeldet und hast alle Rechte.'));
+    var bo=el('button','btn','Als Spielleiter abmelden');bo.onclick=function(){delete ME.ah;saveMe();m.remove();render()};c.appendChild(bo);
+  }else{
+    var p2=el('input');p2.type='password';p2.placeholder='Spielleiter-PIN';p2.style.cssText='width:100%;padding:10px;font-size:1rem;margin-bottom:8px';c.appendChild(p2);
+    var bl=el('button','btn','Als Spielleiter anmelden');bl.onclick=function(){
+      if(hashPin(p2.value,R.admin.salt)===R.admin.hash){ME.ah=R.admin.hash;ME.name=R.admin.name;saveMe();m.remove();render();toast('Angemeldet als Spielleiter')}
+      else toast('Falsche PIN.');
+    };c.appendChild(bl);
+  }
+  box.insertBefore(c,anchor);
+}
+function mRights(){
+  var m=modal('<h2>⚙ Rechteverwaltung</h2>');var box=m.querySelector('.box');var anchor=box.lastElementChild;
+  var c=el('div');
+  c.appendChild(el('p','muted small','Spielleiter: '+R.admin.name+'. Du hast immer alle Rechte. Hinweis: Das ist eine Vereinbarung innerhalb der App, kein technischer Schutz gegen jemanden, der direkt in die Datei auf GitHub schreibt.'));
+  c.appendChild(el('h3','','Rechte je Spieler'));
+  var tb=el('table','rk'),h=el('tr');['Spieler','Anlegen','Abschließen','Fremde bearbeiten'].forEach(function(t){h.appendChild(el('th','',t))});tb.appendChild(h);
+  allPlayers().forEach(function(n){
+    var tr=el('tr');tr.appendChild(el('td','nm',n));
+    if(pkey(n)===pkey(R.admin.name)){var tdx=el('td','','alle Rechte');tdx.colSpan=3;tr.appendChild(tdx);tb.appendChild(tr);return}
+    ['create','close','editOthers'].forEach(function(k){
+      var td=el('td'),cb=el('input');cb.type='checkbox';cb.checked=permOf(n)[k];cb.style.cssText='width:22px;height:22px';
+      cb.onchange=function(){R.perm=R.perm||{};var e=R.perm[pkey(n)]||(R.perm[pkey(n)]={});e[k]=cb.checked;save()};
+      td.appendChild(cb);tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  c.appendChild(tb);
+  c.appendChild(el('p','muted small','Anlegen: neue Olympiaden erstellen. Abschließen: offene Olympiaden abschließen. Fremde bearbeiten: offene Olympiaden anderer ändern (eigene Olympiaden kann jeder ändern, solange sie offen sind).'));
+  c.appendChild(el('h3','','Olympiaden'));
+  R.olys.forEach(function(o){
+    var box2=el('div');box2.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin:6px 0';
+    var t=el('div','',(o.oname||'Olympiade'));t.style.fontWeight='700';box2.appendChild(t);
+    box2.appendChild(el('div','small muted',statusText(o)));
+    var eb=el('div','small','Bearbeiter (auch wenn abgeschlossen): ');eb.style.marginTop='4px';
+    allPlayers().forEach(function(n){
+      if(pkey(n)===pkey(R.admin.name))return;
+      var lb=el('label');lb.style.cssText='display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0';
+      var cb=el('input');cb.type='checkbox';cb.checked=inList(o.editors,n);cb.style.cssText='width:18px;height:18px';
+      cb.onchange=function(){o.editors=(o.editors||[]).filter(function(x){return pkey(x)!==pkey(n)});if(cb.checked)o.editors.push(n);save()};
+      lb.appendChild(cb);lb.appendChild(el('span','',n));eb.appendChild(lb);
+    });
+    box2.appendChild(eb);
+    var bt=el('button','btn',o.closed?'Wieder öffnen':'Abschließen');bt.style.cssText='margin-top:6px;font-size:.82rem;padding:5px 10px';
+    bt.onclick=function(){if(o.closed)reopenOly(o);else{o.closed=true;o.closedBy=R.admin.name;o.closedAt=Date.now();save();render()}m.remove();mRights()};
+    box2.appendChild(bt);c.appendChild(box2);
+  });
+  var ba=el('button','btn','Alle offenen Olympiaden abschließen');ba.style.cssText='margin-top:8px';
+  ba.onclick=function(){if(!confirm('Alle offenen Olympiaden abschließen?'))return;R.olys.forEach(function(o){if(!o.closed){o.closed=true;o.closedBy=R.admin.name;o.closedAt=Date.now()}});save();render();m.remove();mRights()};
+  c.appendChild(ba);
+  var bp=el('button','btn','PIN ändern');bp.style.cssText='margin:8px 0 0 8px';
+  bp.onclick=function(){var np=prompt('Neue Spielleiter-PIN (mind. 4 Zeichen):');if(!np||np.length<4)return;var salt=newId();R.admin.salt=salt;R.admin.hash=hashPin(np,salt);ME.ah=R.admin.hash;saveMe();save();toast('PIN geändert (andere Geräte müssen sich neu anmelden).')};
+  c.appendChild(bp);
+  box.insertBefore(c,anchor);
+}
+
 loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=22;
+var APP_VERSION=23;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [23,'30.12.2026','Rechteverwaltung: Spielleiter mit PIN, jeder Spieler kann neue Olympiaden anlegen und gestalten und sie abschließen. Abgeschlossene Olympiaden sind gesperrt und nur vom Spielleiter änderbar oder über zugewiesene Bearbeiter. Der Spielleiter verwaltet Rechte je Spieler und je Olympiade (⚙ Rechte). Ohne Einrichtung bleibt alles wie bisher'],
  [22,'29.12.2026','Die Aufstellungen zu den Korrekturfaktoren (Ausgleichspunkte je Olympiade, Nicht besuchte Olympiaden) sind jetzt zuklappbar und standardmäßig eingeklappt, damit die Gesamtübersicht übersichtlich bleibt'],
  [21,'29.12.2026','Siegerbild der Gesamtwertung: In der Tabelle unten steht bei jeder Wertungsart eine Spalte „Olymp.“ mit der Zahl der Olympiaden, an denen der Spieler teilgenommen hat, von allen Olympiaden (zum Beispiel 3/10)'],
  [20,'29.12.2026','Korrekturfaktor 2 und 3: Die Schalter in jeder Olympiade zeigen jetzt den tatsächlich wirksamen Zustand und lassen sich einzeln gegen die Voreinstellung der Gesamtwertung umstellen (an oder aus nur für diese Olympiade)'],
