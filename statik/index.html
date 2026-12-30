@@ -190,6 +190,9 @@ table.lwtab tr.lwp td{background:#f8f3fd}.lwch{min-width:190px}.lwch small{displ
 @media (max-width:900px){.lwt-r{grid-template-columns:1fr 1fr;row-gap:2px}.lwt-hd{display:none}.lwt-w{grid-column:1/-1;white-space:normal}}
 .lwc small{display:inline;font-size:11px;color:var(--muted)}.lwqi>small{white-space:nowrap;min-width:58px}.lwt-f .lwtag{font-size:11px}
 #lwBody .lwc small,#lwBody .lwqr>small,#lwBody .lwqi>small{display:inline!important}#lwBody .lwqr>small{min-width:22px}
+.sp-h{font-size:13.5px;margin:14px 0 6px}.sp-h small{font-weight:400;color:var(--muted);font-size:12px}
+.sp-imgs{display:grid;gap:8px}.sp-img{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:5px;padding:6px}.sp-img img{width:150px;height:96px;object-fit:contain;background:#fff;border:1px solid var(--line2,#e5e9ee);flex:none}
+.sp-ic{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}.sp-ic input{width:100%}.sp-ic span{display:flex;gap:4px}.sp-add{margin-top:6px}.sp-add label{cursor:pointer}
 .lwlog{margin-top:10px;font-size:12px}.lwlog div{padding:2px 0;border-bottom:1px solid var(--line2)}.lwlog .bad{color:#b3261e}.lwlog .m{font-family:var(--f-num,monospace);color:var(--muted)}
 .tb-in .verbtn{font:500 12px inherit;color:var(--title-ink);background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:3px 9px;cursor:pointer}.tb-in .verbtn:hover{background:rgba(255,255,255,.12)}
 @media (max-width:640px){.tb-in .verbtn{margin-left:auto}}
@@ -499,6 +502,7 @@ function extractNames(obj,tool){const res={};if(!tool)return res;
   if(!res.position&&typeof obj.titel==='string'&&obj.titel.trim())res.position=obj.titel.trim();
   return res}
 function detectTool(name,obj){
+  if(obj&&typeof obj==='object'&&obj.format==='sonderposition')return SONDER;
   const nm=String(name||'').toLowerCase(),m=nm.match(/\.([a-z0-9_-]+)\.json$/)||nm.match(/\.([a-z0-9_-]+)$/);
   if(m&&m[1]!=='json'){const t=tools.find(t=>String(t.ext).toLowerCase()===m[1]);if(t)return t}
   const cands=[obj,obj&&obj.daten,obj&&obj.P].filter(o=>o&&typeof o==='object');
@@ -509,7 +513,7 @@ function detectTool(name,obj){
 // Programmdateien mit Hülle (z. B. DLT v5: {app, daten, auflager}) auf die reinen Eingabedaten zurückführen
 function unwrapData(obj){if(obj&&typeof obj==='object'&&/^FK-Fundament/.test(obj.format||'')&&obj.P&&typeof obj.P==='object')return Object.assign({format:obj.format},obj.P);
   if(obj&&typeof obj==='object'&&obj.daten&&typeof obj.daten==='object'&&!Array.isArray(obj.daten)){const d=Object.assign({},obj.daten);if(obj.auflager)d.auflager=obj.auflager;return d}return obj}
-const toolById=id=>tools.find(t=>t.id===id)||null;
+const toolById=id=>id==='sonder'?SONDER:(tools.find(t=>t.id===id)||null);
 function badge(id,big){const t=toolById(id);return t?`<span class="badge${big?' big':''}" style="--h:${hueOf(t.id)}" title="${esc(t.name)}">${esc(t.kurz)}</span>`:`<span class="badge unk${big?' big':''}" title="Unbekanntes Programm">?</span>`}
 
 /* ================= Browser-Datenbank ================= */
@@ -747,7 +751,7 @@ function renderRibbon(){const ok=!!store,p=cur(),pos=curPos(),fo=selFolder!=='*'
     case 'proj':h=rgroup('Projekt',[rb('newProj','i-proj','Neues Projekt',ok),rb('renProj','i-pen','Um&shy;benennen',!!p),rb('propProj','i-info','Eigen&shy;schaften',!!p),rb('dupProj','i-copy','Dupli&shy;zieren',!!p),rb('delProj','i-del','Löschen',!!p)])
       +rgroup('Datei',[rb('expProj','i-exp','Exportieren',!!p,'Projekt mit allen Positionen als Datei speichern'),rb('impProj','i-in','Importieren',ok,'Projekt- oder Sicherungsdatei einlesen')])
       +rgroup('Statik',[rb('docEdit','i-book','Statik&shy;dokument',!!p,'Positionen mit Deckblatt, Inhaltsverzeichnis, Kopf- und Fußzeile zu einer Statik als PDF zusammenstellen')]);break;
-    case 'pos':h=rgroup('Position',[rb('newPos','i-doc-plus','Neue Position',!!p),rb('openPos','i-open','Öffnen',!!pos),rb('readPos','i-sync','Einlesen',!!pos,'Gespeicherte Datei aus dem Programm in diese Position einlesen'),rb('delPos','i-del','Löschen',!!pos),rb('renPos','i-pen','Um&shy;benennen',!!pos),rb('propPos','i-info','Eigen&shy;schaften',!!pos),rb('dupPos','i-copy','Dupli&shy;zieren',!!pos),rb('movePos','i-move','Ver&shy;schieben',!!pos&&projects.length>1)])
+    case 'pos':h=rgroup('Position',[rb('newPos','i-doc-plus','Neue Position',!!p),rb('newSonder','i-doc-plus','Sonder&shy;position',!!p,'Sonderposition mit Text und Bildern anlegen – gehört zur gewählten Position (z. B. 10.1 zu Pos. 10)'),rb('openPos','i-open','Öffnen',!!pos),rb('readPos','i-sync','Einlesen',!!pos,'Gespeicherte Datei aus dem Programm in diese Position einlesen'),rb('delPos','i-del','Löschen',!!pos),rb('renPos','i-pen','Um&shy;benennen',!!pos),rb('propPos','i-info','Eigen&shy;schaften',!!pos),rb('dupPos','i-copy','Dupli&shy;zieren',!!pos),rb('movePos','i-move','Ver&shy;schieben',!!pos&&projects.length>1)])
       +rgroup('Datei',[rb('expPos','i-exp','Exportieren',!!(pos&&pos.hasData)),rb('impPos','i-in','Importieren',!!p,'Positionsdateien als neue Positionen einlesen')])
       +rgroup('Suche',[rb('findPos','i-search','Suchen',!!p)])
       +rgroup('Statik',[rb('docEdit','i-book','Statik&shy;dokument',!!p,'Positionen mit Deckblatt, Inhaltsverzeichnis, Kopf- und Fußzeile zu einer Statik als PDF zusammenstellen')]);break;
@@ -842,7 +846,7 @@ function projForm(p){return `<div class="fgrid">
   <label class="fld wide"><span>Notiz</span><textarea name="notiz" id="pf_notiz" rows="2" style="min-height:52px;font-family:var(--f-ui)">${esc(p.notiz)}</textarea></label></div>
   <p class="muted">Nur der Projektname ist Pflicht, alles andere kann später ergänzt werden.</p>`}
 function readProjForm(f){return {nr:fval(f,'nr'),name:fval(f,'name'),bauherr:fval(f,'bauherr'),ort:fval(f,'ort'),bearbeiter:fval(f,'bearbeiter'),ordner:fval(f,'ordner')||String(new Date().getFullYear()),notiz:f.elements.notiz.value.trim()}}
-function toolOptions(sel){return tools.map(t=>`<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${esc(t.kurz+' · '+t.name)}</option>`).join('')}
+function toolOptions(sel){return tools.map(t=>`<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${esc(t.kurz+' · '+t.name)}</option>`).join('')+`<option value="sonder"${sel==='sonder'?' selected':''}>SP · Sonderposition (Text und Bilder)</option>`}
 
 function newProjectDlg(){const draft=newProjectObj({nr:nextProjNr(),name:'',bearbeiter:settings.lastBearb||'',ordner:selFolder!=='*'?selFolder:String(new Date().getFullYear())});
   modal({title:'Neues Projekt',wide:true,body:projForm(draft),actions:[{label:'Abbrechen'},{label:'Anlegen',cls:'pri',submit:true,run:async(f,close)=>{
@@ -867,6 +871,7 @@ function newPosDlg(p){if(!tools.length){toast('Bitte zuerst unter »Programme« 
     <p class="muted">Die Position ist zuerst leer. Mit »Öffnen« startest du das Programm, rechnest dort und holst die gespeicherte Datei mit »Einlesen« zurück.</p>`,
    actions:[{label:'Abbrechen'},{label:'Anlegen',cls:'pri',submit:true,run:async(f,close)=>{
      const v={tool:fval(f,'tool'),nr:fval(f,'nr'),name:fval(f,'name'),note:fval(f,'note')};if(!v.name){toast('Bitte einen Namen eintragen.');return}
+     if(v.tool==='sonder'){close();const pos=await addPosition(p,v,{format:'sonderposition',version:1,parent:'',text:'',bilder:[]});selPosId=pos.id;render();await openSonder(p,pos);return}
      settings.lastTool=v.tool;await saveSettings();const pos=await addPosition(p,v,null);selPosId=pos.id;close();render();toast('Position angelegt')}}]})}
 function renPosDlg(p,pos){modal({title:'Position umbenennen',body:`<div class="fgrid">
     <label class="fld"><span>Positionsnummer</span><input name="nr" id="rn_nr" class="mono" value="${esc(pos.nr)}"></label>
@@ -884,7 +889,7 @@ function propPosDlg(p,pos){modal({title:'Positions-Eigenschaften',body:`<div cla
      Object.assign(pos,{nr:fval(f,'nr'),name,tool:fval(f,'tool'),note:fval(f,'note')});pos.modified=now();
      await relabelPosition(p,pos);await persist(p);close();render();toast('Position gespeichert')}}]})}
 
-async function openPos(p,pos){const t=toolById(pos.tool);
+async function openPos(p,pos){if(isSonder(pos)){await openSonder(p,pos);return}const t=toolById(pos.tool);
   if(t&&hasProg(t.id)){await runProgram(t,p,pos);return}
   const link=t&&t.url?`<a class="btn pri" href="${esc(t.url)}" target="_blank" rel="noopener">${icon('i-link')}${esc(t.name)} öffnen</a>`:'';
   if(!pos.hasData){modal({title:posLabel(pos),body:`<p>Diese Position enthält noch keine Daten.</p>
@@ -1054,6 +1059,7 @@ async function act(a){const p=cur(),pos=curPos();
     case 'expProj':if(p)await exportProject(p);break;
     case 'impProj':case 'backupLoad':await loadProjectFiles();break;
     case 'newPos':if(p)newPosDlg(p);break;
+    case 'newSonder':if(p)await newSonder(p,pos&&!isSonder(pos)?pos:null);break;
     case 'openPos':if(pos)await openPos(p,pos);break;
     case 'readPos':if(pos)await readIntoPos(p,pos);break;
     case 'delPos':if(pos)confirmDlg('Position löschen?',`<b>${esc(posLabel(pos))}</b> und ihre Datei werden endgültig gelöscht.`,'Löschen',async()=>{
@@ -1216,6 +1222,7 @@ async function listItems(tp,skip){const items=[];
     try{const d=await readPosData(tp,x);if(d&&typeof d==='object')delete d._vorschau;const t=toolById(x.tool);items.push({id:x.id,pid:tp.id,modified:x.modified,nr:x.nr,name:x.name,tool:x.tool,toolName:t?t.name:'',data:d})}catch(e){console.warn(e)}}
   return items}
 async function fetchReport(p,pos,onStat){
+  if(isSonder(pos)){if(!pos.hasData)return {err:'Position enthält noch keine Daten'};try{return {bytes:[await sonderPdf(p,pos,await readPosData(p,pos))]}}catch(e){console.error(e);return {err:'Sonderposition: '+e.message}}}
   const tool=toolById(pos.tool);if(!tool)return {err:'Programm der Position ist nicht eingetragen'};
   if(!pos.hasData)return {err:'Position enthält noch keine Daten'};
   const rec=await kvGet('prog:'+tool.id);if(!rec||!rec.html)return {err:'Programm ist nicht im Browser gespeichert (Programme verwalten → HTML einlesen)'};
@@ -1284,7 +1291,13 @@ async function buildStatikPdf(p,log,cancel){
     const xx=o.align==='right'?x-w:o.align==='center'?x-w/2:x;pg.drawText(t,{x:xx,y,size,font,color:o.color||ink});return w};
   const plan=[];let kapitel='',kapNo=0;const warn=[];
   // 1) Inhalte sammeln
-  const entries=d.entries.filter(e=>e.on!==false);
+  const entries0=d.entries.filter(e=>e.on!==false),entries=[];
+  { // Sonderpositionen direkt hinter die Position stellen, zu der sie gehören
+    const spar=new Map();for(const x of p.positions)if(isSonder(x)&&x.hasData){try{const dd=await readPosData(p,x);if(dd&&dd.parent)spar.set(x.id,dd.parent)}catch(err){}}
+    const on=new Set(entries0.filter(e=>e.kind==='pos').map(e=>e.posId)),isChild=e=>e.kind==='pos'&&spar.has(e.posId)&&on.has(spar.get(e.posId))&&spar.get(e.posId)!==e.posId;
+    const kids=id=>entries0.filter(e=>isChild(e)&&spar.get(e.posId)===id).sort((a,b)=>natCmp((entryPos(p,a)||{}).nr,(entryPos(p,b)||{}).nr));
+    const seen=new Set(),push=e=>{if(seen.has(e))return;seen.add(e);entries.push(e);if(e.kind==='pos')kids(e.posId).forEach(push)};
+    entries0.forEach(e=>{if(!isChild(e))push(e)});entries0.forEach(e=>{if(!seen.has(e))push(e)})}
   for(const e of entries){if(cancel())throw new Error('abgebrochen');
     if(e.kind==='kap'){kapNo++;kapitel=(tc.kapNr?kapNo+'  ':'')+(e.title||'Kapitel');e._kap=kapitel;if(e.trenn)plan.push({t:'kap',e,kapitel});else plan.push({t:'mark',e,kapitel});continue}
     if(e.kind==='text'){plan.push({t:'text',e,kapitel});continue}
@@ -1294,7 +1307,7 @@ async function buildStatikPdf(p,log,cancel){
     const pos=entryPos(p,e);if(!pos)continue;const label=posLabel(pos),tool=toolById(pos.tool);
     let srcs=[],why='',soft=false;
     if(e.pdf){try{const b=await readBlob(p,e.pdf);srcs=[new Uint8Array(await b.arrayBuffer())];log(`${label}: eigene PDF-Datei`,'ok')}catch(err){why='Zugeordnete PDF-Datei fehlt';}}
-    else{log(`${label}: Bericht wird im Programm ${tool?tool.name:''} erstellt …`);
+    else{log(isSonder(pos)?`${label}: Sonderposition wird gesetzt …`:`${label}: Bericht wird im Programm ${tool?tool.name:''} erstellt …`);
       const r=await posReport(p,pos,s=>log(`   ${s}`,'',true));if(r.bytes){srcs=r.bytes;log(`${label}: Bericht übernommen`,'ok')}else{why=r.err;soft=!!r.soft}}
     let pages=[];
     for(const bytes of srcs){try{const src=await PDFDocument.load(bytes,{ignoreEncryption:true});const n=src.getPageCount();pages.push(...await out.embedPdf(src,[...Array(n).keys()]))}catch(err){why='PDF des Programms nicht lesbar: '+err.message}}
@@ -1774,7 +1787,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_29.html';
+const PV_FILE='Statik-Projektverwaltung_30.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
@@ -2085,6 +2098,7 @@ async function lwOverview(p,pos){const o=document.querySelector('#ov .kv');if(!o
 
 /* ---------- Versionen ---------- */
 const PV_VERSIONS=[
+  [30,'30.12.2026','Sonderpositionen: Positionen mit Text und Bildern (z. B. Bewertung der Glasscheiben), einer anderen Position zuordenbar (z. B. 10.1 zu Pos. 10) und im Statikdokument direkt dahinter; mit Bewertung und optionaler Auslastung für die Nachweisübersicht'],
   [29,'29.12.2026','Statikdokument: neue Seite »Nachweisübersicht« hinter dem Inhaltsverzeichnis – jede Position eine Zeile mit Bauteil, Programm, maßgebendem Nachweis, Lastweg (← von / → an) und Auslastung als Zahl und Balken; Berichte der Programme erhalten die Empfänger der Lastweiterleitung; selbst eingelesene Programme werden durch neuere GitHub-Fassungen ersetzt'],
   [28,'29.12.2026','Beim Öffnen einer Position erfährt das Programm, welche Positionen ihre Lasten übernehmen – für den Abschnitt »Lastweiterleitung« im Ausdruck (zuerst im Rahmen)'],
   [27,'29.12.2026','Lastweiterleitung übersichtlicher: kompakter Lastweg als Liste (wer gibt was an wen, mehrere Lasten zwischen zwei Positionen in einer Zeile), Positionstabelle mit Kästchen ← / → statt langer Texte, nur verknüpfte Positionen, Bild einklappbar'],
@@ -2102,8 +2116,82 @@ const PV_VERSIONS=[
   [15,'','FD-Fundament 9'],[14,'','FD-Fundament 8'],
   [13,'','Gebäudemodell 2-1, Bewehrungsmodul 8, Platte FEM 29, Wandscheibe FEM'],
   [12,'','Versionsnummer im Dateinamen']];
-function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===29?' class="sel"':''}><td class="c"><b>${v}</b>${v===29?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
+function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===30?' class="sel"':''}><td class="c"><b>${v}</b>${v===30?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
 (()=>{const fn=document.getElementById('fileName');if(fn&&!document.getElementById('verBtn')){fn.insertAdjacentHTML('beforebegin','<button type="button" class="verbtn" id="verBtn" title="Versionsgeschichte">Versionen</button>');document.getElementById('verBtn').addEventListener('click',showPvVersions)}})();
+/* ================= Sonderpositionen: Text und Bilder, einer anderen Position zugeordnet ================= */
+const SONDER={id:'sonder',kurz:'SP',name:'Sonderposition',ext:'sonder.json',map:'',builtin:true,virtual:true};
+const isSonder=pos=>!!pos&&pos.tool==='sonder';
+function sonderNextNr(p,par){const base=String(par&&par.nr||'').trim();if(!base)return '';let i=1;while(p.positions.some(x=>String(x.nr)===base+'.'+i))i++;return base+'.'+i}
+async function newSonder(p,par){const pos=await addPosition(p,{tool:'sonder',nr:sonderNextNr(p,par),name:par?'Ergänzung zu '+posLabel(par):'Sonderposition',note:par?'Sonderposition zu '+posLabel(par):''},{format:'sonderposition',version:1,parent:par?par.id:'',text:'',bilder:[]});
+  selPosId=pos.id;render();await openSonder(p,pos)}
+async function sonderThumb(src){try{const im=await toPng(src,420);let b='';for(let i=0;i<im.bytes.length;i+=0x8000)b+=String.fromCharCode.apply(null,im.bytes.subarray(i,i+0x8000));return 'data:image/png;base64,'+btoa(b)}catch(e){return ''}}
+const readAsUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
+async function openSonder(p,pos){let d=null;try{d=await readPosData(p,pos)}catch(e){}
+  d=Object.assign({format:'sonderposition',version:1,parent:'',text:'',bilder:[],ergebnis:''},d||{});if(!Array.isArray(d.bilder))d.bilder=[];
+  const others=p.positions.filter(x=>x!==pos&&!isSonder(x)).sort((a,b)=>natCmp(a.nr,b.nr));
+  const {f,close}=modal({title:'Sonderposition – '+posLabel(pos),wide:'x',body:`<div class="fgrid">
+      <label class="fld"><span>Positionsnummer</span><input name="nr" class="mono" value="${esc(pos.nr)}" placeholder="z. B. 10.1"></label>
+      <label class="fld"><span>Bezeichnung *</span><input name="name" value="${esc(pos.name)}"></label>
+      <label class="fld wide"><span>gehört zu Position – steht im Statikdokument direkt dahinter</span><select name="parent" id="sp_par"><option value="">– keine, eigene Stelle im Statikdokument –</option>${others.map(x=>`<option value="${esc(x.id)}"${x.id===d.parent?' selected':''}>${esc(posLabel(x))}</option>`).join('')}</select></label>
+      <label class="fld wide"><span>Text – Zeile mit »# « = Überschrift, »- « = Aufzählung, »[Bild 2]« = Bild an dieser Stelle, Leerzeile = neuer Absatz</span><textarea name="text" id="sp_text" rows="14" style="font-family:var(--f-ui);min-height:220px">${esc(d.text)}</textarea></label></div>
+    <h3 class="sp-h">Bilder <small>(nicht im Text genannte Bilder kommen hinter den Text)</small></h3><div id="spImgs" class="sp-imgs"></div>
+    <div class="sp-add"><label class="btn sm">${icon('i-doc-plus')}Bilder hinzufügen<input type="file" id="sp_file" accept="image/*" multiple hidden></label></div>
+    <h3 class="sp-h">Bewertung <small>(erscheint am Ende der Position und in der Nachweisübersicht)</small></h3>
+    <div class="fgrid"><label class="fld wide"><span>Ergebnis</span><textarea name="ergebnis" rows="3" style="font-family:var(--f-ui);min-height:60px">${esc(d.ergebnis)}</textarea></label>
+      <label class="fld"><span>Auslastung η (leer = keine)</span><input name="eta" inputmode="decimal" value="${d._eta!=null&&d._eta!==''?esc(String(d._eta).replace('.',',')):''}"></label>
+      <label class="fld"><span>maßgebender Nachweis</span><input name="etaText" value="${esc(d._etaText||'')}"></label></div>`,
+    actions:[{label:'Abbrechen'},{label:'Speichern',cls:'pri',submit:true,run:async(f2,close2)=>{
+      const name=fval(f,'name');if(!name){toast('Bitte eine Bezeichnung eintragen.');return}
+      d.parent=fval(f,'parent');d.text=f.elements.text.value;d.ergebnis=f.elements.ergebnis.value.trim();
+      const e=parseFloat(fval(f,'eta').replace(',','.'));if(isFinite(e))d._eta=e;else delete d._eta;const et=fval(f,'etaText');if(et)d._etaText=et;else delete d._etaText;
+      d._vorschau=d.bilder.length?await sonderThumb(d.bilder[0].src):'';if(!d._vorschau)delete d._vorschau;
+      const par=p.positions.find(x=>x.id===d.parent);
+      const nr=fval(f,'nr'),ren=nr!==pos.nr||name!==pos.name;pos.nr=nr;pos.name=name;if(par&&(!pos.note||/^Sonderposition zu /.test(pos.note)))pos.note='Sonderposition zu '+posLabel(par);
+      if(ren)await relabelPosition(p,pos);await writePosData(p,pos,d);repCache.clear();
+      if(par){try{const dd=syncEntries(p),L=dd.entries,i=L.findIndex(e=>e.kind==='pos'&&e.posId===pos.id);if(i>=0){const [e]=L.splice(i,1);const j=L.findIndex(x=>x.kind==='pos'&&x.posId===par.id);L.splice(j>=0?j+1:i,0,e)}}catch(err){console.warn(err)}}
+      await persist(p);close2();render();toast('Sonderposition gespeichert')}}]});
+  const box=f.querySelector('#spImgs');
+  const draw=()=>{box.innerHTML=d.bilder.length?d.bilder.map((b,i)=>`<div class="sp-img"><img src="${esc(b.src)}" alt="Bild ${i+1}"><div class="sp-ic"><b>Bild ${i+1}</b>
+      <input data-cap="${i}" value="${esc(b.cap||'')}" placeholder="Bildunterschrift" aria-label="Bildunterschrift Bild ${i+1}">
+      <span><button type="button" class="btn sm" data-up="${i}" ${i?'':'disabled'} aria-label="nach oben">↑</button><button type="button" class="btn sm" data-dn="${i}" ${i<d.bilder.length-1?'':'disabled'} aria-label="nach unten">↓</button><button type="button" class="btn sm" data-rm="${i}">Entfernen</button></span></div></div>`).join(''):'<p class="muted">Noch keine Bilder.</p>';
+    box.querySelectorAll('[data-cap]').forEach(c=>c.addEventListener('input',()=>{d.bilder[+c.dataset.cap].cap=c.value}));
+    box.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.up;[d.bilder[i-1],d.bilder[i]]=[d.bilder[i],d.bilder[i-1]];draw()}));
+    box.querySelectorAll('[data-dn]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.dn;[d.bilder[i+1],d.bilder[i]]=[d.bilder[i],d.bilder[i+1]];draw()}));
+    box.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{d.bilder.splice(+b.dataset.rm,1);draw()}))};
+  f.querySelector('#sp_file').addEventListener('change',async ev=>{for(const fl of ev.target.files){try{d.bilder.push({src:await readAsUrl(fl),cap:fl.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' '),name:fl.name})}catch(err){toast('Bild nicht lesbar: '+fl.name)}}ev.target.value='';draw()});
+  draw()}
+// Bericht der Sonderposition als PDF (A4): Titel, Text mit Bildern, Bewertung
+async function sonderPdf(p,pos,d){const {PDFDocument,StandardFonts,rgb}=PDFLib;const doc=await PDFDocument.create();
+  const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold),FI=await doc.embedFont(StandardFonts.HelveticaOblique);
+  const W=595.28,H=841.89,M=51,TW=W-2*M,ink=rgb(.1,.12,.15),mut=rgb(.38,.42,.48),acc=rgb(.16,.35,.59),line=rgb(.75,.78,.82);let pg=null,y=0;
+  const newPage=()=>{pg=doc.addPage([W,H]);y=H-M};const need=h=>{if(y-h<M)newPage()};
+  const para=(txt,o={})=>{const size=o.size||9.5,lead=o.lead||size*1.38,font=o.font||F,x=M+(o.ind||0);for(const ln of wrapText(font,size,txt,TW-(o.ind||0))){need(lead);pg.drawText(ln,{x,y:y-size,size,font,color:o.color||ink});y-=lead}};
+  const imgs=[];for(const b of d.bilder||[]){try{const im=await toPng(b.src,2400);imgs.push({img:await doc.embedPng(im.bytes),w:im.w,h:im.h,cap:b.cap||''})}catch(e){imgs.push(null)}}
+  const used=new Set();
+  const drawImg=i=>{const b=imgs[i];if(!b)return;used.add(i);let w=TW,h=b.h*TW/b.w;const maxH=(H-2*M)*0.62;if(h>maxH){h=maxH;w=b.w*h/b.h}
+    if(y-h-22<M&&y<H-M-5)newPage();y-=4;pg.drawImage(b.img,{x:M+(TW-w)/2,y:y-h,width:w,height:h});pg.drawRectangle({x:M+(TW-w)/2,y:y-h,width:w,height:h,borderColor:line,borderWidth:.5});y-=h+4;
+    const cap='Bild '+(i+1)+(b.cap?': '+b.cap:'');for(const ln of wrapText(FI,8.5,cap,TW)){need(11);pg.drawText(ln,{x:M,y:y-8.5,size:8.5,font:FI,color:mut});y-=11}y-=8};
+  newPage();
+  const par=p.positions.find(x=>x.id===d.parent);
+  pg.drawText(fitText(FB,15,posLabel(pos),TW),{x:M,y:y-15,size:15,font:FB,color:acc});y-=21;
+  pg.drawText(fitText(F,9.5,par?'Sonderposition zu '+posLabel(par):'Sonderposition',TW),{x:M,y:y-9.5,size:9.5,font:F,color:mut});y-=16;
+  pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.8,color:acc});y-=12;
+  let blank=false;
+  const lines=String(d.text||'').split(/\r?\n/);
+  const imgH=i=>{const b=imgs[i];if(!b)return 0;let h=b.h*TW/b.w;return Math.min(h,(H-2*M)*0.62)+30};
+  for(let li=0;li<lines.length;li++){const ln=lines[li].trimEnd();
+    const im=ln.trim().match(/^\[\s*Bild\s+(\d+)\s*\]$/i);if(im){drawImg(+im[1]-1);continue}
+    if(!ln.trim()){if(!blank)y-=5;blank=true;continue}blank=false;
+    if(/^#\s+/.test(ln)){y-=5;const nx=(lines.slice(li+1).find(x=>x.trim())||'').trim().match(/^\[\s*Bild\s+(\d+)\s*\]$/i);need(30+(nx?imgH(+nx[1]-1):0));para(ln.replace(/^#\s+/,''),{font:FB,size:11.5,color:acc});y-=2;continue}
+    if(/^[-•]\s+/.test(ln)){const t=ln.replace(/^[-•]\s+/,'');need(13);pg.drawText('•',{x:M+3,y:y-9.5,size:9.5,font:F,color:acc});para(t,{ind:13});continue}
+    para(ln)}
+  imgs.forEach((b,i)=>{if(b&&!used.has(i))drawImg(i)});
+  if(d.ergebnis||d._eta!=null){const L=wrapText(F,9.5,d.ergebnis||'',TW-20),eh=(L.length?L.length*13:0)+(d._eta!=null?16:0)+28;y-=6;need(eh);
+    pg.drawRectangle({x:M,y:y-eh,width:TW,height:eh,color:rgb(.95,.96,.98),borderColor:acc,borderWidth:.8});let yy=y-16;
+    pg.drawText('Bewertung',{x:M+10,y:yy,size:10.5,font:FB,color:acc});yy-=15;for(const l of L){pg.drawText(l,{x:M+10,y:yy,size:9.5,font:F,color:ink});yy-=13}
+    if(d._eta!=null&&isFinite(+d._eta)){const e=+d._eta;pg.drawText(wa('Auslastung: '+nf(e,2)+(d._etaText?' – '+d._etaText:'')),{x:M+10,y:yy,size:9.5,font:FB,color:e>1?rgb(.72,.15,.12):ink})}
+    y-=eh}
+  return await doc.save()}
 
 /* ================= Programme von GitHub ================= */
 const PROG_REMOTE=(()=>{const abs='https://christophwelte69-coder.github.io/christoph-clsude.github.io/statik/programme/';
