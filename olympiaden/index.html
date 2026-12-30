@@ -350,14 +350,48 @@ function bonuses(s,hi,cfg){
 }
 var RM=null;
 function pCount(k){var n=0;S.games.forEach(function(g){if(g.r[k]&&g.r[k].some(function(x){return x!==''}))n++});return n}
+function dropPlayer(o,idx){
+  o.names.splice(idx,1);
+  if(o.guest)o.guest.splice(idx,1);
+  o.games.forEach(function(g){g.r.splice(idx,1)});
+}
 function removePlayer(k){
-  if(S.names.length<=2){RM={k:-1,msg:'Mindestens 2 Spieler bleiben.'};render();return}
-  var n=pCount(k);
-  if(n>0&&!(RM&&RM.k===k&&RM.ok)){RM={k:k,ok:true,msg:nm(k)+' hat Punkte in '+n+' Spiel(en). Nochmal auf Entfernen tippen, um alles von '+nm(k)+' endgültig zu löschen.'};render();return}
-  S.names.splice(k,1);
-  if(S.guest)S.guest.splice(k,1);
-  S.games.forEach(function(g){g.r.splice(k,1)});
-  RM=null;save();render();
+  var name=nm(k),n=pCount(k),g=(typeof S.active==='number')?S.games[S.active]:null;
+  var m=modal('<h2>'+name.replace(/</g,'&lt;')+' entfernen?</h2><p class="small muted" style="margin-top:0">'+name.replace(/</g,'&lt;')+' hat Punkte in '+n+' Spiel(en) dieser Olympiade. Wo soll '+name.replace(/</g,'&lt;')+' entfernt werden?</p>');
+  var box=m.querySelector('.box'),anchor=box.lastElementChild,c=el('div');
+  function opt(t,sub,fn,dis){
+    var b=el('button','btn',t);b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px';
+    if(sub){var d=el('div','small',sub);d.style.cssText='font-weight:400;opacity:.85';b.appendChild(d)}
+    b.disabled=!!dis;
+    b.onclick=function(){m.remove();fn()};
+    c.appendChild(b);
+  }
+  function backup(w){if(typeof snapStore==='function')snapStore('Vor dem Entfernen von '+name+' ('+w+')',true)}
+  opt('Nur in diesem Spiel',g?('Nur die Punkte von '+name+' im Spiel „'+(g.name||'Spiel')+'“ werden gelöscht, '+name+' bleibt in der Olympiade'):'Nur möglich, wenn ein einzelnes Spiel geöffnet ist (nicht in der Zusammenfassung)',function(){
+    backup((S.oname||'Olympiade')+', nur '+(g.name||'Spiel'));
+    g.r[k]=g.r[k].map(function(){return ''});
+    RM=null;save();render();toast('Punkte von '+name+' im Spiel „'+(g.name||'Spiel')+'“ gelöscht.');
+  },!g);
+  opt('In dieser Olympiade','„'+(S.oname||'Olympiade')+'“: '+name+' und alle seine Punkte in allen Spielen dieser Olympiade',function(){
+    if(S.names.length<=2){toast('Mindestens 2 Spieler müssen bleiben.');return}
+    backup(S.oname||'Olympiade');
+    dropPlayer(S,k);RM=null;save();render();toast(name+' aus „'+(S.oname||'Olympiade')+'“ entfernt.');
+  },S.names.length<=2);
+  var cnt=R.olys.filter(function(o){return o.names.some(function(x){return pkey(x)===pkey(name)})}).length;
+  opt('In allen Olympiaden',name+' wird in allen '+cnt+' Olympiaden gelöscht, in denen '+name+' vorkommt (nur dort, wo du ändern darfst und mindestens 2 Spieler bleiben)',function(){
+    if(!confirm(name+' wirklich in allen Olympiaden mit allen Punkten löschen?'))return;
+    backup('alle Olympiaden');
+    var done=0,keep=S;
+    R.olys.forEach(function(o){
+      var i=o.names.findIndex(function(x){return pkey(x)===pkey(name)});
+      if(i<0||o.names.length<=2||!canEdit(o))return;
+      dropPlayer(o,i);done++;
+    });
+    S=keep;if(S.names.length<1)S=R.olys[R.cur];
+    RM=null;save();render();toast(name+' in '+done+' Olympiade(n) entfernt.');
+  });
+  var ab=el('p','small muted','Alles lässt sich über „↩ Wiederherstellen“ aus der automatischen Sicherung zurückholen.');c.appendChild(ab);
+  box.insertBefore(c,anchor);
 }
 function rmBtn(k){
   var b=el('button','','Entfernen');
@@ -1739,6 +1773,7 @@ function loadAll(){
   R.olys.forEach(function(o){if(!o.id)o.id=newId()});
   save();BOOT=false;
   if(typeof snap==='function')snap();
+  if(typeof snapStore==='function')snapStore('Start der App',false);
 }
 function setOly(i){R.all=false;R.cur=i;S=R.olys[i];save();render()}
 function newOly(){
@@ -1889,6 +1924,7 @@ function renderRole(){
   var who=!rightsOn()?'🔓 Rechte nicht eingerichtet':(isAdmin()?'👤 '+(meName()||R.admin.name)+' · Spielleiter':(meName()?'👤 '+meName():'👁 Zuschauer (nur ansehen)'));
   var cb=el('button','',who);cb.style.cssText='border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:5px 12px;font-size:.82rem';cb.onclick=mIdent;line.appendChild(cb);
   if(isAdmin()||!rightsOn()){var rb2=el('button','','⚙ Rechte');rb2.style.cssText=cb.style.cssText;rb2.onclick=rightsOn()?mRights:mIdent;line.appendChild(rb2)}
+  var rsb=el('button','','↩ Wiederherstellen');rsb.style.cssText=cb.style.cssText;rsb.onclick=mRestore;line.appendChild(rsb);
   rb.appendChild(line);
   var ro=false;
   if(!R.all&&S){
@@ -1990,13 +2026,131 @@ function mRights(){
   box.insertBefore(c,anchor);
 }
 
+/* ===== Wiederherstellen aus Sicherung ===== */
+var SNK='kartenspiele-snaps';
+function snapStore(label,force){
+  try{
+    var a=JSON.parse(localStorage.getItem(SNK)||'[]'),last=a[a.length-1];
+    if(!force&&last&&Date.now()-last.t<6*3600*1000)return;
+    a.push({t:Date.now(),label:label,data:JSON.stringify(R)});
+    while(a.length>6)a.shift();
+    try{localStorage.setItem(SNK,JSON.stringify(a))}catch(e){while(a.length>1){a.shift();try{localStorage.setItem(SNK,JSON.stringify(a));break}catch(e2){}}}
+  }catch(e){}
+}
+function cntCells(o,k){var n=0;(o.games||[]).forEach(function(g){var r=(g.r||[])[k]||[];r.forEach(function(c){if(String(c==null?'':c).trim()!=='')n++})});return n}
+function findBackupOly(Rb,o){
+  return Rb.olys.find(function(x){return x.id&&o.id&&x.id===o.id})||Rb.olys.find(function(x){return (x.oname||'').trim()===(o.oname||'').trim()});
+}
+function restoreCands(Rb){
+  var out=[],list=R.olys.slice();
+  list.sort(function(a,b){return (b===S)-(a===S)});
+  list.forEach(function(o){
+    var bo=findBackupOly(Rb,o);if(!bo||!Array.isArray(bo.names))return;
+    bo.names.forEach(function(n,kb){
+      var k=o.names.findIndex(function(x){return pkey(x)===pkey(n)}),nb=cntCells(bo,kb);
+      if(k<0)out.push({o:o,bo:bo,kb:kb,name:n,nb:nb,nc:0,missing:true});
+      else{var nc=cntCells(o,k);if(nb>nc)out.push({o:o,bo:bo,kb:kb,name:n,nb:nb,nc:nc,missing:false})}
+    });
+  });
+  return out;
+}
+function restorePlayer(c){
+  var o=c.o,bo=c.bo,kb=c.kb,keep=S;S=o;
+  var k=o.names.findIndex(function(x){return pkey(x)===pkey(c.name)}),used={};
+  var pos=Math.min(kb,o.names.length);
+  if(k<0){o.names.splice(pos,0,bo.names[kb]);if(!Array.isArray(o.guest))o.guest=o.names.map(function(){return false});o.guest.splice(pos,0,!!(bo.guest&&bo.guest[kb]));k=pos;o.games.forEach(function(g){g.r.splice(pos,0,[])})}
+  o.games.forEach(function(g,gi){
+    var bg=bo.games[gi]&&(bo.games[gi].name||'')===(g.name||'')?bo.games[gi]:bo.games.find(function(x,xi){return !used[xi]&&(x.name||'')===(g.name||'')});
+    if(!bg||!bg.r||!bg.r[kb])return;
+    used[bo.games.indexOf(bg)]=1;
+    var src=bg.r[kb],row=g.r[k]||(g.r[k]=[]);
+    var L=Math.max(src.length,row.length);
+    g.r.forEach(function(r){while(r.length<L)r.push('')});
+    for(var i=0;i<L;i++){if(String(row[i]==null?'':row[i]).trim()===''&&src[i]!==undefined&&String(src[i]).trim()!=='')row[i]=src[i]}
+  });
+  norm();S=keep;
+}
+function ghHistory(){
+  var g=ghCfg();if(!g)return Promise.reject(new Error('GitHub-Speicherung ist nicht eingerichtet (💾).'));
+  var path=(g.path||'olympiaden-daten.json').split('/').map(encodeURIComponent).join('/');
+  var url='https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo)+'/commits?per_page=100&path='+path;
+  return fetch(url,{cache:'no-store',headers:{'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||('HTTP '+r.status));return j})});
+}
+function ghAt(sha){
+  var g=ghCfg(),path=(g.path||'olympiaden-daten.json').split('/').map(encodeURIComponent).join('/');
+  var h={'Authorization':'Bearer '+g.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  var base='https://api.github.com/repos/'+encodeURIComponent(g.owner)+'/'+encodeURIComponent(g.repo);
+  return fetch(base+'/contents/'+path+'?ref='+sha,{headers:h}).then(function(r){return r.json().then(function(j){
+    if(!r.ok)throw new Error(j.message||('HTTP '+r.status));
+    if(j.content)return JSON.parse(b64dec(j.content));
+    return fetch(base+'/git/blobs/'+j.sha,{headers:h}).then(function(r2){return r2.json()}).then(function(b){return JSON.parse(b64dec(b.content))});
+  })}).then(function(x){return x.data&&x.data.olys?x.data:x});
+}
+function mRestore(){
+  var m=modal('<h2>↩ Wiederherstellen</h2>');var box=m.querySelector('.box');var anchor=box.lastElementChild;
+  var c=el('div');
+  c.appendChild(el('p','muted small','Wähle eine Sicherung. Die App zeigt dir dann, welche Spieler dort noch da sind, aber hier fehlen oder weniger Punkte haben. Du stellst nur den Spieler wieder her, den du auswählst; alles andere bleibt unverändert.'));
+  var body=el('div');c.appendChild(body);
+  function status(t){body.innerHTML='';body.appendChild(el('p','small',t))}
+  function showCands(Rb,label){
+    body.innerHTML='';
+    body.appendChild(el('p','small','Sicherung: '+label));
+    var cs=restoreCands(Rb);
+    if(!cs.length){body.appendChild(el('p','','In dieser Sicherung gibt es nichts, was hier fehlt.'));
+      var bb=el('button','btn','Andere Sicherung wählen');bb.onclick=function(){m.remove();mRestore()};body.appendChild(bb);return}
+    cs.forEach(function(x){
+      var row=el('div');row.style.cssText='border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin:6px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+      var t=el('div');t.style.flex='1 1 160px';
+      t.appendChild(el('div','',x.name));t.firstChild.style.fontWeight='700';
+      t.appendChild(el('div','small muted',(x.o.oname||'Olympiade')+' · '+(x.missing?'fehlt, in der Sicherung '+x.nb+' Einträge':'unvollständig: hier '+x.nc+' von '+x.nb+' Einträgen')));
+      row.appendChild(t);
+      var ok=canEdit(x.o),b=el('button','btn',x.missing?'Wiederherstellen':'Lücken füllen');b.style.cssText='font-size:.85rem;padding:6px 10px';b.disabled=!ok;
+      if(!ok)row.appendChild(el('div','small muted','gesperrt'));
+      b.onclick=function(){restorePlayer(x);save();render();toast(x.name+' wurde wiederhergestellt ('+x.nb+' Einträge).');showCands(Rb,label)};
+      row.appendChild(b);body.appendChild(row);
+    });
+  }
+  function src(label,sub,fn){
+    var b=el('button','btn',label);b.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px';
+    if(sub){var d=el('div','small',sub);d.style.cssText='font-weight:400;opacity:.8';b.appendChild(d)}
+    b.onclick=function(){status('Lade …');Promise.resolve().then(fn).catch(function(e){status('Das hat nicht geklappt: '+((e&&e.message)||e))})};
+    body.appendChild(b);
+  }
+  var fmt=function(t){return new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+  body.appendChild(el('h3','','Automatische Sicherungen auf diesem Gerät'));
+  var sn=[];try{sn=JSON.parse(localStorage.getItem(SNK)||'[]')}catch(e){}
+  if(!sn.length)body.appendChild(el('p','small muted','Noch keine vorhanden. Ab jetzt sichert die App beim Start und vor jedem Entfernen eines Spielers.'));
+  sn.slice().reverse().forEach(function(e){src(fmt(e.t),e.label,function(){showCands(JSON.parse(e.data),fmt(e.t)+' · '+e.label)})});
+  var nb=null;try{nb=localStorage.getItem('kartenspiele-backup')}catch(e){}
+  if(nb)src('Notfall-Sicherung vom letzten Abgleich','Wird beim Laden neuerer Daten von GitHub angelegt',function(){showCands(JSON.parse(nb),'Notfall-Sicherung')});
+  body.appendChild(el('h3','','GitHub-Verlauf'));
+  src('Frühere Stände auf GitHub anzeigen','Die letzten 100 gespeicherten Stände (nur wenn GitHub-Speicherung eingerichtet ist)',function(){
+    return ghHistory().then(function(list){
+      body.innerHTML='';body.appendChild(el('h3','','Stand auf GitHub wählen'));
+      if(!list.length)body.appendChild(el('p','small','Keine früheren Stände gefunden.'));
+      list.forEach(function(cm){
+        var d=cm.commit&&cm.commit.author&&cm.commit.author.date;
+        src(fmt(d),(cm.commit&&cm.commit.message)||'',function(){return ghAt(cm.sha).then(function(Rb){showCands(Rb,'GitHub '+fmt(d))})});
+      });
+    });
+  });
+  body.appendChild(el('h3','','Sicherungsdatei'));
+  var fb=el('button','btn','Datei auswählen …');fb.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px';
+  var fi=el('input');fi.type='file';fi.accept='.json,application/json';fi.style.display='none';
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);if(x.data&&x.data.olys)x=x.data;if(!x||!Array.isArray(x.olys))throw 0;showCands(x,'Datei '+f.name)}catch(e){status('Das ist keine gültige Sicherung.')}};r.readAsText(f)};
+  fb.onclick=function(){fi.click()};body.appendChild(fb);body.appendChild(fi);
+  box.insertBefore(c,anchor);
+}
+
 loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=23;
+var APP_VERSION=25;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [25,'31.12.2026','Spieler entfernen fragt jetzt nach dem Umfang: nur in diesem Spiel, in der ganzen Olympiade oder in allen Olympiaden. Vorher wird automatisch eine Sicherung angelegt, aus der sich der Spieler über „↩ Wiederherstellen“ zurückholen lässt. Im GitHub-Verlauf der Wiederherstellung werden bis zu 100 frühere Stände angezeigt'],
+ [24,'31.12.2026','Wiederherstellen: Neuer Knopf „↩ Wiederherstellen“. Gelöschte Spieler oder verlorene Punkte lassen sich aus einer Sicherung zurückholen (GitHub-Verlauf, automatische Sicherungen auf dem Gerät, Sicherungsdatei). Die App zeigt, wer fehlt oder unvollständig ist, und stellt nur diesen Spieler wieder her. Neu: automatische Sicherung vor jedem Entfernen eines Spielers'],
  [23,'30.12.2026','Rechteverwaltung: Spielleiter mit PIN, jeder Spieler kann neue Olympiaden anlegen und gestalten und sie abschließen. Abgeschlossene Olympiaden sind gesperrt und nur vom Spielleiter änderbar oder über zugewiesene Bearbeiter. Der Spielleiter verwaltet Rechte je Spieler und je Olympiade (⚙ Rechte). Ohne Einrichtung bleibt alles wie bisher'],
  [22,'29.12.2026','Die Aufstellungen zu den Korrekturfaktoren (Ausgleichspunkte je Olympiade, Nicht besuchte Olympiaden) sind jetzt zuklappbar und standardmäßig eingeklappt, damit die Gesamtübersicht übersichtlich bleibt'],
  [21,'29.12.2026','Siegerbild der Gesamtwertung: In der Tabelle unten steht bei jeder Wertungsart eine Spalte „Olymp.“ mit der Zahl der Olympiaden, an denen der Spieler teilgenommen hat, von allen Olympiaden (zum Beispiel 3/10)'],
