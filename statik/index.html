@@ -1187,13 +1187,13 @@ const MMP=72/25.4, A4=[595.28,841.89];
 const DOC_VARS=[['projekt','Bauvorhaben'],['projektnr','Projekt-Nr.'],['bauherr','Bauherr'],['ort','Bauort'],['bearbeiter','Bearbeiter'],['buero','Büro (1. Zeile)'],['titel','Dokumenttitel'],['position','aktuelle Position'],['posnr','Pos.-Nr.'],['kapitel','Kapitel'],['seite','Seite'],['seiten','Seiten gesamt'],['datum','Datum'],['index','Index']];
 const todayDe=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function docDefaults(){const tpl=settings.docTpl||{};
-  return {v:1,entries:[],coverOn:true,tocOn:true,nwuOn:true,
+  return {v:1,entries:[],coverOn:true,tocOn:true,nwuOn:true,lwpOn:true,
     cover:Object.assign({titel:'Statische Berechnung',untertitel:'Tragwerksplanung',bv:'',ort:'',bauherr:'',projektnr:'',buero:'',bearbeiter:'',datum:'',index:'',bemerkung:'',logo:'',farbe:'#2a5a96',rahmen:true,pruef:true,umfang:true},clone(tpl.cover||{})),
     hf:Object.assign({hl:'{buero}',hc:'{projekt}',hr:'Projekt-Nr. {projektnr}',fl:'{position}',fc:'{datum}',fr:'Seite {seite} von {seiten}',logo:true,linien:true,size:8,mode:'frame',start:1,coverCount:false},clone(tpl.hf||{})),
     toc:Object.assign({titel:'Inhaltsverzeichnis',punkte:true,kapNr:true,prog:true},clone(tpl.toc||{}))}}
 function normDoc(p){const d0=docDefaults();if(!p.doc||typeof p.doc!=='object')p.doc=d0;const d=p.doc;
   ['cover','hf','toc'].forEach(k=>{d[k]=Object.assign({},d0[k],d[k]||{})});if(!Array.isArray(d.entries))d.entries=[];
-  if(d.coverOn==null)d.coverOn=true;if(d.tocOn==null)d.tocOn=true;if(d.nwuOn==null)d.nwuOn=true;return d}
+  if(d.coverOn==null)d.coverOn=true;if(d.tocOn==null)d.tocOn=true;if(d.nwuOn==null)d.nwuOn=true;if(d.lwpOn==null)d.lwpOn=true;return d}
 // Positionen des Projekts mit der Inhaltsliste abgleichen: neue anhängen, gelöschte entfernen
 function syncEntries(p){const d=normDoc(p),ids=new Set(p.positions.map(x=>x.id));
   d.entries=d.entries.filter(e=>e.kind!=='pos'||ids.has(e.posId));
@@ -1335,14 +1335,43 @@ async function buildStatikPdf(p,log,cancel){
     for(let i=nwuRows.length-1;i>=0;i--)if(nwuRows[i].kap&&(i===nwuRows.length-1||nwuRows[i+1].kap))nwuRows.splice(i,1)}
   const NW_LEAD=15,nwuPer=Math.max(5,Math.floor((TOP-78-BOT)/NW_LEAD));
   const nwuN=d.nwuOn&&nwuRows.some(r=>!r.kap)?Math.ceil(nwuRows.reduce((s,r)=>s+(r.kap?1.4:1),0)/nwuPer+1e-4):0;
+  // 2c) Lastweiterleitung: Bild und Liste, welche Position welche Lasten an welche Position gibt
+  const LWP_E={title:'Lastweiterleitung'},lwpRows=[],lwpPages=[];let lwpImg=null,lwpSum='';
+  const LP_FS=8.2,LP_LEAD=10.4,LPC={pos:0,ueb:57,fak:118,last:136,eta:163};
+  if(d.lwpOn!==false){let M=null;try{M=await lwModel(p)}catch(err){console.warn(err)}
+    if(M&&M.edges.length){log('Lastweiterleitung: Übersichtsseite wird erstellt …');
+      const cmp=(a,b)=>natCmp(String(a.pos.nr),String(b.pos.nr));
+      const kids=n=>{const g=new Map();n.outs.forEach(e=>{if(!g.has(e.to))g.set(e.to,[]);g.get(e.to).push(e)});return [...g.entries()].sort((a,b)=>cmp(a[0],b[0]))};
+      const seen=new Set(),walk=(n,dd,es,path)=>{const rep=seen.has(n);seen.add(n);lwpRows.push({n,d:dd,es,rep});if(rep||path.has(n))return;const P2=new Set(path).add(n);kids(n).forEach(([t,g])=>walk(t,dd+1,g,P2))};
+      M.all.filter(n=>n.outs.length&&!n.ins.some(e=>e.from)).sort(cmp).forEach(r=>walk(r,0,null,new Set()));
+      M.nodes.filter(n=>n.ins.length&&!seen.has(n)).sort(cmp).forEach(n=>walk(n,0,null,new Set()));
+      const nLinked=M.nodes.filter(n=>n.ins.length||n.outs.length).length,nAuto=M.nodes.filter(n=>n.I.auto&&n.ins.length).length,nSt=M.edges.filter(e=>e.stale).length;
+      lwpSum=`${M.edges.length} Verknüpfung${M.edges.length===1?'':'en'} zwischen ${nLinked} Positionen · ${nAuto} Position${nAuto===1?'':'en'} automatisch aktualisiert`+(nSt?` · ${nSt} Quelle${nSt===1?'':'n'} seit der Übernahme geändert`:' · alle Verknüpfungen aktuell');
+      try{const svg=lwSvg(M);if(svg){const im=await toPng('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')),2400);lwpImg={img:await out.embedPng(im.bytes),w:im.w,h:im.h}}}catch(err){console.warn(err)}
+      const fk=v=>{const s=(+v).toFixed(3).replace(/0+$/,'').replace(/\.$/,'');return s.replace('.',',')};
+      for(const r of lwpRows){const n=r.n,ind=r.d*7;
+        r.posL=wrapText(r.d?F:FB,LP_FS,'Pos. '+(n.pos.nr||'–')+' '+n.pos.name+(n.ext?' ('+n.proj.nr+')':''),(LPC.ueb-LPC.pos-2)*MMP-ind);
+        if(r.es){const g=lwEdgeGroup(r.es),notes=[...new Set(r.es.map(e=>e.L.r&&e.L.r.note).filter(Boolean))];
+          r.uebL=wrapText(F,LP_FS,(g.src?g.src+' -> ':'')+g.tgt,(LPC.fak-LPC.ueb-2)*MMP);notes.forEach(t=>r.uebL.push(...wrapText(FI,LP_FS-0.6,'Faktor: '+t,(LPC.fak-LPC.ueb-2)*MMP)));
+          r.uebL.push('§'+(n.I.auto?'automatisch aktualisiert':'Übernahme nach Prüfung')+(r.es.some(e=>e.stale)?' · Quelle geändert':''));
+          r.fak=[...new Set(r.es.map(e=>fk(+(e.L.r&&e.L.r.f)||1)))].join(' / ');
+          r.lastL=wrapText(F,LP_FS,(g.sum[0]||'').replace(/^× [\d,.]+: /,'')+(g.sum.length>1?' …':''),(LPC.eta-LPC.last-2)*MMP);
+          r.auto=n.I.auto;r.stale=r.es.some(e=>e.stale)}
+        else{r.uebL=[r.rep?'siehe oben':'Ausgangsposition'];r.fak='';r.lastL=[n.I.out?'':''].filter(Boolean)}
+        r.h=Math.max(r.posL.length,r.uebL.length,(r.lastL||[]).length,1)*LP_LEAD+5}
+      // Seiten aufteilen
+      const avail0=TOP-BOT-40-26-(lwpImg?Math.min(TW*lwpImg.h/lwpImg.w,(TOP-BOT)*0.42)+22:0),availN=TOP-BOT-40-12;
+      let cur=[],used=0,av=avail0;for(const r of lwpRows){if(used+r.h>av&&cur.length){lwpPages.push(cur);cur=[];used=0;av=availN}cur.push(r);used+=r.h}if(cur.length)lwpPages.push(cur)}}
+  const lwpN=lwpPages.length;
   // 3) Inhaltsverzeichnis-Zeilen
   const tocRows=[];if(d.tocOn){let lastKap=null;for(const it of expanded){if(it.t==='mark'||it.t==='kap'){if(it.e!==lastKap){tocRows.push({kap:true,text:it.kapitel,it});lastKap=it.e}continue}
       if(it.t==='text'&&it.first)tocRows.push({nr:'',text:it.e.title||'Textseite',it});
       else if((it.t==='ext'&&it.first)||it.t==='fb'){if(it.pos){const tl=toolById(it.pos.tool);tocRows.push({nr:it.pos.nr?'Pos. '+it.pos.nr:'',text:it.pos.name,sub:tc.prog&&tl?tl.name:'',it})}else tocRows.push({nr:'Anlage',text:it.label,it})}}}
+  if(d.tocOn&&lwpN)tocRows.unshift({nr:'',text:'Lastweiterleitung',it:{e:LWP_E}});
   if(d.tocOn&&nwuN)tocRows.unshift({nr:'',text:'Nachweisübersicht',it:{e:NWU_E}});
   const TOC_LEAD=17,tocPer=Math.max(5,Math.floor((TOP-28-BOT)/TOC_LEAD));const tocN=d.tocOn?Math.max(1,Math.ceil(tocRows.reduce((s,r)=>s+(r.kap?1.4:1),0)/tocPer+0.0001)):0;
   // 4) Seitenfolge und Nummern
-  const seq=[];if(d.coverOn)seq.push({t:'cover'});for(let i=0;i<tocN;i++)seq.push({t:'toc',i});for(let i=0;i<nwuN;i++)seq.push({t:'nwu',i,e:NWU_E,label:'Nachweisübersicht'});
+  const seq=[];if(d.coverOn)seq.push({t:'cover'});for(let i=0;i<tocN;i++)seq.push({t:'toc',i});for(let i=0;i<nwuN;i++)seq.push({t:'nwu',i,e:NWU_E,label:'Nachweisübersicht'});for(let i=0;i<lwpN;i++)seq.push({t:'lwp',i,e:LWP_E,label:'Lastweiterleitung'});
   expanded.filter(it=>it.t!=='mark').forEach(it=>seq.push(it));
   if(!seq.length)throw new Error('Das Dokument ist leer – bitte Positionen auswählen.');
   let no=(+hf.start||1)-1;seq.forEach(s=>{if(s.t==='cover'&&!hf.coverCount){s.no=null;return}s.no=++no});const total=no;
@@ -1365,6 +1394,7 @@ async function buildStatikPdf(p,log,cancel){
   for(let i=0;i<seq.length;i++){const s=seq[i],pg=pages[i],{width:W,height:H}=pg.getSize();if(cancel())throw new Error('abgebrochen');
     if(s.t==='cover'){drawCover(pg);continue}
     if(s.t==='nwu'&&s.i===0)outline.push({title:'Nachweisübersicht',pg});
+    if(s.t==='lwp'&&s.i===0)outline.push({title:'Lastweiterleitung',pg});
     const vars=V(s);
     if(s.t==='toc'){T(pg,tc.titel||'Inhaltsverzeichnis',TL,TOP,{font:FB,size:16,color:acc});if(s.i===0)outline.push({title:tc.titel||'Inhaltsverzeichnis',pg})}
     else if(s.t==='kap'){T(pg,s.kapitel,W/2,H*0.55,{font:FB,size:24,align:'center',color:acc,maxW:W-60*MMP});pg.drawLine({start:{x:W/2-40*MMP,y:H*0.55-10*MMP},end:{x:W/2+40*MMP,y:H*0.55-10*MMP},thickness:1.2,color:acc})}
@@ -1378,7 +1408,7 @@ async function buildStatikPdf(p,log,cancel){
       T(pg,(s.tool?s.tool.name:'')+(s.pos.note?' · '+s.pos.note:''),TL,y,{size:10,color:mut,maxW:TW});y-=22;
       if(s.img){const mw=TW,mh=TOP-BOT-120,k=Math.min(mw/s.img.w,mh/s.img.h);pg.drawImage(s.img.img,{x:TL+(mw-s.img.w*k)/2,y:y-s.img.h*k,width:s.img.w*k,height:s.img.h*k});y-=s.img.h*k+20}
       if(s.why){for(const ln of wrapText(FI,9.5,'Hinweis: Der Bericht des Programms konnte nicht automatisch übernommen werden ('+s.why+'). Bitte im Programm das PDF erzeugen und hier der Position zuordnen.',TW)){T(pg,ln,TL,y,{font:FI,size:9.5,color:rgb(.6,.2,.15)});y-=13}}}
-    if(s.t!=='nwu'&&(s.first||s.t==='fb'||(s.t==='text'&&s.first)||s.t==='kap'))outline.push({title:s.t==='kap'?s.kapitel:s.pos?posLabel(s.pos):(s.label||s.e.title||''),pg});
+    if(s.t!=='nwu'&&s.t!=='lwp'&&(s.first||s.t==='fb'||(s.t==='text'&&s.first)||s.t==='kap'))outline.push({title:s.t==='kap'?s.kapitel:s.pos?posLabel(s.pos):(s.label||s.e.title||''),pg});
     if(s.t==='ext'&&hf.mode==='orig'&&!s.big)continue;
     if(s.t==='ext'&&hf.mode==='stamp'&&!s.big){T(pg,fillVars(hf.fr,vars),W-8*MMP,5*MMP,{size:7,align:'right',color:mut});continue}
     drawHF(pg,s,vars)}
@@ -1425,6 +1455,29 @@ async function buildStatikPdf(p,log,cancel){
       const target=firstPageOf.get(r.e);if(target!=null){try{const ctx=out.context;const an=ctx.obj({Type:'Annot',Subtype:'Link',Rect:[TL,y-3,TR,y+9],Border:[0,0,0],Dest:[pages[target].ref,'XYZ',null,null,null]});pg.node.addAnnot(ctx.register(an))}catch(err){console.warn(err)}}
       y-=h}
     y-=6;for(const ln of wrapText(F,7.5,'Auslastung = größte Ausnutzung der Position laut Programm (Tragfähigkeit, Stabilität, Gebrauchstauglichkeit); Balken mit Strich bei 1,0. Lasten von / an: Positionen, aus denen die Position Lasten übernimmt bzw. an die sie Lasten weitergibt (Lastweiterleitung der Projektverwaltung).',TW)){if(y<BOT)break;T(pg,ln,TL,y,{size:7.5,color:mut});y-=10}}
+  // Lastweiterleitung zeichnen
+  if(lwpN){const lIdx=seq.findIndex(s=>s.t==='lwp');const C=k=>TL+k*MMP,stripe=rgb(.955,.962,.972),red=rgb(.72,.15,.12),grn=rgb(.12,.48,.24),amb=rgb(.62,.42,0),org=rgb(.77,.48,0);
+    const posE=new Map();expanded.forEach(it=>{if(it.pos&&!posE.has(it.pos.id))posE.set(it.pos.id,it.e)});
+    lwpPages.forEach((rows,pi)=>{const pg=pages[lIdx+pi];let y=TOP;T(pg,'Lastweiterleitung',TL,y,{font:FB,size:16,color:acc});y-=20;
+      if(pi===0){T(pg,lwpSum,TL,y,{size:9.5,maxW:TW});y-=14;
+        if(lwpImg){let w=TW,h=TW*lwpImg.h/lwpImg.w;const mh=(TOP-BOT)*0.42;if(h>mh){h=mh;w=h*lwpImg.w/lwpImg.h}
+          pg.drawImage(lwpImg.img,{x:TL+(TW-w)/2,y:y-h,width:w,height:h});y-=h+6;
+          for(const ln of wrapText(F,7.3,'Bild: Pfeil = Lastweitergabe von der Quelle zum Empfänger · blauer Rahmen = automatische Aktualisierung · gestrichelt = Quelle seit der Übernahme geändert · Farbbalken = Auslastung (Strich bei 1,0)',TW)){T(pg,ln,TL,y-7,{size:7.3,color:mut});y-=9.5}y-=6}}
+      else y-=6;
+      const hy=y-8;T(pg,'Position',C(LPC.pos),hy,{size:7.8,font:FB,color:mut});T(pg,'übernimmt (Lastpunkt -> Ort)',C(LPC.ueb),hy,{size:7.8,font:FB,color:mut,maxW:(LPC.fak-LPC.ueb-2)*MMP});
+      T(pg,'Faktor',C(LPC.fak),hy,{size:7.8,font:FB,color:mut});T(pg,'Lasten (charakt.)',C(LPC.last),hy,{size:7.8,font:FB,color:mut});T(pg,'Ausl.',TR,hy,{size:7.8,font:FB,color:mut,align:'right'});
+      y=hy-4;pg.drawLine({start:{x:TL,y},end:{x:TR,y},thickness:.7,color:lineC});y-=3;
+      rows.forEach((r,k)=>{const top=y;if(!r.d&&k)pg.drawLine({start:{x:TL,y:top+1},end:{x:TR,y:top+1},thickness:.5,color:lineC});
+        if(k%2)pg.drawRectangle({x:TL-2,y:top-r.h+1,width:TW+4,height:r.h,color:stripe});
+        const ind=r.d*7,base=top-LP_FS-2;
+        if(r.d){const lx=C(LPC.pos)+ind-5;pg.drawLine({start:{x:lx,y:base+6},end:{x:lx,y:base+2},thickness:.6,color:mut});pg.drawLine({start:{x:lx,y:base+2},end:{x:lx+3.5,y:base+2},thickness:.6,color:mut})}
+        r.posL.forEach((ln,i)=>T(pg,ln,C(LPC.pos)+ind,base-i*LP_LEAD,{size:LP_FS,font:r.d?F:FB}));
+        r.uebL.forEach((ln,i)=>{const st=ln[0]==='§';T(pg,st?ln.slice(1):ln,C(LPC.ueb),base-i*LP_LEAD,{size:st?6.9:/^Faktor: /.test(ln)?LP_FS-0.6:LP_FS,font:/^Faktor: /.test(ln)?FI:F,color:st?(r.stale?org:mut):r.es?ink:mut})});
+        if(r.fak)T(pg,r.fak,C(LPC.fak),base,{size:LP_FS});(r.lastL||[]).forEach((ln,i)=>T(pg,ln,C(LPC.last),base-i*LP_LEAD,{size:LP_FS}));
+        const e=r.n.I.eta;if(!r.rep)T(pg,e==null?'–':nf(e,2),TR,base,{size:LP_FS,font:FB,color:e==null?mut:e>1+1e-9?red:e>0.85?amb:grn,align:'right'});
+        const ee=posE.get(r.n.pos.id),target=ee?firstPageOf.get(ee):null;if(target!=null){try{const ctx=out.context;const an=ctx.obj({Type:'Annot',Subtype:'Link',Rect:[TL,top-r.h+1,C(LPC.ueb)-2,top],Border:[0,0,0],Dest:[pages[target].ref,'XYZ',null,null,null]});pg.node.addAnnot(ctx.register(an))}catch(err){console.warn(err)}}
+        y-=r.h});
+      if(pi===lwpN-1){y-=8;for(const ln of wrapText(F,7.3,'Die Lasten werden in der Projektverwaltung aus der Quellposition übernommen (Wert der Quelle × Faktor). Ändert sich eine Quelle, werden die Empfänger automatisch oder nach Prüfung neu gerechnet. Ausl. = größte Auslastung der Empfängerposition.',TW)){if(y<BOT)break;T(pg,ln,TL,y-7,{size:7.3,color:mut});y-=9.5}}})}
   // Lesezeichen
   try{if(outline.length){const ctx=out.context,root=ctx.nextRef(),refs=outline.map(()=>ctx.nextRef());
     outline.forEach((o,i)=>{const dct={Title:PDFHexString.fromText(o.title),Parent:root,Dest:[o.pg.ref,'XYZ',null,null,null]};if(i)dct.Prev=refs[i-1];if(i<outline.length-1)dct.Next=refs[i+1];ctx.assign(refs[i],ctx.obj(dct))});
@@ -1475,8 +1528,8 @@ const dwP=()=>dw?projects.find(x=>x.id===dw.pid)||null:null;
 function dwSave(){const p=dwP();if(!p)return;clearTimeout(dw.saveT);dw.saveT=setTimeout(()=>{dw&&(dw.saveT=null);persist(p,false).catch(e=>toast('Speichern fehlgeschlagen: '+e.message))},500)}
 function renderDocRows(){const p=dwP();if(!p)return;const d=normDoc(p);const box=dw.wrap.querySelector('#dwRows');let inKap=false;
   const pg=id=>dw.pages[id]?`${dw.pages[id]} S.`:'';
-  const fixed=(k,label,sub,on)=>`<div class="dw-row fix${on?'':' off'}" data-fix="${k}"><span class="dw-h"></span><input type="checkbox" data-fixon="${k}"${on?' checked':''} aria-label="${esc(label)} aufnehmen"><span class="dw-k">${k==='cover'?'DB':k==='nwu'?'NÜ':'IV'}</span><span class="dw-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="dw-pg"></span><span class="dw-acts">${k==='nwu'?'':`<button type="button" data-d="tab:${k}" title="Gestalten">${icon('i-pen')}</button>`}</span></div>`;
-  let h=fixed('cover','Deckblatt','Titel, Projektangaben, Logo, Prüfvermerk',d.coverOn)+fixed('toc','Inhaltsverzeichnis','wird automatisch mit Seitenzahlen erzeugt',d.tocOn)+fixed('nwu','Nachweisübersicht','jede Position eine Zeile: Bauteil, maßgebender Nachweis, Lastweg, Auslastung',d.nwuOn);
+  const fixed=(k,label,sub,on)=>`<div class="dw-row fix${on?'':' off'}" data-fix="${k}"><span class="dw-h"></span><input type="checkbox" data-fixon="${k}"${on?' checked':''} aria-label="${esc(label)} aufnehmen"><span class="dw-k">${k==='cover'?'DB':k==='nwu'?'NÜ':k==='lwp'?'LW':'IV'}</span><span class="dw-t"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="dw-pg"></span><span class="dw-acts">${k==='nwu'||k==='lwp'?'':`<button type="button" data-d="tab:${k}" title="Gestalten">${icon('i-pen')}</button>`}</span></div>`;
+  let h=fixed('cover','Deckblatt','Titel, Projektangaben, Logo, Prüfvermerk',d.coverOn)+fixed('toc','Inhaltsverzeichnis','wird automatisch mit Seitenzahlen erzeugt',d.tocOn)+fixed('nwu','Nachweisübersicht','jede Position eine Zeile: Bauteil, maßgebender Nachweis, Lastweg, Auslastung',d.nwuOn)+fixed('lwp','Lastweiterleitung','Bild und Liste: welche Position welche Lasten an welche Position gibt (nur wenn Verknüpfungen vorhanden)',d.lwpOn);
   const n=d.entries.length;
   d.entries.forEach((e,i)=>{if(e.kind==='kap')inKap=true;const pos=entryPos(p,e),t=pos?toolById(pos.tool):null;
     let k='',title='',sub='',cls='';
@@ -1581,7 +1634,7 @@ async function dwClick(ev){const b=ev.target.closest('[data-d],[data-tab],[data-
 function insertEntry(d,e){const i=dw&&dw.sel?d.entries.findIndex(x=>x.id===dw.sel):-1;if(i>=0)d.entries.splice(i+1,0,e);else d.entries.push(e);if(dw)dw.sel=e.id}
 function dwChange(ev){const t=ev.target,p=dwP();if(!p)return;const d=normDoc(p);
   if(t.matches('[data-on]')){const {e}=dwEntry(t);if(e){e.on=t.checked;t.closest('.dw-row').classList.toggle('off',!t.checked);dwSave();renderDocRows()}return}
-  if(t.dataset.fixon){d[t.dataset.fixon==='cover'?'coverOn':t.dataset.fixon==='nwu'?'nwuOn':'tocOn']=t.checked;dwSave();renderDocRows();if(dw.tab==='toc')renderDocPane();return}
+  if(t.dataset.fixon){d[t.dataset.fixon==='cover'?'coverOn':t.dataset.fixon==='nwu'?'nwuOn':t.dataset.fixon==='lwp'?'lwpOn':'tocOn']=t.checked;dwSave();renderDocRows();if(dw.tab==='toc')renderDocPane();return}
   if(t.dataset.k&&t.type==='checkbox'){setPath(d,t.dataset.k,t.checked);dwSave();drawPreviews();if(t.dataset.k==='tocOn')renderDocRows()}}
 function dwInput(ev){const t=ev.target,p=dwP();if(!p||!t.dataset.k||t.type==='checkbox')return;const d=normDoc(p);
   let v=t.value;if(t.type==='number'){v=parseFloat(v);if(!isFinite(v))return}setPath(d,t.dataset.k,v);dwSave();drawPreviews()}
@@ -1787,7 +1840,7 @@ async function ghAfterBoot(){if(!ghOn()||!gh.auto||!store)return;
 
 
 /* ================= Dateiname der Version ================= */
-const PV_FILE='Statik-Projektverwaltung_30.html';
+const PV_FILE='Statik-Projektverwaltung_31.html';
 (()=>{let n='';try{n=decodeURIComponent((location.pathname||'').split('/').pop()||'')}catch(e){}
   if(!/\.html?$/i.test(n))n=PV_FILE;const el=document.getElementById('fileName');if(el)el.textContent=n})();
 
@@ -2098,6 +2151,7 @@ async function lwOverview(p,pos){const o=document.querySelector('#ov .kv');if(!o
 
 /* ---------- Versionen ---------- */
 const PV_VERSIONS=[
+  [31,'30.12.2026','Statikdokument: Seite »Lastweiterleitung« wird automatisch erzeugt, sobald Lasten verknüpft sind – Bild der Verknüpfungen und Liste, welche Position welche Lasten (Lastpunkt, Ort, Faktor mit Herkunft, Werte) an welche Position gibt, mit Auslastung der Empfänger'],
   [30,'30.12.2026','Sonderpositionen: Positionen mit Text und Bildern (z. B. Bewertung der Glasscheiben), einer anderen Position zuordenbar (z. B. 10.1 zu Pos. 10) und im Statikdokument direkt dahinter; mit Bewertung und optionaler Auslastung für die Nachweisübersicht'],
   [29,'29.12.2026','Statikdokument: neue Seite »Nachweisübersicht« hinter dem Inhaltsverzeichnis – jede Position eine Zeile mit Bauteil, Programm, maßgebendem Nachweis, Lastweg (← von / → an) und Auslastung als Zahl und Balken; Berichte der Programme erhalten die Empfänger der Lastweiterleitung; selbst eingelesene Programme werden durch neuere GitHub-Fassungen ersetzt'],
   [28,'29.12.2026','Beim Öffnen einer Position erfährt das Programm, welche Positionen ihre Lasten übernehmen – für den Abschnitt »Lastweiterleitung« im Ausdruck (zuerst im Rahmen)'],
@@ -2116,7 +2170,7 @@ const PV_VERSIONS=[
   [15,'','FD-Fundament 9'],[14,'','FD-Fundament 8'],
   [13,'','Gebäudemodell 2-1, Bewehrungsmodul 8, Platte FEM 29, Wandscheibe FEM'],
   [12,'','Versionsnummer im Dateinamen']];
-function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===30?' class="sel"':''}><td class="c"><b>${v}</b>${v===30?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
+function showPvVersions(){modal({title:'Versionen – Statik-Projektverwaltung',wide:true,body:`<div class="tw2"><table class="ptab" style="min-width:0"><thead><tr><th>Version</th><th>Datum</th><th>Änderung</th></tr></thead><tbody>${PV_VERSIONS.map(([v,d,t])=>`<tr${v===31?' class="sel"':''}><td class="c"><b>${v}</b>${v===31?'<small>aktuell</small>':''}</td><td class="m">${esc(d)}</td><td>${esc(t)}</td></tr>`).join('')}</tbody></table></div>`,actions:[{label:'Schließen',cls:'pri',submit:true}]})}
 (()=>{const fn=document.getElementById('fileName');if(fn&&!document.getElementById('verBtn')){fn.insertAdjacentHTML('beforebegin','<button type="button" class="verbtn" id="verBtn" title="Versionsgeschichte">Versionen</button>');document.getElementById('verBtn').addEventListener('click',showPvVersions)}})();
 /* ================= Sonderpositionen: Text und Bilder, einer anderen Position zugeordnet ================= */
 const SONDER={id:'sonder',kurz:'SP',name:'Sonderposition',ext:'sonder.json',map:'',builtin:true,virtual:true};
