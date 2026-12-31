@@ -527,7 +527,8 @@ function renderSum(){
   S.names.forEach(function(_,k){h.appendChild(el('th','',nm(k)))});
   th.appendChild(h);tb.appendChild(th);
   var body=el('tbody'),tot=S.names.map(function(){return 0}),cnt=S.names.map(function(){return 0}),ws=S.names.map(function(){return 0}),n=0;
-  var mv=function(k){return S.avg?(ws[k]?r2(tot[k]/ws[k]):Infinity):r2(tot[k])};
+  var swv=winsArrS();
+  var mv=function(k){return (S.avg?(ws[k]?r2(tot[k]/ws[k]):Infinity):r2(tot[k]))-swv[k]*1e-6};
   S.games.forEach(function(g,i){
     var tr=el('tr','gr'),c=el('td');
     var b=el('button','lk',label(i));
@@ -619,6 +620,7 @@ function renderSum(){
       rtb.appendChild(tr);
     });
     rc.appendChild(rtb);
+    rc.appendChild(el('div','gm','Bei Punktegleichstand entscheidet die Anzahl der Spielsiege.'));
     if(F4)rc.appendChild(k2Table(F4,'Korrekturfaktor 2: So entstehen die Ausgleichspunkte'));
     if(podItems.length&&!allTied){
       var oTitle=S.oname||'Olympiade',oDm=fdm(S);
@@ -773,7 +775,7 @@ function olyWinners(o,flt){
   var d=olyData(o,flt),regs=[];
   d.names.forEach(function(_,k){if(!d.guest[k]&&d.cnt[k]>0)regs.push(k)});
   if(!regs.length)return [];
-  var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+  var mv=function(k){return (d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k]))-(d.wins[k]||0)*1e-6};
   var mn=Math.min.apply(null,regs.map(mv));
   var w=regs.filter(function(k){return mv(k)===mn});
   if(w.length===regs.length&&regs.length>1)return [];
@@ -784,7 +786,7 @@ function olyMedals(o,flt){
   d.names.forEach(function(_,k){if(d.cnt[k]>0)n++;if(!d.guest[k]&&d.cnt[k]>0)regs.push(k)});
   var res={n:n,list:[]};
   if(regs.length<2)return res;
-  var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+  var mv=function(k){return (d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k]))-(d.wins[k]||0)*1e-6};
   if(regs.every(function(k){return mv(k)===mv(regs[0])}))return res;
   regs.forEach(function(k){
     var rank=1+regs.filter(function(j){return mv(j)<mv(k)}).length;
@@ -856,6 +858,7 @@ function fMed(){return wm()==='medals'&&!!R.korr}
 function factorOn(){return fAvg()||fWins()||fMed()}
 function fPl(){return fWins()||fMed()}
 function bonEff(){return wm()==='avg'?bonA():{on:false,pct:70,who:'ahead'}}
+function winsArrS(){var w=S.names.map(function(){return 0});S.games.forEach(function(g){if(!played(g))return;placesG(g).forEach(function(x,k){if(x===1)w[k]++})});return w}
 function rkCmp(a,b){
   var m=wm();
   if(m==='wins'){
@@ -863,9 +866,9 @@ function rkCmp(a,b){
     for(var i=0;i<n;i++){var d=r2(B[i]||0)-r2(A[i]||0);if(d)return d}
     return 0;
   }
-  if(m==='pts')return (r2(a.pts)-r2(b.pts))||(r2(a.avg)-r2(b.avg));
-  if(m==='medals')return (r2(b.mp||0)-r2(a.mp||0))||(r2(b.owins||0)-r2(a.owins||0))||(r2(a.avg)-r2(b.avg));
-  return r2(a.avg)-r2(b.avg);
+  if(m==='pts')return (r2(a.pts)-r2(b.pts))||((b.wins||0)-(a.wins||0))||(r2(a.avg)-r2(b.avg));
+  if(m==='medals')return (r2(b.mp||0)-r2(a.mp||0))||(r2(b.owins||0)-r2(a.owins||0))||((b.wins||0)-(a.wins||0))||(r2(a.avg)-r2(b.avg));
+  return (r2(a.avg)-r2(b.avg))||((b.wins||0)-(a.wins||0));
 }
 function r2(x){return Math.round(x*100)/100}
 function f2(x){return String(r2(x)).replace('.',',')}
@@ -1096,6 +1099,7 @@ function renderAll(){
     tb.appendChild(tr);
   });
   rc.appendChild(tb);
+  rc.appendChild(el('div','gm','Bei Punktegleichstand entscheidet die Anzahl der Spielsiege.'));
   if(wmode==='pts'&&k2full()){
     var ab=[];rows.forEach(function(e){(e.absent||[]).forEach(function(x){ab.push({n:e.name,x:x})})});
     var ad=detBox('Korrektur 2 für nicht besuchte Olympiaden');
@@ -1484,7 +1488,7 @@ async function makePdf(sel,msg){
       else{
         var regs=[],gst=[];
         d.names.forEach(function(_,k){if(d.guest[k])gst.push(k);else regs.push(k)});
-        var mv=function(k){return d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k])};
+        var mv=function(k){return (d.avg?(d.ws[k]?r2(d.tot[k]/d.ws[k]):Infinity):r2(d.tot[k]))-(d.wins[k]||0)*1e-6};
         var allTied=!regs.length||regs.every(function(k){return mv(k)===mv(regs[0])});
         var ord=regs.slice().sort(function(a,c){return mv(a)-mv(c)||a-c}).concat(gst);
         var rows=ord.map(function(k){
@@ -2146,9 +2150,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=25;
+var APP_VERSION=26;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [26,'31.12.2026','Punktegleichstand: Bei gleichen Punkten entscheidet jetzt die Anzahl der Spielsiege über den Platz (mehr Siege = besserer Platz). Gilt in jeder Olympiade, in der Gesamtwertung, in den Siegerbildern, im PDF und bei den Medaillen. Bleiben auch die Siege gleich, bleibt es beim Gleichstand'],
  [25,'31.12.2026','Spieler entfernen fragt jetzt nach dem Umfang: nur in diesem Spiel, in der ganzen Olympiade oder in allen Olympiaden. Vorher wird automatisch eine Sicherung angelegt, aus der sich der Spieler über „↩ Wiederherstellen“ zurückholen lässt. Im GitHub-Verlauf der Wiederherstellung werden bis zu 100 frühere Stände angezeigt'],
  [24,'31.12.2026','Wiederherstellen: Neuer Knopf „↩ Wiederherstellen“. Gelöschte Spieler oder verlorene Punkte lassen sich aus einer Sicherung zurückholen (GitHub-Verlauf, automatische Sicherungen auf dem Gerät, Sicherungsdatei). Die App zeigt, wer fehlt oder unvollständig ist, und stellt nur diesen Spieler wieder her. Neu: automatische Sicherung vor jedem Entfernen eines Spielers'],
  [23,'30.12.2026','Rechteverwaltung: Spielleiter mit PIN, jeder Spieler kann neue Olympiaden anlegen und gestalten und sie abschließen. Abgeschlossene Olympiaden sind gesperrt und nur vom Spielleiter änderbar oder über zugewiesene Bearbeiter. Der Spielleiter verwaltet Rechte je Spieler und je Olympiade (⚙ Rechte). Ohne Einrichtung bleibt alles wie bisher'],
