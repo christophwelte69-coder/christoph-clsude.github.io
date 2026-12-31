@@ -629,7 +629,7 @@ function renderSum(){
     if(podItems.length&&!allTied){
       var oTitle=S.oname||'Olympiade',oDm=fdm(S);
       rc.appendChild(picBtn('🏅 Siegerbild (JPEG)',function(){
-        showPodiumPic({title:oTitle,sub:'Gesamtwertung'+(oDm&&oTitle.indexOf(oDm)<0?' · '+oDm:''),items:podItems,tcols:podCols},picName(oTitle));
+        showPodiumPic({title:oTitle,sub:'Gesamtwertung'+(oDm&&oTitle.indexOf(oDm)<0?' · '+oDm:''),items:podItems,tcols:podCols,note:noteOly(S)},picName(oTitle));
       }));
     }
     v.appendChild(rc);
@@ -2169,9 +2169,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=27;
+var APP_VERSION=28;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [28,'31.12.2026','Siegerbilder: Unten steht klein, nach welcher Wertung die Rangliste abgeleitet wurde (Summe oder Durchschnitt der Platzpunkte, Gleichstand nach Spielsiegen) und welche Korrekturfaktoren angewählt sind. Gilt für jede Olympiade und für die Gesamtwertung'],
  [27,'31.12.2026','Neuer Korrekturfaktor 4 (optional): Nur Spiele mit mindestens 3 Spielern zählen. Spiele mit 1 oder 2 Spielern werden dann nicht gewertet (keine Platzpunkte, keine Siege, kein Ausgleich) und in der Zusammenfassung als „zählt nicht“ markiert. Einstellbar je Olympiade und als Voreinstellung in der Gesamtwertung'],
  [26,'31.12.2026','Punktegleichstand: Bei gleichen Punkten entscheidet jetzt die Anzahl der Spielsiege über den Platz (mehr Siege = besserer Platz). Gilt in jeder Olympiade, in der Gesamtwertung, in den Siegerbildern, im PDF und bei den Medaillen. Bleiben auch die Siege gleich, bleibt es beim Gleichstand'],
  [25,'31.12.2026','Spieler entfernen fragt jetzt nach dem Umfang: nur in diesem Spiel, in der ganzen Olympiade oder in allen Olympiaden. Vorher wird automatisch eine Sicherung angelegt, aus der sich der Spieler über „↩ Wiederherstellen“ zurückholen lässt. Im GitHub-Verlauf der Wiederherstellung werden bis zu 100 frühere Stände angezeigt'],
@@ -2354,6 +2355,7 @@ function drawPodiumPic(o){
   var G=!!o.gala;
   var TB=o.tcols&&o.items.length;
   var H=TB?(1080+60+(o.items.length+1)*54+150):(1260+Math.max(0,rest.length)*84+(rest.length?40:0)+110);
+  var NL=o.note?o.note.length:0;H+=NL?NL*30+48:0;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');
   var FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -2466,6 +2468,8 @@ function drawPodiumPic(o){
     y+=84;
   });
   // Fuß
+  if(NL){c.textAlign='center';c.fillStyle='rgba(255,255,255,.58)';
+    o.note.forEach(function(t,i){fitText(c,t,W-200,21,'500');c.fillText(t,W/2,H-124-(NL-1-i)*30)});}
   c.textAlign='center';c.fillStyle='rgba(255,216,115,.9)';c.font='600 28px '+FONT;
   var dd=new Date();c.fillText((G?'★  Gesamtwertung · ':'Spiele Olympiaden · ')+String(dd.getDate()).padStart(2,'0')+'.'+String(dd.getMonth()+1).padStart(2,'0')+'.'+dd.getFullYear(),W/2,H-70);
   return cv;
@@ -2490,6 +2494,18 @@ function showPodiumPic(o,fname,ch){
     }catch(e){}
   },'image/jpeg',0.92);
 }
+function facNames(os){
+  var a=[];
+  if(os.some(function(o){return !!(o.korr||R.korr)}))a.push('1 Spielerzahl');
+  if(os.some(function(o){return k2on(o)}))a.push('2 Teilnahme');
+  if(os.some(function(o){return k3on(o)}))a.push('3 eigener Ø');
+  if(os.some(function(o){return min3on(o)}))a.push('4 ab 3 Spielern');
+  if(os.some(function(o){return !!(o.bonus&&o.bonus.on)}))a.push('Bonus');
+  return a.length?('Korrekturfaktoren: '+a.join(' · ')):'Korrekturfaktoren: keine';
+}
+function noteOly(o){
+  return [(o.avg?'Wertung: Durchschnitt der Platzpunkte pro Spiel':'Wertung: Summe der Platzpunkte')+' (weniger ist besser)','Gleichstand: mehr Spielsiege',facNames([o])];
+}
 var GPW=[{k:'avg',t:'Ø pro Spiel'},{k:'wins',t:'Siege'},{k:'medals',t:'Medaillen'},{k:'pts',t:'Platzpunkte'}];
 function gesamtPicData(mode){
   var keep=R.wmode,res=null;
@@ -2508,7 +2524,9 @@ function gesamtPicData(mode){
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege',cells:cells};
     });
     var tcols={pts:['Olymp.','Platzpkt.','Korr. 2','Gesamt'],wins:['Olymp.-Siege','Olymp.','Spielsiege'],medals:['Olymp.','Med.-Pkt.','Gold','Silber','Bronze'],avg:['Olymp.','Ø/Spiel','Spiele','Siege']}[mode];
-    res={title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[mode],items:items,gala:true,tcols:tcols};
+    var nt={avg:'Wertung: Durchschnitt der Platzpunkte pro Spiel (weniger ist besser)',pts:'Wertung: Summe aller Platzpunkte (weniger ist besser)'+(R.k2full!==false?', verpasste Olympiaden ausgeglichen':''),wins:'Wertung: Anzahl der Olympiade-Siege',medals:'Wertung: Medaillenpunkte (Gold, Silber, Bronze)'}[mode];
+    var lst=byDate();
+    res={title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[mode],items:items,gala:true,tcols:tcols,note:[nt,'Gleichstand: mehr Spielsiege',facNames(lst)]};
   }finally{R.wmode=keep}
   return res;
 }
