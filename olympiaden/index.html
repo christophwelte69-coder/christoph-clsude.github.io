@@ -190,7 +190,9 @@ function load(){
 }
 function iv(x){var v=parseFloat(String(x).replace(',','.'));return isNaN(v)?0:v}
 function gsum(g,p){return Math.round(g.r[p].reduce(function(a,x){return a+iv(x)},0)*100)/100}
-function played(g){return g.r.some(function(row){return row.some(function(x){return x!==''})})}
+function hasData(g){return g.r.some(function(row){return row.some(function(x){return x!==''})})}
+function min3on(o){return (o&&typeof o.min3==='boolean')?o.min3:!!(R&&R.min3)}
+function played(g){return hasData(g)&&(!min3on(S)||nPart(g)>=3)}
 function places(s,hi){
   return s.map(function(x){return 1+s.filter(function(y){return hi?y>x:y<x}).length});
 }
@@ -537,7 +539,9 @@ function renderSum(){
     c.appendChild(el('div','gm',(g.date?fd(g.date)+' · ':'')+(g.fixed?'Platzpunkte direkt eingetragen':(g.hi?'meiste Punkte gewinnt':'wenigste Punkte gewinnt'))));
     tr.appendChild(c);
     if(!played(g)){
-      S.names.forEach(function(){var e=el('td');e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc','offen'));tr.appendChild(e)});
+      var zn=hasData(g)&&min3on(S);
+      S.names.forEach(function(){var e=el('td');e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc',zn?'zählt nicht':'offen'));tr.appendChild(e)});
+      if(zn)c.appendChild(el('div','gm','weniger als 3 Spieler: zählt nicht (Korrekturfaktor 4)'));
     }else{
       var s=S.names.map(function(_,p){return gsum(g,p)}),pl=placesG(g),bo=bonusesG(g),gf=gfac(g);
       n++;
@@ -658,6 +662,13 @@ function renderSum(){
   k3c.onchange=function(){S.korr3=k3c.checked;save();render()};
   k3l.appendChild(k3c);k3l.appendChild(el('span','','Korrekturfaktor 3: eigener Durchschnitt statt Mitspieler-Durchschnitt'));
   ac.appendChild(k3l);
+  var k4l=el('label');k4l.style.cssText='display:flex;align-items:center;gap:10px;margin-top:14px';
+  var k4c=el('input');k4c.type='checkbox';k4c.checked=min3on(S);
+  k4c.style.cssText='width:22px;height:22px;flex:0 0 auto';
+  k4c.onchange=function(){S.min3=k4c.checked;save();render()};
+  k4l.appendChild(k4c);k4l.appendChild(el('span','','Korrekturfaktor 4: Nur Spiele ab 3 Spielern zählen'));
+  ac.appendChild(k4l);
+  ac.appendChild(el('div','gm','Spiele mit nur 1 oder 2 Spielern werden dann nicht gewertet: keine Platzpunkte, keine Siege und kein Ausgleich für Verpasstes.'));
   ac.appendChild(el('div','gm','Die Schalter zeigen, was für diese Olympiade gerade gilt. Voreinstellung aus der Gesamtwertung: Korrekturfaktor 2 '+(R.korr2?'an':'aus')+', Korrekturfaktor 3 '+(R.korr3?'an':'aus')+'. Hier umgestellt gilt es nur für diese Olympiade.'));
   ac.appendChild(el('div','gm','Wirkt zusammen mit Korrekturfaktor 2: Für ein verpasstes Spiel bekommt der Spieler nicht den Durchschnittsplatz der Mitspieler, sondern seinen eigenen Durchschnittsplatz über alle seine Teilnahmen in allen Olympiaden.'));
   ac.appendChild(el('div','gm','Gerecht, wenn nicht immer dieselben Spieler dabei waren, ohne dass jemand Gast sein muss. Für jedes verpasste Spiel bekommt der Spieler den Durchschnittsplatz der Mitspieler dieses Spiels. Wer nur die Hälfte der Spiele mitgespielt hat, dessen Leistung zählt also zur Hälfte, die andere Hälfte ist neutral. Wer immer dabei war, ist nicht betroffen.'+(R.korr2?' (Gerade für alle Olympiaden eingeschaltet.)':'')));
@@ -1201,7 +1212,15 @@ function renderAll(){
   var k3s=el('span','','Korrekturfaktor 3: eigener Durchschnitt');k3s.style.fontWeight='600';
   k3lb.appendChild(k3cb);k3lb.appendChild(k3s);k3b.appendChild(k3lb);
   k3b.appendChild(el('div','gm','Optional, wirkt nur zusammen mit Korrekturfaktor 2 und gilt für alle Olympiaden. Verpasste Spiele und verpasste Olympiaden werden nicht mit dem Durchschnittsplatz der Mitspieler ausgeglichen, sondern mit dem eigenen Durchschnittsplatz des Spielers über alle seine Teilnahmen. Wer gut spielt, bekommt so auch für Verpasstes gute Plätze, und der Durchschnitt pro Spiel ändert sich durch den Ausgleich nicht.'));
-  kbox.appendChild(k2b);kbox.appendChild(k3b);
+  var k4b=el('div');k4b.style.marginTop='14px';
+  var k4lb=el('label');k4lb.style.cssText='display:flex;align-items:center;gap:10px';
+  var k4cb=el('input');k4cb.type='checkbox';k4cb.checked=!!R.min3;
+  k4cb.style.cssText='width:22px;height:22px;flex:0 0 auto';
+  k4cb.onchange=function(){R.min3=k4cb.checked;save();render()};
+  var k4s=el('span','','Korrekturfaktor 4: Nur Spiele ab 3 Spielern zählen');k4s.style.fontWeight='600';
+  k4lb.appendChild(k4cb);k4lb.appendChild(k4s);k4b.appendChild(k4lb);
+  k4b.appendChild(el('div','gm','Optional, gilt für alle Olympiaden (in einer Olympiade einzeln abweichend einstellbar). Spiele mit nur 1 oder 2 Spielern werden nicht gewertet.'));
+  kbox.appendChild(k2b);kbox.appendChild(k3b);kbox.appendChild(k4b);
   {
     var keepS=S,ko=detBox('Korrekturfaktor 2: Aufstellung je Olympiade');
     sorted.forEach(function(o){
@@ -1829,7 +1848,7 @@ $('odel').onclick=function(){
 var MEK='kartenspiele-me';
 var ME=(function(){try{return JSON.parse(localStorage.getItem(MEK)||'null')||{}}catch(e){return {}}})();
 var PREV={},PREVORD=[],PREVR='',PREVA='';
-var RULE_KEYS=['korr','korr2','korr3','k2full','bonusAll'];
+var RULE_KEYS=['korr','korr2','korr3','k2full','bonusAll','min3'];
 var CLOSEKEYS=['closed','closedBy','closedAt','editors','owner'];
 var STRIPKEYS=CLOSEKEYS.concat(['active']);
 function newId(){return 'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -2150,9 +2169,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=26;
+var APP_VERSION=27;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [27,'31.12.2026','Neuer Korrekturfaktor 4 (optional): Nur Spiele mit mindestens 3 Spielern zählen. Spiele mit 1 oder 2 Spielern werden dann nicht gewertet (keine Platzpunkte, keine Siege, kein Ausgleich) und in der Zusammenfassung als „zählt nicht“ markiert. Einstellbar je Olympiade und als Voreinstellung in der Gesamtwertung'],
  [26,'31.12.2026','Punktegleichstand: Bei gleichen Punkten entscheidet jetzt die Anzahl der Spielsiege über den Platz (mehr Siege = besserer Platz). Gilt in jeder Olympiade, in der Gesamtwertung, in den Siegerbildern, im PDF und bei den Medaillen. Bleiben auch die Siege gleich, bleibt es beim Gleichstand'],
  [25,'31.12.2026','Spieler entfernen fragt jetzt nach dem Umfang: nur in diesem Spiel, in der ganzen Olympiade oder in allen Olympiaden. Vorher wird automatisch eine Sicherung angelegt, aus der sich der Spieler über „↩ Wiederherstellen“ zurückholen lässt. Im GitHub-Verlauf der Wiederherstellung werden bis zu 100 frühere Stände angezeigt'],
  [24,'31.12.2026','Wiederherstellen: Neuer Knopf „↩ Wiederherstellen“. Gelöschte Spieler oder verlorene Punkte lassen sich aus einer Sicherung zurückholen (GitHub-Verlauf, automatische Sicherungen auf dem Gerät, Sicherungsdatei). Die App zeigt, wer fehlt oder unvollständig ist, und stellt nur diesen Spieler wieder her. Neu: automatische Sicherung vor jedem Entfernen eines Spielers'],
