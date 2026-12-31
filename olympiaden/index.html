@@ -540,8 +540,14 @@ function renderSum(){
     tr.appendChild(c);
     if(!played(g)){
       var zn=hasData(g)&&min3on(S);
-      S.names.forEach(function(){var e=el('td');e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc',zn?'zählt nicht':'offen'));tr.appendChild(e)});
-      if(zn)c.appendChild(el('div','gm','weniger als 3 Spieler: zählt nicht (Korrekturfaktor 4)'));
+      var zpl=zn?placesG(g):null,zs=zn?S.names.map(function(_,p){return gsum(g,p)}):null;
+      S.names.forEach(function(_,k){var e=el('td');
+        if(zn&&zpl[k]!==null&&zpl[k]!==undefined){
+          var pz=el('div','pl',String(zpl[k]));pz.style.color='#d97706';e.appendChild(pz);
+          var sz=el('div','sc',zs[k]+' Pkt. · zählt nicht');sz.style.color='#d97706';e.appendChild(sz);
+        }else{e.appendChild(el('div','pl','–'));e.appendChild(el('div','sc',zn?'nicht dabei':'offen'))}
+        tr.appendChild(e)});
+      if(zn){var zg=el('div','gm','nur 2 Spieler: zählt nicht (Korrekturfaktor 4), Platzierung nur zur Info');zg.style.color='#d97706';c.appendChild(zg)}
     }else{
       var s=S.names.map(function(_,p){return gsum(g,p)}),pl=placesG(g),bo=bonusesG(g),gf=gfac(g);
       n++;
@@ -626,6 +632,22 @@ function renderSum(){
     rc.appendChild(rtb);
     rc.appendChild(el('div','gm','Bei Punktegleichstand entscheidet die Anzahl der Spielsiege.'));
     if(F4)rc.appendChild(k2Table(F4,'Korrekturfaktor 2: So entstehen die Ausgleichspunkte'));
+    var g2=S.games.filter(function(g){return hasData(g)&&nPart(g)===2});
+    if(g2.length){
+      var z2=S.names.map(function(){return {n:0,w:0,p:0}});
+      g2.forEach(function(g){placesG(g).forEach(function(x,k){if(x===null||x===undefined)return;z2[k].n++;z2[k].p+=x;if(x===1)z2[k].w++})});
+      var zb=el('div','');zb.style.cssText='margin-top:14px;border-top:1px solid var(--bd);padding-top:8px';
+      var zt=el('div','','Wertung nur Zwei-Spieler-Spiele ('+g2.length+(g2.length===1?' Spiel':' Spiele')+')');zt.style.cssText='font-weight:700;color:#d97706;margin-bottom:6px';zb.appendChild(zt);
+      var zk=el('table','rk');var zh=el('tr');['Platz','Spieler','Spiele','Siege','Platzpunkte'].forEach(function(t){zh.appendChild(el('th','',t))});zk.appendChild(zh);
+      var zl=regs.filter(function(k){return z2[k].n>0}).sort(function(a,b){return z2[b].w-z2[a].w||z2[a].p-z2[b].p||a-b});
+      zl.forEach(function(k,i){
+        var tr=el('tr','');tr.appendChild(el('td','',String(i+1)+'.'));tr.appendChild(plinkTd(nm(k)));
+        tr.appendChild(el('td','',String(z2[k].n)));tr.appendChild(el('td','',String(z2[k].w)));tr.appendChild(el('td','tt',String(z2[k].p)));zk.appendChild(tr);
+      });
+      zb.appendChild(zk);
+      zb.appendChild(el('div','gm','Eigene Wertung, getrennt von der Gesamtwertung'+(min3on(S)?' (diese Spiele zählen dort nicht, Korrekturfaktor 4).':'. Platz nach Siegen, dann nach Platzpunkten.')));
+      rc.appendChild(zb);
+    }
     if(podItems.length&&!allTied){
       var oTitle=S.oname||'Olympiade',oDm=fdm(S);
       rc.appendChild(picBtn('🏅 Siegerbild (JPEG)',function(){
@@ -2169,9 +2191,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=28;
+var APP_VERSION=29;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [29,'31.12.2026','Spiele mit nur 2 Spielern: Bei Korrekturfaktor 4 werden ihre Platzierungen weiterhin in der Tabelle gezeigt, aber in oranger Farbe und ohne Wertung. Zusätzlich gibt es pro Olympiade eine eigene Wertung nur für die Zwei-Spieler-Spiele (Spiele, Siege, Platzpunkte)'],
  [28,'31.12.2026','Siegerbilder: Unten steht klein, nach welcher Wertung die Rangliste abgeleitet wurde (Summe oder Durchschnitt der Platzpunkte, Gleichstand nach Spielsiegen) und welche Korrekturfaktoren angewählt sind. Gilt für jede Olympiade und für die Gesamtwertung'],
  [27,'31.12.2026','Neuer Korrekturfaktor 4 (optional): Nur Spiele mit mindestens 3 Spielern zählen. Spiele mit 1 oder 2 Spielern werden dann nicht gewertet (keine Platzpunkte, keine Siege, kein Ausgleich) und in der Zusammenfassung als „zählt nicht“ markiert. Einstellbar je Olympiade und als Voreinstellung in der Gesamtwertung'],
  [26,'31.12.2026','Punktegleichstand: Bei gleichen Punkten entscheidet jetzt die Anzahl der Spielsiege über den Platz (mehr Siege = besserer Platz). Gilt in jeder Olympiade, in der Gesamtwertung, in den Siegerbildern, im PDF und bei den Medaillen. Bleiben auch die Siege gleich, bleibt es beim Gleichstand'],
