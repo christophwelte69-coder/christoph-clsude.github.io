@@ -528,7 +528,7 @@ function renderSum(){
   h.appendChild(el('th','','Spiel'));
   S.names.forEach(function(_,k){h.appendChild(el('th','',nm(k)))});
   th.appendChild(h);tb.appendChild(th);
-  var body=el('tbody'),tot=S.names.map(function(){return 0}),cnt=S.names.map(function(){return 0}),ws=S.names.map(function(){return 0}),n=0;
+  var body=el('tbody'),tot=S.names.map(function(){return 0}),cnt=S.names.map(function(){return 0}),ws=S.names.map(function(){return 0}),n=0,zt2=S.names.map(function(){return 0}),zcnt=0;
   var swv=winsArrS();
   var mv=function(k){return (S.avg?(ws[k]?r2(tot[k]/ws[k]):Infinity):r2(tot[k]))-swv[k]*1e-6};
   S.games.forEach(function(g,i){
@@ -540,7 +540,8 @@ function renderSum(){
     tr.appendChild(c);
     if(!played(g)){
       var zn=hasData(g)&&min3on(S);
-      var zpl=zn?placesG(g):null,zs=zn?S.names.map(function(_,p){return gsum(g,p)}):null;
+      var zpl=zn?placesG(g):null;if(zn){zcnt++;zpl.forEach(function(x,k){if(x!==null&&x!==undefined)zt2[k]+=x})}
+      var zs=zn?S.names.map(function(_,p){return gsum(g,p)}):null;
       S.names.forEach(function(_,k){var e=el('td');
         if(zn&&zpl[k]!==null&&zpl[k]!==undefined){
           var pz=el('div','pl',String(zpl[k]));pz.style.color='#d97706';e.appendChild(pz);
@@ -564,12 +565,38 @@ function renderSum(){
     }
     body.appendChild(tr);
   });
+  var z2Box=function(){
+  var g2=S.games.filter(function(g){return hasData(g)&&nPart(g)===2});
+  var regs=[];S.names.forEach(function(_,k){if(!isGuest(k))regs.push(k)});
+  if(g2.length){
+      var z2=S.names.map(function(){return {n:0,w:0,p:0}});
+      g2.forEach(function(g){placesG(g).forEach(function(x,k){if(x===null||x===undefined)return;z2[k].n++;z2[k].p+=x;if(x===1)z2[k].w++})});
+      var zb=el('div','');zb.style.cssText='margin-top:14px;border-top:1px solid var(--bd);padding-top:8px';
+      var zt=el('div','','Wertung nur Zwei-Spieler-Spiele ('+g2.length+(g2.length===1?' Spiel':' Spiele')+')');zt.style.cssText='font-weight:700;color:#d97706;margin-bottom:6px';zb.appendChild(zt);
+      var zk=el('table','rk');var zh=el('tr');['Platz','Spieler','Spiele','Siege','Platzpunkte'].forEach(function(t){zh.appendChild(el('th','',t))});zk.appendChild(zh);
+      var zl=regs.filter(function(k){return z2[k].n>0}).sort(function(a,b){return z2[b].w-z2[a].w||z2[a].p-z2[b].p||a-b});
+      zl.forEach(function(k,i){
+        var tr=el('tr','');tr.appendChild(el('td','',String(i+1)+'.'));tr.appendChild(plinkTd(nm(k)));
+        tr.appendChild(el('td','',String(z2[k].n)));tr.appendChild(el('td','',String(z2[k].w)));tr.appendChild(el('td','tt',String(z2[k].p)));zk.appendChild(tr);
+      });
+      zb.appendChild(zk);
+      zb.appendChild(el('div','gm','Eigene Wertung, getrennt von der Gesamtwertung'+(min3on(S)?' (diese Spiele zählen dort nicht, Korrekturfaktor 4).':'. Platz nach Siegen, dann nach Platzpunkten.')));
+      return zb;
+  }
+  return null;
+};
   var F4=null;
   if(n>0&&k2on(S)){F4=fillArr();tot.forEach(function(x,k){tot[k]=x+F4.fill[k];ws[k]+=F4.fw[k]})}
   var t=el('tr','tot');
   t.appendChild(el('td','','Gesamt'));
   tot.forEach(function(x){t.appendChild(el('td','',f2(x)))});
   body.appendChild(t);
+  if(zcnt){
+    var tz=el('tr','tot');tz.style.color='#d97706';
+    tz.appendChild(el('td','','Gesamt Zwei-Spieler-Spiele (zählt nicht)'));
+    zt2.forEach(function(x){tz.appendChild(el('td','',f2(x)))});
+    body.appendChild(tz);
+  }
   if(S.avg&&n){
     var ta=el('tr','tot');
     ta.appendChild(el('td','','Ø pro Spiel'));
@@ -578,7 +605,7 @@ function renderSum(){
   }
   tb.appendChild(body);card.appendChild(tb);v.appendChild(card);
   var res=el('div','res');
-  if(!n)res.textContent='Noch keine Punkte eingetragen';
+  if(!n){res.textContent='Noch keine Punkte eingetragen'}
   else{
     var reg=[];
     S.names.forEach(function(_,k){if(!isGuest(k))reg.push(k)});
@@ -587,6 +614,7 @@ function renderSum(){
     else res.textContent='🏆 '+lead.map(nm).join(' & ')+(lead.length>1?' führen':' führt')+' die Gesamtwertung an';
   }
   v.appendChild(res);
+  if(!n){var zb0=z2Box();if(zb0){var zc=el('div','card');zc.style.marginTop='14px';zc.appendChild(zb0);v.appendChild(zc)}}
   if(n>0){
     var base=S.names.map(function(){return 0}),bsum=base.slice(),wins=base.slice();
     S.games.forEach(function(g){
@@ -632,22 +660,7 @@ function renderSum(){
     rc.appendChild(rtb);
     rc.appendChild(el('div','gm','Bei Punktegleichstand entscheidet die Anzahl der Spielsiege.'));
     if(F4)rc.appendChild(k2Table(F4,'Korrekturfaktor 2: So entstehen die Ausgleichspunkte'));
-    var g2=S.games.filter(function(g){return hasData(g)&&nPart(g)===2});
-    if(g2.length){
-      var z2=S.names.map(function(){return {n:0,w:0,p:0}});
-      g2.forEach(function(g){placesG(g).forEach(function(x,k){if(x===null||x===undefined)return;z2[k].n++;z2[k].p+=x;if(x===1)z2[k].w++})});
-      var zb=el('div','');zb.style.cssText='margin-top:14px;border-top:1px solid var(--bd);padding-top:8px';
-      var zt=el('div','','Wertung nur Zwei-Spieler-Spiele ('+g2.length+(g2.length===1?' Spiel':' Spiele')+')');zt.style.cssText='font-weight:700;color:#d97706;margin-bottom:6px';zb.appendChild(zt);
-      var zk=el('table','rk');var zh=el('tr');['Platz','Spieler','Spiele','Siege','Platzpunkte'].forEach(function(t){zh.appendChild(el('th','',t))});zk.appendChild(zh);
-      var zl=regs.filter(function(k){return z2[k].n>0}).sort(function(a,b){return z2[b].w-z2[a].w||z2[a].p-z2[b].p||a-b});
-      zl.forEach(function(k,i){
-        var tr=el('tr','');tr.appendChild(el('td','',String(i+1)+'.'));tr.appendChild(plinkTd(nm(k)));
-        tr.appendChild(el('td','',String(z2[k].n)));tr.appendChild(el('td','',String(z2[k].w)));tr.appendChild(el('td','tt',String(z2[k].p)));zk.appendChild(tr);
-      });
-      zb.appendChild(zk);
-      zb.appendChild(el('div','gm','Eigene Wertung, getrennt von der Gesamtwertung'+(min3on(S)?' (diese Spiele zählen dort nicht, Korrekturfaktor 4).':'. Platz nach Siegen, dann nach Platzpunkten.')));
-      rc.appendChild(zb);
-    }
+    var zbx=z2Box();if(zbx)rc.appendChild(zbx);
     if(podItems.length&&!allTied){
       var oTitle=S.oname||'Olympiade',oDm=fdm(S);
       rc.appendChild(picBtn('🏅 Siegerbild (JPEG)',function(){
@@ -2191,9 +2204,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=29;
+var APP_VERSION=30;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [30,'31.12.2026','Zwei-Spieler-Spiele (Korrekturfaktor 4): Unter „Gesamt“ steht jetzt eine orange Zeile mit den Gesamtpunkten dieser Spiele („zählt nicht“). Die Zwei-Spieler-Wertung erscheint auch, wenn noch gar keine zählenden Spiele da sind'],
  [29,'31.12.2026','Spiele mit nur 2 Spielern: Bei Korrekturfaktor 4 werden ihre Platzierungen weiterhin in der Tabelle gezeigt, aber in oranger Farbe und ohne Wertung. Zusätzlich gibt es pro Olympiade eine eigene Wertung nur für die Zwei-Spieler-Spiele (Spiele, Siege, Platzpunkte)'],
  [28,'31.12.2026','Siegerbilder: Unten steht klein, nach welcher Wertung die Rangliste abgeleitet wurde (Summe oder Durchschnitt der Platzpunkte, Gleichstand nach Spielsiegen) und welche Korrekturfaktoren angewählt sind. Gilt für jede Olympiade und für die Gesamtwertung'],
  [27,'31.12.2026','Neuer Korrekturfaktor 4 (optional): Nur Spiele mit mindestens 3 Spielern zählen. Spiele mit 1 oder 2 Spielern werden dann nicht gewertet (keine Platzpunkte, keine Siege, kein Ausgleich) und in der Zusammenfassung als „zählt nicht“ markiert. Einstellbar je Olympiade und als Voreinstellung in der Gesamtwertung'],
