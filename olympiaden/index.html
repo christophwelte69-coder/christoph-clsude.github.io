@@ -2158,6 +2158,24 @@ function mRestore(){
     body.innerHTML='';
     body.appendChild(el('p','small','Sicherung: '+label));
     var cs=restoreCands(Rb);
+    if(!rightsOn()||isAdmin()){
+      var nCl=Rb.olys.filter(function(o){return o.closed}).length;
+      var ba=el('button','btn','⚠ Ganzen Stand übernehmen');ba.style.cssText='display:block;width:100%;margin:8px 0;padding:10px 12px;background:#b3261e;color:#fff';
+      body.appendChild(ba);
+      body.appendChild(el('p','small muted','Ersetzt den gesamten Stand auf diesem Gerät durch diese Sicherung: '+Rb.olys.length+' Olympiaden, '+nCl+' abgeschlossen, Spielleiter '+((Rb.admin&&Rb.admin.name)||'keiner')+'. Der jetzige Stand wird vorher gesichert. Danach wird alles auf GitHub gespeichert und gilt auf allen Geräten.'));
+      ba.onclick=function(){
+        if(!confirm('Ganzen Stand aus dieser Sicherung übernehmen? Der jetzige Stand wird vorher gesichert und dann ersetzt.'))return;
+        try{snapStore('Vor Wiederherstellung des ganzen Standes',true)}catch(e){}
+        var d=JSON.parse(JSON.stringify(Rb));
+        d.all=R.all;d.updated=Date.now();d.synced=1;
+        localStorage.setItem(KEY4,JSON.stringify(d));
+        BOOT=true;loadAll();
+        R.updated=d.updated;R.synced=1;
+        try{localStorage.setItem(KEY4,JSON.stringify(R))}catch(e){}
+        snap();m.remove();render();ghSched();
+        toast('Ganzer Stand wiederhergestellt ('+R.olys.length+' Olympiaden). Wird auf GitHub gespeichert.');
+      };
+    }
     if(!cs.length){body.appendChild(el('p','','In dieser Sicherung gibt es nichts, was hier fehlt.'));
       var bb=el('button','btn','Andere Sicherung wählen');bb.onclick=function(){m.remove();mRestore()};body.appendChild(bb);return}
     cs.forEach(function(x){
@@ -2208,9 +2226,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=39;
+var APP_VERSION=40;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [40,'01.01.2027','Wiederherstellen: Neuer Knopf „Ganzen Stand übernehmen“ bei jeder Sicherung und jedem GitHub-Stand. Er stellt alles zurück (alle Olympiaden, Punkte, Spielleiter, abgeschlossen-Status, Rechte) und speichert es sofort wieder auf GitHub, sodass alle Geräte den richtigen Stand bekommen'],
  [39,'01.01.2027','Spielleiter-Schutz: Ein Gerät ohne GitHub-Verbindung kann sich nicht mehr selbst zum Spielleiter machen (erst verbinden, dann gelten PIN und Rechte). Ein neu verbundenes Gerät lädt zuerst den GitHub-Stand (abgeschlossene Olympiaden, Spielleiter). Ein fremder Spielleiter überschreibt den vorhandenen nicht, abgeschlossene Olympiaden bleiben abgeschlossen. Neu: Einrichtungscode, um ein zweites Gerät schnell mit GitHub zu verbinden'],
  [38,'01.01.2027','Ruhmeshalle: Zweier-Olympiaden werden jetzt auch erkannt, wenn Korrekturfaktor 4 an ist (ihre Spiele zählen dort nicht, für die Ruhmeshalle werden sie trotzdem gewertet). Auswahlfelder im Fenster sauber ausgerichtet. Bessere Meldung, wenn nichts passt'],
  [37,'01.01.2027','Ruhmeshalle: Unter der Gesamtwertung stehen jetzt die Wertungsart, die angewählten Korrekturfaktoren und die Zahl der berücksichtigten Olympiaden. Im Medaillenspiegel zeigt die Spalte „Teilnahme“ jetzt „3 von 7“ statt nur der Zahl'],
