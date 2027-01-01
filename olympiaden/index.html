@@ -2205,9 +2205,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=37;
+var APP_VERSION=38;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [38,'01.01.2027','Ruhmeshalle: Zweier-Olympiaden werden jetzt auch erkannt, wenn Korrekturfaktor 4 an ist (ihre Spiele zählen dort nicht, für die Ruhmeshalle werden sie trotzdem gewertet). Auswahlfelder im Fenster sauber ausgerichtet. Bessere Meldung, wenn nichts passt'],
  [37,'01.01.2027','Ruhmeshalle: Unter der Gesamtwertung stehen jetzt die Wertungsart, die angewählten Korrekturfaktoren und die Zahl der berücksichtigten Olympiaden. Im Medaillenspiegel zeigt die Spalte „Teilnahme“ jetzt „3 von 7“ statt nur der Zahl'],
  [36,'01.01.2027','Ruhmeshalle: Zusätzlicher Bereich „Gesamtwertung“ zum Anhaken, mit Auswahl der Wertungsart (Ø pro Spiel, Siege, Medaillen, Platzpunkte). So lässt sich die Karte wahlweise mit Medaillenspiegel und Chronik oder mit Gesamtwertung und Chronik (oder allem zusammen) ausgeben'],
  [35,'01.01.2027','Ruhmeshalle: Die gewählte Wertung steht jetzt gut sichtbar unter dem Titel im Bild. Im Auswahlfenster steht, bei wie vielen Olympiaden sich die Platzierung durch die Wertung wirklich ändert (oft ist sie bei Summe und Durchschnitt gleich)'],
@@ -2582,10 +2583,13 @@ function hallData(opt){
     if(!o.closed)return;
     var keep=o.avg;
     if(opt.w==='avg')o.avg=true;else if(opt.w==='pts')o.avg=false;
-    var m;try{m=olyMedals(o)}finally{o.avg=keep}
+    var m,mz,hk=Object.prototype.hasOwnProperty.call(o,'min3'),k3=o.min3;
+    try{m=olyMedals(o);o.min3=false;mz=olyMedals(o)}finally{o.avg=keep;if(hk)o.min3=k3;else delete o.min3}
+    var isTwo=mz.n===2;
+    if(opt.oly==='3'&&isTwo)return;
+    if(opt.oly==='2'&&!isTwo)return;
+    if(isTwo&&opt.oly!=='3')m=mz;
     if(!m.list.length)return;
-    if(opt.oly==='3'&&m.n===2)return;
-    if(opt.oly==='2'&&m.n!==2)return;
     var g={1:[],2:[],3:[]};
     m.list.forEach(function(x){
       if(x.rank<=3)g[x.rank].push(x.name);
@@ -2654,7 +2658,7 @@ function drawHallPic(opt){
   var WN={cfg:'Wertung: wie in der Olympiade eingestellt',pts:'Wertung: Summe der Platzpunkte',avg:'Wertung: Durchschnitt der Platzpunkte pro Spiel'}[opt.w];
   c.fillStyle='#ffd873';c.font='600 27px '+FONT;c.fillText(WN,W/2,506);
   var y=540;
-  if(!showM&&!showC&&!showG){c.fillStyle='rgba(255,255,255,.6)';c.font='600 30px '+FONT;c.fillText('Keine Olympiaden mit dieser Auswahl',W/2,y+40);y+=80}
+  if(!showM&&!showC&&!showG){c.fillStyle='rgba(255,255,255,.6)';c.font='600 30px '+FONT;c.fillText('Keine abgeschlossenen Olympiaden mit Platzierung',W/2,y+40);c.font='500 24px '+FONT;c.fillStyle='rgba(255,255,255,.45)';c.fillText('(Olympiade muss abgeschlossen sein, ohne Gleichstand)',W/2,y+80);y+=100}
   if(showM){
     c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  MEDAILLENSPIEGEL  \u2726',W/2,y+20);
     y+=56;
@@ -2717,8 +2721,8 @@ function drawHallPic(opt){
 }
 function showHallPic(){
   var O=HALLOPT;
-  var rad=function(nm,val,lab){return '<label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="radio" name="'+nm+'" value="'+val+'"'+(O[nm]===val?' checked':'')+'> '+lab+'</label>'};
-  var chk=function(nm,lab){return '<label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" data-o="'+nm+'"'+(O[nm]?' checked':'')+'> '+lab+'</label>'};
+  var rad=function(nm,val,lab){return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:3px 0"><input style="width:auto;flex:none;margin:0" type="radio" name="'+nm+'" value="'+val+'"'+(O[nm]===val?' checked':'')+'> '+lab+'</label>'};
+  var chk=function(nm,lab){return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:3px 0"><input style="width:auto;flex:none;margin:0" type="checkbox" data-o="'+nm+'"'+(O[nm]?' checked':'')+'> '+lab+'</label>'};
   var box='font-size:.9rem;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:8px';
   var m=modal('<h2>Ruhmeshalle</h2>'
     +'<div class="small muted" style="margin-bottom:8px">Es zählen nur abgeschlossene Olympiaden.</div><div style="'+box+'"><b>Olympiaden</b>'+rad('oly','3','ab 3 Spielern (Hauptliste)')+rad('oly','2','nur Zweier-Olympiaden')+rad('oly','all','alle zusammen')+'</div>'
