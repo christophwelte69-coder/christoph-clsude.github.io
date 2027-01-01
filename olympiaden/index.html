@@ -1165,7 +1165,8 @@ function renderAll(){
       return {rank:rank,name:e.name,val:val,sub:e.wins+' Spielsiege'};
     });
     rc.appendChild(picBtn('🏅 Siegerbild Gesamtwertung (JPEG)',function(){showGesamtPic(wmode)}));
-    rc.appendChild(picBtn('🏛️ Ruhmeshalle: Ewige Rangliste (JPEG)',function(){showHallPic()}));
+    rc.appendChild(picBtn('🏛️ Ruhmeshalle: Ewige Rangliste (JPEG)',function(){showHallPic(false)}));
+    if(hallData(true).ol.length)rc.appendChild(picBtn('⚔️ Ruhmeshalle nur Zweier-Olympiaden (JPEG)',function(){showHallPic(true)}));
   }
   v.appendChild(rc);
 
@@ -2205,9 +2206,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=31;
+var APP_VERSION=32;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [32,'01.01.2027','Ruhmeshalle: Datum der Olympiade immer in Gelb unter dem Namen. Olympiaden mit nur 2 Spielern sind aus der Hauptliste raus und haben ein eigenes Bild (zweiter Knopf) mit eigenem Medaillenspiegel und eigener Chronik'],
  [31,'01.01.2027','Neu: Bild „Ruhmeshalle – Ewige Rangliste“ zum Posten. Medaillenspiegel aller Spieler und darunter die Chronik aller Olympiaden mit Gold, Silber und Bronze. Knopf bei der Gesamtwertung'],
  [30,'31.12.2026','Zwei-Spieler-Spiele (Korrekturfaktor 4): Unter „Gesamt“ steht jetzt eine orange Zeile mit den Gesamtpunkten dieser Spiele („zählt nicht“). Die Zwei-Spieler-Wertung erscheint auch, wenn noch gar keine zählenden Spiele da sind'],
  [29,'31.12.2026','Spiele mit nur 2 Spielern: Bei Korrekturfaktor 4 werden ihre Platzierungen weiterhin in der Tabelle gezeigt, aber in oranger Farbe und ohne Wertung. Zusätzlich gibt es pro Olympiade eine eigene Wertung nur für die Zwei-Spieler-Spiele (Spiele, Siege, Platzpunkte)'],
@@ -2569,10 +2571,10 @@ function gesamtPicData(mode){
   }finally{R.wmode=keep}
   return res;
 }
-function hallData(){
+function hallData(two){
   var ol=[],tab={};
   byDate().forEach(function(o){
-    var m=olyMedals(o);if(!m.list.length)return;
+    var m=olyMedals(o);if(!m.list.length||((m.n===2)!==!!two))return;
     var g={1:[],2:[],3:[]};
     m.list.forEach(function(x){
       if(x.rank<=3)g[x.rank].push(x.name);
@@ -2612,8 +2614,8 @@ function hallTrophy(c,cx,y){
   rr(c,cx-58,y+162,116,22,8);c.fill();rr(c,cx-76,y+182,152,22,8);c.fill();c.restore();
   hallStar(c,cx,y+62,30,'#fff6cf');
 }
-function drawHallPic(){
-  var d=hallData(),W=1080,FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+function drawHallPic(two){
+  var d=hallData(two),W=1080,FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   var MR=d.rows.length,CH=158,H=470+110+MR*66+70+110+d.ol.length*CH+170;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
   var bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d0f3d');bg.addColorStop(.45,'#2f1a63');bg.addColorStop(1,'#120a28');
@@ -2629,14 +2631,14 @@ function drawHallPic(){
   c.fillText('\u2605  S P I E L E   O L Y M P I A D E N  \u2605',W/2,100);
   hallTrophy(c,W/2,116);
   var tg=c.createLinearGradient(0,330,0,410);tg.addColorStop(0,'#fff1b8');tg.addColorStop(1,'#e0a915');
-  c.fillStyle=tg;c.font='900 96px '+FONT;c.fillText('RUHMESHALLE',W/2,410);
-  c.fillStyle='rgba(255,255,255,.85)';c.font='500 36px '+FONT;c.fillText('Die ewige Rangliste aller Olympiaden',W/2,462);
+  c.fillStyle=tg;c.font='900 96px '+FONT;c.fillText(two?'DUELLE':'RUHMESHALLE',W/2,410);
+  c.fillStyle='rgba(255,255,255,.85)';c.font='500 36px '+FONT;c.fillText(two?'Zweier-Olympiaden: eigene Rangliste':'Die ewige Rangliste aller Olympiaden',W/2,462);
   if(!d.rows.length){return cv}
   var y=470+56;
   // Medaillenspiegel
   c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  MEDAILLENSPIEGEL  \u2726',W/2,y+20);
   y+=56;
-  [[690,1],[800,2],[910,3]].forEach(function(t){hallMedal(c,t[0],y+36,22,t[1])});
+  [[690,1],[800,2],[910,3]].slice(0,two?2:3).forEach(function(t){hallMedal(c,t[0],y+36,22,t[1])});
   c.fillStyle='rgba(255,255,255,.6)';c.font='600 24px '+FONT;c.textAlign='right';c.fillText('Olympiaden',1010,y+88);c.textAlign='left';c.fillText('Spieler',120,y+88);
   y+=100;
   d.rows.forEach(function(e,i){
@@ -2644,7 +2646,7 @@ function drawHallPic(){
     c.textAlign='left';c.fillStyle=i<3?['#ffd873','#dfe3ec','#e0a06a'][i]:'rgba(255,255,255,.7)';c.font='800 32px '+FONT;c.fillText(String(i+1)+'.',92,y+42);
     c.fillStyle='#fff';var sz=fitText(c,e.name,360,32,'700');c.fillText(e.name,160,y+42);
     c.textAlign='center';
-    [[690,e.g,'#ffd873'],[800,e.s,'#dfe3ec'],[910,e.b,'#e0a06a']].forEach(function(t){c.fillStyle=t[1]?t[2]:'rgba(255,255,255,.25)';c.font='800 34px '+FONT;c.fillText(String(t[1]),t[0],y+43)});
+    [[690,e.g,'#ffd873'],[800,e.s,'#dfe3ec'],[910,e.b,'#e0a06a']].slice(0,two?2:3).forEach(function(t){c.fillStyle=t[1]?t[2]:'rgba(255,255,255,.25)';c.font='800 34px '+FONT;c.fillText(String(t[1]),t[0],y+43)});
     c.textAlign='right';c.fillStyle='rgba(255,255,255,.6)';c.font='600 28px '+FONT;c.fillText(String(e.n),1000,y+42);
     y+=66;
   });
@@ -2656,8 +2658,8 @@ function drawHallPic(){
     var cg=c.createLinearGradient(70,y,W-70,y);cg.addColorStop(0,'rgba(255,255,255,.13)');cg.addColorStop(1,'rgba(255,255,255,.05)');
     c.fillStyle=cg;rr(c,60,y+34,W-120,CH-22,22);c.fill();c.strokeStyle='rgba(255,216,115,.35)';c.lineWidth=2;rr(c,60,y+34,W-120,CH-22,22);c.stroke();
     c.textAlign='left';c.fillStyle='#fff';fitText(c,o.title,290,34,'800');c.fillText(o.title,90,y+98);
-    if(o.date&&o.title.indexOf(o.date)<0){c.fillStyle='#ffd873';c.font='600 26px '+FONT;c.fillText(o.date,90,y+138)}
-    [[1,500],[2,700],[3,900]].forEach(function(t){
+    if(o.date){c.fillStyle='#ffd873';c.font='600 26px '+FONT;c.fillText(o.date,90,y+138)}
+    [[1,500],[2,700],[3,900]].slice(0,two?2:3).forEach(function(t){
       var nm=o.g[t[0]].join(' & ');
       hallMedal(c,t[1],y+92,24,t[0]);
       c.textAlign='center';
@@ -2670,10 +2672,10 @@ function drawHallPic(){
   var dd=new Date();c.fillText('Spiele Olympiaden \u00b7 '+('0'+dd.getDate()).slice(-2)+'.'+('0'+(dd.getMonth()+1)).slice(-2)+'.'+dd.getFullYear(),W/2,H-70);
   return cv;
 }
-function showHallPic(){
-  var d=hallData();
-  if(!d.ol.length){modal('<h2>Ruhmeshalle</h2><p>Es gibt noch keine abgeschlossene Wertung mit Platzierungen.</p>');return}
-  showPodiumPic({title:'Ruhmeshalle',cv:drawHallPic()},'Ruhmeshalle_Ewige_Rangliste.jpg');
+function showHallPic(two){
+  var d=hallData(two);
+  if(!d.ol.length){modal('<h2>Ruhmeshalle</h2><p>Es gibt noch keine Wertung mit Platzierungen.</p>');return}
+  showPodiumPic({title:'Ruhmeshalle',cv:drawHallPic(two)},two?'Ruhmeshalle_Zweier_Olympiaden.jpg':'Ruhmeshalle_Ewige_Rangliste.jpg');
 }
 function showGesamtPic(mode){
   var d=gesamtPicData(mode);
