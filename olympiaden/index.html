@@ -2205,9 +2205,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=36;
+var APP_VERSION=37;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [37,'01.01.2027','Ruhmeshalle: Unter der Gesamtwertung stehen jetzt die Wertungsart, die angewählten Korrekturfaktoren und die Zahl der berücksichtigten Olympiaden. Im Medaillenspiegel zeigt die Spalte „Teilnahme“ jetzt „3 von 7“ statt nur der Zahl'],
  [36,'01.01.2027','Ruhmeshalle: Zusätzlicher Bereich „Gesamtwertung“ zum Anhaken, mit Auswahl der Wertungsart (Ø pro Spiel, Siege, Medaillen, Platzpunkte). So lässt sich die Karte wahlweise mit Medaillenspiegel und Chronik oder mit Gesamtwertung und Chronik (oder allem zusammen) ausgeben'],
  [35,'01.01.2027','Ruhmeshalle: Die gewählte Wertung steht jetzt gut sichtbar unter dem Titel im Bild. Im Auswahlfenster steht, bei wie vielen Olympiaden sich die Platzierung durch die Wertung wirklich ändert (oft ist sie bei Summe und Durchschnitt gleich)'],
  [34,'01.01.2027','Ruhmeshalle / ewige Rangliste: Es werden nur abgeschlossene Olympiaden berücksichtigt (Medaillenspiegel und Chronik). Offene Olympiaden erscheinen dort erst nach dem Abschließen'],
@@ -2633,7 +2634,7 @@ function drawHallPic(opt){
   var GD=null;if(opt.ges&&d.list.length){try{GD=gesamtPicData(opt.gm,d.list)}catch(e){GD=null}}
   var showG=!!(GD&&GD.items.length);
   var MR=d.rows.length,CH=158;
-  var H=540+(showM?206+MR*66:0)+(showG?162+GD.items.length*60:0)+(showC?40+d.ol.length*CH:0)+(showM||showC||showG?0:80)+190;
+  var H=540+(showM?206+MR*66:0)+(showG?262+GD.items.length*60:0)+(showC?40+d.ol.length*CH:0)+(showM||showC||showG?0:80)+190;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
   var bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d0f3d');bg.addColorStop(.45,'#2f1a63');bg.addColorStop(1,'#120a28');
   c.fillStyle=bg;c.fillRect(0,0,W,H);
@@ -2657,16 +2658,16 @@ function drawHallPic(opt){
   if(showM){
     c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  MEDAILLENSPIEGEL  \u2726',W/2,y+20);
     y+=56;
-    [[690,1],[800,2],[910,3]].slice(0,NM).forEach(function(t){hallMedal(c,t[0],y+36,22,t[1])});
-    c.fillStyle='rgba(255,255,255,.6)';c.font='600 24px '+FONT;c.textAlign='right';c.fillText('Olympiaden',1010,y+88);c.textAlign='left';c.fillText(opt.ms==='pts'?'Spieler \u00b7 nach Medaillenpunkten (3-2-1)':'Spieler',120,y+88);
+    [[590,1],[700,2],[810,3]].slice(0,NM).forEach(function(t){hallMedal(c,t[0],y+36,22,t[1])});
+    c.fillStyle='rgba(255,255,255,.6)';c.font='600 24px '+FONT;c.textAlign='right';c.fillText('Teilnahme',1010,y+88);c.textAlign='left';c.fillText(opt.ms==='pts'?'Spieler \u00b7 nach Medaillenpunkten (3-2-1)':'Spieler',120,y+88);
     y+=100;
     d.rows.forEach(function(e,i){
       c.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.09)';rr(c,70,y,W-140,60,14);c.fill();
       c.textAlign='left';c.fillStyle=i<3?['#ffd873','#dfe3ec','#e0a06a'][i]:'rgba(255,255,255,.7)';c.font='800 32px '+FONT;c.fillText(String(i+1)+'.',92,y+42);
       c.fillStyle='#fff';fitText(c,e.name,360,32,'700');c.fillText(e.name,160,y+42);
       c.textAlign='center';
-      [[690,e.g,'#ffd873'],[800,e.s,'#dfe3ec'],[910,e.b,'#e0a06a']].slice(0,NM).forEach(function(t){c.fillStyle=t[1]?t[2]:'rgba(255,255,255,.25)';c.font='800 34px '+FONT;c.fillText(String(t[1]),t[0],y+43)});
-      c.textAlign='right';c.fillStyle='rgba(255,255,255,.6)';c.font='600 28px '+FONT;c.fillText(String(e.n),1000,y+42);
+      [[590,e.g,'#ffd873'],[700,e.s,'#dfe3ec'],[810,e.b,'#e0a06a']].slice(0,NM).forEach(function(t){c.fillStyle=t[1]?t[2]:'rgba(255,255,255,.25)';c.font='800 34px '+FONT;c.fillText(String(t[1]),t[0],y+43)});
+      c.textAlign='right';c.fillStyle='rgba(255,255,255,.6)';c.font='600 28px '+FONT;c.fillText(e.n+' von '+d.list.length,1000,y+42);
       y+=66;
     });
     y+=50;
@@ -2686,7 +2687,9 @@ function drawHallPic(opt){
       it.cells.forEach(function(v,j){c.fillStyle=j===it.cells.length-1?'#fff':'rgba(255,255,255,.78)';c.fillText(v,1000-(it.cells.length-1-j)*cw,y+38)});
       y+=60;
     });
-    y+=50;
+    c.textAlign='center';c.fillStyle='rgba(255,255,255,.62)';
+    [GD.note[0],GD.note[2],'Basis: '+d.list.length+' abgeschlossene Olympiaden \u00b7 Gleichstand: mehr Spielsiege'].forEach(function(t,i){fitText(c,t,W-180,22,'500');c.fillText(t,W/2,y+26+i*30)});
+    y+=150;
   }
   if(showC){
     c.textAlign='center';c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  CHRONIK DER SIEGER  \u2726',W/2,y);
