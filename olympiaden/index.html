@@ -811,8 +811,10 @@ function okey(o){
   return d.slice(0,7)||'9999-99';
 }
 function fdm(o){var k=okey(o);return k==='9999-99'?'':k.slice(5,7)+'/'+k.slice(0,4)}
+function onlyCl(){return R.onlyClosed===undefined?(typeof rightsOn==='function'&&rightsOn()):!!R.onlyClosed}
 function byDate(all){
-  return R.olys.map(function(o,i){return {o:o,i:i}}).filter(function(t){return all||!t.o.skip}).sort(function(a,b){
+  var oc=!all&&onlyCl();
+  return R.olys.map(function(o,i){return {o:o,i:i}}).filter(function(t){return all||(!t.o.skip&&(!oc||t.o.closed))}).sort(function(a,b){
     var x=okey(a.o),y=okey(b.o);
     return x<y?-1:x>y?1:a.i-b.i;
   }).map(function(t){return t.o});
@@ -1204,6 +1206,12 @@ function renderAll(){
     {k:'pts',t:'Platzpunkte (Summe)',d:'Alle Platzpunkte der Olympiaden werden addiert, wie in den einzelnen Olympiaden. Wer die wenigsten hat, führt. Bei Gleichstand entscheidet der Durchschnitt pro Spiel.'},
     {k:'medals',t:'Medaillenpunkte',d:'Gold 3, Silber 2, Bronze 1 Punkt. Wer die meisten Punkte hat, führt. Bei Gleichstand entscheiden die Siege der Olympiaden, dann der Durchschnitt.'}
   ];
+  var ocl=el('label');ocl.style.cssText='display:flex;align-items:center;gap:10px;margin-top:10px';
+  var occ=el('input');occ.type='checkbox';occ.checked=onlyCl();occ.style.cssText='width:22px;height:22px;flex:0 0 auto';
+  occ.onchange=function(){R.onlyClosed=occ.checked;save();render()};
+  ocl.appendChild(occ);ocl.appendChild(el('span','','Nur abgeschlossene Olympiaden zählen'));wc.appendChild(ocl);
+  var nOpen=R.olys.filter(function(o){return !o.skip&&!o.closed}).length;
+  wc.appendChild(el('div','gm',onlyCl()?(nOpen?nOpen+' offene Olympiade'+(nOpen>1?'n zählen':' zählt')+' noch nicht mit. Sie kommen in die Wertung, sobald sie abgeschlossen sind.':'Alle Olympiaden sind abgeschlossen.'):'Auch offene Olympiaden fließen laufend in die Gesamtwertung ein.'));
   opts.forEach(function(op,idx){
     var blk=el('div');blk.style.marginTop='14px';
     var rl=el('label');rl.style.display='flex';rl.style.alignItems='center';rl.style.gap='10px';
@@ -1884,7 +1892,7 @@ $('odel').onclick=function(){
 var MEK='kartenspiele-me';
 var ME=(function(){try{return JSON.parse(localStorage.getItem(MEK)||'null')||{}}catch(e){return {}}})();
 var PREV={},PREVORD=[],PREVR='',PREVA='';
-var RULE_KEYS=['korr','korr2','korr3','k2full','bonusAll','min3'];
+var RULE_KEYS=['korr','korr2','korr3','k2full','bonusAll','min3','onlyClosed'];
 var CLOSEKEYS=['closed','closedBy','closedAt','editors','owner'];
 var STRIPKEYS=CLOSEKEYS.concat(['active']);
 function newId(){return 'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -2226,9 +2234,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=40;
+var APP_VERSION=41;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [41,'01.01.2027','Gesamtwertung: Neuer Schalter „Nur abgeschlossene Olympiaden“ (Standard: an, sobald ein Spielleiter eingerichtet ist). Offene Olympiaden zählen dann weder in der Gesamtwertung noch im Siegerbild und PDF der Gesamtwertung. Den Schalter ändert nur der Spielleiter'],
  [40,'01.01.2027','Wiederherstellen: Neuer Knopf „Ganzen Stand übernehmen“ bei jeder Sicherung und jedem GitHub-Stand. Er stellt alles zurück (alle Olympiaden, Punkte, Spielleiter, abgeschlossen-Status, Rechte) und speichert es sofort wieder auf GitHub, sodass alle Geräte den richtigen Stand bekommen'],
  [39,'01.01.2027','Spielleiter-Schutz: Ein Gerät ohne GitHub-Verbindung kann sich nicht mehr selbst zum Spielleiter machen (erst verbinden, dann gelten PIN und Rechte). Ein neu verbundenes Gerät lädt zuerst den GitHub-Stand (abgeschlossene Olympiaden, Spielleiter). Ein fremder Spielleiter überschreibt den vorhandenen nicht, abgeschlossene Olympiaden bleiben abgeschlossen. Neu: Einrichtungscode, um ein zweites Gerät schnell mit GitHub zu verbinden'],
  [38,'01.01.2027','Ruhmeshalle: Zweier-Olympiaden werden jetzt auch erkannt, wenn Korrekturfaktor 4 an ist (ihre Spiele zählen dort nicht, für die Ruhmeshalle werden sie trotzdem gewertet). Auswahlfelder im Fenster sauber ausgerichtet. Bessere Meldung, wenn nichts passt'],
