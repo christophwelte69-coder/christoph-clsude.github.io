@@ -2205,9 +2205,10 @@ loadAll();
 render();
 
 /* ===== Version, Chronologie, Installieren ===== */
-var APP_VERSION=35;
+var APP_VERSION=36;
 var APP_FILE='Spiele-Olympiaden_'+APP_VERSION+'.html';
 var VERSIONEN=[
+ [36,'01.01.2027','Ruhmeshalle: Zusätzlicher Bereich „Gesamtwertung“ zum Anhaken, mit Auswahl der Wertungsart (Ø pro Spiel, Siege, Medaillen, Platzpunkte). So lässt sich die Karte wahlweise mit Medaillenspiegel und Chronik oder mit Gesamtwertung und Chronik (oder allem zusammen) ausgeben'],
  [35,'01.01.2027','Ruhmeshalle: Die gewählte Wertung steht jetzt gut sichtbar unter dem Titel im Bild. Im Auswahlfenster steht, bei wie vielen Olympiaden sich die Platzierung durch die Wertung wirklich ändert (oft ist sie bei Summe und Durchschnitt gleich)'],
  [34,'01.01.2027','Ruhmeshalle / ewige Rangliste: Es werden nur abgeschlossene Olympiaden berücksichtigt (Medaillenspiegel und Chronik). Offene Olympiaden erscheinen dort erst nach dem Abschließen'],
  [33,'01.01.2027','Ruhmeshalle mit Auswahl zum Anhaken: welche Olympiaden (ab 3 Spieler, nur Zweier, alle), nach welcher Wertung (wie eingestellt, Summe, Durchschnitt), welche Bereiche (Medaillenspiegel, Chronik) und Sortierung des Medaillenspiegels. Das Bild passt sich sofort an'],
@@ -2550,11 +2551,11 @@ function noteOly(o){
   return [(o.avg?'Wertung: Durchschnitt der Platzpunkte pro Spiel':'Wertung: Summe der Platzpunkte')+' (weniger ist besser)','Gleichstand: mehr Spielsiege',facNames([o])];
 }
 var GPW=[{k:'avg',t:'Ø pro Spiel'},{k:'wins',t:'Siege'},{k:'medals',t:'Medaillen'},{k:'pts',t:'Platzpunkte'}];
-function gesamtPicData(mode){
+function gesamtPicData(mode,list){
   var keep=R.wmode,res=null;
   R.wmode=mode;
   try{
-    var od=overallData(null,byDate()),rows=od.rows,NO=od.sorted.length;
+    var od=overallData(null,list||byDate()),rows=od.rows,NO=od.sorted.length;
     var items=rows.map(function(e){
       var rank=1+rows.filter(function(x){return rkCmp(x,e)<0}).length;
       var val,cells;
@@ -2568,14 +2569,14 @@ function gesamtPicData(mode){
     });
     var tcols={pts:['Olymp.','Platzpkt.','Korr. 2','Gesamt'],wins:['Olymp.-Siege','Olymp.','Spielsiege'],medals:['Olymp.','Med.-Pkt.','Gold','Silber','Bronze'],avg:['Olymp.','Ø/Spiel','Spiele','Siege']}[mode];
     var nt={avg:'Wertung: Durchschnitt der Platzpunkte pro Spiel (weniger ist besser)',pts:'Wertung: Summe aller Platzpunkte (weniger ist besser)'+(R.k2full!==false?', verpasste Olympiaden ausgeglichen':''),wins:'Wertung: Anzahl der Olympiade-Siege',medals:'Wertung: Medaillenpunkte (Gold, Silber, Bronze)'}[mode];
-    var lst=byDate();
+    var lst=list||byDate();
     res={title:'Gesamtwertung',sub:'Alle Olympiaden · '+WNAME[mode],items:items,gala:true,tcols:tcols,note:[nt,'Gleichstand: mehr Spielsiege',facNames(lst)]};
   }finally{R.wmode=keep}
   return res;
 }
-var HALLOPT={oly:'3',w:'cfg',med:true,chr:true,ms:'gold'};
+var HALLOPT={oly:'3',w:'cfg',med:true,ges:false,gm:'avg',chr:true,ms:'gold'};
 function hallData(opt){
-  var ol=[],tab={};
+  var ol=[],tab={},lst=[];
   byDate().forEach(function(o){
     if(!o.closed)return;
     var keep=o.avg;
@@ -2590,13 +2591,13 @@ function hallData(opt){
       var e=tab[x.key]||(tab[x.key]={name:x.name,g:0,s:0,b:0,n:0});
       e.n++;if(x.rank===1)e.g++;else if(x.rank===2)e.s++;else if(x.rank===3)e.b++;
     });
-    ol.push({title:o.oname||'Olympiade',date:fdm(o),g:g});
+    lst.push(o);ol.push({title:o.oname||'Olympiade',date:fdm(o),g:g});
   });
   var pt=function(e){return e.g*3+e.s*2+e.b};
   var rows=Object.keys(tab).map(function(k){return tab[k]}).filter(function(e){return e.g+e.s+e.b>0}).sort(function(a,b){
     if(opt.ms==='pts')return pt(b)-pt(a)||b.g-a.g||b.s-a.s||b.n-a.n;
     return b.g-a.g||b.s-a.s||b.b-a.b||b.n-a.n});
-  return {ol:ol.reverse(),rows:rows};
+  return {ol:ol.reverse(),rows:rows,list:lst};
 }
 function hallMedal(c,x,y,r,rank){
   var col=[['#fff1b8','#e8b923','#a87400'],['#ffffff','#c9ced8','#7d8594'],['#f6c9a0','#cd7f32','#8a4f1d']][rank-1];
@@ -2629,8 +2630,10 @@ function hallTrophy(c,cx,y){
 function drawHallPic(opt){
   var d=hallData(opt),two=opt.oly==='2',W=1080,FONT='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   var showM=opt.med&&d.rows.length,showC=opt.chr&&d.ol.length,NM=two?2:3;
+  var GD=null;if(opt.ges&&d.list.length){try{GD=gesamtPicData(opt.gm,d.list)}catch(e){GD=null}}
+  var showG=!!(GD&&GD.items.length);
   var MR=d.rows.length,CH=158;
-  var H=540+(showM?206+MR*66:0)+(showC?40+d.ol.length*CH:0)+(showM||showC?0:80)+190;
+  var H=540+(showM?206+MR*66:0)+(showG?162+GD.items.length*60:0)+(showC?40+d.ol.length*CH:0)+(showM||showC||showG?0:80)+190;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
   var bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d0f3d');bg.addColorStop(.45,'#2f1a63');bg.addColorStop(1,'#120a28');
   c.fillStyle=bg;c.fillRect(0,0,W,H);
@@ -2650,7 +2653,7 @@ function drawHallPic(opt){
   var WN={cfg:'Wertung: wie in der Olympiade eingestellt',pts:'Wertung: Summe der Platzpunkte',avg:'Wertung: Durchschnitt der Platzpunkte pro Spiel'}[opt.w];
   c.fillStyle='#ffd873';c.font='600 27px '+FONT;c.fillText(WN,W/2,506);
   var y=540;
-  if(!showM&&!showC){c.fillStyle='rgba(255,255,255,.6)';c.font='600 30px '+FONT;c.fillText('Keine Olympiaden mit dieser Auswahl',W/2,y+40);y+=80}
+  if(!showM&&!showC&&!showG){c.fillStyle='rgba(255,255,255,.6)';c.font='600 30px '+FONT;c.fillText('Keine Olympiaden mit dieser Auswahl',W/2,y+40);y+=80}
   if(showM){
     c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  MEDAILLENSPIEGEL  \u2726',W/2,y+20);
     y+=56;
@@ -2665,6 +2668,23 @@ function drawHallPic(opt){
       [[690,e.g,'#ffd873'],[800,e.s,'#dfe3ec'],[910,e.b,'#e0a06a']].slice(0,NM).forEach(function(t){c.fillStyle=t[1]?t[2]:'rgba(255,255,255,.25)';c.font='800 34px '+FONT;c.fillText(String(t[1]),t[0],y+43)});
       c.textAlign='right';c.fillStyle='rgba(255,255,255,.6)';c.font='600 28px '+FONT;c.fillText(String(e.n),1000,y+42);
       y+=66;
+    });
+    y+=50;
+  }
+  if(showG){
+    c.textAlign='center';c.fillStyle='#ffd873';c.font='800 40px '+FONT;c.fillText('\u2726  GESAMTWERTUNG  \u2726',W/2,y+20);
+    y+=56;
+    var tc=GD.tcols,cw=tc.length>4?118:135;
+    c.fillStyle='rgba(255,255,255,.6)';c.font='600 23px '+FONT;c.textAlign='left';c.fillText(WNAME[opt.gm],120,y+26);
+    c.textAlign='right';tc.forEach(function(t,i){c.fillText(t,1000-(tc.length-1-i)*cw,y+26)});
+    y+=40;
+    GD.items.forEach(function(it,i){
+      c.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(255,255,255,.09)';rr(c,70,y,W-140,54,14);c.fill();
+      c.textAlign='left';c.fillStyle=it.rank<=3?['#ffd873','#dfe3ec','#e0a06a'][it.rank-1]:'rgba(255,255,255,.7)';c.font='800 30px '+FONT;c.fillText(it.rank+'.',92,y+38);
+      c.fillStyle='#fff';var room=1000-(tc.length*cw)+cw-150-160;fitText(c,it.name,Math.max(150,room),30,'700');c.fillText(it.name,160,y+38);
+      c.textAlign='right';c.font='700 28px '+FONT;
+      it.cells.forEach(function(v,j){c.fillStyle=j===it.cells.length-1?'#fff':'rgba(255,255,255,.78)';c.fillText(v,1000-(it.cells.length-1-j)*cw,y+38)});
+      y+=60;
     });
     y+=50;
   }
@@ -2700,7 +2720,7 @@ function showHallPic(){
   var m=modal('<h2>Ruhmeshalle</h2>'
     +'<div class="small muted" style="margin-bottom:8px">Es zählen nur abgeschlossene Olympiaden.</div><div style="'+box+'"><b>Olympiaden</b>'+rad('oly','3','ab 3 Spielern (Hauptliste)')+rad('oly','2','nur Zweier-Olympiaden')+rad('oly','all','alle zusammen')+'</div>'
     +'<div style="'+box+'"><b>Wertung je Olympiade</b>'+rad('w','cfg','wie in der Olympiade eingestellt')+rad('w','pts','Summe der Platzpunkte')+rad('w','avg','Ø Platzpunkte pro Spiel')+'</div>'
-    +'<div style="'+box+'"><b>Anzeigen</b>'+chk('med','Medaillenspiegel')+chk('chr','Chronik der Sieger')+'<div style="margin-top:4px">Medaillenspiegel sortiert nach:</div>'+rad('ms','gold','Gold zuerst')+rad('ms','pts','Medaillenpunkten (3-2-1)')+'</div>'
+    +'<div style="'+box+'"><b>Anzeigen</b>'+chk('med','Medaillenspiegel')+chk('ges','Gesamtwertung')+chk('chr','Chronik der Sieger')+'<div style="margin-top:4px">Gesamtwertung nach:</div>'+rad('gm','avg','Ø pro Spiel')+rad('gm','wins','Siegen')+rad('gm','medals','Medaillen')+rad('gm','pts','Platzpunkten')+'<div style="margin-top:4px">Medaillenspiegel sortiert nach:</div>'+rad('ms','gold','Gold zuerst')+rad('ms','pts','Medaillenpunkten (3-2-1)')+'</div>'
     +'<div id="hinfo" class="small" style="margin-bottom:8px;color:var(--ac);font-weight:600"></div><img id="hallimg" style="width:100%;border-radius:12px;display:block" alt="Ruhmeshalle">'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="hsave">Als JPEG speichern</button><button class="btn" id="hshare" style="background:var(--bd);color:var(--tx);display:none">Teilen</button></div>');
   var img=m.querySelector('#hallimg'),blob=null,fname=function(){return O.oly==='2'?'Ruhmeshalle_Zweier_Olympiaden.jpg':'Ruhmeshalle_Ewige_Rangliste.jpg'};
