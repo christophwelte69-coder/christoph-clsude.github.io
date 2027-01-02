@@ -182,6 +182,10 @@ input.ink:focus,textarea.ink:focus{background:#eef3ff}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 #e74c3caa}70%{box-shadow:0 0 0 16px #e74c3c00}100%{box-shadow:0 0 0 0 #e74c3c00}}
 @media print{#vfab{display:none}}
 
+/* v47 Termine über ihre Dauer */
+.ln.evb{background-color:rgba(176,48,42,.08);box-shadow:inset -3px 0 0 #b0302a}
+.ln.evb.evmid{border-bottom-color:transparent!important}
+.ln.evb input::placeholder{color:#b0302a;opacity:.55;font-size:.8em}
 /* v40 Tagesquadrat */
 .quad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;height:100%;gap:1px}
 .quad i{display:block;background:transparent}
@@ -317,8 +321,9 @@ textarea.lined{width:100%;border:0;outline:none;resize:none;font-size:24px;line-
 
 <script>
 /* ===== App-Info ===== */
-const APP = {version:'46', file:'planer-46.html'};
+const APP = {version:'47', file:'planer-47.html'};
 const VERSIONS = [
+  {v:'47', date:'02.01.2027', text:'Termine werden über ihre Dauer angezeigt: je angefangene Stunde eine Zeile (z. B. 2 Stunden = 2 Zeilen, 3 Stunden = 3 Zeilen), als zusammenhängender Block mit rotem Rand und „bis HH:MM“ in der letzten Zeile. Steht in einer dieser Zeilen schon etwas, endet der Block davor.'},
   {v:'46', date:'22.12.2026', text:'Listen: Ein Tipp auf einen Termin, eine Aufgabe oder Notiz öffnet jetzt direkt diesen Eintrag zum Bearbeiten; nach Speichern oder Schließen geht es zurück in die Liste. „öffnen“ neben dem Datum springt weiterhin in die Woche.'},
   {v:'45', date:'21.12.2026', text:'„📋 Einfügen“ → „📄 Liste einlesen“: ganze Listen von Terminen (z. B. Geburtstagslisten) auf einmal übernehmen – je Zeile Datum und Text, aus der Zwischenablage oder einer .txt/.csv-Datei. Eigenschaften für alle auf einmal: Geburtstagsliste (🎂, Alter in Klammern, für mehrere Jahre), Vorsatz/Zusatz, Termin oder Tageseintrag, Erinnerung, Farbe, 📌, 📊 Quartal und Tagesquadrat. Danach Vorschau zum Korrigieren und Abwählen; schon vorhandene Einträge werden erkannt.'},
   {v:'44', date:'21.12.2026', text:'Wochenreiter: Mehrtägige Einträge, die in eine spätere Woche hineinreichen (z. B. Osterferien 22.3.–3.4.), stehen jetzt auch im Reiter dieser Wochen – mit ↔, ihrem Tagesquadrat und „bis …“. Es gilt dieselbe Auswahl wie sonst (📌 oder „alle Einträge“).'},
@@ -841,11 +846,20 @@ function taskRows(W,p){
 function dayCol(d){
   const k = ymd(d), D = S.days[k] || {slots:{}}, hol = holiday(d), isT = k===ymd(new Date());
   let h = `<div class="day"><div class="dh${isT?' today':''}"><div><span class="dn">${DN[d.getDay()]} ${d.getDate()}</span>${hol?`<span class="hol">${esc(hol)}</span>`:''}</div><button class="mark" data-mark="${k}" title="Tag markieren">${mkQuad(k)}${D.mark?'<b class="mk-ok">✓</b>':''}</button></div>`;
+  // Termine über ihre Dauer: 1 Zeile je angefangene Stunde
+  const cover = {}, sl0 = D.slots || {};
+  HOURS.forEach((hr,i)=>{ const s = sl0[hr]; if(!s || !s.t || !s.ev || s.ev.dur==='day' || typeof hr!=='number') return;
+    const n = Math.max(1, Math.ceil((+s.ev.dur || 60) / 60)); if(n < 2) return;
+    let j = i + 1; const end = s.ev.time ? (()=>{ const [a,b] = s.ev.time.split(':').map(Number), m = a*60 + b + (+s.ev.dur||60); return pad(Math.floor(m/60)%24)+':'+pad(m%60); })() : '';
+    const rows = [];
+    while(j < i + n && typeof HOURS[j]==='number' && !(sl0[HOURS[j]] && sl0[HOURS[j]].t)){ rows.push(HOURS[j]); j++; }
+    if(!rows.length) return;
+    cover[hr] = {top:true, c:s.c}; rows.forEach((r,ri)=>{ cover[r] = {c:s.c, last: ri===rows.length-1, end}; }); });
   for(const hr of HOURS){
-    const s = (D.slots||{})[hr] || {};
-    const cls = ['ln']; if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
+    const s = (D.slots||{})[hr] || {}, cv = cover[hr];
+    const cls = ['ln']; if(cv){ cls.push('evb'); if(!cv.last) cls.push('evmid'); if(!cv.top && cv.c) cls.push('c-'+cv.c); } if(s.c) cls.push('c-'+s.c); if(s.done) cls.push('done'); if(hr===6||hr===7||hr==='n') cls.push('dimh'); if(hr===12) cls.push('maj');
     if(isAllDay(s)) cls.push('allday');
-    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':isAllDay(s)?'☀':hr}</span>${mkIcon(s.mk)}<input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
+    h += `<div class="${cls.join(' ')}"><span class="h">${hr==='n'?'':isAllDay(s)?'☀':hr}</span>${mkIcon(s.mk)}<input class="ink" data-d="${k}" data-h="${hr}" value="${esc(s.t||'')}"${cv && !cv.top && cv.last && cv.end ? ` placeholder="bis ${cv.end}"` : ''}${RO}>${spanIcon(s)}${pinIcon(s)}${locIcon(s)}${phIcon(s)}${s.ev?`<span class="evi" title="Termin ${esc(s.ev.time||'')}${s.ev.sent?' – im Kalender eingetragen':' – noch nicht im Kalender'}">📅${s.ev.sent?'':'·'}</span>`:''}</div>`;
   }
   return h + '</div>';
 }
